@@ -159,7 +159,7 @@ export const en: Dictionary = {
       {
         title: 'Visit statistics',
         body: [
-          'We may use anonymous, cookieless usage statistics via our hosting provider Vercel: how many people visit, which pages they open, where they arrive from and how quickly the pages load. They set no cookies, don’t follow you to other sites and can’t tell us who you are.',
+          'We use anonymous, cookieless usage statistics from our hosting provider Vercel: how many people visit, which pages they open, where they arrive from and how quickly the pages load. They set no cookies, don’t follow you to other sites and can’t tell us who you are.',
         ],
       },
       {

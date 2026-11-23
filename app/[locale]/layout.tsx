@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { preload } from 'react-dom';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { htmlLang, isLocale, locales } from '@/lib/i18n';
 import { BRAND_BG, SITE_NAME, SITE_URL } from '@/lib/site';
 import '../fonts.css';
@@ -68,7 +70,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   }
   return (
     <html lang={htmlLang[locale]}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Vercel Web Analytics and Speed Insights: cookieless, their scripts load from /_vercel/* on this origin after hydration.
+            Only in Vercel builds: elsewhere (pnpm start, CI) their scripts don't exist and would only log 404s. */}
+        {process.env.VERCEL === '1' && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
+      </body>
     </html>
   );
 }
