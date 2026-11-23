@@ -1,0 +1,185 @@
+import { expect, test, type Page } from '@playwright/test';
+import { bg } from '../dictionaries/bg';
+import { en } from '../dictionaries/en';
+
+const pages = [
+  { path: '/bg', lang: 'bg', t: bg },
+  { path: '/en', lang: 'en-GB', t: en },
+] as const;
+
+/** Every page a visitor can land on, for the console and CSP check */
+const documents = ['/bg', '/en', '/bg/privacy', '/en/privacy'];
+
+/** Collects console errors, uncaught exceptions and CSP violations from the moment the page starts loading */
+async function watch(page: Page) {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`);
+    });
+  });
+  return problems;
+}
+
+/** PageEffects has run: the pops answer clicks */
+async function hydrated(page: Page) {
+  await expect(page.locator('.pops.live')).toHaveCount(1);
+}
+
+test.describe('language routing', () => {
+  // HTTP only: one browser is enough
+  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'HTTP only: desktop Chromium is enough');
+
+  for (const [acceptLanguage, target] of [
+    ['bg', '/bg'],
+    ['bg-BG,bg;q=0.9,en;q=0.8', '/bg'],
+    ['en-US,en;q=0.9', '/en'],
+    ['de-DE,de;q=0.9', '/en'],
+  ] as const) {
+    test(`/ with Accept-Language "${acceptLanguage}" goes to ${target}`, async ({ request }) => {
+      const response = await request.get('/', { headers: { 'Accept-Language': acceptLanguage }, maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      expect(new URL(response.headers().location, 'http://x').pathname).toBe(target);
+    });
+  }
+
+  test('the NEXT_LOCALE cookie beats Accept-Language', async ({ request }) => {
+    const toBg = await request.get('/', {
+      headers: { 'Accept-Language': 'en-US', Cookie: 'NEXT_LOCALE=bg' },
+      maxRedirects: 0,
+    });
+    expect(new URL(toBg.headers().location, 'http://x').pathname).toBe('/bg');
+    const toEn = await request.get('/', { headers: { 'Accept-Language': 'bg', Cookie: 'NEXT_LOCALE=en' }, maxRedirects: 0 });
+    expect(new URL(toEn.headers().location, 'http://x').pathname).toBe('/en');
+  });
+
+  test('Vercel analytics endpoints are not sent to a language', async ({ request }) => {
+    for (const path of ['/_vercel/insights/view', '/_vercel/speed-insights/vitals']) {
+      const response = await request.post(path, { maxRedirects: 0 });
+      expect(response.status(), path).not.toBe(307);
+    }
+  });
+
+  test('security headers are sent', async ({ request }) => {
+    const response = await request.get('/bg');
+    const headers = response.headers();
+    expect(headers['content-security-policy']).toContain("default-src 'self'");
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-frame-options']).toBe('DENY');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+    expect(headers['permissions-policy']).toContain('camera=()');
+  });
+
+  test('link previews, icons and the manifest are served', async ({ request }) => {
+    for (const [path, type] of [
+      ['/bg/og-image.jpg', 'image/jpeg'],
+      ['/en/og-image.jpg', 'image/jpeg'],
+      ['/icon', 'image/png'],
+      ['/apple-icon', 'image/png'],
+      ['/manifest.webmanifest', 'application/manifest+json'],
+    ] as const) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).toContain(type);
+    }
+    const manifest = await (await request.get('/manifest.webmanifest')).json();
+    for (const icon of manifest.icons as { src: string }[]) {
+      const response = await request.get(icon.src);
+      expect(response.status(), icon.src).toBe(200);
+      expect(response.headers()['content-type'], icon.src).toContain('image/png');
+    }
+  });
+});
+
+for (const { path, lang, t } of pages) {
+  test(`${path} renders its headline, title and language`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(page).toHaveTitle(t.meta.title);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(t.hero.line1);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(t.hero.line2);
+  });
+}
+
+test('the language link opens the other language and remembers it', async ({ page, context }) => {
+  await page.goto('/bg');
+  await hydrated(page);
+  await page.locator('a.lang').click();
+  await page.waitForURL('**/en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-GB');
+  const cookie = (await context.cookies()).find((c) => c.name === 'NEXT_LOCALE');
+  expect(cookie?.value).toBe('en');
+  // and `/` now follows the choice, whatever the browser's languages
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/en$/);
+});
+
+test('a flavour pop opens its speech bubble, and Esc closes it', async ({ page }, info) => {
+  await page.goto('/en');
+  await hydrated(page);
+  const pop = page.locator('.pops > li').first();
+  const bubble = page.locator('#say-raspberry');
+  await pop.scrollIntoViewIfNeeded();
+  if (info.project.use.hasTouch) await pop.tap();
+  else await pop.click();
+  await expect(bubble).toBeVisible();
+  await expect(bubble).toContainText(en.flavours.items.raspberry.hi);
+  await expect(page.locator('.pops > li').first().locator('.pops__btn')).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(bubble).toBeHidden();
+  await expect(page.locator('.pops > li').first().locator('.pops__btn')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a flavour pop opens from the keyboard', async ({ page }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'no keyboard on the phone');
+  await page.goto('/en');
+  await hydrated(page);
+  const ball = page.locator('.pops__btn').nth(1);
+  await ball.focus();
+  await page.keyboard.press('Enter');
+  const bubble = page.locator('#say-blueberry');
+  await expect(bubble).toBeVisible();
+  // Tab goes on into the bubble, to its close button, which puts focus back on the ball
+  await page.keyboard.press('Tab');
+  await expect(bubble.locator('.say__x')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(bubble).toBeHidden();
+  await expect(ball).toBeFocused();
+});
+
+test('with reduced motion nothing is hidden for a scroll reveal and the hero does not move', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/en');
+  await hydrated(page);
+  await page.mouse.wheel(0, 20_000);
+  await expect(page.locator('.wait')).toHaveCount(0);
+  const animation = await page.locator('h1 span').first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(animation).toBe('none');
+  await context.close();
+});
+
+test('no console errors or CSP violations on any page', async ({ page }) => {
+  const problems = await watch(page);
+  for (const path of documents) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    await page.waitForLoadState('networkidle');
+    // scroll through, so the lazy images and the effects below the fold load too
+    await page.mouse.wheel(0, 20_000);
+    await page.waitForLoadState('networkidle');
+  }
+  expect(problems).toEqual([]);
+});
+
+// Track B makes unknown paths real 404s; until then `/xyz` is first redirected to /en/xyz, which is the 404
+test('an unknown path is a 404', async ({ page }) => {
+  const response = await page.goto('/xyz');
+  expect(response?.status()).toBe(404);
+});
