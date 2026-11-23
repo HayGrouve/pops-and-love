@@ -8,3 +8,7 @@ out/
 .DS_Store
 next-env.d.ts
 *.tsbuildinfo
+/build
+/coverage
+*.pem
+.pnpm-debug.log*
