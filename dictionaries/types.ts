@@ -86,4 +86,30 @@ export interface Dictionary {
   footer: {
     navAria: string;
   };
+  privacy: PrivacyCopy;
+}
+
+/** A cookie or storage entry on the privacy page: its technical name, then what it does */
+export interface PrivacyItem {
+  name: string;
+  body: string;
+}
+
+/**
+ * The privacy notice (/bg/privacy, /en/privacy). Paragraphs are plain strings; three placeholders become links when rendered:
+ * {email} (the order address), {phone} (the phone number) and {cpdp} (the data protection authority's website).
+ */
+export interface PrivacyCopy {
+  /** The footer link to the page */
+  link: string;
+  meta: {
+    title: string;
+    description: string;
+  };
+  title: string;
+  /** "Last updated", before the date (lib/site.ts CONTENT_UPDATED.privacy) */
+  updated: string;
+  intro: string;
+  /** Each section: a heading, then paragraphs and lists of cookie/storage entries in order */
+  sections: { title: string; body: (string | PrivacyItem[])[] }[];
 }
