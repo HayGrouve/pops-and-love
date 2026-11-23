@@ -1,0 +1,27 @@
+'use client';
+
+import { useStatusChrome } from '@/components/StatusChrome';
+import { StatusPage } from '@/components/StatusPage';
+
+/* The same 404 page as app/global-not-found.tsx, for a notFound() thrown inside a page under /bg or /en (none today; a future
+   page with its own lookups would). Unknown addresses never get here: they have no route, so Next answers with the global page,
+   server-rendered. Next 16 renders this boundary in the browser (status 404, noindex), inside the layout, whose copy it reads
+   (components/StatusChrome.tsx). */
+export default function NotFound() {
+  const chrome = useStatusChrome();
+  const { status } = chrome;
+  return (
+    <>
+      <title>{status.notFound.title}</title>
+      <StatusPage
+        chrome={chrome}
+        kind="notFound"
+        actions={
+          <a className="btn" href={`/${chrome.locale}`}>
+            {status.home}
+          </a>
+        }
+      />
+    </>
+  );
+}

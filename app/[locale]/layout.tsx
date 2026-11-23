@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { preload } from 'react-dom';
+import { ConnectionStatus } from '@/components/ConnectionStatus';
+import { ServiceWorker } from '@/components/ServiceWorker';
+import { StatusChromeProvider } from '@/components/StatusChrome';
+import { getDictionary } from '@/dictionaries';
 import { htmlLang, isLocale, locales } from '@/lib/i18n';
 import { BRAND_BG, SITE_URL } from '@/lib/site';
+import { statusChrome } from '@/lib/status';
 import '../fonts.css';
 import '../globals.css';
 
@@ -45,7 +50,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   }
   return (
     <html lang={htmlLang[locale]}>
-      <body>{children}</body>
+      <body>
+        {/* Edge pages: the 404 and error pages' copy, the offline banner, the service worker (offline support) */}
+        <StatusChromeProvider value={statusChrome(locale)}>{children}</StatusChromeProvider>
+        <ConnectionStatus {...getDictionary(locale).status.banner} />
+        <ServiceWorker />
+      </body>
     </html>
   );
 }
