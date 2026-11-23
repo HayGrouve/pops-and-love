@@ -18,7 +18,7 @@ export const bg: Dictionary = {
     cta: 'Поръчай кутия',
     ctaShort: 'Поръчай',
   },
-  switchTo: 'Български (BG)',
+  switchTo: 'Български, BG',
   hero: {
     line1: 'Кейк попс',
     line2: 'по поръчка.',

@@ -14,7 +14,7 @@ export const en: Dictionary = {
     how: 'How to order',
     cta: 'Order a box',
   },
-  switchTo: 'English (EN)',
+  switchTo: 'English, EN',
   hero: {
     line1: 'Cake pops,',
     line2: 'made to order.',
