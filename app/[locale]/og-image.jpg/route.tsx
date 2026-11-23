@@ -4,29 +4,26 @@ import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { getDictionary } from '@/dictionaries';
 import { isLocale, locales } from '@/lib/i18n';
+import { OG_IMAGE } from '@/lib/seo';
 import { BRAND_BG, BRAND_TEXT } from '@/lib/site';
 
-/* The link preview (1200×630), one per language: the hero's headline in Fraunces (Vollkorn for the Cyrillic letters, as on the
-   page) beside the bouquet. assets/og holds TrueType copies of the page's font subsets (Satori reads no WOFF2) and the bouquet,
-   baked onto the page colour with the hero's fade at its foot. Satori draws a PNG; it goes out as a JPEG (about a quarter of the
-   size), since some messengers drop previews over ~300 KB. */
-
-export const size = { width: 1200, height: 630 };
-export const contentType = 'image/jpeg';
+/* The link preview (1200×630), one per language, at /bg/og-image.jpg and /en/og-image.jpg: the hero's headline in Fraunces
+   (Vollkorn for the Cyrillic letters, as on the page) beside the bouquet. assets/og holds TrueType copies of the page's font
+   subsets (Satori reads no WOFF2) and the bouquet, baked onto the page colour with the hero's fade at its foot. Satori draws a PNG;
+   it goes out as a JPEG (about a quarter of the size), since some messengers drop previews over ~300 KB.
+   A plain route handler rather than the opengraph-image file convention: that convention's per-language alt text needs
+   generateImageMetadata, whose route Next 16 cannot prerender under a dynamic segment ([locale]), so every first share waited on
+   Satori. This one is drawn once at build, has a stable URL with a file extension, and the pages point to it themselves
+   (lib/seo.ts), with its size, type and alt text. */
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
-
-/** Its alt text is the hero photograph's, in the page's language */
-export function generateImageMetadata({ params }: { params: { locale: string } }) {
-  const { locale } = params;
-  return [{ id: 'og', alt: getDictionary(isLocale(locale) ? locale : 'en').hero.alt, size, contentType }];
-}
+export const dynamicParams = false;
 
 const asset = (file: string) => readFile(join(process.cwd(), 'assets/og', file));
 
-export default async function OpengraphImage({ params }: { params: Promise<{ locale: string }> }) {
+export async function GET(_request: Request, { params }: RouteContext<'/[locale]/og-image.jpg'>) {
   const { locale } = await params;
   const t = getDictionary(isLocale(locale) ? locale : 'en');
   const [frauncesNormal, frauncesItalic, vollkornNormal, vollkornItalic, bouquet] = await Promise.all([
@@ -42,6 +39,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ loc
   const png = new ImageResponse(
     (
       <div style={{ display: 'flex', width: '100%', height: '100%', background: BRAND_BG, color: BRAND_TEXT, position: 'relative' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori's markup, drawn into the image, not a page */}
         <img src={photo} width={600} height={630} alt="" style={{ position: 'absolute', right: 0, top: 0 }} />
         <div
           style={{
@@ -67,7 +65,8 @@ export default async function OpengraphImage({ params }: { params: Promise<{ loc
       </div>
     ),
     {
-      ...size,
+      width: OG_IMAGE.width,
+      height: OG_IMAGE.height,
       fonts: [
         { name: 'Fraunces', data: frauncesNormal, weight: 900, style: 'normal' },
         { name: 'Fraunces', data: frauncesItalic, weight: 900, style: 'italic' },
@@ -79,5 +78,5 @@ export default async function OpengraphImage({ params }: { params: Promise<{ loc
   const jpeg = await sharp(Buffer.from(await png.arrayBuffer()))
     .jpeg({ quality: 84, chromaSubsampling: '4:4:4', mozjpeg: true })
     .toBuffer();
-  return new Response(new Uint8Array(jpeg), { headers: { 'Content-Type': contentType } });
+  return new Response(new Uint8Array(jpeg), { headers: { 'Content-Type': OG_IMAGE.type } });
 }
