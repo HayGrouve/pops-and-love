@@ -3,9 +3,9 @@ import type { Dictionary } from './types';
 /** English (British). The source copy: the Bulgarian in bg.ts follows it. */
 export const en: Dictionary = {
   meta: {
-    title: 'Pops and Love | Cake pops, made to order',
+    title: 'Pops and Love | Handmade cake pops to order in Bulgaria',
     description:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for your date. Boxes of 6, 12 or 24.',
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by email.',
   },
   skip: 'Skip to content',
   nav: {
@@ -148,5 +148,74 @@ export const en: Dictionary = {
   },
   footer: {
     navAria: 'Footer',
+  },
+
+  /* The privacy notice (/en/privacy) and its footer link */
+  privacy: {
+    link: 'Privacy',
+    meta: {
+      title: 'Privacy and cookies | Pops and Love, handmade cake pops',
+      description:
+        'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and email orders used only to make yours.',
+    },
+    title: 'Privacy',
+    updated: 'Last updated',
+    intro:
+      'Pops and Love is a small bakery, and this is a small website. It doesn’t track you and collects as little as it can. Here is exactly what happens to your data.',
+    sections: [
+      {
+        title: 'Who we are',
+        body: [
+          'Pops and Love makes cake pops by hand in Bulgaria. We run this website and look after any personal data you send us. You can reach us at {email} or on {phone}.',
+        ],
+      },
+      {
+        title: 'Cookies and storage',
+        body: [
+          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Two small things may be saved in your browser, only so the site works the way you expect:',
+          [
+            {
+              name: 'NEXT_LOCALE',
+              body: 'A cookie that remembers the language you picked with the switcher (bg or en), so the site opens in it next time. It is set only when you switch language, and it expires after a year.',
+            },
+            {
+              name: 'pops-talked',
+              body: 'A note in your browser’s local storage that you have opened one of the flavours’ speech bubbles, so the little hints stop. It never leaves your device.',
+            },
+          ],
+          'You can delete both at any time in your browser’s settings.',
+        ],
+      },
+      {
+        title: 'Visit statistics',
+        body: [
+          'We may use anonymous, cookieless usage statistics via our hosting provider Vercel: how many people visit, which pages they open, where they arrive from and how quickly the pages load. They set no cookies, don’t follow you to other sites and can’t tell us who you are.',
+        ],
+      },
+      {
+        title: 'Hosting',
+        body: [
+          'The site is hosted by Vercel Inc. Like any web server, theirs receives your IP address and basic details about your browser in order to send you the pages and keep the site secure. Vercel keeps these logs only briefly, and may process them outside the EU under the safeguards the GDPR requires.',
+        ],
+      },
+      {
+        title: 'Orders and messages',
+        body: [
+          'When you email us, we receive your email address and whatever you write: usually the date, the occasion, the number of guests and your flavours, and perhaps a phone number or a delivery address. We use it only to reply, give you a price, and make and deliver your order. Our email runs on Google’s Gmail.',
+          'We don’t sell your details or share them with anyone, except what a courier needs if your order is delivered. We keep your messages for as long as your order needs them, and longer only where accounting law requires it.',
+          'If you write to us on Instagram, Instagram’s own privacy policy applies to that conversation.',
+        ],
+      },
+      {
+        title: 'Your rights',
+        body: [
+          'You can ask us what data we hold about you, have it corrected or deleted, or object to how we use it: just write to {email}. If you think we have mishandled your data, you can also complain to Bulgaria’s Commission for Personal Data Protection ({cpdp}).',
+        ],
+      },
+      {
+        title: 'Changes',
+        body: ['If anything here changes, we’ll update this page and the date at the top.'],
+      },
+    ],
   },
 };

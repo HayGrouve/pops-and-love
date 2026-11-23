@@ -4,36 +4,15 @@ import { Home } from '@/components/Home';
 import { JsonLd } from '@/components/JsonLd';
 import { PageEffects } from '@/components/PageEffects';
 import { getDictionary } from '@/dictionaries';
-import { isLocale, ogLocale, otherLocale } from '@/lib/i18n';
-import { SITE_NAME } from '@/lib/site';
+import { isLocale } from '@/lib/i18n';
+import { pageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = getDictionary(locale);
-  return {
-    title: t.meta.title,
-    description: t.meta.description,
-    alternates: {
-      canonical: `/${locale}`,
-      languages: { bg: '/bg', en: '/en', 'x-default': '/' },
-    },
-    openGraph: {
-      type: 'website',
-      url: `/${locale}`,
-      siteName: SITE_NAME,
-      title: t.meta.title,
-      description: t.meta.description,
-      locale: ogLocale[locale],
-      alternateLocale: [ogLocale[otherLocale(locale)]],
-      // the image comes from ./opengraph-image.tsx
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: t.meta.title,
-      description: t.meta.description,
-    },
-  };
+  // canonical, hreflang, Open Graph (with this language's preview image) and the Twitter card: lib/seo.ts
+  return pageMetadata({ locale, path: '', title: t.meta.title, description: t.meta.description });
 }
 
 export default async function Page({ params }: PageProps<'/[locale]'>) {

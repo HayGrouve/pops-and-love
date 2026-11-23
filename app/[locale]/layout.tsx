@@ -6,7 +6,7 @@ import { ServiceWorker } from '@/components/ServiceWorker';
 import { StatusChromeProvider } from '@/components/StatusChrome';
 import { getDictionary } from '@/dictionaries';
 import { htmlLang, isLocale, locales } from '@/lib/i18n';
-import { BRAND_BG, SITE_URL } from '@/lib/site';
+import { BRAND_BG, SITE_NAME, SITE_URL } from '@/lib/site';
 import { statusChrome } from '@/lib/status';
 import '../fonts.css';
 import '../globals.css';
@@ -18,7 +18,30 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 /** Relative URLs in the metadata (canonical, hreflang, Open Graph) resolve against the site's address (lib/site.ts) */
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // SEO: who publishes the site, how it may be indexed, and search-console ownership (see the README)
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: 'food',
+  robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  // Safari on iOS may guess that runs of digits are phone numbers and link them; the real contact links are marked up already
+  formatDetection: { telephone: false, email: false, address: false },
+  // The home-screen label on iOS (else the long <title>). Only the title: appleWebApp would also declare the site a standalone
+  // web app (mobile-web-app-capable), against the manifest's display: 'browser' (app/manifest.ts)
+  other: { 'apple-mobile-web-app-title': SITE_NAME },
+  verification: siteVerification(),
+};
+
+/** The search consoles' ownership tokens, from the environment (.env.example); a tag is rendered only when its token is set */
+function siteVerification(): Metadata['verification'] {
+  const google = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
+  if (!google && !bing) return undefined;
+  return { ...(google && { google }), ...(bing && { other: { 'msvalidate.01': bing } }) };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',

@@ -5,6 +5,7 @@ import { Fragment } from 'react';
 import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
+import type { PagePath } from '@/lib/seo';
 import { CONTACT } from '@/lib/site';
 import { Flag } from './Flag';
 
@@ -20,7 +21,8 @@ function Lines({ lines }: { lines: string[] }) {
   return lines.map((line, i) =>
     i < last ? (
       <Fragment key={i}>
-        {line}
+        {/* the space keeps the words apart in the heading's text (search snippets, reader modes); it hangs at the break, unseen */}
+        {line}{' '}
         <br />
       </Fragment>
     ) : (
@@ -29,28 +31,35 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
+/** The links to the home page's sections: in-page on the home page, to the home page from any other */
+function homeHref(locale: Locale, page: PagePath) {
+  return page ? `/${locale}` : '';
+}
+
+/** The nav, shared by every page. `page` is the current page's path below its language ('' for the home page). */
+export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath }) {
   const other = otherLocale(locale);
+  const home = homeHref(locale, page);
   return (
     <header id="top">
       <nav className="nav" aria-label={t.nav.aria}>
-        <a className="nav__brand" href="#top" translate="no" lang="en">
+        <a className="nav__brand" href={home || '#top'} translate="no" lang="en">
           <span>
             Pops <em>and</em> Love
           </span>
         </a>
-        <a className="nav__link" href="#flavours">
+        <a className="nav__link" href={`${home}#flavours`}>
           {t.nav.flavours}
         </a>
-        <a className="nav__link" href="#how">
+        <a className="nav__link" href={`${home}#how`}>
           {t.nav.how}
         </a>
-        {/* The page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
-        <a className="lang" href={`/${other}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
+        {/* This page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
+        <a className="lang" href={`/${other}${page}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
           <Flag locale={other} />
           <span className="lang__code">{other.toUpperCase()}</span>
         </a>
-        <a className="btn btn--line" href="#order">
+        <a className="btn btn--line" href={`${home}#order`}>
           {t.nav.ctaShort ? (
             <>
               <span className="cta-long">{t.nav.cta}</span>
@@ -273,7 +282,7 @@ function Close({ t }: { t: Dictionary }) {
         <a className="link" href={`mailto:${CONTACT.email}`} translate="no" lang="en">
           {CONTACT.email}
         </a>
-        <a className="link" href={CONTACT.instagram} rel="noopener">
+        <a className="link" href={CONTACT.instagram} rel="me noopener">
           {'Instagram '}
           <span translate="no" lang="en">
             {CONTACT.instagramHandle}
@@ -284,7 +293,9 @@ function Close({ t }: { t: Dictionary }) {
   );
 }
 
-function Footer({ t }: { t: Dictionary }) {
+/** The footer, shared by every page (see Header for `page`) */
+export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath }) {
+  const home = homeHref(locale, page);
   return (
     <footer className="footer">
       <div className="footer__row">
@@ -295,8 +306,11 @@ function Footer({ t }: { t: Dictionary }) {
           </span>
         </p>
         <nav aria-label={t.footer.navAria}>
-          <a href="#flavours">{t.nav.flavours}</a>
-          <a href="#how">{t.nav.how}</a>
+          <a href={`${home}#flavours`}>{t.nav.flavours}</a>
+          <a href={`${home}#how`}>{t.nav.how}</a>
+          <a href={`/${locale}/privacy`} aria-current={page === '/privacy' ? 'page' : undefined}>
+            {t.privacy.link}
+          </a>
         </nav>
       </div>
       <p className="footer__mark" translate="no" lang="en" aria-hidden="true">
@@ -322,7 +336,7 @@ export function Home({ locale }: { locale: Locale }) {
         <HowToOrder t={t} />
         <Close t={t} />
       </main>
-      <Footer t={t} />
+      <Footer t={t} locale={locale} />
     </>
   );
 }
