@@ -19,6 +19,7 @@ export const CONTACT = {
   email: 'popsandlove@gmail.com',
   /** E.164; shown locally as 0878 837 052 */
   telephone: '+359878837052',
+  telephoneDisplay: '+359 878 837 052',
   instagram: 'https://www.instagram.com/popsandlovee/',
   instagramHandle: '@popsandlovee',
 } as const;
@@ -26,3 +27,13 @@ export const CONTACT = {
 /** The page background (black cherry): theme colour, icons, Open Graph image */
 export const BRAND_BG = '#1F0D17';
 export const BRAND_TEXT = '#F4E6DF';
+
+/**
+ * When each page's words last changed (YYYY-MM-DD): the sitemap's <lastmod> and the date on the privacy notice. Change the date
+ * by hand along with the copy. A build-time date would move on every deploy, and search engines learn to ignore a lastmod that
+ * always changes; Vercel exposes the deployed commit's SHA but not its date, and its shallow clone has no history to ask.
+ */
+export const CONTENT_UPDATED = {
+  home: '2026-11-24',
+  privacy: '2026-11-24',
+} as const;
