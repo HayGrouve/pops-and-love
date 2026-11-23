@@ -47,8 +47,9 @@ const s = {
     cursor: 'pointer',
   },
   link: { padding: '10px 0', color: text, fontWeight: 500, textUnderlineOffset: 7 },
-  // The standard Cyrillic letterforms the whole site uses (see the Bulgarian notes in app/globals.css)
-  cyrillic: { fontLanguageOverride: '"RUS"', fontFeatureSettings: '"locl" 0' },
+  // The standard Cyrillic letterforms the whole site uses: Sofia Sans keeps them behind its Russian locl, and Vollkorn falls back
+  // to them without a Bulgarian one (see the Bulgarian notes in app/globals.css)
+  cyrillic: { fontLanguageOverride: '"RUS"' },
 } satisfies Record<string, CSSProperties>;
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
@@ -65,7 +66,9 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
             Pops <em>and</em> Love
           </p>
           <h1 style={s.h1}>
-            Something <em>went wrong.</em>
+            Something
+            <br />
+            <em>went wrong.</em>
           </h1>
           <p style={{ ...s.bg, ...s.cyrillic }} lang="bg">
             Нещо се обърка.
