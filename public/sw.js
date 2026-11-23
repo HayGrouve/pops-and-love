@@ -25,6 +25,11 @@ const CURRENT = [OFFLINE, PAGES, FILES];
 
 const LOCALES = ['bg', 'en'];
 const offlinePage = (locale) => `/${locale}/offline`;
+/** The offline page's label face, which only its stylesheet names (the HTML preloads the rest) */
+const OFFLINE_FONTS = {
+  en: ['/fonts/sofia-sans-extra-condensed-normal-latin.woff2'],
+  bg: ['/fonts/sofia-sans-extra-condensed-normal-latin.woff2', '/fonts/sofia-sans-extra-condensed-normal-cyrillic.woff2'],
+};
 /** How long a page may take before a saved copy is shown instead */
 const PATIENCE = 4000;
 
@@ -53,7 +58,7 @@ self.addEventListener('install', (event) => {
         if (!response.ok) throw new Error(`sw: ${offlinePage(locale)} answered ${response.status}`);
         const html = await response.clone().text();
         await cache.put(offlinePage(locale), response);
-        await cache.addAll(filesIn(html));
+        await cache.addAll([...new Set([...filesIn(html), ...OFFLINE_FONTS[locale]])]);
       }
       await self.skipWaiting();
     })(),

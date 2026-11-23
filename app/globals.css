@@ -562,7 +562,7 @@ html[lang=bg] .status__say{font-feature-settings:"locl" 0}
 /* The connection banner: a slim cream bubble low on the left, its tail towards the edge, a rose strip like the guide's bubbles.
    Fixed (nothing moves), at the foot of the screen, clear of the nav's button. While offline it types • • • before its sentence;
    back online it says so and leaves. On the offline page the page itself says it, so only "back online" shows there. */
-.netbar{position:fixed;z-index:8;left:var(--gutter);bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(46ch,100vw - 2 * var(--gutter));pointer-events:none}
+.netbar{position:fixed;z-index:8;left:var(--gutter);bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(64ch,100vw - 2 * var(--gutter));pointer-events:none}
 .netbar__say{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:12px 18px 11px;background:var(--text);color:var(--bg);font-size:15px;font-weight:500;line-height:1.4;text-wrap:pretty;box-shadow:0 18px 36px -16px rgba(8,2,5,.85);transform-origin:20px calc(100% + 12px)}
 .netbar__say::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent)}
 .netbar__say::before{content:"";position:absolute;top:calc(100% - 1px);left:18px;width:14px;height:12px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
