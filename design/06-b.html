@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pops and Love | Cake Pops, Made to Order</title>
+<meta name="description" content="Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for your date. Boxes of 6, 12 or 24.">
+<meta name="theme-color" content="#1F0D17">
+<link rel="preload" href="assets/fonts/sofia-sans-extra-condensed-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sofia-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/sofia-sans.css">
+<style>
+:root{
+  --bg:#1F0D17;
+  --surface-1:#2A1420;
+  --text:#F4E6DF;
+  --muted:#BBA8B0;
+  --hairline:rgba(244,230,223,.14);
+  --control-border:rgba(244,230,223,.45);
+  --accent:#E1939C;
+  --accent-hover:#EFA7AF;
+  --on-accent:#1F0D17;
+  --display:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;
+  --sans:'Sofia Sans',system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --gutter:clamp(20px,4.45vw,72px);
+  --content:min(100vw - 2*var(--gutter),1680px);
+  --section:clamp(88px,10vw,168px);
+  --h2:clamp(56px,4.2vw + 44px,124px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark;background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--text);outline-offset:4px}
+::selection{background:var(--accent);color:var(--on-accent)}
+h1,h2,h3,.logo,.num,.mark{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+h1,h2,h3{text-wrap:balance}
+h2{font-size:var(--h2);line-height:.9}
+h3{font-weight:700;font-size:clamp(24px,1.1vw + 14px,30px);line-height:1}
+p{text-wrap:pretty}
+.wrap{width:min(100% - 2*var(--gutter),1680px);margin-inline:auto}
+section{scroll-margin-top:calc(clamp(32px,4vw,56px) - var(--section))}
+.craft,.close{scroll-margin-top:0}
+.skip{position:absolute;left:var(--gutter);top:14px;z-index:9;padding:10px 18px;border-radius:999px;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 16px/1 var(--sans);text-decoration:none;white-space:nowrap;transition:transform .2s var(--ease)}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:scale(.98)}
+.btn-ghost{min-height:44px;padding:0 22px;border:1px solid var(--control-border);background:none;color:var(--text);font-size:15px}
+.btn-ghost:hover{border-color:var(--text);background:none}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:6px}
+.link:hover{text-decoration-color:var(--text)}
+
+/* Hero */
+.hero{--pad:clamp(24px,6dvh,64px);--fs:min(calc(var(--content)*.167),25.5dvh);--ph:min(calc((100dvh - 72px - var(--pad) - 1.38*var(--fs))/.65),calc((var(--content) - 26rem)/1.14));position:relative;display:flex;flex-direction:column;min-height:100dvh;overflow:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.nav{position:relative;z-index:3;display:flex;align-items:center;gap:clamp(20px,2.6vw,40px);height:72px}
+.logo{font-size:28px;line-height:1;text-decoration:none}
+.nav-links{display:flex;gap:clamp(20px,2.6vw,40px);margin-left:auto;font-size:15px;font-weight:500;color:var(--muted)}
+.nav-links a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.nav-links a:hover{color:var(--text)}
+.hero-body{flex:1;display:flex;flex-direction:column;padding-block:var(--pad) clamp(32px,7dvh,64px)}
+h1{margin-left:-.03em;font-size:var(--fs);line-height:.9}
+.line{display:block;animation:rise .7s var(--ease) both}
+.line+.line{animation-delay:.08s}
+.hero-foot{position:relative;z-index:3;margin-top:auto;max-width:23rem}
+.sub{color:var(--muted);animation:rise .7s var(--ease) .16s both}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:26px;animation:rise .7s var(--ease) .24s both}
+.hero-art{display:contents}
+.hero-pops{position:absolute;z-index:2;right:calc((100vw - var(--content))/2 - var(--ph)*.11);bottom:0;width:auto;max-width:none;height:var(--ph);transform:translateY(22%);pointer-events:none;filter:drop-shadow(0 .5vw 1vw rgba(10,3,8,.45));mask-image:linear-gradient(#000 71%,transparent 78%);animation:fade .7s var(--ease) .12s both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes fade{from{opacity:0}}
+
+/* Flavour guide */
+.guide{padding-top:var(--section)}
+.card{position:relative;padding:clamp(56px,6.2vw,96px) clamp(20px,4vw,64px) clamp(44px,5vw,76px);background:var(--surface-1);text-align:center}
+.card::before{content:"";position:absolute;inset:8px;border:1px solid var(--hairline);pointer-events:none}
+.card-head p{margin-top:clamp(14px,1.4vw,22px);color:var(--muted);text-wrap:balance}
+.pops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:40px 8px;margin-top:clamp(8px,1.6vw,28px)}
+.pops li{display:flex;flex-direction:column;align-items:center}
+.pops img{position:relative;left:-2.4%;width:136%;max-width:none;margin:0 -18% -11%;transform-origin:51.8% 88%;transform:rotate(var(--r)) scale(calc(var(--s)*var(--f,1)),var(--s));transition:transform .45s var(--ease)}
+.pops li:hover img{transform:translateY(-6px) rotate(var(--r)) scale(calc(var(--s)*var(--f,1)),var(--s))}
+.pops h3{font-size:clamp(20px,5.6vw,26px);white-space:nowrap}
+.pops h3::before{content:"";display:block;width:1px;height:32px;margin:0 auto 18px;background:var(--control-border)}
+.pops p{margin-top:8px;font-size:15px;line-height:1.4;color:var(--muted);text-wrap:balance}
+
+/* Craft */
+.craft{position:relative;display:grid;align-items:center;min-height:clamp(560px,58vw,920px);margin-top:clamp(24px,4vw,64px)}
+.craft-img{position:absolute;inset:0 auto 0 0;width:54%;height:100%;object-fit:cover;object-position:50% 100%;mask-image:linear-gradient(transparent,rgba(0,0,0,.1) 10%,rgba(0,0,0,.45) 24%,#000 42%,#000 82%,rgba(0,0,0,.45) 91%,rgba(0,0,0,.1) 97%,transparent),linear-gradient(90deg,#000 38%,rgba(0,0,0,.72) 52%,rgba(0,0,0,.4) 65%,rgba(0,0,0,.16) 78%,rgba(0,0,0,.04) 90%,transparent);mask-composite:intersect}
+.craft-copy{position:relative;width:42%;margin-left:auto;container-type:inline-size}
+.craft h2{margin-left:-.03em;font-size:19.4cqw}
+.craft p{max-width:26rem;margin-top:clamp(22px,2.4vw,36px);color:var(--muted)}
+.craft .note{margin-top:22px;padding-top:20px;border-top:1px solid var(--hairline);font-size:15px}
+
+/* How to order */
+.how{padding-top:var(--section)}
+.how h2{margin-left:-.03em}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,72px);margin-top:clamp(28px,3vw,44px);padding-top:clamp(24px,2.4vw,36px);border-top:1px solid var(--hairline)}
+.num{display:block;font-size:clamp(60px,5.6vw,88px);line-height:.9;color:var(--accent)}
+.steps h3{margin-top:14px}
+.steps p{max-width:21rem;margin-top:10px;font-size:16px;color:var(--muted)}
+.how-img{width:100%;max-width:1760px;margin:clamp(4px,1.6vw,28px) auto 0;mask-image:linear-gradient(transparent 2%,rgba(0,0,0,.1) 12%,rgba(0,0,0,.45) 26%,#000 46%,#000 76%,rgba(0,0,0,.45) 88%,rgba(0,0,0,.1) 96%,transparent),linear-gradient(90deg,transparent,rgba(0,0,0,.12) 4%,rgba(0,0,0,.5) 11%,#000 20%,#000 80%,rgba(0,0,0,.5) 89%,rgba(0,0,0,.12) 96%,transparent);mask-composite:intersect}
+
+/* Close */
+.close{display:grid;place-content:center;justify-items:center;min-height:100dvh;padding:var(--section) var(--gutter);text-align:center}
+.close h2{font-size:min(max(var(--content)*.145,min(var(--content)*.24,110px)),23dvh);line-height:.88}
+.close p{margin-top:clamp(20px,2.4vw,32px);color:var(--muted);text-wrap:balance}
+.close .btn{margin-top:clamp(28px,3vw,40px)}
+.contact{display:flex;flex-wrap:wrap;justify-content:center;gap:0 32px;margin-top:18px;font-size:15px;color:var(--muted)}
+
+/* Footer */
+footer{overflow:clip;border-top:1px solid var(--hairline);padding:clamp(14px,1.6vw,24px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;container-type:inline-size;font-size:15px;color:var(--muted)}
+.foot nav{display:flex;gap:28px}
+.foot a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.foot a:hover{color:var(--text)}
+.mark{flex-basis:100%;margin-top:clamp(20px,3vw,48px);padding-bottom:calc(var(--gutter) - .1em);margin-left:-.03em;font-size:calc(100cqw/4.88);line-height:.8;white-space:nowrap;color:var(--text)}
+
+/* Scroll reveal: only armed by the script, just before an element scrolls into view */
+.js .rv,.js .rvs>*{transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.js .rvs>*{transition-delay:calc(var(--i)*55ms)}
+.js .rv.wait,.js .rvs.wait>*{opacity:0;transform:translateY(18px);transition:none}
+
+@media (max-width:1199px){
+  .pops{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 8px}
+  .pops img{width:112%;margin:0 -6% -9%}
+}
+@media (max-width:899px){
+  .hero{--fs:min(calc(var(--content)*.259),12.5dvh)}
+  .brk{display:block}
+  .hero-body{flex:none;padding-bottom:28px}
+  .hero-foot{margin-top:clamp(18px,3dvh,32px);max-width:27rem}
+  .hero-art{display:block;position:relative;flex:1 1 0;min-height:140px;max-height:min(65.6vw,420px);margin-top:auto}
+  .hero-pops{top:-20%;right:0;bottom:auto;height:calc(100%/.65);transform:translateX(21.7%)}
+  .craft{display:block;min-height:0}
+  .craft-img{position:static;width:100%;height:auto;aspect-ratio:10/11;mask-image:linear-gradient(transparent,rgba(0,0,0,.1) 10%,rgba(0,0,0,.45) 24%,#000 42%,#000 82%,rgba(0,0,0,.45) 91%,rgba(0,0,0,.1) 97%,transparent)}
+  .craft-copy{width:auto;margin-top:24px}
+  .steps{grid-template-columns:1fr;gap:28px}
+  .steps li{display:grid;grid-template-columns:clamp(48px,14vw,72px) 1fr;align-items:start}
+  .num{grid-row:span 2;font-size:64px}
+  .steps h3{margin-top:6px}
+  .how-img{aspect-ratio:16/10;object-fit:cover;margin-top:24px}
+  .close{min-height:0;padding-block:clamp(96px,18vw,144px)}
+}
+@media (max-width:699px){
+  body{font-size:16px}
+  .nav{height:64px}
+  .nav-links{display:none}
+  .btn-ghost{margin-left:auto}
+  .logo{font-size:26px}
+}
+@media (max-width:559px){
+  .pops{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media print{
+  .js .rv.wait,.js .rvs.wait>*{opacity:1;transform:none}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="hero">
+  <nav class="nav wrap" aria-label="Main">
+    <a class="logo" href="#top" translate="no">Pops and Love</a>
+    <div class="nav-links">
+      <a href="#flavours">Flavours</a>
+      <a href="#how">How to Order</a>
+    </div>
+    <a class="btn btn-ghost" href="#order">Order a Box</a>
+  </nav>
+  <div class="hero-body wrap">
+    <h1><span class="line">Cake Pops,</span> <span class="line">Made to <span class="brk">Order.</span></span></h1>
+    <div class="hero-foot">
+      <p class="sub">6 flavours, rolled and dipped by hand. Name the date and your box is baked fresh for it.</p>
+      <p class="actions"><a class="btn" href="#order">Order a Box</a> <a class="link" href="#flavours">See the Flavours</a></p>
+    </div>
+  </div>
+  <div class="hero-art"><img class="hero-pops" src="assets/img/pop-b-bouquet-chocolate-matte.webp" width="1800" height="1306" alt="Seven milk chocolate cake pops on sticks, dusted with gold sugar" fetchpriority="high"></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="guide" id="flavours" aria-labelledby="guide-title">
+    <div class="wrap">
+      <div class="card">
+        <div class="card-head rv">
+          <h2 id="guide-title">The Flavour Guide</h2>
+          <p>6 flavours. Mix them however you like in one box.</p>
+        </div>
+        <ul class="pops rvs" role="list">
+          <li style="--i:0;--r:-3deg;--s:1">
+            <img src="assets/img/pop-flavour-raspberry-cut.webp" width="700" height="900" alt="Raspberry cake pop, deep pink with a chocolate drizzle" loading="lazy" decoding="async">
+            <h3>Raspberry</h3>
+            <p>Tart berry, white chocolate</p>
+          </li>
+          <li style="--i:1;--r:2deg;--s:.95;--f:-1">
+            <img src="assets/img/pop-flavour-blueberry-cut.webp" width="700" height="900" alt="Blueberry cake pop, violet blue with a chocolate drizzle" loading="lazy" decoding="async">
+            <h3>Blueberry</h3>
+            <p>Wild berries, vanilla cream</p>
+          </li>
+          <li style="--i:2;--r:1deg;--s:1.03">
+            <img src="assets/img/pop-flavour-caramel-cut.webp" width="700" height="900" alt="Salted caramel cake pop, golden amber with a chocolate drizzle" loading="lazy" decoding="async">
+            <h3>Salted Caramel</h3>
+            <p>Slow-cooked, flaky sea salt</p>
+          </li>
+          <li style="--i:3;--r:-2deg;--s:.97;--f:-1">
+            <img src="assets/img/pop-flavour-strawberry-cut.webp" width="700" height="900" alt="Strawberry and cream cake pop, soft pink with a chocolate drizzle" loading="lazy" decoding="async">
+            <h3>Strawberry &amp; Cream</h3>
+            <p>Ripe berry, whipped cream</p>
+          </li>
+          <li style="--i:4;--r:3deg;--s:1.01">
+            <img src="assets/img/pop-flavour-vanilla-cut.webp" width="700" height="900" alt="Vanilla bean cake pop, ivory with a chocolate drizzle" loading="lazy" decoding="async">
+            <h3>Vanilla Bean</h3>
+            <p>Real vanilla, nothing else</p>
+          </li>
+          <li style="--i:5;--r:-1deg;--s:.96;--f:-1">
+            <img src="assets/img/pop-flavour-lemon-cut.webp" width="700" height="900" alt="Lemon cake pop, pale yellow with a chocolate drizzle" loading="lazy" decoding="async">
+            <h3>Lemon</h3>
+            <p>Sharp curd, soft sponge</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="craft" id="craft" aria-labelledby="craft-title">
+    <img class="craft-img" src="assets/img/pop-tray-burgundy.jpg" width="1600" height="2208" alt="Chocolate and white cake pops in paper cases on a gold tray, one topped with a gold heart" loading="lazy" decoding="async">
+    <div class="wrap">
+      <div class="craft-copy rv">
+        <h2 id="craft-title">Rolled, Dipped<br>and Finished<br>by Hand.</h2>
+        <p>Sponge baked from scratch, crumbled with buttercream and dipped in real chocolate, one pop at a time. Boxes&nbsp;of&nbsp;6,&nbsp;12&nbsp;or&nbsp;24.</p>
+        <p class="note">Macarons and celebration cakes are made on request.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 class="rv" id="how-title">How to Order</h2>
+      <ol class="steps rvs" role="list">
+        <li style="--i:0">
+          <span class="num" aria-hidden="true">1</span>
+          <h3>Name the Date</h3>
+          <p>Say what you are celebrating and how many people are coming. Order at least 5&nbsp;days ahead.</p>
+        </li>
+        <li style="--i:1">
+          <span class="num" aria-hidden="true">2</span>
+          <h3>Choose Your Flavours</h3>
+          <p>Pick from the guide or ask for a suggestion. You get a price before anything is baked.</p>
+        </li>
+        <li style="--i:2">
+          <span class="num" aria-hidden="true">3</span>
+          <h3>Collect or Get It Delivered</h3>
+          <p>Fresh on the day, boxed and ready to give.</p>
+        </li>
+      </ol>
+    </div>
+    <img class="how-img rv" src="assets/img/pop-row-tray-wide.jpg" width="2400" height="840" alt="White and chocolate cake pops in paper cases lined up along a gold tray" loading="lazy" decoding="async">
+  </section>
+
+  <section class="close" id="order" aria-labelledby="order-title">
+    <div class="rv">
+      <h2 id="order-title">Have a Date<br>in Mind?</h2>
+      <p>Send the day and the occasion, and get ideas and a price back.</p>
+      <a class="btn" href="mailto:popsandlove@gmail.com?subject=Cake%20pop%20order">Order a Box</a>
+      <div class="contact">
+        <a class="link" href="https://www.instagram.com/popsandlovee/" rel="noopener">Instagram @popsandlovee</a>
+        <a class="link" href="mailto:popsandlove@gmail.com">popsandlove@gmail.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot wrap">
+    <p>© 2026 <span translate="no">Pops and Love</span>. Cake pops made to order.</p>
+    <nav aria-label="Footer">
+      <a href="#flavours">Flavours</a>
+      <a href="#how">How to Order</a>
+    </nav>
+    <p class="mark" translate="no" aria-hidden="true">Pops and Love</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.classList.add('js');
+  var steps = [];
+  for (var i = 0; i <= 20; i++) steps.push(i / 20);
+  function show(el) { el.classList.remove('wait'); enter.unobserve(el); arm.unobserve(el); }
+  var enter = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) show(e.target); });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  var arm = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var el = e.target;
+      if (e.isIntersecting && scrollY > 0 && e.boundingClientRect.top > innerHeight && !el.classList.contains('wait')) {
+        el.classList.add('wait');
+        setTimeout(show, 3000, el);
+      }
+    });
+  }, { rootMargin: '0px 0px 30% 0px', threshold: steps });
+  document.querySelectorAll('.rv,.rvs').forEach(function (el) { arm.observe(el); enter.observe(el); });
+})();
+</script>
+</body>
+</html>

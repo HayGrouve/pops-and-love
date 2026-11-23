@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Pops and Love | Six design directions</title>
+<link rel="stylesheet" href="assets/fonts/sofia-sans.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #FFFBF6;
+    color: #3D0F1C;
+    font: 400 18px/1.55 'Sofia Sans', system-ui, sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 56px 24px 96px; }
+  h1 {
+    font: 800 clamp(44px, 7vw, 84px)/0.92 'Sofia Sans Extra Condensed', 'Sofia Sans', sans-serif;
+    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+  }
+  .lede { max-width: 60ch; margin: 0 0 56px; }
+  .concepts { list-style: none; margin: 0; padding: 0; display: grid; gap: 56px; }
+  .concept a {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 32px;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  .concept img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
+  .concept h2 {
+    font: 800 clamp(34px, 4vw, 52px)/0.95 'Sofia Sans Extra Condensed', 'Sofia Sans', sans-serif;
+    margin: 0 0 8px;
+  }
+  .concept p { margin: 0 0 16px; }
+  .open { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+  .concept a:hover .open { color: #D92B3A; }
+  .concept a:focus-visible { outline: 3px solid #D92B3A; outline-offset: 8px; }
+  @media (max-width: 767px) {
+    main { padding: 40px 16px 72px; }
+    .concept a { grid-template-columns: 1fr; gap: 16px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pops and Love</h1>
+  <p class="lede">Six design directions for the landing page. The first five share the same content, so the comparison is about look and feel. The sixth is the trimmed-down, cake pop first version. Photos and contact details are placeholders.</p>
+  <ol class="concepts">
+    <li class="concept">
+      <a href="01-sugar-block.html">
+        <img src="assets/previews/sugar-block-hero.jpg" width="1200" height="750" alt="Sugar Block: huge condensed headline on a butter-yellow wall with a sprinkle cake in the corner">
+        <div>
+          <h2>Sugar Block</h2>
+          <p>Loud and modern. Butter and blush colour blocks taken from the photography, one strawberry-red accent, very large condensed type.</p>
+          <span class="open">Open Sugar Block</span>
+        </div>
+      </a>
+    </li>
+    <li class="concept">
+      <a href="02-midnight-box.html">
+        <img src="assets/previews/midnight-box-hero.jpg" width="1200" height="750" alt="Midnight Box: fine serif headline on a black-cherry page beside a heart made of macarons">
+        <div>
+          <h2>Midnight Box</h2>
+          <p>Grown-up and gift-like. Pastel sweets glowing out of a black-cherry page, a fine display serif, and a flavour guide like the card inside a chocolate box.</p>
+          <span class="open">Open Midnight Box</span>
+        </div>
+      </a>
+    </li>
+    <li class="concept">
+      <a href="03-pop-stand.html">
+        <img src="assets/previews/pop-stand-hero.jpg" width="1200" height="750" alt="Pop Stand: six illustrated cake pops on a stand beside a geometric headline on a pale pink page">
+        <div>
+          <h2>Pop Stand</h2>
+          <p>Light and playful, kept clean. Pick a cake pop from the stand and the whole page takes on that flavour's colour.</p>
+          <span class="open">Open Pop Stand</span>
+        </div>
+      </a>
+    </li>
+    <li class="concept">
+      <a href="04-sweet-shop.html">
+        <img src="assets/previews/sweet-shop-hero.jpg" width="1200" height="750" alt="Sweet Shop: striped pink awning over a mint page with a centred serif headline and arched photo windows">
+        <div>
+          <h2>Sweet Shop</h2>
+          <p>Warm and classic. A striped awning, mint and pink, arched shop windows and a friendly serif, like the front of an old-fashioned sweet shop.</p>
+          <span class="open">Open Sweet Shop</span>
+        </div>
+      </a>
+    </li>
+    <li class="concept">
+      <a href="05-midnight-block.html">
+        <img src="assets/previews/midnight-block-hero.jpg" width="1200" height="750" alt="Midnight Block: a huge fine serif headline on a plum wall beside a chocolate cake on a dark wooden table">
+        <div>
+          <h2>Midnight Block</h2>
+          <p>Sugar Block's layout in Midnight Box's colours. Full-bleed blocks and very large type, a black-cherry page and one rose accent. Adds the flavour guide, a cut-open cake pop and the three box sizes.</p>
+          <span class="open">Open Midnight Block</span>
+        </div>
+      </a>
+    </li>
+    <li class="concept">
+      <a href="06-midnight-pop.html">
+        <img src="assets/previews/midnight-pop-hero.jpg" width="1200" height="750" alt="Midnight Pop: a huge heavy condensed headline, Cake pops, made to order, on a black-cherry page beside chocolate cake pops in a dark vase">
+        <div>
+          <h2>Midnight Pop</h2>
+          <p>Sugar Block's heavy condensed type on Midnight Box's black-cherry page, with the cake pop as the only hero. Five short sections: the flavour guide with six pops, one line on how they are made, how to order, and one way to get in touch.</p>
+          <span class="open">Open Midnight Pop</span>
+        </div>
+      </a>
+    </li>
+    <li class="concept">
+      <a href="07-midnight-pop.html">
+        <img src="assets/previews/midnight-pop-07-hero.png" width="1200" height="750" alt="Midnight Pop 07: a heavy soft serif headline, Cake pops, made to order, with the second line in italic, on a black-cherry page beside chocolate cake pops in a dark vase">
+        <div>
+          <h2>Midnight Pop 07</h2>
+          <p>Midnight Pop refined: square buttons throughout, Fraunces for the big headings with an italic accent, smooth scrolling between sections, and a few quiet touches: hovered flavour pops lift to the front and, when clicked, introduce themselves in a speech bubble (tap on phones). In English and Bulgarian, opening in the browser’s language, with a flag to switch.</p>
+          <span class="open">Open Midnight Pop 07</span>
+        </div>
+      </a>
+    </li>
+  </ol>
+</main>
+</body>
+</html>

@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en" data-flavour="strawberry">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Pops and Love | Cake pops made by hand</title>
+<meta name="description" content="Pops and Love makes cake pops, celebration cakes, cupcakes and macarons by hand, to order.">
+<link rel="stylesheet" href="assets/fonts/jost.css">
+<script>
+  (function (root) {
+    root.classList.add('js');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('intro');
+  })(document.documentElement);
+</script>
+<style>
+  /* Concept 3, "Pop Stand". One family (Jost), one ink, and a flavour system that recolours the page.
+     Placeholder copy and stand-in photography throughout. */
+
+  @property --tint   { syntax: '<color>'; inherits: true; initial-value: #FCEBEF; }
+  @property --coat   { syntax: '<color>'; inherits: true; initial-value: #F2A7B8; }
+  @property --strong { syntax: '<color>'; inherits: true; initial-value: #C93A62; }
+  @property --crumb  { syntax: '<color>'; inherits: true; initial-value: #F0D5AC; }
+  @property --cream  { syntax: '<color>'; inherits: true; initial-value: #F8C3CF; }
+
+  :root {
+    --ink: #2B1B3A;
+    --paper: #FFFDFB;
+    --stick: #FFFDF9;
+    --tint: #FCEBEF; --coat: #F2A7B8; --strong: #C93A62; --crumb: #F0D5AC; --cream: #F8C3CF;
+    --muted: color-mix(in srgb, var(--ink) 78%, var(--tint));
+    --hair: color-mix(in srgb, var(--ink) 16%, transparent);
+    --pad: clamp(20px, 4vw, 48px);
+    --max: 1360px;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    transition: --tint .35s var(--ease), --coat .35s var(--ease), --strong .35s var(--ease), --crumb .35s var(--ease), --cream .35s var(--ease);
+    scroll-padding-top: 24px;
+  }
+  html[data-flavour="pistachio"]  { --tint: #F1F6E6; --coat: #B9CF8E; --strong: #557628; --crumb: #D9D69B; --cream: #F3F1D2; }
+  html[data-flavour="caramel"]    { --tint: #FBF1DF; --coat: #E0A458; --strong: #9A5915; --crumb: #DDB67C; --cream: #F8E6C3; }
+  html[data-flavour="chocolate"]  { --tint: #F3ECE8; --coat: #5A3327; --strong: #5A3327; --crumb: #80503B; --cream: #B58268; }
+  html[data-flavour="vanilla"]    { --tint: #FBF6E9; --coat: #F6E7C1; --strong: #7D6119; --crumb: #F3E0B4; --cream: #FFF8E8; }
+  html[data-flavour="blueberry"]  { --tint: #EEF0FB; --coat: #9AA5E0; --strong: #4551AE; --crumb: #F1DFAE; --cream: #BCC2EC; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--tint);
+    color: var(--ink);
+    font: 400 18px/1.55 'Jost', 'Century Gothic', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, ul, ol, figure { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .wrap { max-width: var(--max); margin-inline: auto; padding-inline: var(--pad); }
+
+  h1, h2 { font-weight: 600; text-wrap: balance; }
+  h1 { font-size: clamp(42px, 4.5vw, 66px); line-height: 1.02; letter-spacing: -.024em; }
+  h2 { font-size: clamp(32px, 3.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; }
+
+  /* Wordmark: the bowls of the two p's are filled so each reads as a pop on a stick. */
+  .mark { position: relative; display: inline-block; isolation: isolate; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .mark i { position: relative; font-style: normal; }
+  .mark i::before {
+    content: ""; position: absolute; z-index: -1; border-radius: 50%;
+    left: .1815em; top: .709em; width: .26em; height: .26em;
+    background: var(--fill);
+  }
+  .mark .p1 { --fill: #F2A7B8; }
+  .mark .p2 { --fill: #B9CF8E; }
+
+  /* Buttons: every interactive thing is a pill. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 52px; padding: 0 28px; border-radius: 999px;
+    font: 600 17px/1 'Jost', system-ui, sans-serif; text-decoration: none; white-space: nowrap;
+    transition: transform .15s var(--ease), background-color .2s var(--ease);
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--strong); color: #FFFDFB; }
+  .btn-primary:hover { background: color-mix(in srgb, var(--strong) 86%, var(--ink)); }
+  .btn-ghost { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+  .btn-ghost:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .btn-small { min-height: 44px; padding: 0 22px; font-size: 16px; }
+
+  /* Header */
+  .site-header { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .site-header .mark { font-size: 27px; padding-block: 10px; }
+  .site-nav { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 36px); }
+  .site-nav a:not(.btn) { font-size: 17px; text-decoration: none; padding: 12px 2px; }
+  .site-nav a:not(.btn):hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+
+  /* Hero */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(32px, 5vw, 64px); align-items: center;
+    min-height: calc(min(100dvh, 860px) - 72px);
+    padding-block: 24px 64px;
+  }
+  .hero-copy p { margin-top: 22px; max-width: 34ch; font-size: clamp(18px, 1.45vw, 21px); line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+
+  /* The stand. Every length is a fraction of the stage width (cqw), so it scales from phone to desktop. */
+  .stage { container-type: inline-size; width: 100%; max-width: 740px; justify-self: end; }
+  .rack {
+    --d: 18.919cqw;      /* ball diameter */
+    --dx: 16.216cqw;     /* slot width */
+    --dy: 15.676cqw;     /* extra stick on the tall pops */
+    --st: 15.946cqw;     /* visible stick on the short pops */
+    --lift: 3.3cqw;
+    position: relative; display: grid; grid-template-columns: repeat(6, var(--dx)); align-items: end;
+    padding: 3.6cqw 1.351cqw 1.2cqw;
+  }
+  .pop { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pop input { position: absolute; left: 50%; top: 8cqw; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+  .pop-drop, .pop-lift { display: flex; flex-direction: column; align-items: center; }
+  .pop-lift { transition: transform .28s var(--ease); }
+  .ball { position: relative; z-index: 1; flex: none; width: var(--d); height: var(--d); max-width: none; border-radius: 50%; }
+  .stick {
+    flex: none; width: max(3px, 1.05cqw); height: calc(var(--st) + 4.96cqw); margin-top: -.76cqw; border-radius: 2px;
+    background: linear-gradient(90deg, var(--stick) 0 40%, color-mix(in srgb, var(--ink) 24%, var(--stick)) 100%);
+  }
+  .pop.tall .stick { height: calc(var(--st) + var(--dy) + 4.96cqw); }
+  .pop input:checked ~ .pop-drop .pop-lift { transform: translateY(calc(var(--lift) * -1)); }
+  .intro .pop input:checked ~ .pop-drop .pop-lift { transform: none; }
+  .pop input:focus-visible ~ .pop-drop .ball,
+  .rack.hint .pop input:checked ~ .pop-drop .ball { outline: 3px solid var(--ink); outline-offset: 5px; }
+  @media (hover: hover) {
+    .pop:hover input:not(:checked) ~ .pop-drop .pop-lift { transform: translateY(calc(var(--lift) * -.4)); }
+  }
+  .stand { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 5.405cqw; border-radius: 999px; background: var(--strong); }
+  .rack::after {
+    content: ""; position: absolute; left: 5%; right: 5%; bottom: -2.4cqw; height: 4cqw;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 20%, transparent), transparent);
+  }
+  .readout { margin-top: calc(3.4cqw + 14px); padding-inline: 1.351cqw; min-height: 6.2em; }
+  .readout-name { font-weight: 600; font-size: clamp(24px, 2.3vw, 32px); line-height: 1.1; letter-spacing: -.012em; }
+  .readout-desc { margin-top: 8px; max-width: 46ch; color: var(--muted); text-wrap: pretty; }
+
+  html:not(.js) .pop { pointer-events: none; cursor: default; }
+  html:not(.js) .pop input { visibility: hidden; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    .pop-drop { animation: drop .62s cubic-bezier(.3, 1.28, .5, 1) both; animation-delay: calc(var(--i) * 85ms + 120ms); }
+    /* "Meet the flavours" answers with one small wave along the stand. */
+    .rack.wave .pop { animation: hop .46s var(--ease) both; animation-delay: calc(var(--i) * 55ms); }
+  }
+  @keyframes hop {
+    40% { transform: translateY(-2.6cqw); }
+    to { transform: none; }
+  }
+  @keyframes drop {
+    from { transform: translateY(-17cqw); opacity: 0; }
+    35% { opacity: 1; }
+    to { transform: none; opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root, .pop-lift, .btn { transition: none; }
+  }
+
+  /* Sections */
+  .section { padding-block: clamp(72px, 9vw, 136px); }
+  .section-paper { background: var(--paper); }
+  .head { max-width: 620px; }
+  .head p { margin-top: 16px; font-size: clamp(18px, 1.4vw, 20px); color: var(--muted); text-wrap: pretty; }
+
+  /* Inside a pop: a labelled cross-section. Leader lines on wide screens, a colour key on narrow ones. */
+  .anatomy-row { display: grid; justify-items: center; margin-top: clamp(48px, 6vw, 88px); }
+  .anatomy { position: relative; width: clamp(250px, 27vw, 390px); --gap: clamp(36px, 5vw, 80px); }
+  .anatomy svg { width: 100%; height: auto; overflow: visible; }
+  .a-coat, .key-coat { fill: var(--coat); background: var(--coat); }
+  .a-shell { fill: color-mix(in srgb, var(--coat) 84%, var(--ink)); }
+  .a-crumb { fill: var(--crumb); }
+  .a-stick { fill: var(--stick); stroke: color-mix(in srgb, var(--ink) 16%, transparent); stroke-width: .5; }
+  .cr-d { fill: color-mix(in srgb, var(--crumb) 82%, var(--ink)); }
+  .cr-l { fill: color-mix(in srgb, var(--crumb) 62%, #fff); }
+  .cr-c { fill: var(--cream); }
+  .lead { position: absolute; top: var(--y); height: 1px; background: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 55%, transparent); }
+  .lead::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+  .lead.r { left: var(--x); right: calc(var(--gap) * -1); }
+  .lead.r::after { left: -3px; }
+  .lead.l { left: calc(var(--gap) * -1); right: calc(100% - var(--x)); }
+  .lead.l::after { right: -3px; }
+  .parts li { position: absolute; top: var(--y); width: clamp(190px, 21vw, 280px); transform: translateY(-.78em); }
+  .parts li.r { left: calc(100% + var(--gap) + 16px); }
+  .parts li.l { right: calc(100% + var(--gap) + 16px); text-align: right; }
+  .parts b { display: block; font-weight: 600; font-size: 21px; line-height: 1.25; letter-spacing: -.005em; }
+  .parts span { display: block; margin-top: 4px; font-size: 17px; line-height: 1.4; color: var(--muted); text-wrap: balance; }
+
+  /* More than pops: circular photos in three clearly different sizes. */
+  .more-grid { display: grid; grid-template-columns: 1.5fr 1fr .8fr; gap: clamp(28px, 4.5vw, 72px); align-items: start; margin-top: clamp(40px, 5vw, 72px); }
+  .more-grid img { width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 50%; background: var(--paper); }
+  .more-a { max-width: 440px; }
+  .more-a img { object-position: 50% 14%; }
+  .more-b { max-width: 300px; margin-top: clamp(72px, 11vw, 170px); }
+  .more-b img { object-position: 0% 50%; }
+  .more-c { max-width: 220px; margin-top: clamp(8px, 2vw, 28px); }
+  .more-c img { object-position: 72% 50%; }
+  figcaption { margin-top: 20px; }
+  figcaption b { display: block; font-weight: 600; font-size: 22px; line-height: 1.2; letter-spacing: -.008em; }
+  figcaption span { display: block; margin-top: 4px; max-width: 30ch; font-size: 17px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+
+  /* Pick a box: the count drawn literally. */
+  .boxes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: clamp(28px, 6vw, 96px); margin-top: clamp(40px, 5vw, 72px); }
+  .box { --dot: clamp(32px, 3.4vw, 48px); display: grid; grid-template-columns: repeat(var(--cols), var(--dot)); gap: 11px; width: max-content; padding: 20px; border-radius: 20px; background: var(--tint); }
+  .dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / .38), rgb(255 255 255 / 0) 46%), var(--c); }
+  .box-item b { display: block; margin-top: 20px; font-weight: 600; font-size: 22px; line-height: 1.2; letter-spacing: -.008em; }
+  .box-item span { display: block; margin-top: 4px; font-size: 17px; line-height: 1.45; color: var(--muted); }
+
+  /* How to order */
+  .how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 112px); align-items: start; }
+  .how-intro p { margin-top: 16px; max-width: 34ch; font-size: clamp(18px, 1.4vw, 20px); color: var(--muted); }
+  .order { margin-top: 36px; }
+  .contact { margin-top: 26px; display: grid; gap: 2px; }
+  .contact a { justify-self: start; padding: 10px 0; font-size: 19px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; text-decoration-color: var(--hair); }
+  .contact a:hover { text-decoration-color: currentColor; }
+  .steps { counter-reset: step; display: grid; gap: clamp(28px, 3.4vw, 44px); padding-top: 6px; }
+  .steps li { position: relative; padding-left: 76px; counter-increment: step; }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: -4px; width: 48px; height: 48px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--strong); color: #FFFDFB; font-weight: 600; font-size: 20px;
+  }
+  .steps li:not(:last-child)::after { content: ""; position: absolute; left: 23px; top: 52px; bottom: calc(clamp(28px, 3.4vw, 44px) * -1 + 4px); width: 2px; border-radius: 2px; background: var(--hair); }
+  .steps b { display: block; font-weight: 600; font-size: clamp(22px, 2vw, 27px); line-height: 1.2; letter-spacing: -.012em; }
+  .steps span { display: block; margin-top: 6px; max-width: 38ch; color: var(--muted); text-wrap: pretty; }
+
+  /* Footer */
+  .site-footer { padding-block: clamp(56px, 7vw, 96px) 36px; background: var(--paper); }
+  .site-footer .mark { font-size: clamp(56px, 16.4vw, 232px); letter-spacing: -.045em; }
+  .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: clamp(28px, 4vw, 56px); padding-top: 22px; border-top: 1px solid var(--hair); font-size: 16px; }
+  .foot-row ul { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+  .foot-row a { display: inline-block; padding: 10px 0; text-decoration: none; }
+  .foot-row a:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .foot-row p { padding: 10px 0; color: var(--muted); }
+
+  /* Tablet and down */
+  @media (max-width: 1023px) {
+    .site-nav a:not(.btn) { display: none; }
+    .anatomy { width: 100%; max-width: 640px; }
+    .anatomy svg { width: min(260px, 64vw); margin-inline: auto; }
+    .lead { display: none; }
+    .parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; margin-top: 44px; }
+    .parts li, .parts li.l, .parts li.r { position: relative; inset: auto; width: auto; transform: none; text-align: left; padding-left: 30px; }
+    .parts li::before { content: ""; position: absolute; left: 0; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--key); box-shadow: inset 0 0 0 1px var(--hair); }
+  }
+  @media (max-width: 859px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; min-height: 0; padding-block: 28px 56px; }
+    .hero-copy p { max-width: 40ch; }
+    .stage { justify-self: center; max-width: 560px; }
+    .readout { min-height: 7em; }
+    .how { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .more-grid { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .more-a { max-width: min(320px, 82%); }
+    .more-b { max-width: min(230px, 62%); margin-top: 0; margin-left: auto; }
+    .more-c { max-width: min(180px, 50%); margin-top: 0; margin-left: 8%; }
+    .boxes { flex-direction: column; align-items: flex-start; gap: 40px; }
+    .box { --dot: 32px; }
+  }
+  @media (max-width: 559px) {
+    .site-header .mark { font-size: 24px; }
+    .actions .btn { flex: 1 1 auto; }
+    .parts { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .steps li { padding-left: 64px; }
+  }
+</style>
+</head>
+<body id="top">
+
+<!-- Shared paint for the illustrated pops -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="ball"><circle cx="50" cy="50" r="48"/></clipPath>
+    <radialGradient id="vol" cx="36%" cy="30%" r="76%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".3"/>
+      <stop offset=".44" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2B1B3A" stop-opacity=".26"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".62" stop-color="#2B1B3A" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2B1B3A" stop-opacity=".14"/>
+    </linearGradient>
+    <radialGradient id="spec">
+      <stop offset="0" stop-color="#fff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cres" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".34"/>
+      <stop offset=".42" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2B1B3A" stop-opacity=".22"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<header class="wrap site-header">
+  <a class="mark" href="#top" aria-label="Pops and Love, home"><span aria-hidden="true"><i class="p1">p</i>o<i class="p2">p</i>s &amp; love</span></a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="#flavours">Flavours</a>
+    <a href="#inside">Inside a pop</a>
+    <a href="#boxes">Boxes</a>
+    <a href="#how">How to order</a>
+    <a class="btn btn-primary btn-small" href="#order">Start an order</a>
+  </nav>
+</header>
+
+<main>
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Cake pops, made with love.</h1>
+      <p>Pick a flavour from the stand. We bake, roll and dip every pop by hand, for birthdays, weddings and Tuesdays.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#order">Start an order</a>
+        <a class="btn btn-ghost" href="#flavours" id="meet">Meet the flavours</a>
+      </div>
+    </div>
+
+    <div class="stage" id="flavours">
+      <div class="rack" role="radiogroup" aria-label="Flavours. Choose one to see what is in it.">
+        <label class="pop tall" style="--i:0">
+          <input type="radio" name="flavour" value="strawberry" checked>
+          <span class="pop-drop"><span class="pop-lift">
+            <svg class="ball" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="48" fill="#F2A7B8"/><g clip-path="url(#ball)"><g fill="none" stroke="#FFF8F4" stroke-width="2.2" stroke-linecap="round" transform="rotate(-21 50 50)"><path d="M-8 18Q50 7 108 23M108 33Q46 19-8 36M-8 50Q54 33 108 54M108 67Q50 49-8 65M-8 80Q50 64 108 85"/></g><g fill="#C4365F" opacity=".85"><polygon points="51.17,53.64 49.85,52.34 49.89,51.3 51.54,51.22 52.26,52.8"/><polygon points="76.94,52.2 77.99,52.78 76.87,53.97 75.77,53.52 76.15,52.29"/><polygon points="16.28,52.84 17.56,51.04 18.98,51.91 18.39,53.62"/><polygon points="46.72,75.62 48.68,75.01 49.96,76.75 48.27,77.45"/><polygon points="44.68,62.05 45.04,63.61 43.93,64.02 43.12,63.17 43.48,61.95"/><polygon points="64.85,24.98 63.35,25.03 62.62,23.53 64.85,22.96"/><polygon points="24.66,32.54 25.9,31.5 27.14,33.11 26.22,33.81 24.2,34.19"/><polygon points="41.02,41.46 41.08,40.37 42.39,39.48 43.08,40.57 42.46,41.65"/><polygon points="72.43,71.43 72.29,69.62 73.16,69.43 74.31,70.49 73.58,71.51"/></g></g><circle cx="50" cy="50" r="48" fill="url(#vol)"/><circle cx="50" cy="50" r="48" fill="url(#rim)"/><ellipse cx="33" cy="27" rx="13" ry="7.5" transform="rotate(-34 33 27)" fill="url(#spec)"/></svg>
+            <span class="stick"></span>
+          </span></span>
+          <span class="sr-only">Strawberry and cream</span>
+        </label>
+        <label class="pop" style="--i:1">
+          <input type="radio" name="flavour" value="pistachio">
+          <span class="pop-drop"><span class="pop-lift">
+            <svg class="ball" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="48" fill="#B9CF8E"/><g clip-path="url(#ball)"><polygon fill="#5F7F33" points="61.91,30.53 64.23,32.71 61.75,33.89 59.5,32.08"/><polygon fill="#7C9A45" points="71.63,25.34 67.94,26.67 66.85,23.09 68.88,20.65 70.64,22.57"/><polygon fill="#7C9A45" points="49.35,71.29 47.68,74.79 44.45,71.47 47.96,68.35"/><polygon fill="#5F7F33" points="72.29,36.87 70.88,40.86 68.36,40.23 66.92,38.44 68.89,34.76"/><polygon fill="#6E8C3B" points="26.73,30.88 26.21,33.64 22.13,35.11 22.47,30.9"/><polygon fill="#7C9A45" points="34.65,10.7 32.38,12.69 28.19,10.89 29.28,6.97 31.99,7.93"/><polygon fill="#A98250" points="22.45,61.35 24.32,61.89 26.3,64.29 22.37,65.3 20.51,64.06"/><polygon fill="#7C9A45" points="21.4,18.18 23.98,18.61 24.53,22.76 20.96,22.85 19.36,20.45"/><polygon fill="#6E8C3B" points="57.26,30.85 56.12,34.94 52.53,33.47 53.8,30.56"/><polygon fill="#5F7F33" points="24.56,40.9 26.51,42.44 24.84,44.54 22.94,42.47"/><polygon fill="#5F7F33" points="49.58,13.23 51.54,15.03 49,17.01 46.93,15.12"/><polygon fill="#6E8C3B" points="44.82,8.65 46.25,10.81 44.5,13.53 42.78,10.46"/><polygon fill="#94AE5A" points="24.96,53.46 25.39,51.66 28.09,51.18 28.27,53.84 26.03,55.65"/><polygon fill="#94AE5A" points="64.49,42.42 62.53,44.88 60.19,43.58 59.94,41.08 62.24,39.27"/><polygon fill="#94AE5A" points="85.78,25.49 88.76,24.66 90.6,27.91 86.77,30.63 83.97,27.63"/><polygon fill="#94AE5A" points="80.15,32.75 77.7,33.71 77.52,31.77 78.71,29.41 81.27,30.25"/><polygon fill="#94AE5A" points="81.83,62.06 81.86,57.95 85.23,59.23 84.37,62.25"/><polygon fill="#94AE5A" points="42.97,45.39 44.42,43.1 45.95,45.29 44.13,47.33"/><polygon fill="#7C9A45" points="82.47,40.57 84.97,39.91 86.89,42.01 84.17,43.88"/><polygon fill="#5F7F33" points="41.97,31.92 42.51,35.05 38.66,35.5 38.61,31.65"/><polygon fill="#E6ECC6" points="55.27,11.17 58.83,14.53 55.8,16.4 52.54,13.26"/><polygon fill="#7C9A45" points="50.53,54.5 49.18,55.43 48.42,53.73 49.65,51.33 50.57,52.71"/><polygon fill="#7C9A45" points="52.72,5.1 52.34,7.93 50.13,8.76 49.04,6.47 50.05,4.34"/><polygon fill="#7C9A45" points="75.14,50.52 75.47,46.69 79.77,48.65 78.35,52.34"/><polygon fill="#7C9A45" points="32.81,40.54 34.46,41.43 33.51,43.05 31.58,42.84 31.18,41.27"/><polygon fill="#6E8C3B" points="49.98,27.2 49.09,29.22 46.58,28.17 46.11,25.93 48.67,24.47"/><polygon fill="#7C9A45" points="70.55,52.23 71.08,54.43 69.08,55.91 68.31,53.38"/><polygon fill="#E6ECC6" points="7.74,52.44 6.07,50.79 7.49,49.45 9.56,49.77 10.04,52.33"/><polygon fill="#94AE5A" points="73.99,30.18 70.73,32.22 67.41,31.52 70.71,26.74"/><polygon fill="#E6ECC6" points="35.67,23.96 32.66,22.51 33.94,19.38 36.97,20.06"/><polygon fill="#A98250" points="15.1,29.8 12.24,30.73 11.13,26.9 14.9,25.38"/><polygon fill="#6E8C3B" points="13.39,52.74 12.1,49.98 14.45,48.03 17.72,48.5 15.85,53.8"/><polygon fill="#7C9A45" points="6.89,35.09 7.15,32.13 11.6,33.76 9.31,37.21"/><polygon fill="#5F7F33" points="75.68,20.72 76.54,22.53 75.54,23.97 73.35,23.4 74.17,21.51"/><polygon fill="#94AE5A" points="36.41,58.62 34.44,56.2 38.79,54.78 38.52,58.6"/><polygon fill="#7C9A45" points="34.4,44.82 37.73,46.94 37.54,50.95 33.83,48.87"/><polygon fill="#A98250" points="90.9,63.15 88.89,61.12 91.38,60.33 92.65,62.28"/><polygon fill="#7C9A45" points="70.32,62.85 72.7,62.03 73.92,64.61 71.33,65.77"/><polygon fill="#A98250" points="63.5,17.72 64.8,19.7 63.2,20.81 61.52,19.52"/><polygon fill="#A98250" points="28.76,19.96 29.81,21.84 28.08,24.11 26.55,22.41 26.36,19.89"/></g><circle cx="50" cy="50" r="48" fill="url(#vol)"/><circle cx="50" cy="50" r="48" fill="url(#rim)"/><ellipse cx="33" cy="27" rx="13" ry="7.5" transform="rotate(-34 33 27)" fill="url(#spec)"/></svg>
+            <span class="stick"></span>
+          </span></span>
+          <span class="sr-only">Pistachio</span>
+        </label>
+        <label class="pop tall" style="--i:2">
+          <input type="radio" name="flavour" value="caramel">
+          <span class="pop-drop"><span class="pop-lift">
+            <svg class="ball" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="48" fill="#E0A458"/><g clip-path="url(#ball)"><g fill="none" stroke="#B0691D" stroke-width="2.5" stroke-linecap="round" transform="rotate(17 50 50)"><path d="M-8 27Q50 14 108 31M108 47Q48 31-8 50M-8 68Q52 52 108 73"/></g><g fill="#FFFDF6" opacity=".95"><rect x="25.06" y="55.5" width="2.76" height="2.76" rx=".3" transform="rotate(1 26.44 56.88)"/><rect x="59.14" y="48.01" width="3.41" height="3.41" rx=".3" transform="rotate(64 60.85 49.71)"/><rect x="18.34" y="46.85" width="2.31" height="2.31" rx=".3" transform="rotate(4 19.49 48.01)"/><rect x="34.07" y="61.62" width="2.62" height="2.62" rx=".3" transform="rotate(34 35.38 62.93)"/><rect x="46.7" y="54.92" width="2.55" height="2.55" rx=".3" transform="rotate(39 47.97 56.19)"/><rect x="85.48" y="37.79" width="2.45" height="2.45" rx=".3" transform="rotate(41 86.71 39.01)"/><rect x="63.61" y="33.95" width="3.47" height="3.47" rx=".3" transform="rotate(72 65.35 35.68)"/><rect x="76.28" y="23.43" width="2.79" height="2.79" rx=".3" transform="rotate(85 77.67 24.82)"/><rect x="13.63" y="32.87" width="2.61" height="2.61" rx=".3" transform="rotate(13 14.94 34.17)"/><rect x="49.53" y="41.83" width="2.46" height="2.46" rx=".3" transform="rotate(26 50.76 43.06)"/><rect x="37.61" y="30.75" width="2.94" height="2.94" rx=".3" transform="rotate(74 39.08 32.22)"/></g></g><circle cx="50" cy="50" r="48" fill="url(#vol)"/><circle cx="50" cy="50" r="48" fill="url(#rim)"/><ellipse cx="33" cy="27" rx="13" ry="7.5" transform="rotate(-34 33 27)" fill="url(#spec)"/></svg>
+            <span class="stick"></span>
+          </span></span>
+          <span class="sr-only">Salted caramel</span>
+        </label>
+        <label class="pop" style="--i:3">
+          <input type="radio" name="flavour" value="chocolate">
+          <span class="pop-drop"><span class="pop-lift">
+            <svg class="ball" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="48" fill="#5A3327"/><g clip-path="url(#ball)"><rect fill="#F2A7B8" x="74.88" y="49.66" width="6.4" height="2.1" rx="1.05" transform="rotate(88 78.08 50.71)"/><rect fill="#F6E7C1" x="57.55" y="52.25" width="6.4" height="2.1" rx="1.05" transform="rotate(149 60.75 53.3)"/><rect fill="#B9CF8E" x="11.41" y="65.71" width="6.4" height="2.1" rx="1.05" transform="rotate(41 14.61 66.76)"/><rect fill="#9AA5E0" x="73.33" y="35.41" width="6.4" height="2.1" rx="1.05" transform="rotate(87 76.53 36.46)"/><rect fill="#E0A458" x="34.12" y="85.48" width="6.4" height="2.1" rx="1.05" transform="rotate(153 37.32 86.53)"/><rect fill="#F2A7B8" x="39.31" y="25.96" width="6.4" height="2.1" rx="1.05" transform="rotate(67 42.51 27.01)"/><rect fill="#F6E7C1" x="27.83" y="66.02" width="6.4" height="2.1" rx="1.05" transform="rotate(38 31.03 67.07)"/><rect fill="#B9CF8E" x="28.07" y="52.19" width="6.4" height="2.1" rx="1.05" transform="rotate(25 31.27 53.24)"/><rect fill="#9AA5E0" x="24.11" y="39.4" width="6.4" height="2.1" rx="1.05" transform="rotate(59 27.31 40.45)"/><rect fill="#E0A458" x="74.87" y="23.31" width="6.4" height="2.1" rx="1.05" transform="rotate(126 78.07 24.36)"/><rect fill="#F2A7B8" x="45.17" y="48.81" width="6.4" height="2.1" rx="1.05" transform="rotate(172 48.37 49.86)"/><rect fill="#F6E7C1" x="51.13" y="23.28" width="6.4" height="2.1" rx="1.05" transform="rotate(60 54.33 24.33)"/><rect fill="#B9CF8E" x="76.98" y="66.01" width="6.4" height="2.1" rx="1.05" transform="rotate(145 80.18 67.06)"/><rect fill="#9AA5E0" x="54.61" y="86.03" width="6.4" height="2.1" rx="1.05" transform="rotate(115 57.81 87.08)"/><rect fill="#E0A458" x="29.65" y="29.83" width="6.4" height="2.1" rx="1.05" transform="rotate(118 32.85 30.88)"/><rect fill="#F2A7B8" x="83.88" y="37.37" width="6.4" height="2.1" rx="1.05" transform="rotate(158 87.08 38.42)"/><rect fill="#F6E7C1" x="65.05" y="20.57" width="6.4" height="2.1" rx="1.05" transform="rotate(109 68.25 21.62)"/><rect fill="#B9CF8E" x="37.61" y="58.12" width="6.4" height="2.1" rx="1.05" transform="rotate(16 40.81 59.17)"/><rect fill="#9AA5E0" x="28.11" y="77.32" width="6.4" height="2.1" rx="1.05" transform="rotate(19 31.31 78.37)"/><rect fill="#E0A458" x="32.33" y="11.8" width="6.4" height="2.1" rx="1.05" transform="rotate(152 35.53 12.85)"/><rect fill="#F2A7B8" x="45.17" y="67.18" width="6.4" height="2.1" rx="1.05" transform="rotate(147 48.37 68.23)"/><rect fill="#F6E7C1" x="14.25" y="51.9" width="6.4" height="2.1" rx="1.05" transform="rotate(165 17.45 52.95)"/></g><circle cx="50" cy="50" r="48" fill="url(#vol)"/><circle cx="50" cy="50" r="48" fill="url(#rim)"/><ellipse cx="33" cy="27" rx="13" ry="7.5" transform="rotate(-34 33 27)" fill="url(#spec)"/></svg>
+            <span class="stick"></span>
+          </span></span>
+          <span class="sr-only">Dark chocolate</span>
+        </label>
+        <label class="pop tall" style="--i:4">
+          <input type="radio" name="flavour" value="vanilla">
+          <span class="pop-drop"><span class="pop-lift">
+            <svg class="ball" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="48" fill="#F6E7C1"/><g clip-path="url(#ball)"><g fill="#5A3327" opacity=".5"><circle cx="12.44" cy="52.94" r="0.57"/><circle cx="53.41" cy="90.83" r="0.63"/><circle cx="63.25" cy="89.94" r="0.68"/><circle cx="71.12" cy="79.8" r="0.88"/><circle cx="93.24" cy="57.18" r="0.99"/><circle cx="18.49" cy="79.68" r="0.96"/><circle cx="76.86" cy="76.33" r="0.72"/><circle cx="25.18" cy="66.1" r="0.68"/><circle cx="43.98" cy="17.42" r="0.96"/><circle cx="11.43" cy="62.48" r="0.59"/><circle cx="20.83" cy="17.57" r="0.79"/><circle cx="78.17" cy="31.66" r="0.65"/><circle cx="77.32" cy="82.26" r="0.96"/><circle cx="89.47" cy="48.28" r="0.78"/><circle cx="14.49" cy="24.78" r="0.96"/><circle cx="27.97" cy="84.91" r="1"/><circle cx="54.27" cy="83.22" r="0.74"/><circle cx="75.61" cy="13.68" r="0.72"/><circle cx="34.44" cy="63.03" r="1.07"/><circle cx="77.46" cy="57.49" r="1.02"/><circle cx="49.73" cy="7.83" r="0.63"/><circle cx="61.86" cy="7.7" r="0.61"/><circle cx="85.94" cy="44.98" r="0.61"/><circle cx="84.35" cy="21.98" r="0.72"/><circle cx="23.51" cy="46.86" r="0.74"/><circle cx="65.93" cy="18.51" r="0.95"/><circle cx="31.43" cy="24.1" r="0.58"/><circle cx="26.83" cy="71.3" r="0.75"/><circle cx="41.79" cy="41.26" r="1.06"/><circle cx="30.44" cy="57.96" r="0.69"/><circle cx="94.81" cy="49.27" r="0.67"/><circle cx="14.5" cy="66.8" r="0.85"/><circle cx="49.16" cy="70.83" r="0.93"/><circle cx="49.99" cy="32.27" r="0.94"/><circle cx="38.06" cy="25.7" r="0.74"/><circle cx="23.95" cy="39.88" r="0.81"/><circle cx="56.9" cy="60.53" r="0.57"/><circle cx="36.59" cy="33.08" r="0.63"/><circle cx="58.4" cy="52.45" r="0.88"/><circle cx="16.62" cy="34.49" r="0.58"/><circle cx="42.68" cy="54.43" r="0.62"/><circle cx="43.48" cy="60.85" r="0.93"/><circle cx="36.24" cy="82.58" r="0.98"/><circle cx="58.81" cy="76.36" r="1.04"/><circle cx="31.57" cy="9.31" r="1.04"/><circle cx="16.82" cy="74.85" r="0.65"/><circle cx="85.36" cy="32.65" r="1.01"/><circle cx="45" cy="5.33" r="0.64"/><circle cx="59.28" cy="16.84" r="1.04"/><circle cx="34.32" cy="43.36" r="0.65"/><circle cx="34.13" cy="17.39" r="1"/><circle cx="5.79" cy="44.7" r="0.91"/><circle cx="29.35" cy="15.86" r="1.09"/><circle cx="70.13" cy="38.47" r="0.78"/></g></g><circle cx="50" cy="50" r="48" fill="url(#vol)"/><circle cx="50" cy="50" r="48" fill="url(#rim)"/><ellipse cx="33" cy="27" rx="13" ry="7.5" transform="rotate(-34 33 27)" fill="url(#spec)"/></svg>
+            <span class="stick"></span>
+          </span></span>
+          <span class="sr-only">Vanilla bean</span>
+        </label>
+        <label class="pop" style="--i:5">
+          <input type="radio" name="flavour" value="blueberry">
+          <span class="pop-drop"><span class="pop-lift">
+            <svg class="ball" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="48" fill="#9AA5E0"/><g clip-path="url(#ball)"><path d="M106 31.6Q58 61.6-6 41.6" fill="none" stroke="#2B1B3A" stroke-opacity=".16" stroke-width="1.8"/><path d="M-6-6H106V30Q58 60-6 40Z" fill="#FBF4E8"/><polygon fill="#4A55B5" points="52.83,41.56 50.93,42.69 50.2,41.57 50.03,39.1 52.34,38.99"/><polygon fill="#4A55B5" points="64.35,19.53 65.39,18.05 67.49,18.96 67.94,20.69 65.69,21.85"/><polygon fill="#6F78CC" points="76.45,32.23 78.18,32.17 78.22,33.92 76.58,35.21 75.14,33.94"/><polygon fill="#6F78CC" points="26.58,37.9 26.66,40.46 23.9,41.49 24.23,38.15"/><polygon fill="#4A55B5" points="40.17,15.41 39.36,17.37 37.16,16.36 37.4,14.22 39.44,13.47"/><polygon fill="#6F78CC" points="26.19,28.26 25.75,29.42 24.43,30.08 23.52,28.6 24.65,27.68"/><polygon fill="#6F78CC" points="51.6,24.35 48.8,23.15 49.64,20.85 52.38,21.04 53.86,23.24"/><polygon fill="#4A55B5" points="61.07,35.76 58.4,35.22 58.85,32.98 61.07,34.16"/><polygon fill="#6F78CC" points="44.77,33.31 43.06,34.53 41.96,33.38 42.55,31.55"/><polygon fill="#4A55B5" points="80.05,19.67 81.41,19.89 80.95,21.85 79.08,22.14 78.79,20.78"/></g><circle cx="50" cy="50" r="48" fill="url(#vol)"/><circle cx="50" cy="50" r="48" fill="url(#rim)"/><ellipse cx="33" cy="27" rx="13" ry="7.5" transform="rotate(-34 33 27)" fill="url(#spec)"/></svg>
+            <span class="stick"></span>
+          </span></span>
+          <span class="sr-only">Blueberry</span>
+        </label>
+        <div class="stand" aria-hidden="true"></div>
+      </div>
+      <div class="readout" aria-live="polite" aria-atomic="true">
+        <p class="readout-name" id="r-name">Strawberry and cream</p>
+        <p class="readout-desc" id="r-desc">Vanilla sponge, strawberry buttercream, a pink white-chocolate shell and a drizzle of white chocolate.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-paper" id="inside" aria-labelledby="inside-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="inside-title">What goes into a pop</h2>
+        <p>Four steps, all done by hand. Change the flavour on the stand and the centre changes with it.</p>
+      </div>
+      <div class="anatomy-row">
+        <div class="anatomy">
+          <svg viewBox="0 0 100 128" role="img" aria-label="A cake pop cut open: a thin chocolate shell around a soft centre of sponge and buttercream, on a paper stick.">
+            <defs><clipPath id="face"><ellipse cx="50" cy="50" rx="32.4" ry="44.4"/></clipPath></defs>
+            <path class="a-coat" d="M50 2A48 48 0 0 0 50 98Z"/>
+            <path d="M50 2A48 48 0 0 0 50 98Z" fill="url(#cres)"/>
+            <ellipse class="a-shell" cx="50" cy="50" rx="36" ry="48"/>
+            <ellipse class="a-crumb" cx="50" cy="50" rx="32.4" ry="44.4"/>
+            <g clip-path="url(#face)"><circle class="cr-d" cx="27.85" cy="72.46" r="0.8"/><circle class="cr-l" cx="42.95" cy="66.4" r="0.92"/><circle class="cr-d" cx="55.32" cy="89.29" r="1.18"/><circle class="cr-l" cx="43.05" cy="74.94" r="0.95"/><circle class="cr-d" cx="43.39" cy="81.83" r="1.33"/><circle class="cr-d" cx="48.54" cy="16.93" r="0.93"/><circle class="cr-d" cx="23.31" cy="43.02" r="1.47"/><circle class="cr-d" cx="65.84" cy="30.6" r="1.31"/><circle class="cr-d" cx="23.04" cy="62.48" r="1.18"/><circle class="cr-l" cx="22.17" cy="57.66" r="0.77"/><circle class="cr-d" cx="71.9" cy="44.51" r="1.46"/><circle class="cr-d" cx="64.97" cy="85.66" r="1.08"/><circle class="cr-d" cx="57.74" cy="13.39" r="1.37"/><circle class="cr-l" cx="29.24" cy="19.95" r="0.61"/><circle class="cr-l" cx="50.96" cy="7.68" r="0.62"/><circle class="cr-d" cx="58.66" cy="18" r="0.97"/><circle class="cr-l" cx="77.84" cy="44.26" r="0.66"/><circle class="cr-l" cx="40.07" cy="71.42" r="0.58"/><circle class="cr-l" cx="32.69" cy="47.85" r="1.01"/><circle class="cr-d" cx="36.53" cy="58.87" r="1.46"/><circle class="cr-l" cx="57.73" cy="56.29" r="1.28"/><circle class="cr-l" cx="41.89" cy="26.23" r="1.26"/><circle class="cr-l" cx="29.32" cy="36.15" r="0.56"/><circle class="cr-l" cx="58.88" cy="62.17" r="1.14"/><circle class="cr-l" cx="66.76" cy="18.16" r="0.53"/><circle class="cr-d" cx="63.79" cy="63.42" r="1.47"/><circle class="cr-d" cx="55.66" cy="28.74" r="0.73"/><circle class="cr-d" cx="56.64" cy="66.25" r="0.97"/><circle class="cr-l" cx="62.02" cy="78.25" r="1.1"/><circle class="cr-d" cx="31.19" cy="82.65" r="1.3"/><circle class="cr-l" cx="70.28" cy="61.04" r="1.4"/><circle class="cr-d" cx="50.11" cy="21.87" r="0.94"/><circle class="cr-d" cx="69.08" cy="54.16" r="0.52"/><circle class="cr-d" cx="58.57" cy="48.73" r="0.78"/><circle class="cr-l" cx="55.97" cy="76.88" r="0.98"/><circle class="cr-d" cx="46.03" cy="40.75" r="0.6"/><circle class="cr-l" cx="51.87" cy="32.93" r="1.13"/><circle class="cr-l" cx="51.17" cy="14.67" r="1.23"/><circle class="cr-l" cx="45.86" cy="68.19" r="0.6"/><circle class="cr-l" cx="39.04" cy="30.52" r="0.58"/><circle class="cr-l" cx="47.78" cy="11.98" r="1.27"/><circle class="cr-l" cx="32.59" cy="79.34" r="0.76"/><circle class="cr-l" cx="44.23" cy="56.69" r="1.47"/><circle class="cr-l" cx="60.06" cy="82.6" r="0.71"/><circle class="cr-d" cx="50.67" cy="39.09" r="0.91"/><circle class="cr-l" cx="37.06" cy="68.29" r="1.27"/><circle class="cr-d" cx="44.71" cy="47.65" r="1.04"/><circle class="cr-d" cx="34.43" cy="64.67" r="0.77"/><circle class="cr-l" cx="36.03" cy="40.48" r="1.44"/><circle class="cr-d" cx="60.73" cy="46.13" r="1.18"/><circle class="cr-d" cx="69.04" cy="40.39" r="1.06"/><circle class="cr-l" cx="54.53" cy="86.08" r="1.34"/><circle class="cr-l" cx="73.65" cy="60.31" r="0.52"/><circle class="cr-d" cx="70.57" cy="70.12" r="1.43"/><circle class="cr-d" cx="74.34" cy="52.92" r="0.75"/><circle class="cr-d" cx="55.62" cy="20.73" r="0.77"/><circle class="cr-l" cx="56.37" cy="82.61" r="1.18"/><circle class="cr-d" cx="54.84" cy="16.85" r="1.28"/><circle class="cr-d" cx="60.09" cy="58.72" r="1.41"/><circle class="cr-d" cx="22.75" cy="46.94" r="0.98"/><circle class="cr-l" cx="58.12" cy="36.51" r="1.23"/><circle class="cr-d" cx="31.4" cy="42.14" r="1.41"/><circle class="cr-d" cx="37.41" cy="52.56" r="1.28"/><circle class="cr-d" cx="29.61" cy="62.76" r="0.56"/><circle class="cr-l" cx="36.88" cy="47.58" r="1.46"/><circle class="cr-d" cx="40.08" cy="37.39" r="0.81"/><circle class="cr-l" cx="73.94" cy="47.34" r="1.35"/><circle class="cr-l" cx="62.07" cy="17.92" r="1.27"/><circle class="cr-l" cx="65.7" cy="74.9" r="0.57"/><circle class="cr-l" cx="67.38" cy="37.07" r="1.13"/><circle class="cr-l" cx="36.18" cy="25.14" r="1.18"/><circle class="cr-l" cx="34.42" cy="31.64" r="0.68"/><circle class="cr-d" cx="41.23" cy="78.44" r="0.84"/><circle class="cr-d" cx="60.8" cy="69.62" r="0.92"/><circle class="cr-l" cx="40.1" cy="45.33" r="0.68"/><circle class="cr-l" cx="77.43" cy="67.22" r="1.06"/><circle class="cr-l" cx="39.15" cy="14.69" r="1.24"/><circle class="cr-d" cx="78.8" cy="62.38" r="0.89"/><circle class="cr-d" cx="77.62" cy="53.4" r="0.79"/><circle class="cr-l" cx="62.2" cy="26.36" r="1.1"/><circle class="cr-d" cx="27.42" cy="39.13" r="0.73"/><circle class="cr-d" cx="41.13" cy="10.36" r="0.87"/><circle class="cr-d" cx="63.05" cy="21.98" r="0.94"/><circle class="cr-l" cx="57.55" cy="40.74" r="0.85"/><circle class="cr-l" cx="59.57" cy="29.86" r="1"/><circle class="cr-d" cx="41.96" cy="19.34" r="0.8"/><circle class="cr-d" cx="36.01" cy="76.96" r="0.75"/><circle class="cr-l" cx="27.48" cy="27.23" r="0.63"/><circle class="cr-d" cx="71.01" cy="30.83" r="0.98"/><circle class="cr-l" cx="44.94" cy="17.49" r="0.9"/><circle class="cr-d" cx="21.88" cy="37.27" r="0.58"/><circle class="cr-l" cx="63.54" cy="53.11" r="1.08"/><circle class="cr-l" cx="26.44" cy="45.32" r="1.35"/><circle class="cr-l" cx="63.51" cy="35.95" r="1.32"/><circle class="cr-d" cx="20.46" cy="50.25" r="1.1"/><circle class="cr-l" cx="60.67" cy="75.14" r="1.23"/><circle class="cr-d" cx="48.37" cy="27.44" r="1.36"/><circle class="cr-l" cx="63.81" cy="15.1" r="1.34"/><circle class="cr-d" cx="42.04" cy="90.58" r="1.44"/><circle class="cr-d" cx="38.65" cy="87.36" r="1.24"/><circle class="cr-l" cx="56.48" cy="71.5" r="0.69"/><circle class="cr-l" cx="61.23" cy="10.86" r="0.79"/><circle class="cr-d" cx="38.71" cy="62.15" r="0.86"/><circle class="cr-d" cx="37.55" cy="20.23" r="0.8"/><circle class="cr-l" cx="75.13" cy="73.49" r="1.16"/><circle class="cr-d" cx="35.59" cy="71.89" r="0.58"/><circle class="cr-d" cx="65.43" cy="82.08" r="1"/><circle class="cr-d" cx="30.76" cy="23.04" r="1.07"/><circle class="cr-l" cx="36.71" cy="34.15" r="1.44"/><circle class="cr-d" cx="68.83" cy="76.83" r="1.37"/><circle class="cr-d" cx="75.04" cy="36.27" r="1.45"/><circle class="cr-d" cx="26.55" cy="54.77" r="0.95"/><circle class="cr-d" cx="44.86" cy="61.31" r="0.53"/><circle class="cr-d" cx="68.73" cy="80.78" r="0.81"/><circle class="cr-d" cx="78.22" cy="40.88" r="0.81"/><circle class="cr-l" cx="50.73" cy="46.23" r="0.68"/><circle class="cr-l" cx="53.24" cy="24.95" r="0.87"/><circle class="cr-d" cx="54.31" cy="48.92" r="1.06"/><circle class="cr-d" cx="64.39" cy="67.56" r="0.87"/><circle class="cr-d" cx="47.82" cy="36.13" r="1"/><ellipse class="cr-c" cx="37" cy="34.5" rx="3.67" ry="1.74" transform="rotate(14 37 34.5)"/><ellipse class="cr-c" cx="60" cy="23" rx="2.8" ry="1.81" transform="rotate(91 60 23)"/><ellipse class="cr-c" cx="43" cy="68" rx="3.21" ry="2.29" transform="rotate(14 43 68)"/><ellipse class="cr-c" cx="66" cy="44" rx="3.4" ry="2.23" transform="rotate(25 66 44)"/><ellipse class="cr-c" cx="30" cy="54" rx="2.98" ry="1.92" transform="rotate(80 30 54)"/><ellipse class="cr-c" cx="56" cy="85" rx="3.76" ry="2.15" transform="rotate(72 56 85)"/><ellipse class="cr-c" cx="42" cy="17" rx="2.83" ry="1.82" transform="rotate(155 42 17)"/><ellipse class="cr-c" cx="69" cy="82" rx="2.67" ry="2.26" transform="rotate(117 69 82)"/><ellipse class="cr-c" cx="57" cy="34" rx="2.66" ry="2.09" transform="rotate(135 57 34)"/><ellipse class="cr-c" cx="37" cy="84" rx="3.52" ry="1.92" transform="rotate(120 37 84)"/></g>
+            <rect class="a-stick" x="47.7" y="49" width="4.6" height="79" rx="2.3"/>
+          </svg>
+          <span class="lead r" style="--x:77.8%;--y:17.19%" aria-hidden="true"></span>
+          <span class="lead r" style="--x:63%;--y:54.69%" aria-hidden="true"></span>
+          <span class="lead l" style="--x:37%;--y:26.95%" aria-hidden="true"></span>
+          <span class="lead l" style="--x:20.3%;--y:65.63%" aria-hidden="true"></span>
+          <ul class="parts">
+            <li class="r" style="--y:54.69%;--key:var(--crumb)"><b>Sponge baked from scratch</b><span>The same sponge that goes into our cakes.</span></li>
+            <li class="l" style="--y:26.95%;--key:var(--cream)"><b>Crumbled with buttercream</b><span>Just enough to keep the centre soft.</span></li>
+            <li class="l" style="--y:65.63%;--key:var(--coat)"><b>Rolled by hand</b><span>One at a time, so no two are quite the same.</span></li>
+            <li class="r" style="--y:17.19%;--key:color-mix(in srgb, var(--coat) 84%, var(--ink))"><b>Dipped in real chocolate</b><span>A thin shell that snaps when you bite.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="more" aria-labelledby="more-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="more-title">More than pops</h2>
+        <p>The same sponge and buttercream in bigger and smaller shapes, all made to order.</p>
+      </div>
+      <div class="more-grid">
+        <figure class="more-a">
+          <img src="assets/img/cake-ruffle-roses.webp" width="683" height="1024" loading="lazy" alt="A white ruffled buttercream cake topped with pink roses, on a silver cake stand.">
+          <figcaption><b>Celebration cakes</b><span>Layered, filled and finished to suit the day.</span></figcaption>
+        </figure>
+        <figure class="more-b">
+          <img src="assets/img/cupcake-pink.jpg" width="960" height="720" loading="lazy" alt="A cupcake with a tall swirl of pink buttercream.">
+          <figcaption><b>Cupcakes</b><span>By the dozen, with a proper swirl of buttercream.</span></figcaption>
+        </figure>
+        <figure class="more-c">
+          <img src="assets/img/macarons-three-on-pink.jpg" width="2400" height="1600" loading="lazy" alt="Three pastel macarons stacked on a pink background.">
+          <figcaption><b>Macarons</b><span>Crisp shells and soft centres, in the same six flavours.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-paper" id="boxes" aria-labelledby="boxes-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="boxes-title">Pick a box</h2>
+        <p>Mix the flavours however you like. We send a price with your order.</p>
+      </div>
+      <ul class="boxes">
+        <li class="box-item">
+          <div class="box" style="--cols:3" role="img" aria-label="A box holding six cake pops."><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#5A3327"></span></div>
+          <b>Box of 6</b><span>A thank-you, or a quiet treat.</span>
+        </li>
+        <li class="box-item">
+          <div class="box" style="--cols:4" role="img" aria-label="A box holding twelve cake pops."><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#5A3327"></span><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#5A3327"></span></div>
+          <b>Box of 12</b><span>A birthday or dinner with friends.</span>
+        </li>
+        <li class="box-item">
+          <div class="box" style="--cols:6" role="img" aria-label="A box holding twenty-four cake pops."><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#5A3327"></span><span class="dot" style="--c:#B9CF8E"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#5A3327"></span><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#E0A458"></span><span class="dot" style="--c:#5A3327"></span><span class="dot" style="--c:#F2A7B8"></span><span class="dot" style="--c:#F6E7C1"></span><span class="dot" style="--c:#9AA5E0"></span><span class="dot" style="--c:#5A3327"></span></div>
+          <b>Box of 24</b><span>A party, a wedding or the whole office.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="wrap how">
+      <div class="how-intro">
+        <h2 id="how-title">How to order</h2>
+        <p>Everything is made fresh, so please order at least 5 days ahead.</p>
+        <!-- PLACEHOLDER: contact details below are stand-ins until the real ones are known. -->
+        <div class="order" id="order">
+          <a class="btn btn-primary" href="#">Start an order</a>
+          <div class="contact">
+            <a href="#">Instagram @popsandlovee</a>
+            <a href="mailto:hello@example.com">popsandlove@gmail.com</a>
+          </div>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><b>Tell us the date</b><span>Message us with the day, the occasion and roughly how many people.</span></li>
+        <li><b>Choose your flavours</b><span>We suggest box sizes, help you mix flavours and send a price.</span></li>
+        <li><b>Collect or get it delivered</b><span>Fresh on the day, boxed and ready to hand over.</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="Pops and Love, back to top"><span aria-hidden="true"><i class="p1">p</i>o<i class="p2">p</i>s &amp; love</span></a>
+    <div class="foot-row">
+      <ul>
+        <li><a href="#flavours">Flavours</a></li>
+        <li><a href="#boxes">Boxes</a></li>
+        <li><a href="#how">How to order</a></li>
+        <li><a href="#">Instagram</a></li><!-- PLACEHOLDER: Instagram link -->
+      </ul>
+      <p>&copy; 2026 Pops and Love. Everything made to order.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var flavours = {
+      strawberry: ['Strawberry and cream', 'Vanilla sponge, strawberry buttercream, a pink white-chocolate shell and a drizzle of white chocolate.'],
+      pistachio: ['Pistachio', 'Pistachio sponge, pistachio cream, a white-chocolate shell and crushed roasted pistachios.'],
+      caramel: ['Salted caramel', 'Brown-butter sponge, salted caramel, a caramel-chocolate shell and a pinch of flaky salt.'],
+      chocolate: ['Dark chocolate', 'Cocoa sponge, chocolate ganache, a dark-chocolate shell and a scatter of sprinkles.'],
+      vanilla: ['Vanilla bean', 'Vanilla sponge, vanilla bean buttercream, a white-chocolate shell and nothing else.'],
+      blueberry: ['Blueberry', 'Lemon sponge, blueberry cream, a blueberry shell and a dip of white chocolate.']
+    };
+    var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="flavour"]'));
+    var nameEl = document.getElementById('r-name');
+    var descEl = document.getElementById('r-desc');
+
+    function show(key) {
+      if (!flavours[key] || root.dataset.flavour === key) return;
+      root.dataset.flavour = key;
+      nameEl.textContent = flavours[key][0];
+      descEl.textContent = flavours[key][1];
+    }
+    function settle() { root.classList.remove('intro'); }
+
+    radios.forEach(function (radio) {
+      radio.addEventListener('change', function () { settle(); show(radio.value); });
+    });
+    // A reload can restore a previously checked radio, so sync once on load.
+    var current = radios.filter(function (r) { return r.checked; })[0];
+    if (current) show(current.value);
+
+    // After the pops have dropped into the stand, let the chosen one lift.
+    if (root.classList.contains('intro')) window.setTimeout(settle, 1250);
+
+    // "Meet the flavours": point at the stand and hand keyboard focus to it.
+    var rack = document.querySelector('.rack');
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.getElementById('meet').addEventListener('click', function () {
+      var checked = radios.filter(function (r) { return r.checked; })[0] || radios[0];
+      var cue = reduced.matches ? 'hint' : 'wave';
+      settle();
+      rack.classList.remove('wave', 'hint');
+      void rack.offsetWidth;
+      rack.classList.add(cue);
+      window.setTimeout(function () { rack.classList.remove(cue); }, reduced.matches ? 1600 : 900);
+      window.setTimeout(function () { checked.focus({ preventScroll: true }); }, 0);
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+/* Vollkorn Black, the Cyrillic companion to Fraunces for Bulgarian headings. Static 900 instances from Google Fonts
+   (css2?family=Vollkorn:ital,wght@0,900;1,900), Cyrillic subset only: Latin, digits and punctuation stay in Fraunces, which sits
+   first in the stack, so the brand name and every comma, full stop and question mark keep the English drawing and the line keeps
+   Fraunces's metrics. The subset carries the Bulgarian letterforms (locl, language system BGR), which switch on only under
+   lang="bg": upright в г д ж з и й к л н п т ц ч ш щ ъ ь ю and Д Л Ф, italic в д ж з к ю and Д Л Ф (its п т и are cursive
+   already). Without lang="bg" the same file draws the Russian shapes. One weight only, so nothing to vary. */
+/* cyrillic */
+@font-face {
+  font-family: 'Vollkorn';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(./vollkorn-normal-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Vollkorn';
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url(./vollkorn-italic-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}

@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F0D17">
+<title>Pops and Love | Cake Pops, Made to Order</title>
+<meta name="description" content="Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for your date. Boxes of 6, 12 or 24.">
+<link rel="preload" href="assets/fonts/sofia-sans-extra-condensed-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sofia-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/sofia-sans.css">
+<style>
+:root{
+  --bg:#1F0D17;
+  --surface-1:#2A1420;
+  --text:#F4E6DF;
+  --muted:#BBA8B0;
+  --hairline:rgba(244,230,223,.14);
+  --control-border:rgba(244,230,223,.45);
+  --accent:#E1939C;
+  --accent-hover:#EFA7AF;
+  --on-accent:#1F0D17;
+  --display:'Sofia Sans Extra Condensed','Arial Narrow',Impact,sans-serif;
+  --body:'Sofia Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --gutter:max(clamp(20px,4.4vw,72px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --section:clamp(88px,10vw,168px);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --stagger:70ms;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(244,230,223,.12)}
+p{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+::selection{background:var(--accent);color:var(--on-accent)}
+main,section{scroll-margin-top:calc(var(--section) * -.4)}
+
+/* Type: one heavy condensed face for display, one quiet sans for everything else */
+h1,h2,h3,.nav__brand,.steps span,.footer__mark{font-family:var(--display);font-weight:800;letter-spacing:0;text-wrap:balance}
+h1{font-size:clamp(96px,12.5vw,250px);line-height:.9}
+h2{font-size:clamp(52px,7.5vw,150px);line-height:.9}
+h3{font-weight:700;line-height:1}
+
+.skip{position:absolute;left:var(--gutter);top:14px;z-index:9;padding:12px 22px;border-radius:999px;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;transition:transform .2s var(--ease)}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:scale(.98)}
+.btn--line{min-height:44px;padding:0 22px;background:none;box-shadow:inset 0 0 0 1px var(--control-border);color:var(--text);font-size:15px}
+.btn--line:hover{background:var(--accent);box-shadow:none;color:var(--on-accent)}
+.link{display:inline-block;padding-block:10px;font-weight:500;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:7px}
+.link:hover{text-decoration-color:currentColor}
+
+/* 1. Hero: type on the left, the vase on the right, running off the edge */
+.hero{--pad:clamp(40px,6vw,96px);position:relative;display:flex;flex-direction:column;min-height:100dvh;padding-top:env(safe-area-inset-top)}
+.nav,.hero__copy{position:relative;z-index:1;padding-inline:var(--gutter)}
+.nav{display:flex;align-items:center;gap:clamp(20px,2.6vw,40px);height:72px}
+.nav__brand{margin-right:auto;padding-block:8px;font-size:30px;line-height:1;text-decoration:none;white-space:nowrap}
+.nav__link{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
+.nav__link:hover{color:var(--text)}
+.hero__copy{padding-block:var(--pad) 56px}
+h1 span{display:block;white-space:nowrap}
+.hero__sub{max-width:33ch;margin-top:clamp(20px,2.2vw,36px);color:var(--muted);font-size:18px}
+.hero__cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;margin-top:clamp(24px,2.6vw,40px)}
+.hero__photo{position:absolute;inset:0 0 0 auto;width:56vw;overflow:hidden;mask-image:linear-gradient(to top,transparent 2%,rgba(0,0,0,.3) 13%,#000 38%)}
+.hero__photo img{position:absolute;top:calc(72px + var(--pad) - 4.9vw);right:-4vw;width:47.6vw;max-width:none;mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 5%,#000 13%),linear-gradient(transparent,rgba(0,0,0,.35) 3%,#000 8%);mask-composite:intersect}
+
+/* 2. The flavour guide: a framed card, six pops in a row */
+.flavours{padding:var(--section) var(--gutter)}
+.card{position:relative;padding:clamp(52px,6vw,100px) clamp(16px,4.4vw,72px) clamp(48px,5.4vw,92px);background:var(--surface-1);text-align:center}
+.card::before{content:"";position:absolute;inset:10px;border:1px solid var(--hairline);pointer-events:none}
+.card__intro{margin-top:clamp(12px,1.4vw,22px);color:var(--muted);font-size:18px}
+.pops{--w:140%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:clamp(8px,1.2vw,20px)}
+.pops img{width:var(--w);max-width:none;margin:0 calc(50% - var(--w) * .48) -14% calc(50% - var(--w) * .52);transform-origin:52% 88%;transform:translateY(var(--lift,0)) rotate(var(--r)) scale(calc(var(--s) * var(--f)),var(--s));transition:transform .35s var(--ease)}
+.pops li:hover{--lift:-6px}
+.pops h3{font-size:clamp(24px,2.1vw,34px)}
+.pops h3::before{content:"";display:block;width:1px;height:clamp(28px,3vw,48px);margin:0 auto 16px;background:var(--control-border)}
+.pops p{max-width:15ch;margin:8px auto 0;color:var(--muted);font-size:15px;line-height:1.4;text-wrap:balance}
+
+/* 3. Craft: one statement set across a poster of the tray */
+.craft{--w:clamp(440px,56vw,900px);display:grid;justify-items:center}
+.craft>*{grid-area:1/1}
+.craft__photo{width:var(--w);aspect-ratio:16/15;object-fit:cover;object-position:50% 25%;mask-image:radial-gradient(ellipse 50% 46% at 50% 54%,#000 16%,rgba(0,0,0,.88) 34%,rgba(0,0,0,.68) 49%,rgba(0,0,0,.46) 63%,rgba(0,0,0,.25) 76%,rgba(0,0,0,.1) 88%,transparent)}
+.craft__copy{position:relative;align-self:start;padding:calc(var(--w) * .08) var(--gutter) 0;text-align:center}
+.craft h2{white-space:nowrap}
+.craft p{max-width:42ch;margin:clamp(20px,2.4vw,40px) auto 0;text-wrap:balance}
+.craft .craft__note{margin-top:10px;color:var(--muted);font-size:15px}
+
+/* 4. How to order: three steps, then the tray along the bottom */
+.how{padding-top:var(--section)}
+.how h2,.steps{margin-inline:var(--gutter)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(28px,4.4vw,72px);margin-top:clamp(28px,3vw,48px);padding-top:clamp(28px,3vw,48px);border-top:1px solid var(--hairline)}
+.steps li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.steps span{color:var(--accent);font-size:clamp(88px,8.4vw,160px);line-height:.8}
+.steps h3{margin-top:clamp(14px,1.5vw,24px);font-size:clamp(28px,2.4vw,40px)}
+.steps p{max-width:34ch;margin-top:10px;color:var(--muted)}
+.how__strip{width:100%;aspect-ratio:2000/840;margin-top:clamp(8px,1.4vw,24px);object-fit:cover;object-position:100% 50%;mask-image:linear-gradient(transparent 2%,#000 42%,#000 78%,transparent 98%),linear-gradient(to right,transparent,#000 16%,#000 84%,transparent);mask-composite:intersect}
+
+/* 5. Close */
+.close{padding:var(--section) var(--gutter) calc(var(--section) * .7)}
+.close h2{font-size:clamp(76px,13vw,264px);line-height:.88}
+.close p{margin-top:clamp(16px,1.8vw,28px);color:var(--muted);font-size:18px}
+.close .close__actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 36px;margin-top:clamp(24px,2.6vw,40px);color:var(--text);font-size:17px}
+
+/* Footer */
+.footer{container-type:inline-size;padding:clamp(16px,2vw,32px) var(--gutter) env(safe-area-inset-bottom);background:var(--surface-1)}
+.footer__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px}
+.footer__row nav{display:flex;gap:28px}
+.footer__row a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.footer__row a:hover{color:var(--text)}
+.footer__mark{margin-top:clamp(8px,1.6vw,28px);padding-bottom:.19em;font-size:calc(100cqw / 4.36);line-height:.84;white-space:nowrap}
+
+/* Motion */
+@media (prefers-reduced-motion:no-preference){
+  h1 span,.hero__sub,.hero__cta{animation:rise .7s var(--ease) both}
+  h1 span+span{animation-delay:.08s}
+  .hero__sub{animation-delay:.18s}
+  .hero__cta{animation-delay:.26s}
+  .hero__photo{animation:fade .7s var(--ease) .12s both}
+}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes fade{from{opacity:0}}
+.js .wait{opacity:0;transform:translateY(18px)}
+.js .wait.in{opacity:1;transform:none;transition:opacity .7s var(--ease) calc(var(--i,0) * var(--stagger)),transform .7s var(--ease) calc(var(--i,0) * var(--stagger))}
+@media print{.js .wait{opacity:1;transform:none}}
+
+/* Tablet */
+@media (max-width:1080px){
+  .pops{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:40px}
+  .pops{--w:104%}
+}
+
+/* Stacked hero: narrow or portrait screens */
+@media (max-width:860px),(orientation:portrait){
+  h1{font-size:clamp(56px,19.2vw,250px)}
+  .hero{--pad:clamp(12px,4vw,44px)}
+  .hero__copy{padding-bottom:0}
+  .hero__photo{position:relative;flex:1 0 clamp(260px,60vw,460px);width:auto;margin-top:clamp(16px,4vw,40px)}
+  .hero__photo img{top:0;left:50%;right:auto;width:min(116vw,640px);transform:translateX(-48.5%);mask-image:linear-gradient(to right,transparent,#000 15%,#000 85%,transparent),linear-gradient(transparent,#000 7%)}
+}
+
+/* Phone */
+@media (max-width:640px){
+  :root{--stagger:0ms}
+  body{font-size:16px}
+  h2{font-size:clamp(48px,14.5vw,92px)}
+  .nav{height:64px}
+  .nav__brand{font-size:27px}
+  .nav__link{display:none}
+  .hero__sub{font-size:17px}
+  .btn{min-height:52px;padding-inline:28px}
+  .btn--line{min-height:44px;padding-inline:20px}
+  .card::before{inset:8px}
+  .pops{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
+  .pops{--w:124%}
+  .craft{grid-template-rows:auto 125vw}
+  .craft__photo{grid-row:1/3;width:100%;height:100%;object-fit:cover;object-position:50% 100%;mask-image:linear-gradient(transparent,#000 12%,#000 86%,transparent)}
+  .craft__copy{padding:56px var(--gutter) 24px}
+  .craft h2{white-space:normal}
+  .steps{grid-template-columns:1fr;row-gap:36px}
+  .steps li{grid-template-columns:auto 1fr;grid-template-rows:auto auto;grid-row:auto;column-gap:20px}
+  .steps span{grid-row:1/3;min-width:.5em;font-size:104px}
+  .steps h3{margin-top:4px;font-size:30px}
+  .steps p{margin-top:8px}
+  .how__strip{aspect-ratio:25/16;margin-top:24px;object-position:36% 50%}
+  .close h2{font-size:clamp(64px,22vw,140px)}
+  .close .close__actions{flex-direction:column;align-items:flex-start;gap:4px;margin-top:28px}
+  .close .btn{margin-bottom:12px}
+  .footer__row{flex-direction:column-reverse;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero" id="top">
+  <nav class="nav" aria-label="Main">
+    <a class="nav__brand" href="#top" translate="no">Pops and Love</a>
+    <a class="nav__link" href="#flavours">Flavours</a>
+    <a class="nav__link" href="#how">How to Order</a>
+    <a class="btn btn--line" href="#order">Order a Box</a>
+  </nav>
+  <div class="hero__copy">
+    <h1><span>Cake Pops,</span> <span>Made to Order.</span></h1>
+    <p class="hero__sub">6 flavours, rolled and dipped by hand. Name the date and your box is baked fresh for it.</p>
+    <p class="hero__cta">
+      <a class="btn" href="#order">Order a Box</a>
+      <a class="link" href="#flavours">See the Flavours</a>
+    </p>
+  </div>
+  <div class="hero__photo">
+    <img src="assets/img/pop-a-hero-vase-cherry.jpg" width="1600" height="2400" fetchpriority="high" alt="Seven milk chocolate cake pops dusted with gold sugar, standing on sticks in a black fluted vase">
+  </div>
+</header>
+
+<main id="main">
+  <section class="flavours" id="flavours" aria-labelledby="flavours-title">
+    <div class="card" data-rise>
+      <h2 id="flavours-title">The Flavour Guide</h2>
+      <p class="card__intro">6 flavours. Mix them however you like in one box.</p>
+      <ul class="pops" role="list">
+        <li data-rise style="--i:0;--r:3.5deg;--s:1;--f:1">
+          <img src="assets/img/pop-flavour-raspberry-cut.webp" width="700" height="900" loading="lazy" decoding="async" alt="A deep pink raspberry cake pop with a chocolate drizzle">
+          <h3>Raspberry</h3>
+          <p>Tart berry, white chocolate</p>
+        </li>
+        <li data-rise style="--i:1;--r:-2deg;--s:.95;--f:-1">
+          <img src="assets/img/pop-flavour-blueberry-cut.webp" width="700" height="900" loading="lazy" decoding="async" alt="A violet blueberry cake pop with a chocolate drizzle">
+          <h3>Blueberry</h3>
+          <p>Wild berries, vanilla cream</p>
+        </li>
+        <li data-rise style="--i:2;--r:.5deg;--s:1.04;--f:1">
+          <img src="assets/img/pop-flavour-caramel-cut.webp" width="700" height="900" loading="lazy" decoding="async" alt="A golden salted caramel cake pop with a chocolate drizzle">
+          <h3>Salted Caramel</h3>
+          <p>Slow-cooked, flaky sea salt</p>
+        </li>
+        <li data-rise style="--i:3;--r:-3.5deg;--s:.97;--f:-1">
+          <img src="assets/img/pop-flavour-strawberry-cut.webp" width="700" height="900" loading="lazy" decoding="async" alt="A pale pink strawberry and cream cake pop with a chocolate drizzle">
+          <h3>Strawberry &amp; Cream</h3>
+          <p>Ripe berry, whipped cream</p>
+        </li>
+        <li data-rise style="--i:4;--r:2deg;--s:1.02;--f:1">
+          <img src="assets/img/pop-flavour-vanilla-cut.webp" width="700" height="900" loading="lazy" decoding="async" alt="An ivory vanilla bean cake pop with a chocolate drizzle">
+          <h3>Vanilla Bean</h3>
+          <p>Real vanilla, nothing else</p>
+        </li>
+        <li data-rise style="--i:5;--r:-.5deg;--s:.96;--f:-1">
+          <img src="assets/img/pop-flavour-lemon-cut.webp" width="700" height="900" loading="lazy" decoding="async" alt="A yellow lemon cake pop with a chocolate drizzle">
+          <h3>Lemon</h3>
+          <p>Sharp curd, soft sponge</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="craft" id="craft" aria-labelledby="craft-title">
+    <img class="craft__photo" data-rise src="assets/img/pop-tray-burgundy.jpg" width="1600" height="2208" loading="lazy" decoding="async" alt="Chocolate and white cake pops in paper cases on a gold tray, one topped with a small gold heart">
+    <div class="craft__copy" data-rise>
+      <h2 id="craft-title">Rolled, Dipped and Finished by Hand.</h2>
+      <p>Sponge baked from scratch, crumbled with buttercream and dipped in real chocolate, one pop at a time. Boxes of 6, 12 or&nbsp;24.</p>
+      <p class="craft__note">Macarons and celebration cakes are made on request.</p>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title" data-rise>How to Order</h2>
+    <ol class="steps" role="list">
+      <li data-rise style="--i:0">
+        <span aria-hidden="true">1</span>
+        <h3>Name the Date</h3>
+        <p>Say what you are celebrating and how many people are coming. Order at least 5&nbsp;days ahead.</p>
+      </li>
+      <li data-rise style="--i:1">
+        <span aria-hidden="true">2</span>
+        <h3>Choose Your Flavours</h3>
+        <p>Pick from the guide or ask for a suggestion. You get a price before anything is baked.</p>
+      </li>
+      <li data-rise style="--i:2">
+        <span aria-hidden="true">3</span>
+        <h3>Collect or Get It Delivered</h3>
+        <p>Fresh on the day, boxed and ready to give.</p>
+      </li>
+    </ol>
+    <img class="how__strip" data-rise src="assets/img/pop-row-tray-wide.jpg" width="2400" height="840" loading="lazy" decoding="async" alt="A row of white and chocolate cake pops in paper cases along a gold tray">
+  </section>
+
+  <section class="close" id="order" aria-labelledby="order-title" data-rise>
+    <h2 id="order-title">Have a Date in Mind?</h2>
+    <p>Send the day and the occasion, and get ideas and a price back.</p>
+    <p class="close__actions">
+      <a class="btn" href="mailto:popsandlove@gmail.com?subject=Cake%20pop%20order">Order a Box</a>
+      <a class="link" href="https://www.instagram.com/popsandlovee/" rel="noopener">Instagram <span translate="no">@popsandlovee</span></a>
+      <a class="link" href="mailto:popsandlove@gmail.com" translate="no">popsandlove@gmail.com</a>
+    </p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__row">
+    <p>&copy; 2026 <span translate="no">Pops and Love</span>. Cake pops made to order.</p>
+    <nav aria-label="Footer">
+      <a href="#flavours">Flavours</a>
+      <a href="#how">How to Order</a>
+    </nav>
+  </div>
+  <p class="footer__mark" translate="no" aria-hidden="true">Pops and Love</p>
+</footer>
+
+<script>
+/* Scroll reveal. Content is visible by default: a block is hidden only once it is
+   about to scroll into view, and a timer shows it again if the observer never fires. */
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('js');
+  function show(el) { el.classList.add('in'); }
+  var enter = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { enter.unobserve(e.target); show(e.target); }
+    });
+  }, { rootMargin: '0px 0px -12% 0px' });
+  var near = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      near.unobserve(e.target);
+      if (e.boundingClientRect.top < innerHeight * .88) return;
+      e.target.classList.add('wait');
+      enter.observe(e.target);
+      setTimeout(show, 1500, e.target);
+    });
+  }, { rootMargin: '0px 0px 48px 0px' });
+  document.querySelectorAll('[data-rise]').forEach(function (el) { near.observe(el); });
+})();
+</script>
+</body>
+</html>

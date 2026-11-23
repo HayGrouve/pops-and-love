@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F0D17">
+<title>Pops and Love | Cake pops, made to order</title>
+<meta name="description" content="Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for your date. Boxes of 6, 12 or 24.">
+<link rel="icon" href="data:,">
+<!-- The same page in each language (?lang= picks it; see the script). Relative while this is a prototype: search engines want
+     absolute URLs, so these become https://<domain>/…?lang=en etc. once the page has its address. -->
+<link rel="alternate" hreflang="en" href="07-midnight-pop.html?lang=en">
+<link rel="alternate" hreflang="bg" href="07-midnight-pop.html?lang=bg">
+<link rel="alternate" hreflang="x-default" href="07-midnight-pop.html">
+<script>
+/* Language, before anything paints: ?lang=bg|en (a shared link), else the visitor's own earlier choice, else the browser's languages
+   in order (the first that is Bulgarian or English wins; none of them means English). Bulgarian sets <html lang>, preloads the
+   Cyrillic fonts and, through .i18n-wait, keeps each translatable string invisible (its space kept, so nothing moves) until the
+   script after the hero, or the call after each later section, has put its Bulgarian in: the photographs and the layout paint at
+   once and no English ever shows, however slowly the page arrives. The wait ends when the page has been parsed, and if the
+   translator never ran by then, the English shows rather than nothing. data-lang also tells the CSS that scripts run, so the
+   switcher shows. */
+(function () {
+  var d = document.documentElement, q = /[?&]lang=(bg|en)(?:&|$)/.exec(location.search), l = q && q[1];
+  if (!l) try { l = localStorage.getItem('lang'); } catch (e) {}
+  if (l !== 'bg' && l !== 'en') {
+    l = 'en';
+    var a = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < a.length; i++) { var t = String(a[i]).toLowerCase().slice(0, 2); if (t === 'bg' || t === 'en') { l = t; break; } }
+  }
+  d.setAttribute('data-lang', l);
+  if (l !== 'bg') return;
+  d.lang = 'bg';
+  d.className += ' i18n-wait';
+  document.addEventListener('DOMContentLoaded', function () { if (!window.i18nScan) d.classList.remove('i18n-wait'); });
+  ['vollkorn-normal-cyrillic', 'vollkorn-italic-cyrillic', 'sofia-sans-normal-cyrillic'].forEach(function (f) {
+    var k = document.createElement('link');
+    k.rel = 'preload'; k.as = 'font'; k.type = 'font/woff2'; k.crossOrigin = ''; k.href = 'assets/fonts/' + f + '.woff2';
+    document.head.appendChild(k);
+  });
+})();
+</script>
+<link rel="preload" href="assets/fonts/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fraunces-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sofia-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fraunces.css">
+<link rel="stylesheet" href="assets/fonts/sofia-sans.css">
+<link rel="stylesheet" href="assets/fonts/vollkorn.css">
+<style>
+/* Stand-ins while a webfont loads, or if it never does. Each is a local bold face scaled down until it sets no wider than the real
+   one on this page's own headings and labels (measured), with the real line metrics, so the swap moves nothing and nothing gains a line.
+   Fraunces: Georgia or Noto Serif (Android), Times or its metric twins Liberation Serif and Tinos (Linux, ChromeOS), DejaVu Serif,
+   each with its own italic. Sofia Sans Extra Condensed (the labels): a condensed face, else an ordinary sans, else a wide one. */
+@font-face{font-family:'Fraunces Fallback';src:local('Georgia Bold'),local('Georgia-Bold'),local('Noto Serif Bold'),local('NotoSerif-Bold');font-weight:900;size-adjust:83.5%;ascent-override:117.1%;descent-override:30.5%;line-gap-override:0%}
+@font-face{font-family:'Fraunces Fallback';font-style:italic;src:local('Georgia Bold Italic'),local('Georgia-BoldItalic'),local('Noto Serif Bold Italic'),local('NotoSerif-BoldItalic');font-weight:900;size-adjust:80.5%;ascent-override:121.5%;descent-override:31.7%;line-gap-override:0%}
+@font-face{font-family:'Fraunces Fallback Times';src:local('Times New Roman Bold'),local('TimesNewRomanPS-BoldMT'),local('Liberation Serif Bold'),local('LiberationSerif-Bold'),local('Tinos Bold'),local('Tinos-Bold');font-weight:900;size-adjust:99.5%;ascent-override:98.3%;descent-override:25.6%;line-gap-override:0%}
+@font-face{font-family:'Fraunces Fallback Times';font-style:italic;src:local('Times New Roman Bold Italic'),local('TimesNewRomanPS-BoldItalicMT'),local('Liberation Serif Bold Italic'),local('LiberationSerif-BoldItalic'),local('Tinos Bold Italic'),local('Tinos-BoldItalic');font-weight:900;size-adjust:104%;ascent-override:94%;descent-override:24.5%;line-gap-override:0%}
+@font-face{font-family:'Fraunces Fallback Wide';src:local('DejaVu Serif Bold'),local('DejaVuSerif-Bold');font-weight:900;size-adjust:76.5%;ascent-override:127.8%;descent-override:33.3%;line-gap-override:0%}
+@font-face{font-family:'Fraunces Fallback Wide';font-style:italic;src:local('DejaVu Serif Bold Italic'),local('DejaVuSerif-BoldItalic'),local('DejaVu Serif Bold'),local('DejaVuSerif-Bold');font-weight:900;size-adjust:76.5%;ascent-override:127.8%;descent-override:33.3%;line-gap-override:0%}
+/* Vollkorn (the Bulgarian headings' Cyrillic, see below) gets the same treatment for Cyrillic only: Georgia, Times or its twins,
+   DejaVu Serif, each scaled to Vollkorn's width on the Bulgarian headings (measured from the fonts' advances), with Fraunces's line metrics. */
+@font-face{font-family:'Vollkorn Fallback';src:local('Georgia Bold'),local('Georgia-Bold');font-weight:900;unicode-range:U+0400-045F;size-adjust:96.5%;ascent-override:101.3%;descent-override:26.4%;line-gap-override:0%}
+@font-face{font-family:'Vollkorn Fallback';font-style:italic;src:local('Georgia Bold Italic'),local('Georgia-BoldItalic');font-weight:900;unicode-range:U+0400-045F;size-adjust:93%;ascent-override:105.2%;descent-override:27.4%;line-gap-override:0%}
+@font-face{font-family:'Vollkorn Fallback Times';src:local('Times New Roman Bold'),local('TimesNewRomanPS-BoldMT'),local('Liberation Serif Bold'),local('LiberationSerif-Bold'),local('Tinos Bold'),local('Tinos-Bold');font-weight:900;unicode-range:U+0400-045F;size-adjust:115.5%;ascent-override:84.7%;descent-override:22.1%;line-gap-override:0%}
+@font-face{font-family:'Vollkorn Fallback Times';font-style:italic;src:local('Times New Roman Bold Italic'),local('TimesNewRomanPS-BoldItalicMT'),local('Liberation Serif Bold Italic'),local('LiberationSerif-BoldItalic'),local('Tinos Bold Italic'),local('Tinos-BoldItalic');font-weight:900;unicode-range:U+0400-045F;size-adjust:118%;ascent-override:82.9%;descent-override:21.6%;line-gap-override:0%}
+@font-face{font-family:'Vollkorn Fallback Wide';src:local('DejaVu Serif Bold'),local('DejaVuSerif-Bold');font-weight:900;unicode-range:U+0400-045F;size-adjust:89%;ascent-override:109.9%;descent-override:28.7%;line-gap-override:0%}
+@font-face{font-family:'Vollkorn Fallback Wide';font-style:italic;src:local('DejaVu Serif Bold Italic'),local('DejaVuSerif-BoldItalic'),local('DejaVu Serif Bold'),local('DejaVuSerif-Bold');font-weight:900;unicode-range:U+0400-045F;size-adjust:87.5%;ascent-override:111.8%;descent-override:29.1%;line-gap-override:0%}
+@font-face{font-family:'Sofia Fallback';src:local('Impact'),local('HelveticaNeue-CondensedBold'),local('Arial Narrow Bold'),local('ArialNarrow-Bold');font-weight:400 900;size-adjust:69%;ascent-override:130.4%;descent-override:43.5%;line-gap-override:0%}
+@font-face{font-family:'Sofia Fallback Sans';src:local('Roboto Bold'),local('Roboto-Bold'),local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold'),local('Noto Sans Bold'),local('NotoSans-Bold'),local('Ubuntu Bold'),local('Ubuntu-Bold');font-weight:400 900;size-adjust:57.5%;ascent-override:156.5%;descent-override:52.2%;line-gap-override:0%}
+@font-face{font-family:'Sofia Fallback Wide';src:local('DejaVu Sans Bold'),local('DejaVuSans-Bold'),local('Verdana Bold'),local('Verdana-Bold');font-weight:400 900;size-adjust:51%;ascent-override:176.5%;descent-override:58.8%;line-gap-override:0%}
+:root{
+  --bg:#1F0D17;
+  --surface-1:#2A1420;
+  --text:#F4E6DF;
+  --muted:#BBA8B0;
+  --hairline:rgba(244,230,223,.14);
+  --control-border:rgba(244,230,223,.45);
+  --accent:#E1939C;
+  --accent-hover:#EFA7AF;
+  --on-accent:#1F0D17;
+  --display:'Fraunces','Vollkorn','Vollkorn Fallback','Vollkorn Fallback Times','Vollkorn Fallback Wide','Fraunces Fallback','Fraunces Fallback Times','Fraunces Fallback Wide',serif;
+  --label:'Sofia Sans Extra Condensed','Sofia Fallback','Sofia Fallback Sans','Sofia Fallback Wide',sans-serif;
+  --body:'Sofia Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --max:1720px;                    /* the layout stops growing here; backgrounds carry on */
+  --u:min(1vw,var(--max) / 100);   /* 1% of the layout width: every fluid size hangs off this, so proportions hold on any screen */
+  --vh:1vh;
+  --gutter:max(clamp(20px,4.4 * var(--u),72px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --space:clamp(80px,10 * var(--u),168px); /* the one vertical unit: sections sit 1 or 1/2 of it apart */
+  --nav-h:72px;
+  --screen:calc(62.5 * var(--u));  /* tallest a one-screen section gets (16:10 of the layout width) */
+  --ease:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.34,1.56,.64,1); /* overshoots a touch, for things that come forward on hover; they settle back on --ease */
+  --stagger:70ms;
+}
+@supports (height:1dvh){:root{--vh:1dvh}}
+@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.071,.241,.452,.664,.847,.987,1.081,1.132,1.148,1.138,1.114,1.083,1.052,1.024,1.003,.989,.981,.978,.979,.983,.987,.992,.996,1)}} /* a damped spring: one 15% overshoot, one small dip */
+*,*::before,*::after{box-sizing:border-box}
+html{overflow-x:hidden;overflow-x:clip;color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.55 var(--body);-webkit-font-smoothing:antialiased} /* paragraphs 18px, notes and navigation 15px */
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+img{display:block;max-width:100%;height:auto}
+picture{display:contents} /* the image itself is the layout box */
+source{display:none}
+a{color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(244,230,223,.12)}
+p{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px} /* square, like every corner on the page */
+[tabindex="-1"]:focus{outline:none} /* a section an in-page link has just moved focus to: the scroll is the cue, not a frame round it */
+::selection{background:var(--accent);color:var(--on-accent)}
+[id]{scroll-margin-top:clamp(28px,3.4 * var(--u),56px)}
+
+/* Type: a soft, wonky black serif for the big words (Fraunces at its 144pt cut, so it keeps the display drawing at any size), its italic
+   for the phrase that lands each one (<em>); a condensed sans for the small labels, where a wide face would run names into each other;
+   one quiet sans for everything else. The serif sets about 1.4 times as wide as a condensed face, which the sizes below allow for.
+   --ink pulls a left-aligned heading out by its first letter's side bearing, so its ink starts on the text edge (--inset, where there is one).
+   Section headings follow the layout width (8.05 u: the cap height the condensed face had at 8.6 u); between phone and tablet
+   they step down from the phone size to the tablet size instead of dropping to it at once. */
+/* Bulgarian: Fraunces has no Cyrillic, so the stack falls through to Vollkorn Black for those letters only (assets/fonts/vollkorn.css);
+   spaces, punctuation, digits and the brand stay in Fraunces, and so do its line metrics. Vollkorn sets about 17% wider, so the rules
+   that fit a heading to its measure divide by the Bulgarian line's width instead (each in em, measured):
+   the flavour guide 8.27 ("Нашите вкусове"); the hero's second line 5.92 instead of 6.24, so the bouquet moves .32 f closer to keep
+   its shaded pop behind the full stop, and on stacked screens both lines fit at 6.0 (two lines on phones: "по поръчка." cannot break);
+   "празникът?" 6.36, which on phones sets the close below its usual size; the craft heading's widest line "и глазирани" 6.26.
+   The Bulgarian nav button shortens to "Поръчай" up to 700px (see there).
+   Letterforms: the whole page uses the standard Cyrillic shapes, not the Bulgarian ones (в as a small B, д as g, п т и as n m u),
+   which read as Latin in big upright type and would otherwise mix with it. The fonts get there differently: Vollkorn draws Bulgarian
+   shapes only through locl under lang="bg", which "locl" 0 turns off (every browser); Sofia Sans draws them by default and keeps
+   its standard shapes behind a Russian locl, which font-language-override reaches without telling screen readers the page is
+   Russian (Chrome, Firefox; elsewhere the body and labels keep Sofia's Bulgarian shapes). The override alone would also cover
+   Vollkorn (it has no Russian locl, so it falls back to its standard shapes); the headings keep "locl" 0 for browsers without it. */
+html[lang=bg]{--fit-card:8.27;--fit-craft:6.3;--hero-x:5.21;--hero-fit-tab:6;--hero-fit-phone:6;--close-max:calc((100 * var(--u) - 2 * var(--gutter)) / 6.45)}
+html[lang=bg] body{font-language-override:"RUS"}
+html[lang=bg] :is(h1,h2,.say__hi){font-feature-settings:"locl" 0}
+html[lang=bg] .close h2{padding-bottom:.1em} /* Vollkorn's descenders hang about .19em deeper than Fraunces's: "празникът?" needs the air above its sentence */
+html.i18n-wait [data-i18n]:not([data-i18n-ok]){visibility:hidden} /* each string until its Bulgarian is in (see the head) */
+h1,h2,.nav__brand,.steps span,.footer__mark{font-family:var(--display);font-weight:900;font-synthesis:none}
+h1,h2,h3{text-wrap:balance;overflow-wrap:break-word}
+h1,h2,.footer__mark{margin-left:calc(var(--inset,0px) + var(--ink,0em));letter-spacing:-.01em}
+h1{--ink:-.025em;font-size:var(--f);line-height:.95}
+h2{--h2:clamp(44px,max(8.05 * var(--u),min(14vw,89.6px - (100vw - 640px) * .217)),140px);font-size:var(--h2);line-height:.95}
+h3{font-family:var(--label);font-weight:700;line-height:1}
+
+.skip{position:absolute;left:var(--gutter);top:14px;z-index:9;padding:12px 22px;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+/* Buttons are square-cornered, like the card and its frame. The hover colour is a layer that fades in (with a pointer and
+   motion, it wipes across from the left and leaves to the right), so nothing snaps. */
+.btn{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent-hover);opacity:0}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(.98)}
+.btn--line{min-height:44px;padding:0 22px;background:none;box-shadow:inset 0 0 0 1px var(--control-border);color:var(--text);font-size:15px}
+.btn--line::after{background:var(--hairline)}
+.link{display:inline-block;padding-block:10px;font-weight:500;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:7px}
+.link:hover{text-decoration-color:currentColor}
+
+.nav,.flavours,.craft,.how,.close,.footer{max-width:var(--max);margin-inline:auto}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(20px,2.6 * var(--u),40px);min-height:var(--nav-h);padding-inline:var(--gutter);margin-top:env(safe-area-inset-top)}
+.nav__brand{display:inline-flex;align-items:center;min-height:44px;margin-right:auto;font-size:26px;line-height:1;text-decoration:none;white-space:nowrap} /* its words sit in one span: as separate flex items they would lose their spaces */
+.nav__brand:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
+.nav__link:hover{color:var(--text)}
+/* Language switcher: one link showing the other language (its flag and code), only when scripts run. Square flags like every corner
+   here, a hairline round them so Bulgaria's white keeps its edge on the dark; the same 44px target and hover as the nav links. */
+.lang{display:none;align-items:center;gap:8px;min-width:44px;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.1em;line-height:1;text-decoration:none}
+html[data-lang] .lang{display:inline-flex}
+.lang:hover{color:var(--text)}
+.lang__flag{display:block;flex:none;width:20px;height:12px;box-shadow:0 0 0 1px rgba(244,230,223,.18)}
+.lang__code{position:relative;margin-right:-.1em} /* the tracking after the last letter */
+.cta-short{display:none} /* "Поръчай кутия" on wider screens, "Поръчай" on phones (the nav has no room for it next to the switcher) */
+
+/* 1. Hero: type on the left, the bouquet locked to it. Everything about the photo is a multiple of the headline size --f:
+   the photo is 4.2 f wide (the pops 4 f) and their top sits on the cap line. The second line ends 6.18 f along; the left-hand pop,
+   which the photograph leaves in shadow, lies behind its last letter and the full stop (type on top, the stop clear of the lit pop
+   in front of it), and that sends the right-hand pop off the edge of the layout: 6.18 f + .74 of the photo fills the width at 10.3 u.
+   --pad puts two fifths of the spare height above the headline. */
+.hero{overflow:hidden}
+.hero__in{
+  --f:clamp(78px,min(10.3 * var(--u),19 * var(--vh)),180px);
+  --h:min(100 * var(--vh) - var(--nav-h),var(--screen));
+  --gap:clamp(22px,4 * var(--u),64px);
+  --pad:clamp(24px,.4 * (var(--h) - 1.9 * var(--f) - 2 * var(--gap) - 118px),96px);
+  --photo-w:calc(4.2 * var(--f));
+  --photo-x:calc(var(--gutter) + var(--hero-x,5.53) * var(--f));
+  --photo-y:calc(var(--pad) - .015 * var(--f));
+  position:relative;max-width:var(--max);min-height:var(--h);margin-inline:auto;padding:var(--pad) var(--gutter) 48px}
+.hero__copy{position:relative;z-index:1}
+h1 span{display:block}
+.hero__sub{max-width:38ch;margin-top:var(--gap);color:var(--muted);text-wrap:balance}
+.hero__cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;margin-top:var(--gap)}
+.hero__photo{position:absolute;inset:0 auto 0 var(--photo-x);width:var(--photo-w);overflow:hidden;-webkit-mask-image:linear-gradient(to top,transparent,#000 22%);mask-image:linear-gradient(to top,transparent,#000 22%)}
+.hero__photo img{position:absolute;top:var(--photo-y);left:0;width:100%;max-width:none}
+
+/* 2. The flavour guide: a framed card, six pops in a row, a tick in each flavour's colour dropping from its stick.
+   Each pop rests at its own angle and size (--r --s --flip); a hover only moves it away from there by --lift --tilt --grow. */
+.flavours{margin-top:calc(var(--space) * .5);padding-inline:var(--gutter)}
+.card{position:relative;padding:clamp(48px,5 * var(--u),88px) clamp(16px,4.4 * var(--u),72px) clamp(44px,4.6 * var(--u),80px);background:var(--surface-1);text-align:center}
+.card::before{content:"";position:absolute;inset:10px;border:1px solid var(--hairline);pointer-events:none}
+.card h2{font-size:min(var(--h2),(100 * var(--u) - 4 * var(--gutter) - 24px) / var(--fit-card,7.46))} /* one line inside the frame (the card's padding follows the gutter); phones let it take two lines at full size */
+.card__intro{margin-top:clamp(12px,1.4 * var(--u),22px);color:var(--muted);text-wrap:balance}
+.pops{--w:140%;--row-gap:40px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:clamp(8px,1.2 * var(--u),20px)}
+.pops li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.pops img{width:var(--w);max-width:none;margin:0 0 calc(var(--w) * -.018) calc(50% - var(--w) * .52);transform-origin:52% 96%;transform:translateY(var(--lift,0%)) rotate(calc(var(--r) * var(--tilt,1))) scale(calc(var(--s) * var(--grow,1) * var(--flip)),calc(var(--s) * var(--grow,1)));filter:saturate(var(--sat,1))}
+.pops h3{font-size:clamp(21px,2.1 * var(--u),34px)}
+.pops h3::before{content:"";display:block;width:1px;height:clamp(28px,3 * var(--u),48px);margin:0 auto 16px;background:var(--t)}
+.pops p{max-width:15ch;margin:8px auto 0;color:var(--muted);font-size:clamp(15px,var(--u),17px);line-height:1.4;text-wrap:balance}
+/* Each ball is a button (the script unhides them; without it the guide is as it was) that opens the flavour's speech bubble.
+   It is a circle over the ball, sharing the picture's grid cell, so it never overlaps the next column: in the picture the ball is
+   .573 of its width across, its middle .841 of that width above the stick's foot (the transform origin) and .0265 left of it, and
+   --ball --bx --by carry that through each pop's own --s --flip and --r. Its focus ring is a circle round the ball, and rises with
+   it when the pop lifts. For a mouse or a finger the whole column answers (ball, stick, name and note: the script listens on the li,
+   .live once it runs); the pictures take no pointer events, so their overlapping 140% boxes never reach into the next column.
+   While a bubble is open, the names and notes it lies over fade out (.hush), so no label is ever left half covered. */
+.pops li{--ball:calc(var(--w) * var(--s) * .573);--bx:calc(50% + var(--w) * var(--s) * (.841 * sin(var(--r)) - .0265 * var(--flip)));--by:calc(var(--w) * (1.234 - .841 * var(--s)))}
+.pops img{pointer-events:none}
+.pops img,.pops__btn{grid-area:1/1}
+.pops__btn{position:relative;align-self:start;justify-self:start;width:var(--ball);aspect-ratio:1/1.12;margin:calc(var(--by) - var(--ball) * .5) 0 0 calc(var(--bx) - var(--ball) * .5);padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pops__btn:focus-visible{outline:none}
+.pops__btn::after{content:"";position:absolute;inset:-7px -7px auto;aspect-ratio:1;border:2px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
+.pops__btn:focus-visible::after{opacity:1}
+.pops.live li{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pops h3,.pops p{transition:opacity .25s var(--ease)}
+.pops li.hush h3,.pops li.hush p{opacity:0}
+
+/* Speech bubbles: popovers, so they sit in the top layer and Esc or a click elsewhere closes them. The script hangs each under its
+   ball like a tag on the stick (over it if the screen has no room below), leaning towards the card's middle, and keeps it there
+   while the page scrolls. Cream, with square corners like the buttons and the flavour's colour along its top (as it shows on the
+   card: --t over the card's surface). Its speech tail is a cream right triangle whose upright edge stands under the ball's middle
+   and whose base leans towards the bubble's middle (data-tail: the edge it leaves from; --tail: where along it the upright edge is;
+   data-lean: r or l); where it leaves the top edge, the colour strip parts for it, so tail and bubble read as one shape. */
+.say{display:none;position:fixed;inset:auto;width:min(34ch + 52px,100vw - 2 * var(--gutter));margin:0;padding:26px 26px 22px;border:0;overflow:visible;background:var(--text);color:var(--bg);font-size:16px;line-height:1.45;text-align:left;box-shadow:0 24px 48px -18px rgba(8,2,5,.75)}
+.say:popover-open{display:block}
+.say::after{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--surface-1);background:linear-gradient(var(--t),var(--t)),var(--surface-1)}
+.say::before{content:"";position:absolute;left:var(--tail);width:30px;height:var(--reach,24px);background:inherit}
+.say[data-lean=l]::before{left:calc(var(--tail) - 30px)}
+.say[data-tail=top]::before{bottom:calc(100% - 1px)} /* 1px into the bubble, so no seam shows */
+.say[data-tail=bottom]::before{top:calc(100% - 1px)}
+.say[data-tail=top][data-lean=r]::before{clip-path:polygon(0 0,0 100%,100% 100%)}
+.say[data-tail=top][data-lean=l]::before{clip-path:polygon(100% 0,0 100%,100% 100%)}
+.say[data-tail=bottom][data-lean=r]::before{clip-path:polygon(0 0,100% 0,0 100%)}
+.say[data-tail=bottom][data-lean=l]::before{clip-path:polygon(0 0,100% 0,100% 100%)}
+.say[data-tail=top][data-lean=r]::after{--a:var(--tail);--b:calc(var(--tail) + 30px)}
+.say[data-tail=top][data-lean=l]::after{--a:calc(var(--tail) - 30px);--b:var(--tail)}
+.say[data-tail=top]::after{-webkit-mask:linear-gradient(90deg,#000 var(--a),transparent var(--a) var(--b),#000 var(--b));mask:linear-gradient(90deg,#000 var(--a),transparent var(--a) var(--b),#000 var(--b))}
+.say__hi{padding-right:30px;font:italic 900 26px/1.08 var(--display);font-synthesis:none;letter-spacing:-.01em;text-wrap:balance} /* clear of the × */
+.say__hi + p{margin-top:10px}
+.say__label{margin-top:16px;padding-top:12px;border-top:1px solid rgba(31,13,23,.14);color:rgba(31,13,23,.62);font-size:12px;font-weight:700;letter-spacing:.12em;line-height:1;text-transform:uppercase}
+/* Ingredients: lines break only between them. Each carries its dot in front; the list starts 1.1em left of the text edge and
+   that strip is clipped, so the dot in front of whichever ingredient starts a line (the first included) is never seen. */
+.say__made{margin:7px 0 0 -1.1em;color:rgba(31,13,23,.8);font-size:14px;line-height:1.5;clip-path:inset(0 0 0 1.1em)}
+.say__made li{display:inline;white-space:nowrap}
+.say__made li::before{content:"·";content:"·" / "";display:inline-block;width:1.1em;padding-right:.3em;color:rgba(31,13,23,.45);text-align:center}
+.say__x{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:8px;border:0;background:none;background-clip:content-box;color:var(--bg);cursor:pointer}
+.say__x:hover{background-color:rgba(31,13,23,.08)}
+.say__x:focus-visible{outline:2px solid var(--bg);outline-offset:-8px}
+.say__x::before,.say__x::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:1.5px;margin:-.75px 0 0 -7px;background:currentColor;transform:rotate(45deg)}
+.say__x::after{transform:rotate(-45deg)}
+/* Stacked rows (tablets, phones): a tighter bubble, so one hanging from a pop in the top row clears the balls of the row below
+   (it can't go over the ball there without covering the heading) */
+@media (max-width:939px){
+  .say{padding:20px 18px 16px;font-size:15px;line-height:1.4}
+  .say__hi{font-size:22px}
+  .say__hi + p{margin-top:8px}
+  .say__label{margin-top:12px;padding-top:10px;font-size:11px}
+  .say__made{margin-top:5px;font-size:13px;line-height:1.45}
+}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* 3. Craft: the client's own photograph, a hand holding a finished cakesicle in low sun, as a framed 4:5 print: a window of warm
+   light in the dark page, with the flavour card's inset hairline, square like every corner here. It stands on the gutter, so its
+   left edge lines up with the card above and the steps below; the statement is centred against it in the rest of the measure.
+   The frame has hard edges (nothing in it fades), so the section keeps the page's rhythm plainly: one --space from the card above
+   and one to "How to order" below. The source is 1080px wide, so the print stops growing at 620px (the 1080 file still covers it
+   at 1.75x); the statement takes whatever the layout gives beyond that. The photograph is 108% of the window's height, so it can
+   drift inside it (see Motion), and it is graded to sit in the page: highlights rolled off, edges and the sunlit cloth eased a
+   little towards the page colour. */
+main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
+.craft{display:grid;grid-template-columns:var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap);align-items:center;margin-top:var(--space);padding-inline:var(--gutter)}
+.craft__frame{position:relative;overflow:hidden;overflow:clip;aspect-ratio:4/5;background:var(--surface-1);view-timeline:--craft} /* clip, not hidden, where it can: a hidden box would be a scroll container and catch the drift's timeline */
+.craft__frame::after{content:"";position:absolute;inset:10px;border:1px solid rgba(244,230,223,.42);pointer-events:none} /* the card's hairline, a little stronger to hold over the light wallpaper */
+.craft__photo{position:absolute;top:-4%;left:0;width:100%;max-width:none;height:108%;object-fit:cover}
+.craft h2{--ink:-.025em;font-size:min(var(--h2),(100 * var(--u) - 2 * var(--gutter) - var(--craft-img) - var(--craft-gap)) / var(--fit-craft,6.2))} /* as big as "Rolled, dipped" fits its column */
+.craft p{max-width:23rem;margin-top:clamp(22px,2.6 * var(--u),44px);color:var(--muted)}
+.craft .craft__note{margin-top:clamp(22px,2 * var(--u),32px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);font-size:15px}
+
+/* 4. How to order: three steps, then three pops standing along the bottom edge. The photograph fades itself out (sticks at the top,
+   floor at the bottom); it bleeds off both sides of the screen until the layout stops growing, and from there its ends dissolve too. */
+.how{margin-top:var(--space)}
+.how h2{--inset:var(--gutter);--ink:-.025em;margin-right:var(--gutter)}
+.steps{margin-inline:var(--gutter)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(28px,4.4 * var(--u),72px);margin-top:clamp(24px,2.6 * var(--u),44px);padding-top:clamp(24px,2.6 * var(--u),44px);border-top:1px solid var(--hairline)}
+.steps li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.steps span{margin-left:-.02em;color:var(--accent);font-size:clamp(80px,10.5 * var(--u),180px);line-height:.8}
+.steps h3{margin-top:clamp(14px,1.5 * var(--u),24px);font-size:clamp(28px,2.4 * var(--u),40px)}
+.steps p{max-width:36ch;margin-top:10px;color:var(--muted)}
+.how__row{width:100%;margin-top:clamp(40px,4.45 * var(--u),76px)} /* the sticks have faded out 64px under the steps at 1440 */
+
+/* 5. Close: the finale, alone in its own screen */
+.close{display:grid;place-content:center;justify-items:center;min-height:min(100 * var(--vh),var(--screen) + var(--nav-h));padding:var(--space) var(--gutter);scroll-margin-top:0;text-align:center}
+.close h2{font-size:min(clamp(64px,11.7 * var(--u),204px),var(--close-max,999px))}
+.close p{margin-top:clamp(18px,2.2 * var(--u),36px);color:var(--muted);text-wrap:balance}
+.close .close__cta{margin-top:clamp(28px,2.8 * var(--u),44px)}
+.close .close__links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 36px;margin-top:16px;color:var(--text)}
+
+/* Footer: the surface runs to both screen edges; the wordmark's ink fills the measure from gutter to gutter.
+   The wordmark is clipped to its own box, so its tall glyph area cannot lie over the links above it. */
+.footer{container-type:inline-size;padding:clamp(16px,2 * var(--u),32px) var(--gutter) env(safe-area-inset-bottom);background:var(--surface-1);box-shadow:0 0 0 100vmax var(--surface-1);-webkit-clip-path:inset(0 -100vmax);clip-path:inset(0 -100vmax)}
+.footer__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px}
+.footer__row nav{display:flex;gap:28px}
+.footer__row a{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;text-decoration:none}
+.footer__row a:hover{color:var(--text)}
+.footer__mark{--ink:-.025em;--fit:6.164;overflow:hidden;margin:clamp(8px,1.6 * var(--u),28px) -.06em 0 var(--ink);white-space:nowrap;padding-bottom:.2em;font-size:calc((100 * var(--u) - 2 * var(--gutter)) / var(--fit));font-size:calc(100cqw / var(--fit));line-height:.84}
+
+/* Motion. On load the headline and the bouquet are there from the first frame and only settle into place (no fade:
+   they are the largest paint); the subline and buttons follow. Everything is still by 600ms.
+   Below the hero the script hides a block just before it scrolls in (.wait) and lets it rise (.in).
+   In-page links glide to their section (script below), so a link opened with a #section in it still lands there at once. */
+@media (prefers-reduced-motion:no-preference){
+  h1 span,.hero__photo{animation:settle .5s var(--ease) both}
+  .hero__sub,.hero__cta{animation:rise .45s var(--ease) .07s both}
+  .hero__cta{animation-delay:.14s}
+  .btn{transition:transform .2s var(--ease)}
+  .btn::after{transition:opacity .2s linear}
+}
+@keyframes settle{from{transform:translateY(16px)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.wait{opacity:0;transform:translateY(18px)}
+.wait.in{opacity:1;transform:none;transition:opacity .7s var(--ease) calc(var(--i,0) * var(--stagger)),transform .7s var(--ease) calc(var(--i,0) * var(--stagger))}
+@media print{.wait{opacity:1;transform:none}}
+
+/* Touches, only with a mouse or trackpad and motion allowed. Each answers the pointer with a short move and lets go on --ease.
+   - Buttons: the hover colour wipes in from the left and leaves to the right.
+   - Nav and footer links: a hairline draws in under the word.
+   - Steps: the numeral rises a little and lightens.
+   - Hero: the bouquet drifts a few pixels against the pointer, as if it stood behind the type (script below). */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .btn::after{opacity:1;transform:scaleX(0);transform-origin:100% 0;transition:transform .45s var(--ease)}
+  .btn:hover::after{transform:none;transform-origin:0 0}
+  .nav__link,.footer__row a{position:relative}
+  .nav__link::after,.footer__row a::after{content:"";position:absolute;inset:auto 8px 10px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:100% 0;transition:transform .35s var(--ease)}
+  .nav__link:hover::after,.footer__row a:hover::after{transform:none;transform-origin:0 0}
+  .lang__code::after{content:"";position:absolute;inset:auto 0 -5.5px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:100% 0;transition:transform .35s var(--ease)}
+  .lang:hover .lang__code::after{transform:none;transform-origin:0 0}
+
+  .steps span{transition:transform .5s var(--ease),color .3s var(--ease)}
+  .steps li:hover span{transform:translateY(-.06em);color:var(--accent-hover);transition-timing-function:var(--spring),var(--ease);transition-duration:.6s,.3s}
+}
+/* Flavours: one pop at a time comes forward (the script below puts .up on its li, .has-up on the list): the pop the mouse is over,
+   the one a keyboard has focused, or the one whose bubble is open. It lifts, grows, turns most of the way upright, rises off a soft
+   shadow and comes in front of its neighbours (the pictures are 140% wide, so they overlap); its tick stretches up after the stick.
+   The others dim a touch, only after 120ms, so a pointer passing through leaves the row alone. All of it moves the picture or a
+   pseudo-element, never the li, whose transform belongs to the scroll reveal; z-index drops only once the pop is back. The shadow
+   is a gradient that fades and scales, not an animated filter.
+   A bubble grows out of its tail on --spring and goes on --ease (the script sets transform-origin at the tail). */
+@media (prefers-reduced-motion:no-preference){
+  .pops li::before{content:"";grid-area:1/1;align-self:start;justify-self:start;width:calc(var(--ball) * 1.12);aspect-ratio:1;margin:calc(var(--by) - var(--ball) * .48) 0 0 calc(var(--bx) - var(--ball) * .56);border-radius:50%;background:radial-gradient(closest-side,rgba(10,2,6,.8),rgba(10,2,6,.4) 62%,transparent);opacity:0;transform:scale(.8);transition:opacity .4s var(--ease),transform .5s var(--ease)}
+  .pops img{transition:transform .5s var(--ease),opacity .4s var(--ease),z-index 0s .5s;transition-behavior:allow-discrete}
+  .pops li.up img{--lift:-2.5%;--tilt:.2;--grow:1.07;z-index:1;transition-timing-function:var(--spring),var(--ease);transition-duration:.6s,.3s,0s;transition-delay:0s}
+  .pops li.up::before{opacity:1;transform:translateY(-8%) scale(1.12);transition-timing-function:var(--ease),var(--spring);transition-duration:.3s,.6s}
+  .pops.has-up li:not(.up) img{opacity:.85;transition-delay:0s,.12s,.5s}
+  .pops h3::before{transform-origin:50% 100%;transition:transform .5s var(--ease)}
+  .pops li.up h3::before{transform:scale(2,1.35);transition-timing-function:var(--spring);transition-duration:.6s}
+  .pops__btn::after{transition:transform .5s var(--ease)}
+  .pops li.up .pops__btn::after{transform:translateY(-14%) scale(1.07);transition-timing-function:var(--spring);transition-duration:.6s}
+  .say{opacity:0;transform:scale(.6);transition:opacity .15s var(--ease),transform .2s var(--ease),overlay .2s allow-discrete,display .2s allow-discrete}
+  .say:popover-open{opacity:1;transform:none;transition-duration:.2s,.4s;transition-timing-function:var(--ease),var(--spring)}
+  @starting-style{.say:popover-open{opacity:0;transform:scale(.6)}}
+}
+/* Reduced motion: the pops stay still and a bubble only fades in */
+@media (prefers-reduced-motion:reduce){
+  .say{opacity:0;transition:opacity .15s linear,overlay .15s allow-discrete,display .15s allow-discrete}
+  .say:popover-open{opacity:1}
+  @starting-style{.say:popover-open{opacity:0}}
+}
+/* Hints, for visitors who don't yet know the pops talk (the script below picks when and which). A pop hops: a little anticipation,
+   up 3.5% of its height, a barely-there squash as it lands on its stick foot (the transform origin) and a ±3° wiggle, on the
+   individual translate/rotate/scale properties, so it adds to the picture's own transform (resting angle, flip, lift) instead of
+   replacing it. As it rises, a tiny cream bubble (.peep, the speech bubble in miniature: square corners, the flavour's strip, a
+   tail whose upright edge stands over the ball's middle) pops out above the ball, its tail clear of the ball at the top of the hop
+   (3.5% of the picture's height is .045 of --w), types • • •, then shrinks back into its tail.
+   The bubble shares the picture's grid cell like the button, so nothing moves; it is aria-hidden and takes no pointer events.
+   Reduced motion: no hop; the bubble fades in and out and its dots only glow in turn. */
+.peep{position:relative;z-index:2;grid-area:1/1;align-self:start;justify-self:start;display:flex;gap:5px;margin:calc(var(--by) - var(--ball) * .5 - var(--w) * .045 - 18px) 0 0 calc(var(--bx) - 18px);padding:13px 14px 11px;translate:0 -100%;background:var(--text);box-shadow:0 10px 22px -10px rgba(8,2,5,.8);pointer-events:none;transform-origin:18px calc(100% + 14px)}
+.peep::before{content:"";position:absolute;top:calc(100% - 1px);left:18px;width:14px;height:15px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+.peep::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--surface-1);background:linear-gradient(var(--t),var(--t)),var(--surface-1)}
+.peep i{width:6px;height:6px;border-radius:50%;background:var(--bg);opacity:.3}
+.peep i:nth-child(2){animation-delay:.15s}
+.peep i:nth-child(3){animation-delay:.3s}
+@media (prefers-reduced-motion:no-preference){
+  .pops li.hint img{animation:hop .9s both}
+  .peep{animation:peep-in .45s var(--spring) .3s both}
+  .peep i{animation:peep-type 1s ease-in-out .5s infinite}
+  .peep i:nth-child(2){animation-delay:.65s}
+  .peep i:nth-child(3){animation-delay:.8s}
+  .peep.out{animation:peep-out .22s var(--ease) both}
+}
+@media (prefers-reduced-motion:reduce){
+  .peep{animation:peep-fade-in .3s linear both}
+  .peep i{animation:peep-glow 1.2s ease-in-out infinite}
+  .peep.out{animation:peep-fade-out .25s linear both}
+}
+@keyframes hop{
+  0%{translate:0 0;rotate:0deg;scale:1;animation-timing-function:ease-out}
+  12%{scale:1.02 .98;animation-timing-function:ease-out}
+  38%{translate:0 -3.5%;rotate:-2deg;scale:.985 1.02;animation-timing-function:ease-in}
+  56%{translate:0 0;rotate:3deg;scale:1.025 .975;animation-timing-function:ease-out}
+  72%{rotate:-2.5deg;scale:1}
+  86%{rotate:1.2deg}
+  100%{translate:0 0;rotate:0deg;scale:1}
+}
+@keyframes peep-in{from{opacity:0;transform:scale(.3)}}
+@keyframes peep-out{to{opacity:0;transform:scale(.5)}}
+@keyframes peep-type{0%,70%,100%{opacity:.3;translate:0 0}35%{opacity:1;translate:0 -2px}}
+@keyframes peep-glow{0%,70%,100%{opacity:.3}35%{opacity:.9}}
+@keyframes peep-fade-in{from{opacity:0}}
+@keyframes peep-fade-out{to{opacity:0}}
+@media (max-width:640px){ /* phones: smaller, to fit the ~45px between a row's notes (or the intro) and the next row's balls */
+  .peep{gap:4px;margin:calc(var(--by) - var(--ball) * .5 - var(--w) * .045 - 13px) 0 0 calc(var(--bx) - 14px);padding:9px 10px 8px;transform-origin:14px calc(100% + 11px)}
+  .peep::before{left:14px;width:10px;height:11px}
+  .peep i{width:5px;height:5px}
+}
+/* Craft: as the section scrolls past, the photograph drifts inside its window, slower than the page, as if it lay a little behind
+   the frame. The frame's own view timeline drives it (the frame rises in with the reveal; the photograph moves only inside it), and
+   ±3.5% of the photograph's 108% keeps every edge covered. Without scroll-driven animations it rests in the middle. */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .craft__photo{animation:drift linear both;animation-timeline:--craft}
+  }
+}
+@keyframes drift{from{translate:0 -3.5%}to{translate:0 3.5%}}
+
+/* Short landscape screens (phones on their side): the headline is sized by height so the buttons stay above the fold,
+   and the closing section is tightened so its headline, sentence, button and links share one screen */
+@media (max-height:520px) and (orientation:landscape){
+  :root{--nav-h:56px}
+  .hero__in{--f:clamp(48px,min(10.3 * var(--u),19 * var(--vh)),180px);--gap:14px;--pad:8px;--photo-w:calc(40 * var(--u));--photo-x:calc(100% - 37 * var(--u));--photo-y:calc(var(--pad) + .137 * var(--f) - 1.48 * var(--u));padding-bottom:16px}
+  .hero__sub{font-size:16px}
+  .hero__cta .btn{min-height:44px}
+  .close{padding-block:24px}
+  .close h2{font-size:min(clamp(44px,19 * var(--vh),96px),var(--close-max,999px))}
+  .close p{margin-top:12px}
+  .close .close__cta{margin-top:16px}
+  .close .btn{min-height:48px}
+  .close .close__links{margin-top:4px}
+}
+
+/* Wider than the layout: the row of pops stops growing and its two ends dissolve into the page */
+@media (min-width:1721px){
+  .how__row{--end:clamp(0px,(100vw - var(--max)) * 1.5,220px);-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--end),#000 calc(100% - var(--end)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--end),#000 calc(100% - var(--end)),transparent)}
+}
+
+/* Narrower desktops and tablets: the flavour row drops to three across (six need 940px for every name to stay on one line) */
+@media (max-width:939px){
+  .pops{--w:94%;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pops li:nth-child(n+4){margin-top:var(--row-gap)}
+}
+
+/* Stacked hero: portrait screens. The headline keeps its two lines, "made to order." as wide as the measure. */
+@media (orientation:portrait),(max-width:560px){
+  .hero__in{--f:clamp(48px,min((100 * var(--u) - 2 * var(--gutter)) / var(--hero-fit-tab,6.3),16 * var(--vh)),180px);--h:calc(100 * var(--vh) - var(--nav-h));display:flex;flex-direction:column;padding:clamp(12px,4vw,44px) var(--gutter) 0}
+  .hero__sub{margin-top:clamp(20px,3vw,32px)}
+  .hero__cta{margin-top:clamp(24px,3.4vw,36px)}
+  .hero__photo{position:relative;inset:auto;flex:1 0 clamp(260px,60vw,480px);width:auto;margin:clamp(16px,4vw,40px) calc(-1 * var(--gutter)) 0}
+  .hero__photo img{top:0;left:50%;width:min(96vw,600px);margin-left:max(-48vw,-300px)}
+}
+
+/* Stacked phones: two lines would set the headline at about 54px, so it runs to three ("made to / order.") and "Cake pops,"
+   fills the measure instead, unless the screen is short for its width. Tablets keep two. */
+@media (orientation:portrait) and (max-width:640px),(max-width:560px){
+  .hero__in{--f:clamp(44px,min((100vw - 2 * var(--gutter)) / var(--hero-fit-phone,4.7),12.5 * var(--vh)),136px)}
+}
+
+/* Up to small tablets the craft statement stacks: the print across the measure (the card's width; at 390px it is 438px tall,
+   about half the screen), then the words */
+@media (max-width:767px){
+  .craft{display:block}
+  .craft__copy{margin-top:clamp(32px,8vw,48px)}
+  .craft h2{font-size:var(--h2)}
+}
+
+/* Phone */
+@media (max-width:640px){
+  .card h2{font-size:var(--h2)} /* "The flavour / guide" on two lines, as big as the other headings */
+  :root{--stagger:0ms;--nav-h:64px}
+  body{font-size:17px}
+  .nav__brand{font-size:22px}
+  .nav__link{display:none}
+  .nav{column-gap:14px} /* brand, switcher and button share one line at 375px */
+  .lang{gap:6px}
+  .btn{min-height:52px;padding-inline:28px}
+  .btn--line{min-height:44px;padding-inline:20px}
+  .card::before{inset:8px}
+  .steps{grid-template-columns:1fr;row-gap:36px}
+  .steps li{grid-template-columns:auto 1fr;grid-template-rows:auto auto;grid-row:auto;column-gap:20px}
+  .steps span{grid-row:1/3;min-width:.62em;font-size:96px} /* the widest numeral, so the three titles share one edge */
+  .steps h3{margin-top:4px;font-size:30px}
+  .steps p{margin-top:8px}
+  .how__row{margin-top:32px}
+  .close{min-height:0;padding:96px var(--gutter) 80px}
+  .close h2{font-size:min(clamp(48px,17vw,108px),var(--close-max,999px))}
+  .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .footer__row{flex-direction:column-reverse;align-items:flex-start}
+}
+/* "Поръчай кутия" needs 47px more than "Поръчай": the Bulgarian nav (links, switcher, button) fits from 701px, and on phones
+   brand, switcher and button share 375px only with the short label */
+@media (max-width:700px){
+  .cta-long{display:none}
+  .cta-short{display:inline}
+}
+/* Narrow phones: below 375px the switcher shows only its flag (its name stays in aria-label, the target stays 44px), and below
+   360px the nav tightens a little more, so brand, flag and button share one line down to 320px in both languages */
+@media (max-width:374px){
+  .lang__code{display:none}
+}
+@media (max-width:359px){
+  .nav{column-gap:10px}
+  .nav__brand{font-size:20px}
+  .btn--line{padding-inline:14px}
+}
+@media (max-width:599px){
+  .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pops li:nth-child(n+3){margin-top:var(--row-gap)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="flag-bg" viewBox="0 0 5 3"><path fill="#fff" d="M0 0h5v1H0z"/><path fill="#00966E" d="M0 1h5v1H0z"/><path fill="#D62612" d="M0 2h5v1H0z"/></symbol>
+  <symbol id="flag-gb" viewBox="0 0 50 30"><clipPath id="flag-gb-half"><path d="M25 15h25v15zv15H0zH0V0zV0h25z"/></clipPath><path fill="#012169" d="M0 0h50v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l50 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="4" clip-path="url(#flag-gb-half)" d="M0 0l50 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M25 0v30M0 15h50"/><path stroke="#C8102E" stroke-width="6" d="M25 0v30M0 15h50"/></symbol>
+</svg>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header id="top">
+  <nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.aria">
+    <a class="nav__brand" href="#top" translate="no" lang="en"><span>Pops <em>and</em> Love</span></a>
+    <a class="nav__link" href="#flavours" data-i18n="nav.flavours">Flavours</a>
+    <a class="nav__link" href="#how" data-i18n="nav.how">How to order</a>
+    <a class="lang" href="?lang=bg" hreflang="bg" lang="bg" aria-label="Български (BG)"><svg class="lang__flag" aria-hidden="true" focusable="false"><use href="#flag-bg"/></svg><span class="lang__code">BG</span></a>
+    <a class="btn btn--line" href="#order" data-i18n="nav.cta">Order a box</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__in">
+      <div class="hero__copy">
+        <h1 id="hero-title"><span data-i18n="hero.l1">Cake pops,</span> <span><em data-i18n="hero.l2">made to order.</em></span></h1>
+        <p class="hero__sub" data-i18n="hero.sub">Baked fresh for the day you choose, in 6&nbsp;flavours.</p>
+        <p class="hero__cta">
+          <a class="btn" href="#order" data-i18n="hero.cta">Order a box</a>
+          <a class="link" href="#flavours" data-i18n="hero.link">See the flavours</a>
+        </p>
+      </div>
+      <div class="hero__photo">
+        <picture>
+          <source media="(orientation: portrait), (max-width: 560px), (max-height: 520px)" srcset="assets/img/pop-06-hero-vase-cut-lit-800.webp 800w, assets/img/pop-06-hero-vase-cut-lit-1200.webp 1200w" sizes="(orientation: portrait) min(96vw, 600px), 40vw" width="1200" height="1588">
+          <img src="assets/img/pop-06-hero-vase-cut-880.webp" srcset="assets/img/pop-06-hero-vase-cut-880.webp 880w, assets/img/pop-06-hero-vase-cut-1200.webp 1200w, assets/img/pop-06-hero-vase-cut.webp 1760w" sizes="min(50.5vw, 868px)" width="1760" height="2328" fetchpriority="high" data-i18n-attr="alt:hero.alt" alt="7 milk chocolate cake pops dusted with gold sugar, standing on sticks in a dark fluted vase">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <script>
+  /* English and Bulgarian. The page is written in English; every translatable string carries data-i18n (its HTML) or data-i18n-attr
+     ("attribute:key", space-separated), and English is read back from the page itself, so it lives in one place. Bulgarian is below.
+     This runs as soon as the nav and the hero are parsed: on a Bulgarian visit it swaps their words in and lets them show (see the
+     head), so the first screen paints in Bulgarian without waiting for the rest of the page; each later section calls i18nScan()
+     straight after its closing tag, and DOMContentLoaded sweeps up the footer and ends the wait. The switcher swaps everything in place: no reload,
+     no scroll (the page is nudged back so the switcher stays put, should anything above it change height), and focus stays on the
+     switcher, which turns into the other language. An open speech bubble closes first and the live region is emptied, so nothing
+     is announced in the old language. A choice is remembered; a ?lang= in the address is kept in step, since it would otherwise win
+     on reload. */
+  (function () {
+    var BG = {
+      'meta.title': 'Pops and Love | Кейк попс по поръчка',
+      'meta.description': 'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Кутии по 6, 12 или 24 броя.',
+      'skip': 'Към съдържанието',
+      'nav.aria': 'Основна навигация',
+      'nav.flavours': 'Вкусове',
+      'nav.how': 'Как да поръчаш',
+      'nav.cta': '<span class="cta-long">Поръчай кутия</span><span class="cta-short">Поръчай</span>',
+      'hero.l1': 'Кейк попс',
+      'hero.l2': 'по поръчка.',
+      'hero.sub': 'Изпечени специално за деня, който избереш&nbsp;– в&nbsp;6&nbsp;вкуса.',
+      'hero.cta': 'Поръчай кутия',
+      'hero.link': 'Виж вкусовете',
+      'hero.alt': '7 кейк попс с млечен шоколад, поръсени със златиста захар, на клечки в тъмна оребрена ваза',
+      'flavours.title': 'Нашите вкусове',
+      'flavours.intro': 'Комбинирай ги, както пожелаеш&nbsp;– в&nbsp;кутии по 6, 12 или&nbsp;24&nbsp;броя.',
+      'f.raspberry.name': 'Малина',
+      'f.raspberry.note': 'Свежа малина, бял шоколад',
+      'f.raspberry.alt': 'Тъмнорозов малинов кейк поп с шоколадови нишки',
+      'f.raspberry.more': 'Малина: повече за този вкус',
+      'f.blueberry.name': 'Боровинка',
+      'f.blueberry.note': 'Горски боровинки, ванилов крем',
+      'f.blueberry.alt': 'Виолетов боровинков кейк поп с шоколадови нишки',
+      'f.blueberry.more': 'Боровинка: повече за този вкус',
+      'f.caramel.name': 'Солен карамел',
+      'f.caramel.note': 'Карамел, морска сол',
+      'f.caramel.alt': 'Златист кейк поп със солен карамел и шоколадови нишки',
+      'f.caramel.more': 'Солен карамел: повече за този вкус',
+      'f.strawberry.name': 'Ягода със&nbsp;сметана',
+      'f.strawberry.note': 'Узрели ягоди, бита сметана',
+      'f.strawberry.alt': 'Бледорозов кейк поп с вкус „Ягода със сметана“ и шоколадови нишки',
+      'f.strawberry.more': 'Ягода със сметана: повече за този вкус',
+      'f.vanilla.name': 'Ванилия',
+      'f.vanilla.note': 'Истинска ванилия и&nbsp;нищо друго',
+      'f.vanilla.alt': 'Ванилов кейк поп в цвят слонова кост с шоколадови нишки',
+      'f.vanilla.more': 'Ванилия: повече за този вкус',
+      'f.lemon.name': 'Лимон',
+      'f.lemon.note': 'Лимонов крем, мек пандишпан',
+      'f.lemon.alt': 'Жълт лимонов кейк поп с шоколадови нишки',
+      'f.lemon.more': 'Лимон: повече за този вкус',
+      'say.label': 'Съставки',
+      'say.close': 'Затвори',
+      'say.raspberry.hi': 'Здравей, аз&nbsp;съм Малина.',
+      'say.raspberry.body': 'Направена съм от ванилов пандишпан със свежи малини, потопена в&nbsp;бял шоколад и&nbsp;украсена с&nbsp;нишки от черен шоколад.',
+      'say.raspberry.made': '<li>малини</li> <li>ванилов пандишпан</li> <li>бял шоколад</li> <li>черен шоколад</li>',
+      'say.blueberry.hi': 'Здравей, аз&nbsp;съм Боровинка.',
+      'say.blueberry.body': 'Направена съм от мек пандишпан с&nbsp;горски боровинки и&nbsp;ванилов крем, потопена във виолетова глазура.',
+      'say.blueberry.made': '<li>горски боровинки</li> <li>ванилов крем</li> <li>пандишпан</li> <li>бял шоколад</li>',
+      'say.caramel.hi': 'Здравей, аз&nbsp;съм Солен&nbsp;карамел.',
+      'say.caramel.body': 'Направен съм от пандишпан с&nbsp;кафява захар и&nbsp;карамел, който варим бавно, докато стане тъмен и&nbsp;плътен. Накрая&nbsp;– щипка морска сол.',
+      'say.caramel.made': '<li>бавно варен карамел</li> <li>морска сол на люспи</li> <li>пандишпан с&nbsp;кафява захар</li> <li>млечен шоколад</li>',
+      'say.strawberry.hi': 'Здравей, аз&nbsp;съм Ягода със&nbsp;сметана.',
+      'say.strawberry.body': 'Направена съм от узрели ягоди, бита сметана и&nbsp;лек пандишпан&nbsp;– лятото в&nbsp;една хапка.',
+      'say.strawberry.made': '<li>узрели ягоди</li> <li>бита сметана</li> <li>ванилов пандишпан</li> <li>бял шоколад</li>',
+      'say.vanilla.hi': 'Здравей, аз&nbsp;съм Ванилия.',
+      'say.vanilla.body': 'Направена съм от маслен пандишпан със семена от истинска мадагаскарска ванилия&nbsp;– класика и&nbsp;нищо повече.',
+      'say.vanilla.made': '<li>ванилови шушулки</li> <li>маслен пандишпан</li> <li>бял шоколад</li>',
+      'say.lemon.hi': 'Здравей, аз&nbsp;съм Лимон.',
+      'say.lemon.body': 'Направен съм от лимонов крем с&nbsp;приятна киселинка и&nbsp;мек пандишпан&nbsp;– свеж и&nbsp;никога прекалено сладък.',
+      'say.lemon.made': '<li>лимонов крем</li> <li>лимонова кора</li> <li>мек пандишпан</li> <li>бял шоколад</li>',
+      'craft.title': 'Оформени<br>и&nbsp;глазирани<br><em>на ръка.</em>',
+      'craft.body': 'Печем пандишпана сами, натрошаваме го, смесваме го с&nbsp;маслен крем и&nbsp;потапяме всяко топче в&nbsp;истински шоколад.',
+      'craft.note': 'Питай ни също за френски макарони и&nbsp;празнични торти.',
+      'craft.alt': 'Ръка държи кейксикъл в черен шоколад с розови нишки, розови захарни кристали и малка розова панделка от захар',
+      'how.title': 'Как да поръчаш',
+      'step1.title': 'Посочи датата',
+      'step1.body': 'Кажи ни какво празнуваш и&nbsp;за колко гости. Поръчай поне 5&nbsp;дни предварително.',
+      'step2.title': 'Избери вкусовете',
+      'step2.body': 'Разгледай вкусовете по-&#8288;горе или поискай препоръка. Ще знаеш цената, преди да започнем да печем.',
+      'step3.title': 'Вземи на място или с&nbsp;доставка',
+      'step3.body': 'Приготвяме ги в&nbsp;самия ден&nbsp;– в&nbsp;кутия и&nbsp;готови за подарък.',
+      'how.alt': '3 кейк попс в розово и кремаво със захарни перли, изправени в хартиени капсули, с дървени клечки, които се губят в тъмното',
+      'close.title': 'Кога е<br><em>празникът?</em>',
+      'close.body': 'Изпрати ни датата и&nbsp;повода, а&nbsp;ние ще ти предложим идеи и&nbsp;цена.',
+      'close.cta': 'Поръчай по имейл',
+      'close.mailto': 'mailto:popsandlove@gmail.com?subject=%D0%9F%D0%BE%D1%80%D1%8A%D1%87%D0%BA%D0%B0%20%D0%BD%D0%B0%20%D0%BA%D0%B5%D0%B9%D0%BA%20%D0%BF%D0%BE%D0%BF%D1%81&body=%D0%94%D0%B0%D1%82%D0%B0%3A%20%0A%D0%9F%D0%BE%D0%B2%D0%BE%D0%B4%3A%20%0A%D0%91%D1%80%D0%BE%D0%B9%20%D0%B3%D0%BE%D1%81%D1%82%D0%B8%3A%20%0A%D0%92%D0%BA%D1%83%D1%81%D0%BE%D0%B2%D0%B5%3A%20',
+      'footer.nav': 'Долна навигация'
+    };
+    var d = document.documentElement, meta = document.querySelector('meta[name="description"]'), sw = document.querySelector('.lang');
+    var EN = { 'meta.title': document.title, 'meta.description': meta.content }, texts = [], attrs = [], cur = 'en';
+    function put(t, el, k) { var v = t[k]; if (v != null) el.innerHTML = v; }
+    function set(t, x) { var v = t[x[2]]; if (v != null) x[0].setAttribute(x[1], v); }
+    function scan() { // take in what has been parsed since last time: read its English, give it the current language, let it show
+      var t = cur === 'bg' ? BG : EN;
+      [].forEach.call(document.querySelectorAll('[data-i18n],[data-i18n-attr]'), function (el) {
+        if (el.i18n) return;
+        el.i18n = 1;
+        var k = el.getAttribute('data-i18n');
+        if (k) { if (!(k in EN)) EN[k] = el.innerHTML; texts.push(el); if (cur === 'bg') put(t, el, k); el.setAttribute('data-i18n-ok', ''); }
+        (el.getAttribute('data-i18n-attr') || '').split(' ').forEach(function (pair) {
+          var i = pair.indexOf(':'), x = [el, pair.slice(0, i), pair.slice(i + 1)];
+          if (i < 1) return;
+          if (!(x[2] in EN)) EN[x[2]] = el.getAttribute(x[1]);
+          attrs.push(x);
+          if (cur === 'bg') set(t, x);
+        });
+      });
+    }
+    function apply(l) {
+      var t = l === 'bg' ? BG : EN, o = l === 'bg' ? 'en' : 'bg';
+      cur = l;
+      d.lang = l === 'bg' ? 'bg' : 'en-GB';
+      d.setAttribute('data-lang', l);
+      document.title = t['meta.title'];
+      meta.content = t['meta.description'];
+      texts.forEach(function (el) { put(t, el, el.getAttribute('data-i18n')); });
+      attrs.forEach(function (x) { set(t, x); });
+      if (!sw) return;
+      sw.href = '?lang=' + o;
+      sw.hreflang = o;
+      sw.lang = o;
+      sw.setAttribute('aria-label', o === 'bg' ? 'Български (BG)' : 'English (EN)');
+      sw.querySelector('use').setAttribute('href', o === 'bg' ? '#flag-bg' : '#flag-gb');
+      sw.querySelector('.lang__code').textContent = o.toUpperCase();
+    }
+    scan();
+    if (d.getAttribute('data-lang') === 'bg') apply('bg');
+    window.i18nScan = scan; // each section below calls it as soon as it has been parsed
+    function done() { scan(); d.classList.remove('i18n-wait'); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done();
+    if (!sw) return;
+    sw.addEventListener('click', function (e) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab opens ?lang= as a link
+      e.preventDefault();
+      var l = cur === 'bg' ? 'en' : 'bg', y = sw.getBoundingClientRect().top, live = document.getElementById('say-live');
+      [].forEach.call(document.querySelectorAll('.say'), function (say) { try { if (say.matches(':popover-open')) say.hidePopover(); } catch (x) {} });
+      if (live) live.textContent = '';
+      apply(l);
+      var dy = sw.getBoundingClientRect().top - y;
+      if (dy) scrollBy(0, dy);
+      try { localStorage.setItem('lang', l); } catch (x) {}
+      if (/[?&]lang=(bg|en)/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&]lang=)(bg|en)/, '$1' + l) + location.hash);
+    });
+  })();
+  </script>
+
+  <section class="flavours" id="flavours" aria-labelledby="flavours-title">
+    <div class="card" data-rise>
+      <h2 id="flavours-title" data-i18n="flavours.title">The flavour guide</h2>
+      <p class="card__intro" data-i18n="flavours.intro">Mix them however you like, in boxes of 6, 12 or&nbsp;24.</p>
+      <ul class="pops" role="list">
+        <li data-rise style="--i:0;--r:3.5deg;--s:1;--flip:1;--sat:.78;--t:rgba(176,42,85,.9)">
+          <img src="assets/img/pop-flavour-raspberry-cut.webp" srcset="assets/img/pop-06-flavour-raspberry-400.webp 400w, assets/img/pop-flavour-raspberry-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" data-i18n-attr="alt:f.raspberry.alt" alt="A deep pink raspberry cake pop with a chocolate drizzle">
+          <button class="pops__btn" type="button" popovertarget="say-raspberry" aria-controls="say-raspberry" aria-expanded="false" data-i18n-attr="aria-label:f.raspberry.more" aria-label="Raspberry: more about this flavour" hidden></button>
+          <h3 data-i18n="f.raspberry.name">Raspberry</h3>
+          <p data-i18n="f.raspberry.note">Tart berry, white chocolate</p>
+        </li>
+        <li data-rise style="--i:1;--r:-2deg;--s:.95;--flip:-1;--sat:.88;--t:rgba(97,92,173,.9)">
+          <img src="assets/img/pop-flavour-blueberry-cut.webp" srcset="assets/img/pop-06-flavour-blueberry-400.webp 400w, assets/img/pop-flavour-blueberry-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" data-i18n-attr="alt:f.blueberry.alt" alt="A violet blueberry cake pop with a chocolate drizzle">
+          <button class="pops__btn" type="button" popovertarget="say-blueberry" aria-controls="say-blueberry" aria-expanded="false" data-i18n-attr="aria-label:f.blueberry.more" aria-label="Blueberry: more about this flavour" hidden></button>
+          <h3 data-i18n="f.blueberry.name">Blueberry</h3>
+          <p data-i18n="f.blueberry.note">Wild berries, vanilla cream</p>
+        </li>
+        <li data-rise style="--i:2;--r:.5deg;--s:1.04;--flip:1;--t:rgba(183,136,75,.75)">
+          <img src="assets/img/pop-flavour-caramel-cut.webp" srcset="assets/img/pop-06-flavour-caramel-400.webp 400w, assets/img/pop-flavour-caramel-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" data-i18n-attr="alt:f.caramel.alt" alt="A golden salted caramel cake pop with a chocolate drizzle">
+          <button class="pops__btn" type="button" popovertarget="say-caramel" aria-controls="say-caramel" aria-expanded="false" data-i18n-attr="aria-label:f.caramel.more" aria-label="Salted caramel: more about this flavour" hidden></button>
+          <h3 data-i18n="f.caramel.name">Salted caramel</h3>
+          <p data-i18n="f.caramel.note">Slow-cooked caramel, sea salt</p>
+        </li>
+        <li data-rise style="--i:3;--r:-3.5deg;--s:.97;--flip:-1;--t:rgba(209,160,170,.6)">
+          <img src="assets/img/pop-flavour-strawberry-cut.webp" srcset="assets/img/pop-06-flavour-strawberry-400.webp 400w, assets/img/pop-flavour-strawberry-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" data-i18n-attr="alt:f.strawberry.alt" alt="A pale pink strawberry and cream cake pop with a chocolate drizzle">
+          <button class="pops__btn" type="button" popovertarget="say-strawberry" aria-controls="say-strawberry" aria-expanded="false" data-i18n-attr="aria-label:f.strawberry.more" aria-label="Strawberry &amp; cream: more about this flavour" hidden></button>
+          <h3 data-i18n="f.strawberry.name">Strawberry&nbsp;&amp;&nbsp;cream</h3>
+          <p data-i18n="f.strawberry.note">Ripe berry, whipped cream</p>
+        </li>
+        <li data-rise style="--i:4;--r:2deg;--s:1.02;--flip:1;--t:rgba(209,204,189,.5)">
+          <img src="assets/img/pop-flavour-vanilla-cut.webp" srcset="assets/img/pop-06-flavour-vanilla-400.webp 400w, assets/img/pop-flavour-vanilla-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" data-i18n-attr="alt:f.vanilla.alt" alt="An ivory vanilla bean cake pop with a chocolate drizzle">
+          <button class="pops__btn" type="button" popovertarget="say-vanilla" aria-controls="say-vanilla" aria-expanded="false" data-i18n-attr="aria-label:f.vanilla.more" aria-label="Vanilla bean: more about this flavour" hidden></button>
+          <h3 data-i18n="f.vanilla.name">Vanilla bean</h3>
+          <p data-i18n="f.vanilla.note">Real vanilla, nothing else</p>
+        </li>
+        <li data-rise style="--i:5;--r:-.5deg;--s:.96;--flip:-1;--t:rgba(212,188,96,.6)">
+          <img src="assets/img/pop-flavour-lemon-cut.webp" srcset="assets/img/pop-06-flavour-lemon-400.webp 400w, assets/img/pop-flavour-lemon-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" data-i18n-attr="alt:f.lemon.alt" alt="A yellow lemon cake pop with a chocolate drizzle">
+          <button class="pops__btn" type="button" popovertarget="say-lemon" aria-controls="say-lemon" aria-expanded="false" data-i18n-attr="aria-label:f.lemon.more" aria-label="Lemon: more about this flavour" hidden></button>
+          <h3 data-i18n="f.lemon.name">Lemon</h3>
+          <p data-i18n="f.lemon.note">Sharp curd, soft sponge</p>
+        </li>
+      </ul>
+      <div class="says">
+        <div class="say" id="say-raspberry" popover>
+          <p class="say__hi" data-i18n="say.raspberry.hi">Hello, I’m Raspberry.</p>
+          <p data-i18n="say.raspberry.body">I’m vanilla sponge rolled with tart raspberry, dipped in white chocolate and finished with a dark drizzle.</p>
+          <p class="say__label" id="say-raspberry-made" data-i18n="say.label">Made with</p>
+          <ul class="say__made" role="list" aria-labelledby="say-raspberry-made" data-i18n="say.raspberry.made"><li>raspberries</li> <li>vanilla sponge</li> <li>white chocolate</li> <li>dark chocolate</li></ul>
+          <button class="say__x" type="button" popovertarget="say-raspberry" popovertargetaction="hide" data-i18n-attr="aria-label:say.close" aria-label="Close"></button>
+        </div>
+        <div class="say" id="say-blueberry" popover>
+          <p class="say__hi" data-i18n="say.blueberry.hi">Hello, I’m Blueberry.</p>
+          <p data-i18n="say.blueberry.body">I’m soft sponge with wild blueberries, bound with vanilla cream and dipped in a violet coat.</p>
+          <p class="say__label" id="say-blueberry-made" data-i18n="say.label">Made with</p>
+          <ul class="say__made" role="list" aria-labelledby="say-blueberry-made" data-i18n="say.blueberry.made"><li>wild blueberries</li> <li>vanilla cream</li> <li>sponge</li> <li>white chocolate</li></ul>
+          <button class="say__x" type="button" popovertarget="say-blueberry" popovertargetaction="hide" data-i18n-attr="aria-label:say.close" aria-label="Close"></button>
+        </div>
+        <div class="say" id="say-caramel" popover>
+          <p class="say__hi" data-i18n="say.caramel.hi">Hello, I’m Salted caramel.</p>
+          <p data-i18n="say.caramel.body">I’m brown-sugar sponge with caramel cooked slowly until it’s deep and dark, then a pinch of sea salt.</p>
+          <p class="say__label" id="say-caramel-made" data-i18n="say.label">Made with</p>
+          <ul class="say__made" role="list" aria-labelledby="say-caramel-made" data-i18n="say.caramel.made"><li>slow-cooked caramel</li> <li>sea salt flakes</li> <li>brown-sugar sponge</li> <li>milk chocolate</li></ul>
+          <button class="say__x" type="button" popovertarget="say-caramel" popovertargetaction="hide" data-i18n-attr="aria-label:say.close" aria-label="Close"></button>
+        </div>
+        <div class="say" id="say-strawberry" popover>
+          <p class="say__hi" data-i18n="say.strawberry.hi">Hello, I’m Strawberry&nbsp;&amp; cream.</p>
+          <p data-i18n="say.strawberry.body">I’m summer in a bite: ripe strawberries folded into whipped cream and light sponge.</p>
+          <p class="say__label" id="say-strawberry-made" data-i18n="say.label">Made with</p>
+          <ul class="say__made" role="list" aria-labelledby="say-strawberry-made" data-i18n="say.strawberry.made"><li>ripe strawberries</li> <li>whipped cream</li> <li>vanilla sponge</li> <li>white chocolate</li></ul>
+          <button class="say__x" type="button" popovertarget="say-strawberry" popovertargetaction="hide" data-i18n-attr="aria-label:say.close" aria-label="Close"></button>
+        </div>
+        <div class="say" id="say-vanilla" popover>
+          <p class="say__hi" data-i18n="say.vanilla.hi">Hello, I’m Vanilla bean.</p>
+          <p data-i18n="say.vanilla.body">I’m the classic: real Madagascan vanilla seeds, buttery sponge, nothing else.</p>
+          <p class="say__label" id="say-vanilla-made" data-i18n="say.label">Made with</p>
+          <ul class="say__made" role="list" aria-labelledby="say-vanilla-made" data-i18n="say.vanilla.made"><li>vanilla beans</li> <li>butter sponge</li> <li>white chocolate</li></ul>
+          <button class="say__x" type="button" popovertarget="say-vanilla" popovertargetaction="hide" data-i18n-attr="aria-label:say.close" aria-label="Close"></button>
+        </div>
+        <div class="say" id="say-lemon" popover>
+          <p class="say__hi" data-i18n="say.lemon.hi">Hello, I’m Lemon.</p>
+          <p data-i18n="say.lemon.body">I’m sharp lemon curd in soft sponge, bright and never too sweet.</p>
+          <p class="say__label" id="say-lemon-made" data-i18n="say.label">Made with</p>
+          <ul class="say__made" role="list" aria-labelledby="say-lemon-made" data-i18n="say.lemon.made"><li>lemon curd</li> <li>lemon zest</li> <li>soft sponge</li> <li>white chocolate</li></ul>
+          <button class="say__x" type="button" popovertarget="say-lemon" popovertargetaction="hide" data-i18n-attr="aria-label:say.close" aria-label="Close"></button>
+        </div>
+      </div>
+      <p class="sr-only" id="say-live" aria-live="polite"></p>
+    </div>
+  </section>
+  <script>window.i18nScan && i18nScan()</script>
+
+  <section class="craft" id="craft" aria-labelledby="craft-title">
+    <div class="craft__frame" data-rise>
+      <img class="craft__photo" src="assets/img/pop-07-craft-cakesicle-800.webp" srcset="assets/img/pop-07-craft-cakesicle-800.webp 800w, assets/img/pop-07-craft-cakesicle-1080.webp 1080w" sizes="(max-width: 767px) calc(100vw - 40px), min(40vw, 620px)" width="1080" height="1458" loading="lazy" decoding="async" data-i18n-attr="alt:craft.alt" alt="A hand holding a dark chocolate cakesicle with pink drizzle, pink sugar crystals and a little pink sugar bow">
+    </div>
+    <div class="craft__copy" data-rise style="--i:1">
+      <h2 id="craft-title" data-i18n="craft.title">Rolled, dipped<br>and finished<br><em>by hand.</em></h2>
+      <p data-i18n="craft.body">Sponge baked from scratch, crumbled with buttercream and dipped in real chocolate, one pop at a time.</p>
+      <p class="craft__note" data-i18n="craft.note">Ask about macarons and celebration cakes too.</p>
+    </div>
+  </section>
+  <script>window.i18nScan && i18nScan()</script>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title" data-rise data-i18n="how.title">How to order</h2>
+    <ol class="steps" role="list">
+      <li data-rise style="--i:0">
+        <span aria-hidden="true">1</span>
+        <h3 data-i18n="step1.title">Name the date</h3>
+        <p data-i18n="step1.body">Say what you are celebrating and how many people are coming. Order at least 5&nbsp;days ahead.</p>
+      </li>
+      <li data-rise style="--i:1">
+        <span aria-hidden="true">2</span>
+        <h3 data-i18n="step2.title">Choose your flavours</h3>
+        <p data-i18n="step2.body">Pick from the guide or ask for a suggestion. You get a price before anything is baked.</p>
+      </li>
+      <li data-rise style="--i:2">
+        <span aria-hidden="true">3</span>
+        <h3 data-i18n="step3.title">Collect or have it delivered</h3>
+        <p data-i18n="step3.body">Fresh on the day, boxed and ready to give.</p>
+      </li>
+    </ol>
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/img/pop-06-row-rose-phone-800.webp 800w, assets/img/pop-06-row-rose-phone.webp 1280w" sizes="100vw" width="1280" height="954">
+      <img class="how__row" data-rise src="assets/img/pop-06-row-rose-1760.webp" srcset="assets/img/pop-06-row-rose-1200.webp 1200w, assets/img/pop-06-row-rose-1760.webp 1760w, assets/img/pop-06-row-rose.webp 3200w" sizes="min(100vw, 1720px)" width="3200" height="1424" loading="lazy" decoding="async" data-i18n-attr="alt:how.alt" alt="3 rose and cream cake pops with sugar pearls, standing in paper cases, their wooden sticks rising into the dark">
+    </picture>
+  </section>
+  <script>window.i18nScan && i18nScan()</script>
+
+  <section class="close" id="order" aria-labelledby="order-title">
+    <h2 id="order-title" data-rise data-i18n="close.title">Have a date<br><em>in mind?</em></h2>
+    <p data-rise style="--i:1" data-i18n="close.body">Email the date and the occasion for ideas and a price.</p>
+    <p class="close__cta" data-rise style="--i:2"><a class="btn" data-i18n="close.cta" data-i18n-attr="href:close.mailto" href="mailto:popsandlove@gmail.com?subject=Cake%20pop%20order&amp;body=Date%3A%20%0AOccasion%3A%20%0AHow%20many%20people%3A%20%0AFlavours%3A%20">Order by email</a></p>
+    <p class="close__links" data-rise style="--i:3">
+      <a class="link" href="mailto:popsandlove@gmail.com" translate="no" lang="en">popsandlove@gmail.com</a>
+      <a class="link" href="https://www.instagram.com/popsandlovee/" rel="noopener">Instagram <span translate="no" lang="en">@popsandlovee</span></a>
+    </p>
+  </section>
+  <script>window.i18nScan && i18nScan()</script>
+</main>
+
+<footer class="footer">
+  <div class="footer__row">
+    <p>&copy;&nbsp;2026 <span translate="no" lang="en">Pops&nbsp;and&nbsp;Love</span></p>
+    <nav aria-label="Footer" data-i18n-attr="aria-label:footer.nav">
+      <a href="#flavours" data-i18n="nav.flavours">Flavours</a>
+      <a href="#how" data-i18n="nav.how">How to order</a>
+    </nav>
+  </div>
+  <p class="footer__mark" translate="no" lang="en" aria-hidden="true">Pops <em>and</em> Love</p>
+</footer>
+
+<script>
+/* Scroll reveal. Everything is visible by default. A block is hidden only while it is still fully below the fold and about
+   to scroll in, rises once it is inside, and a timer shows it anyway if that never happens. Anything on screen is left alone. */
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function show(el) { el.classList.add('in'); }
+  function watch(margin, hit) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); hit(e.target, e.boundingClientRect.top); }
+      });
+    }, { rootMargin: margin });
+    return io;
+  }
+  var inside = watch('0px 0px -12% 0px', show);
+  var near = watch('0px 0px 160px 0px', function (el, top) {
+    if (top < innerHeight) return;
+    el.classList.add('wait');
+    inside.observe(el);
+    setTimeout(show, 1500, el);
+  });
+  document.querySelectorAll('[data-rise]').forEach(function (el) { near.observe(el); });
+})();
+
+/* In-page links glide to their section (and jump when motion is reduced), landing where scroll-margin-top says, and put the
+   #section in the address so back, forward and copied links work. Only clicks glide: a link opened with a #section, or Tab to
+   something off screen, lands at once. Focus moves to the section too, so a keyboard or screen reader user carries on from there;
+   preventScroll keeps it from jumping ahead of the glide. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  var t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  if (!t) return;
+  e.preventDefault();
+  t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (location.hash !== a.hash) history.pushState(null, '', a.hash);
+  if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+  t.focus({ preventScroll: true });
+});
+
+/* Flavours: which pop is up, and its speech bubble (see the CSS). A pop is up while its bubble is open, else while the keyboard
+   has focused its ball, else while the mouse is over its column (ball, stick, name or note). The mouse counts only by moving
+   there: a page scrolling or gliding under a still pointer lifts nothing, and a scroll lets a hovered pop down, so the guide
+   always arrives quiet. A click or tap anywhere in a column, or Enter on its ball, opens its bubble; another column moves it
+   there; the same column, the ×, a click elsewhere or Esc close it. The script opens it itself (not popovertarget's default) so
+   it is placed before it paints; popovertarget stays for the free light dismiss and the link between button and bubble.
+   Opening moves no focus. Opened by a pointer, the bubble's words go to a polite live region so a screen reader hears them; opened
+   from the keyboard they don't, since Tab goes on into the bubble and reads them there (and focus entering it clears the region),
+   so nothing is heard twice. Closing from inside the bubble puts focus back on the ball. */
+(function () {
+  var pops = document.querySelector('.pops');
+  if (!pops) return;
+  var talk = typeof HTMLElement.prototype.togglePopover === 'function';
+  var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var live = document.getElementById('say-live');
+  var card = pops.closest('.card') || pops;
+  var up = null, open = null, focused = null, hover = null, down = null, speak = false, lx, ly, raf = 0, rest = 0, moved = 0;
+  function sync() {
+    var li = open || focused || hover;
+    if (li === up) return;
+    if (up) up.classList.remove('up');
+    if (li) { li.classList.add('up'); unhint(); } // a hint gives way the moment a pop comes forward
+    clearTimeout(rest);
+    if (!li || open || focused) pops.classList.toggle('has-up', !!li);
+    else if (!pops.classList.contains('has-up')) rest = setTimeout(function () { pops.classList.add('has-up'); }, 120); // the others dim only once the mouse rests on a column, so a sweep across the row lifts each pop in turn and dims nothing
+    up = li;
+  }
+  function bubble(li) { return document.getElementById(li.querySelector('.pops__btn').getAttribute('aria-controls')); }
+  function words(say) { // "Hello, I'm Raspberry. I'm … Made with raspberries, vanilla sponge, …" / "… Съставки: малини, …", in whatever language is showing
+    var p = say.querySelectorAll('p'), made = [].map.call(say.querySelectorAll('.say__made li'), function (i) { return i.textContent; });
+    var label = say.querySelector('.say__label').textContent + (document.documentElement.lang === 'bg' ? ': ' : ' ');
+    return p[0].textContent + ' ' + p[1].textContent + ' ' + label + made.join(', ') + '.';
+  }
+  pops.querySelectorAll('.pops__btn').forEach(function (b) {
+    b.hidden = false;
+    if (!talk) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } // no popovers in this browser: the ball only lifts
+  });
+  if (talk) pops.classList.add('live');
+
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var moved = e.clientX !== lx || e.clientY !== ly, li = e.target.closest && e.target.closest('.pops > li');
+    lx = e.clientX; ly = e.clientY;
+    if (!li) hover = null; else if (moved) hover = li;
+    sync();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hover = null; sync(); } }, { passive: true }); // a finger leaves after every tap
+  pops.addEventListener('focusin', function (e) {
+    var key; try { key = e.target.matches('.pops__btn:focus-visible'); } catch (x) { key = false; }
+    focused = key ? e.target.parentNode : null; sync();
+  });
+  pops.addEventListener('focusout', function () { focused = null; sync(); });
+  addEventListener('scroll', function () { moved = Date.now(); hover = null; sync(); if (open && !raf) raf = requestAnimationFrame(place); }, { passive: true });
+  var vw0 = innerWidth; // a new width (resize, rotation) places the bubble afresh; a new height alone (a phone's toolbar) does not
+  addEventListener('resize', function () {
+    var fresh = innerWidth !== vw0; vw0 = innerWidth;
+    if (open && (fresh || !raf)) { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { place(fresh); }); }
+  }, { passive: true });
+  if (!talk) return;
+
+  // A press outside a bubble closes it before the click lands (light dismiss), so note which one was open when the press began:
+  // a click in that same column then leaves it closed instead of opening it again.
+  document.addEventListener('pointerdown', function () { down = open; }, true);
+  pops.addEventListener('click', function (e) {
+    var li = e.target.closest('.pops > li');
+    if (!li) return;
+    e.preventDefault();
+    var b = li.querySelector('.pops__btn'), say = bubble(li), was = e.detail ? down : open; // detail 0: Enter or Space on the ball
+    down = null;
+    if (was === li) { if (say.matches(':popover-open')) say.hidePopover(); return; }
+    speak = !!e.detail;
+    say.showPopover({ source: b }); // source: Tab goes from the ball into its bubble, as with popovertarget
+    place(true);
+  });
+  document.querySelectorAll('.say').forEach(function (say) {
+    var b = pops.querySelector('[aria-controls="' + say.id + '"]'), li = b.parentNode, back = false, hi = say.querySelector('.say__hi');
+    say.style.setProperty('--t', getComputedStyle(li).getPropertyValue('--t'));
+    // A named group (its greeting, in either language). Its words, as one sentence, are the ×'s description, so Tab from the ball
+    // to the × reads them all; the same sentence goes to the live region when a pointer opens it.
+    say.setAttribute('role', 'group');
+    if (hi) { hi.id = hi.id || say.id + '-hi'; say.setAttribute('aria-labelledby', hi.id); }
+    var desc = document.createElement('span'), cross = say.querySelector('.say__x');
+    desc.id = say.id + '-words'; desc.hidden = true; say.appendChild(desc);
+    if (cross) cross.setAttribute('aria-describedby', desc.id);
+    say.addEventListener('focusin', function () { live.textContent = ''; });
+    say.addEventListener('beforetoggle', function (e) {
+      live.textContent = '';
+      if (e.newState === 'open') { open = li; desc.textContent = words(say); found(); }
+      else {
+        back = say.contains(document.activeElement);
+        if (open === li) open = null;
+        pops.querySelectorAll('.hush').forEach(function (l) { l.classList.remove('hush'); });
+      }
+      b.setAttribute('aria-expanded', e.newState === 'open');
+      sync();
+    });
+    say.addEventListener('toggle', function (e) {
+      if (e.newState === 'open' && speak) live.textContent = desc.textContent;
+      else if (e.newState === 'closed' && back) b.focus({ preventScroll: true });
+    });
+  });
+
+  /* Hints (see the CSS): now and then a pop hops and types • • • above its ball, to show that the pops talk. The first comes 1.2s
+     after most of the guide is in view (most of the screen, on a phone, where the guide is taller than it), then one every 5-7s,
+     never the same pop twice running, and only one whose ball is on screen and whose little bubble has room above it without
+     covering any words (on phones that rules out a pop whose bubble would sit on the notes above it), four at most per page view.
+     None while the guide
+     is out of view or the tab hidden, within 0.8s of a scroll (so never during a glide: the guide still arrives quiet), while the
+     mouse is over the pops or while a pop is up; and none ever again once a bubble has been opened (remembered on this device where
+     storage allows, else for this page view). They lift nothing and dim nothing; a pop coming forward ends one at once. */
+  var hints = 0, last = null, cur = null, timer = 0, seen = false, inView = false, over = false;
+  try { seen = localStorage.getItem('pops-talked') === '1'; } catch (x) {}
+  function found() { seen = true; clearTimeout(timer); unhint(); try { localStorage.setItem('pops-talked', '1'); } catch (x) {} }
+  function later(ms) { clearTimeout(timer); if (!seen && hints < 4 && inView) timer = setTimeout(hint, ms); }
+  function hint() {
+    if (up || over) return later(2500); // the visitor is at the pops: give them a moment once they leave
+    if (document.hidden || Date.now() - moved < 800) return later(700);
+    // A pop whose ball is on screen and whose little bubble, tried in place and measured (with its tail, before it shows), lands
+    // on screen and over no words (heading, intro, names, notes); tried in random order.
+    var vh = innerHeight, ink = document.createRange(), text = [], lis = [].slice.call(pops.children), li = null, peep, i, j, s;
+    card.querySelectorAll('h2, .card__intro, .pops h3, .pops p').forEach(function (el) { ink.selectNodeContents(el); text.push(ink.getBoundingClientRect()); });
+    for (i = lis.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); s = lis[i]; lis[i] = lis[j]; lis[j] = s; }
+    for (i = 0; i < lis.length && !li; i++) {
+      if (lis[i] === last || lis[i].querySelector('.pops__btn').getBoundingClientRect().bottom > vh) continue;
+      peep = document.createElement('span');
+      peep.className = 'peep'; peep.setAttribute('aria-hidden', 'true'); peep.innerHTML = '<i></i><i></i><i></i>';
+      peep.style.animation = 'none'; lis[i].appendChild(peep);
+      var q = peep.getBoundingClientRect(), foot = q.bottom + 16;
+      if (q.top > 0 && text.every(function (t) { return t.right <= q.left || t.left >= q.right || t.bottom <= q.top || t.top >= foot; })) li = lis[i];
+      else peep.remove();
+    }
+    if (!li) return later(700);
+    peep.style.animation = '';
+    if (motion) { li.classList.add('hint'); li.querySelector('img').addEventListener('animationend', function () { li.classList.remove('hint'); }, { once: true }); }
+    cur = peep; last = li; hints++;
+    setTimeout(function () { if (cur === peep) unhint(); }, 2300); // in by 0.75s, as the pop lands; typing for about 1.6s
+    later(5000 + Math.random() * 2000);
+  }
+  function unhint() { // the bubble shrinks back into its tail; a hop already under way just finishes (it adds to any lift)
+    var p = cur;
+    if (!p) return;
+    cur = null; p.classList.add('out');
+    setTimeout(function () { p.remove(); }, 260);
+  }
+  pops.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') over = true; });
+  pops.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') over = false; });
+  if (!seen && 'IntersectionObserver' in window) new IntersectionObserver(function (es) {
+    var e = es[0], was = inView;
+    inView = e.intersectionRect.height >= .6 * Math.min(e.boundingClientRect.height, innerHeight);
+    if (inView && !was) later(hints ? 2500 : 1200);
+    else if (!inView) { clearTimeout(timer); unhint(); }
+  }, { threshold: [0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1] }).observe(card);
+
+  /* Hanging from the pop: under its ball (its middle and radius once lifted), so it never covers that ball and the pops beside it
+     stay clickable. It goes over the ball instead only where that keeps it among the pops (never over the heading or off the top of
+     the screen) and below would run off the screen or onto the next row's balls (the stacked layouts). It keeps its width whatever
+     the copy, and may run past the card's lower edge: it is a floating layer, and widening it to stay inside would hide most of
+     the names. The side is chosen as it opens and again when the width changes (fresh); while the page scrolls it only follows its
+     ball, so it never flips, and it closes once half the ball has left the screen. It is centred under its pop, shifted only to
+     stay inside the guide (so at the ends it leans inwards): that way it reaches no further than the next pop on either side. The
+     tail's upright edge stands under the ball's middle, its tip 4px off the ball (it grows if the bubble has to drop to clear a
+     neighbour's ball), and the bubble grows from that tip. The names and notes it lies over fade out (.hush). */
+  function place(fresh) {
+    raf = 0;
+    if (!open) return;
+    var say = bubble(open), r = open.querySelector('.pops__btn').getBoundingClientRect();
+    var vw = document.documentElement.clientWidth, vh = innerHeight, m = 12, gap = 28;
+    var R = r.width / 2 * (motion ? 1.07 : 1), cx = r.left + r.width / 2, cy = r.top + r.width / 2 - (motion ? r.width * .16 : 0);
+    if (cy < 0 || cy > vh) { say.hidePopover(); return; }
+    var c = pops.getBoundingClientRect(), w = say.offsetWidth, h = say.offsetHeight;
+    var lo = Math.max(m, c.left), hi = Math.min(vw - m, c.right) - w;
+    var x = hi < lo ? Math.max(m, Math.min(c.left + (c.width - w) / 2, vw - m - w))
+                    : Math.max(lo, Math.min(cx - w / 2, hi));
+    if (fresh === true) {
+      var below = cy + R + gap, above = cy - R - gap - h, onBalls = false;
+      pops.querySelectorAll('.pops__btn').forEach(function (o) {
+        var q = o.getBoundingClientRect(); // a ball in a lower row, under where the bubble would hang
+        if (q.top > r.bottom && q.left < x + w && q.right > x && q.top < below + h && q.top + q.width > below) onBalls = true;
+      });
+      say.dataset.tail = above >= Math.max(m, c.top) && (onBalls || below + h > vh - m) ? 'bottom' : 'top';
+    }
+    var tail = say.dataset.tail, y = tail === 'top' ? cy + R + gap : cy - R - gap - h;
+    pops.querySelectorAll('.pops__btn').forEach(function (o) { // a neighbour in the same row hangs lower (or higher): clear its ball by 6px
+      var q = o.getBoundingClientRect();
+      if (o.parentNode === open || q.left >= x + w || q.right <= x || q.top > r.bottom || q.bottom < r.top) return;
+      if (tail === 'top') y = Math.max(y, q.top + q.width + 6); else y = Math.min(y, q.top - 6 - h);
+    });
+    var reach = tail === 'top' ? y - (cy + R + 4) : cy - R - 4 - (y + h); // the tail grows to keep its tip 4px off its own ball
+    var t = Math.min(Math.max(cx - x, 12), w - 12);
+    say.style.setProperty('--reach', reach + 'px');
+    say.style.transformOrigin = t + 'px ' + (tail === 'top' ? -reach : h + reach) + 'px';
+    say.dataset.lean = t < w / 2 ? 'r' : 'l';
+    say.style.setProperty('--tail', t + 'px');
+    say.style.left = x + 'px';
+    say.style.top = y + 'px';
+    var ink = document.createRange(); // a label counts where its words are (and its tick, above them), not its column-wide box
+    pops.querySelectorAll(':scope > li').forEach(function (li) {
+      var hit = false;
+      li.querySelectorAll('h3, p').forEach(function (el) {
+        ink.selectNodeContents(el);
+        var q = ink.getBoundingClientRect(), top = el.getBoundingClientRect().top;
+        if (q.left < x + w && q.right > x && top < y + h && q.bottom > y) hit = true;
+      });
+      li.classList.toggle('hush', hit);
+    });
+  }
+})();
+
+/* Hero: the bouquet drifts a few pixels against the pointer, eased a little each frame, and the loop stops once it has settled.
+   It moves at most 3px towards the type, where the full stop sits just clear of the lit pop. */
+(function () {
+  if (!matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
+  var hero = document.querySelector('.hero'), img = hero && hero.querySelector('.hero__photo img');
+  if (!img) return;
+  var tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+  function step() {
+    x += (tx - x) * .07; y += (ty - y) * .07;
+    img.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > .02 ? requestAnimationFrame(step) : 0;
+  }
+  function aim(px, py) { tx = px; ty = py; if (!raf) raf = requestAnimationFrame(step); }
+  hero.addEventListener('pointermove', function (e) { aim(2.5 - 5.5 * (e.clientX / innerWidth * 2 - 1), 6 - 12 * e.clientY / innerHeight); }, { passive: true });
+  hero.addEventListener('pointerleave', function () { aim(0, 0); }, { passive: true });
+})();
+</script>
+</body>
+</html>

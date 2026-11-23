@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="bg" class="guides">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pops and Love card</title>
+<!-- Fonts and the photo are referenced relatively, from the website prototype's own assets. Serve the project root
+     (python3 -m http.server 8481) and open http://localhost:8481/business-card/card.html -->
+<link rel="stylesheet" href="../assets/fonts/fraunces.css">
+<link rel="stylesheet" href="../assets/fonts/vollkorn.css">
+<link rel="stylesheet" href="card-base.css">
+<style>
+/* Sofia Sans as static instances (fonts/make-static.py), Latin and Cyrillic: the site's file is variable, and Chrome would put a
+   variable font into the PDF as a Type 3 font, which print preflight flags. These embed as ordinary TrueType subsets. The Cyrillic
+   files draw the standard letterforms by default (the Russian locl baked into their cmap), as the site does with
+   font-language-override:"RUS": the Bulgarian п т д read as Latin n m g. */
+@font-face{font-family:'Sofia Sans Print';font-weight:500;src:url(fonts/sofia-sans-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Sofia Sans Print';font-weight:600;src:url(fonts/sofia-sans-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Sofia Sans Print';font-weight:500;src:url(fonts/sofia-sans-500-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Sofia Sans Print';font-weight:600;src:url(fonts/sofia-sans-600-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+/* Display: Fraunces has no Cyrillic, so Bulgarian letters fall through to Vollkorn Black (upright and italic), as on the site;
+   spaces, punctuation and the brand stay in Fraunces. "locl" 0 keeps Vollkorn's standard shapes under lang="bg". */
+:root{--body:'Sofia Sans Print',sans-serif;--display:'Fraunces','Vollkorn',serif}
+.wordmark,.back .hi{font-feature-settings:"locl" 0}
+
+/* ---------- Screen view: both sides, enlarged, with guides you can switch off ---------- */
+body{min-height:100vh;padding:32px 24px 48px;background:#3b3638;color:#e9e1dd;font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+.view{max-width:1560px;margin:0 auto}
+.view header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 28px;margin-bottom:28px}
+.view h1{font:600 17px/1.3 system-ui,sans-serif}
+.view .spec{color:#bdb3b0}
+.view label{display:inline-flex;align-items:center;gap:8px;margin-left:auto;cursor:pointer;user-select:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin:-14px 0 28px;color:#bdb3b0;font-size:13px}
+.legend i{display:inline-block;width:18px;height:0;margin-right:7px;vertical-align:middle;border-top:2px solid #39c6ff}
+.legend .safe i{border-top:2px dashed #ff50be}
+.legend .bleed i{height:10px;border:0;background:rgba(120,200,255,.35)}
+html:not(.guides) .legend{visibility:hidden}
+.sheets{display:flex;flex-wrap:wrap;gap:40px 48px}
+figure{margin:0}
+figcaption{margin-top:12px;color:#bdb3b0;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.cut{zoom:var(--zoom,2)}
+@media (max-width:820px){.cut{--zoom:1.4}}
+@media (max-width:560px){.cut{--zoom:1}}
+.side{box-shadow:0 18px 40px -18px rgba(0,0,0,.6)}
+
+/* Trimmed render (card.html?trim=front or ?trim=back): that side alone at real size, its trim corner on the page's top left,
+   for the 300 dpi PNG previews (the render script sizes the viewport to the trim and crops) */
+html.trim body{padding:0;overflow:hidden;background:var(--bg)}
+html.trim .view header,html.trim .legend,html.trim figcaption,html.trim figure:not(.on){display:none}
+html.trim .cut{zoom:1;width:var(--trim-w);height:var(--trim-h)}
+html.trim .cut > .side{margin:calc(-1 * var(--bleed));box-shadow:none}
+
+/* ---------- Print: one side per page, 91 x 61 mm, nothing else ---------- */
+@media print{
+  html,body{width:91mm;margin:0;padding:0;background:none}
+  .view header,.legend,figcaption{display:none}
+  .view,.sheets,figure{display:block;max-width:none;margin:0;padding:0}
+  .cut{zoom:1}
+  .side{box-shadow:none;break-inside:avoid}
+  figure + figure .side{break-before:page}
+  .side::before,.side::after{display:none!important}
+}
+
+/* ---------- Front: the pop is about to say something ----------
+   The site's raspberry pop (the flavour that sits nearest the rose accent), at its resting 3.5 deg on the stick foot, its stick
+   melting into the dark before the trim (baked into img/pop-raspberry.png). Over its ball, the site's first-visit hint: a tiny
+   cream bubble typing "• • •", its tail's upright edge over the middle of the ball. The wordmark and the site's hero line sit
+   bottom left on the 7 mm margin. Ball: 24 mm across (the photo prints at ~420 dpi). */
+.front .pop{position:absolute;width:42mm;height:auto;max-width:none;left:39.5mm;top:6.4mm;transform-origin:52% 96%;transform:rotate(3.5deg)}
+.front .peep{left:60.2mm;top:4.5mm;--tail-x:2mm;gap:.86mm;padding:1.75mm 1.85mm 1.45mm}
+.front .peep::before{width:1.85mm;height:2mm}
+.front .peep::after{height:.42mm}
+.front .peep i{width:.92mm;height:.92mm}
+.front .peep i:first-child{top:-.24mm}
+.front .wordmark{position:absolute;left:7mm;bottom:11.2mm;font-size:6.3mm}
+.front .tag{position:absolute;left:7mm;bottom:7mm;color:var(--muted);font:500 8pt/1 var(--body);letter-spacing:.005em} /* muted on dark: a size up from the 7.5 pt details */
+/* The QR code (make-qr.py writes it, vector): dark modules on a square cream tile, like the speech bubbles, never inverted.
+   On the 7 mm margin over the wordmark's left edge, its top level with the top of the ball, so code, wordmark and line read as
+   one column answering the pop. Each module is 0.68 mm, so version 2 (25 modules) prints a 17 mm code in a 19.7 mm tile
+   (2-module quiet zone); a longer URL grows the tile downwards, not the modules, so check the gap to the wordmark. */
+.front .qr{--qr-m:.68mm;position:absolute;left:7mm;top:11.6mm;display:block;width:calc(var(--qr-modules) * var(--qr-m));height:auto}
+
+/* ---------- Back: and here it is, saying it ----------
+   The site's flavour speech bubble, as a card: cream, square corners, the accent strip along its top, the italic greeting
+   ("Здравей, аз съм Малина." on the site), then the details under a hairline, dark on cream so the small type stays crisp in print.
+   The details flow two to a row: phone and email, then website and Instagram (20 + 31 mm columns in a 61 mm measure).
+   The tail leaves its bottom edge on the left; the wordmark answers it bottom right, on the 7 mm margin. */
+.back .bubble{position:absolute;left:7mm;top:7mm;right:7mm;padding:4.6mm 5mm 4.3mm;background:var(--text);color:var(--bg)}
+.back .bubble::after{content:"";position:absolute;inset:0 0 auto;height:.6mm;background:var(--accent)}
+.back .bubble::before{content:"";position:absolute;top:calc(100% - .05mm);left:7mm;width:3.6mm;height:3.4mm;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+.back .hi{font:italic 900 11.5pt/1.05 var(--display);font-synthesis:none;letter-spacing:-.01em}
+.back .role{margin-top:1.2mm;color:#5a4650;font:500 7.5pt/1.3 var(--body)}
+.back .contact{display:grid;grid-template-columns:auto auto;justify-content:start;gap:.9mm 7mm;margin-top:3.6mm;padding-top:3.2mm;border-top:.4pt solid #cdbdb9;font:600 7.5pt/1.25 var(--body)}
+.back .via{color:#5a4650;font-weight:500}
+.back .mark{position:absolute;right:7mm;bottom:7mm;font-size:4.2mm}
+</style>
+<script>var trim = /[?&]trim=(front|back)/.exec(location.search); if (trim) document.documentElement.className = 'trim';</script>
+</head>
+<body>
+<main class="view">
+  <header>
+    <h1>Pops and Love · business card</h1>
+    <p class="spec">85 × 55 mm trim · 3 mm bleed (91 × 61 mm) · 4 mm safe zone</p>
+    <label><input type="checkbox" checked onchange="document.documentElement.classList.toggle('guides',this.checked)"> Show guides</label>
+  </header>
+  <p class="legend"><span><i></i>Trim (cut line)</span><span class="safe"><i></i>Safe zone (4 mm in)</span><span class="bleed"><i></i>Bleed (cut away)</span></p>
+
+  <div class="sheets">
+    <figure>
+      <div class="cut"><div class="side front" id="front"><div class="art">
+        <img class="pop" src="img/pop-raspberry.png" width="700" height="900" alt="">
+        <span class="peep" aria-hidden="true"><i></i><i></i><i></i></span>
+        <!-- QR:BEGIN (generated by make-qr.py: python3 make-qr.py https://popsandlove.com/) --><svg class="qr" style="--qr-modules:29" viewBox="0 0 29 29" shape-rendering="crispEdges" role="img" aria-label="QR code: https://popsandlove.com/" data-url="https://popsandlove.com/"><rect width="29" height="29" fill="#F4E6DF"/><path fill="#1F0D17" d="M2 2h7v1h-7zM12 2h2v1h-2zM17 2h1v1h-1zM20 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM15 3h3v1h-3zM20 3h1v1h-1zM26 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM12 4h3v1h-3zM17 4h1v1h-1zM20 4h1v1h-1zM22 4h3v1h-3zM26 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM22 5h3v1h-3zM26 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM11 6h1v1h-1zM13 6h6v1h-6zM20 6h1v1h-1zM22 6h3v1h-3zM26 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h4v1h-4zM15 7h1v1h-1zM17 7h1v1h-1zM20 7h1v1h-1zM26 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h7v1h-7zM11 9h1v1h-1zM13 9h2v1h-2zM16 9h2v1h-2zM2 10h1v1h-1zM5 10h1v1h-1zM7 10h2v1h-2zM10 10h3v1h-3zM15 10h1v1h-1zM17 10h3v1h-3zM21 10h1v1h-1zM3 11h2v1h-2zM10 11h1v1h-1zM12 11h2v1h-2zM18 11h3v1h-3zM26 11h1v1h-1zM5 12h1v1h-1zM7 12h2v1h-2zM11 12h3v1h-3zM19 12h1v1h-1zM21 12h2v1h-2zM25 12h2v1h-2zM2 13h1v1h-1zM9 13h2v1h-2zM14 13h9v1h-9zM3 14h1v1h-1zM7 14h3v1h-3zM11 14h2v1h-2zM14 14h2v1h-2zM18 14h4v1h-4zM23 14h1v1h-1zM25 14h2v1h-2zM11 15h1v1h-1zM13 15h2v1h-2zM20 15h2v1h-2zM23 15h2v1h-2zM26 15h1v1h-1zM2 16h1v1h-1zM4 16h2v1h-2zM8 16h2v1h-2zM11 16h1v1h-1zM14 16h2v1h-2zM18 16h5v1h-5zM24 16h1v1h-1zM26 16h1v1h-1zM3 17h1v1h-1zM5 17h2v1h-2zM11 17h2v1h-2zM14 17h3v1h-3zM18 17h2v1h-2zM22 17h1v1h-1zM25 17h1v1h-1zM2 18h2v1h-2zM5 18h2v1h-2zM8 18h3v1h-3zM12 18h3v1h-3zM17 18h8v1h-8zM10 19h1v1h-1zM16 19h3v1h-3zM22 19h2v1h-2zM26 19h1v1h-1zM2 20h7v1h-7zM12 20h1v1h-1zM14 20h2v1h-2zM17 20h2v1h-2zM20 20h1v1h-1zM22 20h2v1h-2zM25 20h2v1h-2zM2 21h1v1h-1zM8 21h1v1h-1zM10 21h2v1h-2zM13 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM22 21h4v1h-4zM2 22h1v1h-1zM4 22h3v1h-3zM8 22h1v1h-1zM11 22h6v1h-6zM18 22h6v1h-6zM25 22h1v1h-1zM2 23h1v1h-1zM4 23h3v1h-3zM8 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM21 23h4v1h-4zM2 24h1v1h-1zM4 24h3v1h-3zM8 24h1v1h-1zM11 24h2v1h-2zM15 24h1v1h-1zM19 24h1v1h-1zM21 24h2v1h-2zM24 24h1v1h-1zM26 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM12 25h4v1h-4zM17 25h2v1h-2zM23 25h1v1h-1zM2 26h7v1h-7zM10 26h1v1h-1zM13 26h7v1h-7zM21 26h1v1h-1zM25 26h2v1h-2z"/></svg><!-- QR:END -->
+        <p class="wordmark" lang="en" translate="no">Pops <em>and</em> Love</p>
+        <p class="tag">Кейк попс по поръчка.</p>
+      </div></div></div>
+      <figcaption>Front</figcaption>
+    </figure>
+
+    <figure>
+      <div class="cut"><div class="side back" id="back"><div class="art">
+        <div class="bubble">
+          <!-- ============ EDIT THE DETAILS HERE (the only place they appear) ============ -->
+          <p class="hi">Здравей, аз&nbsp;съм Мари.</p>
+          <p class="role">любител сладкар</p>
+          <!-- The lines flow two to a row: row 1 phone and email, row 2 website and Instagram. Add or remove <li>s freely;
+               the bubble grows or shrinks. With the guides on, check the widest pair still fits inside the bubble. -->
+          <ul class="contact" lang="en" translate="no">
+            <li>0878 837 052</li>
+            <li>popsandlove@gmail.com</li>
+            <li>popsandlove.com</li>
+            <li><span class="via">Instagram</span> @popsandlovee</li>
+          </ul>
+          <!-- ============================================================================= -->
+        </div>
+        <p class="wordmark mark" lang="en" translate="no">Pops <em>and</em> Love</p>
+      </div></div></div>
+      <figcaption>Back</figcaption>
+    </figure>
+  </div>
+</main>
+<script>if (trim) document.getElementById(trim[1]).closest('figure').classList.add('on');</script>
+</body>
+</html>

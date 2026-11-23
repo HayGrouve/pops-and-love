@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card mockup</title>
+<!-- Presentation mockup: the two 300 dpi previews (front.png, back.png) lying on a warm stone surface. render.sh screenshots
+     it at 1600 x 1000 CSS px, device scale 1.5, into mockup.png (2400 x 1500). -->
+<style>
+html,body{margin:0;height:100%}
+body{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 70% 60% at 42% 38%,rgba(255,244,236,.20),transparent 70%),
+  radial-gradient(ellipse 120% 100% at 50% 50%,#6e6662 0%,#5a5350 55%,#3f3a38 100%)}
+/* fine grain, so the surface reads as stone or linen rather than a flat fill */
+body::after{content:"";position:absolute;inset:0;opacity:.22;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.card{position:absolute;width:620px;aspect-ratio:85/55}
+.card img{display:block;width:100%;height:100%}
+/* stock thickness, light falling from the top left, and a contact shadow under a soft cast one */
+.card::before{content:"";position:absolute;inset:0;transform:translate(0,2px);background:#160910;z-index:-1;
+  box-shadow:0 1px 1px rgba(0,0,0,.35),0 6px 10px -2px rgba(0,0,0,.28),0 26px 46px -12px rgba(0,0,0,.5),0 60px 90px -30px rgba(0,0,0,.45)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,250,245,.07),rgba(255,250,245,0) 38%,rgba(0,0,0,0) 70%,rgba(0,0,0,.10));pointer-events:none}
+.back{left:150px;top:130px;transform:rotate(-7deg)}
+.front{left:810px;top:410px;transform:rotate(4.5deg)}
+</style>
+</head>
+<body>
+  <div class="card back"><img src="back.png" alt="The back of the card: a cream speech bubble with the contact details"></div>
+  <div class="card front"><img src="front.png" alt="The front of the card: a raspberry cake pop typing a speech bubble, and the wordmark"></div>
+</body>
+</html>

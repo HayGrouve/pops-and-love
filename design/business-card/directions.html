@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card directions</title>
+<!-- The two directions explored before choosing. B was chosen and polished in card.html (this is its first draft). -->
+<link rel="stylesheet" href="../assets/fonts/fraunces.css">
+<link rel="stylesheet" href="../assets/fonts/sofia-sans.css">
+<link rel="stylesheet" href="card-base.css">
+<style>
+body{background:#46403f;color:#eee;font:14px/1.4 system-ui,sans-serif;padding:24px}
+.dir{display:flex;gap:10mm;align-items:center;padding:8mm;margin-bottom:8px}
+.dir h2{font:600 14px system-ui;width:120px}
+.trimview .side{width:var(--trim-w);height:var(--trim-h)} /* ?trim: the cut cards, no bleed */
+.trimview .art{inset:0}
+.trimview .side{zoom:2}
+
+/* ---------- A: typographic ---------- */
+.a-front .wordmark{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:9.6mm;transform:translateY(-52%)}
+.a-front .peep{left:62.6mm;top:16.3mm;--tail-x:1.2mm}
+
+.a-back .who{position:absolute;left:9mm;top:9.4mm}
+.a-back .name{font:900 12.5pt/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
+.a-back .role{margin-top:1.6mm;color:var(--accent);font:700 9pt/1 var(--label);letter-spacing:.01em}
+.a-back .contact{position:absolute;left:9mm;bottom:9mm;font:500 7.5pt/1.55 var(--body)}
+.a-back .mark{position:absolute;right:9mm;bottom:9mm;font-size:4.2mm;color:var(--text)}
+
+/* ---------- B: photographic ---------- */
+.b-front .pop{position:absolute;width:42mm;left:39.5mm;top:5.6mm;transform-origin:52% 96%;transform:rotate(3.5deg);filter:saturate(.82)}
+.b-front .wordmark{position:absolute;left:7mm;bottom:11.4mm;font-size:6.3mm}
+.b-front .tag{position:absolute;left:7mm;bottom:7mm;color:var(--muted);font:500 7.5pt/1 var(--body)}
+.b-front .peep{left:58.4mm;top:5.2mm}
+
+.b-back .bubble{position:absolute;left:9mm;top:9mm;right:9mm;padding:4.6mm 5mm 4.2mm;background:var(--text);color:var(--bg)}
+.b-back .bubble::after{content:"";position:absolute;inset:0 0 auto;height:.6mm;background:var(--accent)}
+.b-back .bubble::before{content:"";position:absolute;top:calc(100% - .05mm);left:8mm;width:3.6mm;height:3.4mm;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+.b-back .hi{font:italic 900 11.5pt/1.05 var(--display);font-synthesis:none;letter-spacing:-.01em}
+.b-back .role{margin-top:1.1mm;font:500 7.5pt/1.3 var(--body);color:rgba(31,13,23,.78)}
+.b-back .contact{display:grid;grid-template-columns:auto auto;gap:.6mm 5mm;margin-top:3mm;padding-top:2.6mm;border-top:.4pt solid rgba(31,13,23,.22);font:600 7.2pt/1.25 var(--body)}
+.b-back .mark{position:absolute;right:9mm;bottom:8.6mm;font-size:4.2mm}
+</style>
+</head>
+<body>
+<script>if (/[?&]trim\b/.test(location.search)) document.documentElement.className = 'trimview';</script>
+<p><label><input type="checkbox" onchange="document.documentElement.classList.toggle('guides',this.checked)"> guides</label></p>
+
+<section class="dir" id="A">
+  <h2>A · typographic</h2>
+  <div class="side a-front"><div class="art">
+    <div class="frame"></div>
+    <p class="wordmark">Pops <em>and</em> Love</p>
+    <span class="peep" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div></div>
+  <div class="side a-back"><div class="art">
+    <div class="frame"></div>
+    <div class="who"><p class="name">Your Name</p><p class="role">Founder &amp; baker</p></div>
+    <ul class="contact">
+      <li>+359 88 000 0000</li><li>hello@popsandlove.com</li><li>popsandlove.com</li><li>@popsandlove</li>
+    </ul>
+    <p class="wordmark mark">Pops <em>and</em> Love</p>
+  </div></div>
+</section>
+
+<section class="dir" id="B">
+  <h2>B · photographic (first draft)</h2>
+  <div class="side b-front"><div class="art">
+    <img class="pop" src="../assets/img/pop-flavour-raspberry-cut.webp" alt="">
+    <span class="peep" aria-hidden="true"><i></i><i></i><i></i></span>
+    <p class="tag">Cake pops, made to order.</p>
+    <p class="wordmark">Pops <em>and</em> Love</p>
+  </div></div>
+  <div class="side b-back"><div class="art">
+    <div class="bubble">
+      <p class="hi">Hello, I’m Your Name.</p>
+      <p class="role">Founder &amp; baker</p>
+      <ul class="contact">
+        <li>+359 88 000 0000</li><li>popsandlove.com</li><li>hello@popsandlove.com</li><li>@popsandlove</li>
+      </ul>
+    </div>
+    <p class="wordmark mark">Pops <em>and</em> Love</p>
+  </div></div>
+</section>
+</body>
+</html>

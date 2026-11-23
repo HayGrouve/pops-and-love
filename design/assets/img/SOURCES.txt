@@ -1,0 +1,98 @@
+Stand-in stock photos (free licences: Burst, rawpixel CC0, StockSnap CC0). Replace with real product photos.
+
+cakepops-white-plate.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg1OTUxNzktaW1hZ2Uta3d2eG84dnEuanBn.jpg
+cakepops-white-sprinkles.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyY2FrZV9zd2VldF9kZXNzZXJ0X2NvbmZlY3Rpb25lcnktaW1hZ2Uta3liYnpycjUuanBn.jpg
+cakepops-chocolate-bowl.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg4OTU2MDktaW1hZ2Uta3d2eGM2NXkuanBn.jpg
+cakepops-sprinkle-navy-tall.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmYyMzQwLWltYWdlLWt3dngyYWhtLmpwZw.jpg
+cupcake-pink.jpg | stocksnap | cc0 | https://cdn.stocksnap.io/img-thumbs/960w/NSME1Z2VLU.jpg
+macarons-plate-light.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3B1MjMzNDkyOC1pbWFnZS1rd3Z3aGxiMS5qcGc.jpg
+macarons-pink-teal.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxNDE3ODk0LWltYWdlLWt3dnkwam5nLmpwZw.jpg
+hand-holding-macaron.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg4Mjk4NC1pbWFnZS1rd3Z1eXB6dy5qcGc.jpg
+cake-candles-light.jpg | stocksnap | cc0 | https://cdn.stocksnap.io/img-thumbs/960w/W7T1J6B7DM.jpg
+cake-strawberry-white.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3B4Nzg1MjgwLWltYWdlLWt3dnV6eW82LmpwZw.jpg
+macarons-wood-a.jpg | stocksnap | cc0 | https://cdn.stocksnap.io/img-thumbs/960w/SOYZBHL7J3.jpg
+cake-flowers.jpg | stocksnap | cc0 | https://cdn.stocksnap.io/img-thumbs/960w/UDBNOU3RSU.jpg
+macarons-wood-b.jpg | stocksnap | cc0 | https://cdn.stocksnap.io/img-thumbs/960w/BSLV1NZFJ3.jpg
+cakepops-sprinkle-navy-wide.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvaXMxMDI0Ni1pbWFnZS1rd3lzZ3d2MC5qcGc.jpg
+cake-ruffle-roses.webp | rawpixel | cc0 | https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyamlsbHdlbGxpbmd0b24wMDY4MC1pbWFnZS1rd3Z3d2p0eC5qcGc.jpg
+sprinkles-macro.jpg | burst | burst | https://burst.shopifycdn.com/photos/macro-image-of-cake-sprinkles.jpg
+cake-candles-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/candles-on-an-illuminated-chocolate-cake.jpg
+cake-white-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/ornate-white-birthday-cake.jpg
+cake-slice-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/smores-cake-slice.jpg
+cake-corner-yellow-pink.jpg | burst | burst | https://burst.shopifycdn.com/photos/cake-in-a-corner.jpg
+cake-chocolate-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/extra-chocolate-chocolate-cake.jpg
+cake-sprinkle-closeup.jpg | burst | burst | https://burst.shopifycdn.com/photos/photobombing-cake.jpg
+hand-holding-cake.jpg | burst | burst | https://burst.shopifycdn.com/photos/hand-holding-small-cake.jpg
+cake-sprinkle-on-pink.jpg | burst | burst | https://burst.shopifycdn.com/photos/celebration-cake-on-pink-surface.jpg
+lollipops-black.jpg | burst | burst | https://burst.shopifycdn.com/photos/different-colored-lollipops-on-black.jpg
+cake-rainbow-layers.jpg | burst | burst | https://burst.shopifycdn.com/photos/rainbow-cake-layers.jpg
+cupcake-tower.jpg | burst | burst | https://burst.shopifycdn.com/photos/a-tower-of-cupcakes.jpg
+cupcakes-on-white.jpg | burst | burst | https://burst.shopifycdn.com/photos/pink-and-red-cupcakes-on-a-white-background.jpg
+macarons-two-on-pink.jpg | burst | burst | https://burst.shopifycdn.com/photos/pink-on-pink-macaron-tower.jpg
+macaron-pyramid-close-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/close-up-of-left-side-of-macaron-pyramid.jpg
+macaron-pyramid-tall-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/a-dark-and-moody-macaron-pyramid.jpg
+macaron-pyramid-wide-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/moody-macaron-pyramid.jpg
+macarons-three-on-pink.jpg | burst | burst | https://burst.shopifycdn.com/photos/three-pastel-macarons.jpg
+macaron-heart-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/macaron-heart-black-background.jpg
+macarons-four-on-pink.jpg | burst | burst | https://burst.shopifycdn.com/photos/yellow-purple-pink-and-cream-macarons.jpg
+macarons-box-tall.jpg | burst | burst | https://burst.shopifycdn.com/photos/boxed-macarons-in-a-line.jpg
+macaron-reflection-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/row-of-macarons-with-reflection.jpg
+macaron-row-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/a-row-of-colored-macarons-in-shadows.jpg
+macarons-box-a.jpg | burst | burst | https://burst.shopifycdn.com/photos/line-of-perfectly-made-macarons.jpg
+macarons-stack-on-pink.jpg | burst | burst | https://burst.shopifycdn.com/photos/stack-of-pink-macarons-on-pink-right-side.jpg
+candy-yellow-red-lilac.jpg | burst | burst | https://burst.shopifycdn.com/photos/colored-mini-candy-pink-yellow-and-purple.jpg
+candy-purple-rows.jpg | burst | burst | https://burst.shopifycdn.com/photos/purple-candy-with-sprinkles-background.jpg
+sprinkles-on-red.jpg | burst | burst | https://burst.shopifycdn.com/photos/candy-sprinkle-red-background.jpg
+sprinkle-heart-on-red.jpg | burst | burst | https://burst.shopifycdn.com/photos/candy-sprinkles-in-heart-shape.jpg
+sprinkles-bowl.jpg | burst | burst | https://burst.shopifycdn.com/photos/sprinkles-bowl.jpg
+hearts-foil-dark.jpg | burst | burst | https://burst.shopifycdn.com/photos/red-foiled-chocolate-hearts-in-shape-of-a-heart.jpg
+gumdrops-on-lilac.jpg | burst | burst | https://burst.shopifycdn.com/photos/colorful-candy-gumdrops.jpg
+
+Derived from the above for the Midnight Box concept (recoloured or cropped): cakepops-sprinkle-plum.jpg, cake-chocolate-plum.jpg, macaron-pyramid-crop.jpg, macaron-heart-crop.jpg, macaron-row-crop.jpg, and all *-blk.jpg files (backgrounds darkened to pure black for blending).
+
+Cake pop photography for the dark landing page (added 2026-11-23). All free for commercial use without attribution; none are Unsplash+ / premium. Format: filename | site | licence | photographer | page URL (then how the file was made from the source).
+pop-hero-vase-rose.jpg | unsplash | unsplash | Skyler Ewing | https://unsplash.com/photos/a-vase-with-pink-flowers-SClXfYVO7Ns (full frame, resized 6336x9504 -> 1600x2400, no grading)
+pop-hero-vase-chocolate.jpg | unsplash | unsplash | Skyler Ewing | https://unsplash.com/photos/a-vase-with-mushrooms-egarpu-vJis (full frame, resized; blue-grey backdrop and vase darkened, desaturated and nudged toward plum; chocolate and sticks untouched)
+pop-hero-tray.jpg | unsplash | unsplash | Anita Austvika | https://unsplash.com/photos/a-tray-of-cupcakes-with-candles-3mEb8C4ha_o (top 76% of frame, crops out the pale tablecloth; resized 8160 wide -> 2400x1215, no grading)
+pop-row-tray-wide.jpg | unsplash | unsplash | Anita Austvika | https://unsplash.com/photos/a-tray-of-cupcakes-with-candles-3mEb8C4ha_o (wide band crop of the same photo, 2400x840, no grading)
+pop-hero-rose-closeup.jpg | pexels | pexels | Elena Selishcheva | https://www.pexels.com/photo/cake-pops-in-close-up-photography-8601853/ (full frame, resized to 1600x2400, no grading)
+pop-row-rose-wide.jpg | pexels | pexels | Elena Selishcheva | https://www.pexels.com/photo/cake-pops-in-close-up-photography-8601853/ (bottom band crop of the same photo, 2400x1125, no grading)
+pop-tray-burgundy.jpg | unsplash | unsplash | Anita Austvika | https://unsplash.com/photos/a-tray-of-cupcakes-with-candles-g810OAZjNYk (top 92% of frame, resized to 1600x2208, no grading)
+pop-gold-stand.jpg | unsplash | unsplash | Jonathan Borba | https://unsplash.com/photos/white-cake-pops-with-gold-flower-decorations-on-a-platter-Qjs6OI2KdTk (full frame, resized to 1600x2397, no grading)
+pop-dipping-dark.jpg | unsplash | unsplash | rashid (@rashidlli) | https://unsplash.com/photos/person-holding-brown-wooden-spoon-iX5zrTb1XNA (full frame, resized; exposure lifted; right side and top vignetted so apron lettering and ID badge are not readable. Subject is a chocolate-dipped bar on a stick, not a round cake pop)
+pop-six-chocolate.jpg | unsplash | unsplash | Sofia Lasheva | https://unsplash.com/photos/six-chocolate-cake-pops-on-red-background-jYz0GIRlbFc (top 93% of frame, resized to 1600x1860; bright red set graded down to deep cherry by colour key, pops/cases/sticks untouched)
+pop-flavour-vanilla.jpg | pexels | pexels | Alexander Wark Feeney | https://www.pexels.com/photo/artistic-cake-pops-and-coffee-in-nashville-studio-29130415/ (see flavour note below)
+
+Derived from the above (sharp scripts; background crushed to true black for mix-blend-mode lighten/screen over #23101B, edges faded so there is no rectangle):
+pop-hero-vase-rose-blk.jpg | from pop-hero-vase-rose.jpg | teal backdrop keyed to black by luminance + colour, subject untouched
+pop-hero-vase-rose-wide-blk.jpg | from pop-hero-vase-rose-blk.jpg | same cut-out placed right of centre on a black 2400x1350 canvas (left ~60% empty for a headline)
+pop-hero-bouquet-chocolate-blk.jpg | from the source of pop-hero-vase-chocolate.jpg (upper crop) | only warm pixels kept (chocolate, gold sugar, skewers); backdrop AND the dark vase removed, skewers fade to black at the bottom, skewer colour pulled from yellow toward wood
+pop-hero-bouquet-chocolate-wide-blk.jpg | from pop-hero-bouquet-chocolate-blk.jpg | same cut-out scaled to 69% and placed on the right of a black 2400x1350 canvas (left ~38% empty for a headline)
+pop-hero-tray-blk.jpg | from pop-hero-tray.jpg | burgundy room crushed to black, soft fades on all four sides, blurred glass at far left painted out
+pop-row-tray-wide-blk.jpg | from pop-row-tray-wide.jpg | same treatment, fades at top and both sides
+pop-hero-rose-closeup-blk.jpg | from pop-hero-rose-closeup.jpg | shadows crushed, wide soft vignette (top, left, right), blurred window streak painted out
+pop-row-rose-wide-blk.jpg | from pop-row-rose-wide.jpg | same treatment
+pop-tray-burgundy-blk.jpg | from pop-tray-burgundy.jpg | burgundy door and pink cloth removed by colour key, soft vignette around the tray (top ~45% of the frame is empty black)
+pop-gold-stand-blk.jpg | from pop-gold-stand.jpg | green drape crushed to black, soft fades left/right/bottom, place card painted out
+pop-dipping-dark-blk.jpg | from pop-dipping-dark.jpg | soft vignette around hand, bar and bowl; grey wall panel and badge painted out
+pop-six-chocolate-blk.jpg | from pop-six-chocolate.jpg | red set removed completely by colour key, fades on the right and bottom
+pop-flavour-raspberry.jpg, pop-flavour-blueberry.jpg, pop-flavour-caramel.jpg, pop-flavour-strawberry.jpg, pop-flavour-vanilla.jpg, pop-flavour-lemon.jpg | all six from ONE photo (Pexels 29130415, the white pop resting on the cup rim) | COLOURWAYS, not six different pops: pop cut out by colour key, rotated 28.8 deg so the stick is vertical, coating recoloured multiplicatively (real shading, speckles and chocolate drizzle kept; drizzle and stick not tinted), relit slightly for a dark set, stick digitally extended past the cup rim and faded to black. 700x900 on pure black, pop centred. Vanilla is the near-original colour.
+
+Transparent cut-outs (pop-*-cut.webp): made from the matching pop-*-blk.jpg / pop-flavour-*.jpg by converting black to alpha ("unmultiply"), so they sit on any dark page without blend modes.
+pop-a-hero-vase-cherry.jpg | from pop-hero-vase-chocolate.jpg | prototype 06-a hero: neutral dark pixels (backdrop, vase, cloth) re-toned to the page colour #1F0D17 keeping their own light and shade, so the photo melts into the page without a grey halo; warm pixels (chocolate, gold sugar, sticks) are untouched. 1600x2400, sharp script.
+
+Derived images for prototype 06 (06-midnight-pop.html), round 4. All made with sharp scripts from the 3200px originals; transparent WebP, the page colour #1F0D17 is the background.
+pop-06-hero-vase-cut.webp | from the original of pop-hero-vase-chocolate.jpg (Unsplash egarpu-vJis, 3200x4800) | hero, side-by-side layouts: backdrop graded as in pop-hero-vase-chocolate.jpg and keyed to alpha 0; warm pixels (chocolate, gold sugar, sticks) kept opaque, bamboo sticks pulled from green-yellow towards wood; the vase matted against the lighter backdrop and re-toned to the page colour with its own modelling (mid tones equal the page, mouth and flute shadows darker, lip and flute highlights lifted above the page), dissolving downwards; the left-most pop darkened below its sugared top and towards its outer edge, with its highlights capped, so the end of the headline can lie over it. Crop x 12.5-84.5%, y 6.5-70% of the frame, 1760x2328.
+pop-06-hero-vase-cut-1200.webp, pop-06-hero-vase-cut-880.webp | same as above | smaller copies, 1200x1588 and 880x1164.
+pop-06-hero-vase-cut-lit-1200.webp, pop-06-hero-vase-cut-lit-800.webp | same as above, without the shadow on the left-most pop | stacked hero (portrait screens, phones, short landscape), 1200x1588 and 800x1058.
+pop-06-craft-chocolate.webp | from the original of pop-six-chocolate.jpg (Unsplash jYz0GIRlbFc, 3200x4003) | craft section: five of the six dark chocolate pops (the sixth, bottom right, removed). Red set keyed out to alpha 0, its cast shadows kept as a soft translucent near-black layer plus a short contact shadow under each paper case; red bounce taken out of the chocolate, highlights on a gentle curve (caramel with a warm cream core, grain kept), the blue gel reflections held back to a dim sheen; paper cases and sticks in one neutral warm white (violet, pink and red light on the paper neutralised, the far case lifted to match the others; the red squares of the cases stay transparent); four sticks dissolve at staggered ends inside the alpha. Crop x 360-3200, y 560-3240 of the source, 2080x1963.
+pop-06-craft-chocolate-1080.webp | same as above | smaller copy, 1080x1019.
+pop-06-craft-chocolate-phone.webp, pop-06-craft-chocolate-phone-800.webp | same grade, the left 77.5% of the crop, sticks left to run off the right edge | stacked craft section (up to 767px wide), 1200x1461 and 800x974.
+pop-06-row-rose.webp | from the original of pop-hero-rose-closeup.jpg (Pexels 8601853, Elena Selishcheva, 3200x4800) | How to order: the photograph itself, rows y 3200-4624, full width, not a cut-out of the pops. Dark neutral background (room, slate, deep shadow) re-toned to the page colour at its own level; pops, pearls, paper cases and sticks keep their colour. Alpha is a soft field only: the three front pops are opaque (outlined once so the blurred back row can be faded separately), their sticks dissolve upwards, the back row comes in gradually lower down, the floor dissolves under the cases. 3200x1424.
+pop-06-row-rose-1760.webp, pop-06-row-rose-1200.webp | same as above | smaller copies, 1760x783 and 1200x534.
+pop-06-row-rose-phone.webp, pop-06-row-rose-phone-800.webp | same treatment, x 0-2120, y 2950-4530 of the source (two pops large, longer sticks) | phones, 1280x954 and 800x596.
+pop-06-flavour-raspberry-400.webp, pop-06-flavour-blueberry-400.webp, pop-06-flavour-caramel-400.webp, pop-06-flavour-strawberry-400.webp, pop-06-flavour-vanilla-400.webp, pop-06-flavour-lemon-400.webp | from the matching pop-flavour-*-cut.webp | 400x514 copies for phones and 1x desktops, nothing else changed.
+
+Craft section of prototype 07 (07-midnight-pop.html), added 2026-11-24. Client's own photo (supplied by Pops and Love, their own product; no third-party licence).
+pop-07-craft-cakesicle-1080.webp | client's own photo | a hand holding a dark chocolate cakesicle with pink drizzle, pink sugar crystals and a pink sugar bow, in low sun against a pink leaf wallpaper (original 1080x1620 JPEG) | crop x 0-1080, y 88-1546 (4:5 window plus 8% height for the scroll drift inside the frame), 1080x1458; highlights rolled off, edges and the sunlit cloth at the bottom eased slightly towards the page colour #1F0D17; nothing retouched. Python/Pillow script.
+pop-07-craft-cakesicle-800.webp | same as above | smaller copy, 800x1080.

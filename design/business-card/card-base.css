@@ -1,0 +1,46 @@
+/* Pops and Love business card: shared geometry, tokens and guides.
+   Each side is an exact-size element: 85 x 55 mm trim + 3 mm bleed all round = 91 x 61 mm.
+   Inside each side, .art sits exactly on the trim, so every position in it is measured from the cut edge;
+   anything meant to bleed (backgrounds, photos) runs past it into the 3 mm. Safe zone: 4 mm inside the trim. */
+
+:root{
+  --bg:#1F0D17;          /* black cherry: the website's page */
+  --surface:#2A1420;
+  --text:#F4E6DF;        /* cream */
+  --muted:#BBA8B0;
+  --accent:#E1939C;      /* the one rose accent */
+  /* The site's hairline is cream at 14% over the card. Print can't hold a 14% tint on a 0.25 pt line (it screens to a ragged
+     dotted line), so it is a solid mix instead, a touch stronger than on screen: cream at ~26% over black cherry. */
+  --hair:#5A4650;
+  --bleed:3mm; --trim-w:85mm; --trim-h:55mm; --safe:4mm;
+  --display:'Fraunces',serif;
+  --label:'Sofia Sans Extra Condensed',sans-serif;
+  --body:'Sofia Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;-webkit-font-smoothing:antialiased}
+p,h1,h2,ul{margin:0;padding:0}
+ul{list-style:none}
+em{font-style:italic}
+
+.side{position:relative;flex:none;width:calc(var(--trim-w) + 2 * var(--bleed));height:calc(var(--trim-h) + 2 * var(--bleed));overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--body)}
+.art{position:absolute;inset:var(--bleed)}
+
+/* The brand's details */
+.wordmark{font-family:var(--display);font-weight:900;font-synthesis:none;letter-spacing:-.01em;line-height:1;white-space:nowrap}
+.frame{position:absolute;inset:var(--safe);border:.4pt solid var(--hair);pointer-events:none} /* the flavour card's inset hairline, on the safe line */
+
+/* The typing bubble ("I have something to say"): cream, square corners, a strip of the accent along its top, a right-triangle
+   tail whose upright edge stands at --tail-x, and three dots mid-type (the first one up and dark, the others waiting). */
+.peep{position:absolute;display:flex;gap:.62mm;padding:1.25mm 1.35mm 1.05mm;background:var(--text)}
+.peep::before{content:"";position:absolute;top:calc(100% - .05mm);left:var(--tail-x,1.5mm);width:1.35mm;height:1.45mm;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+.peep::after{content:"";position:absolute;inset:0 0 auto;height:.32mm;background:var(--accent)}
+.peep i{display:block;width:.68mm;height:.68mm;border-radius:50%;background:#B0A19F} /* black cherry at 32% on cream, as a solid colour: no transparency in the print file */
+.peep i:first-child{position:relative;top:-.18mm;background:var(--bg)}
+
+/* Guides (screen only): the bleed shaded outside the cut, the trim line, the safe zone. */
+.guides .side::after{content:"";position:absolute;inset:var(--bleed);box-shadow:0 0 0 var(--bleed) rgba(120,200,255,.28);outline:.2mm solid #39c6ff;pointer-events:none;z-index:10}
+.guides .side::before{content:"";position:absolute;inset:calc(var(--bleed) + var(--safe));outline:.2mm dashed rgba(255,80,190,.85);pointer-events:none;z-index:10}
+
+@page{size:91mm 61mm;margin:0}

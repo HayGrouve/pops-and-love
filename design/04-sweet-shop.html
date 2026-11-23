@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Pops and Love | Handmade cake pops, cakes and sweets</title>
+<meta name="description" content="Cake pops, celebration cakes, cupcakes and macarons, made by hand and baked to order for birthdays, weddings and every happy excuse in between.">
+<link rel="stylesheet" href="assets/fonts/playfair-nunito.css">
+<style>
+  :root {
+    --mint: #D9ECE1;
+    --mint-card: #DDEFE5;
+    --pink: #F5B5C4;
+    --pink-soft: #FCE6EB;
+    --rasp: #C73862;
+    --rasp-dark: #A92C52;
+    --cream: #FFF9F1;
+    --butter: #F9E4A6;
+    --butter-soft: #FCF1CF;
+    --peach: #FBE1D3;
+    --choc: #4A2A30;
+    --choc-soft: #75565C;
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --shadow: 0 22px 44px -22px rgba(74, 42, 48, .45);
+    --scallop: 24px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--choc);
+    font: 400 18px/1.65 var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin: 0; }
+  p { margin: 0; }
+  :focus-visible { outline: 3px solid var(--choc); outline-offset: 3px; border-radius: 8px; }
+
+  .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+  .section { padding: 112px 0; }
+  .section__head { text-align: center; max-width: 660px; margin: 0 auto 56px; }
+  .section__head h2 { font-size: clamp(34px, 4vw, 52px); }
+  .section__head p:not(.kicker) { margin-top: 16px; color: var(--choc-soft); }
+  .kicker { font: italic 500 21px/1.2 var(--font-display); color: var(--rasp); margin-bottom: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 54px; padding: 0 28px; border-radius: 999px;
+    font: 800 17px/1 var(--font-body); text-decoration: none; white-space: nowrap;
+    transition: transform .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  }
+  .btn:active { transform: translateY(1px) scale(.98); }
+  .btn--primary { background: var(--rasp); color: #fff; box-shadow: 0 12px 24px -12px rgba(199, 56, 98, .8); }
+  .btn--primary:hover { background: var(--rasp-dark); transform: translateY(-2px); }
+  .btn--ghost { color: var(--choc); box-shadow: inset 0 0 0 2px var(--choc); }
+  .btn--ghost:hover { background: var(--choc); color: var(--cream); }
+  .btn--light { background: var(--cream); color: var(--rasp-dark); }
+  .btn--light:hover { background: #fff; transform: translateY(-2px); }
+  .btn--small { min-height: 46px; padding: 0 22px; font-size: 16px; }
+
+  /* ---------- awning ---------- */
+  .awning { height: 64px; filter: drop-shadow(0 6px 5px rgba(74, 42, 48, .16)); position: relative; z-index: 6; }
+  .awning::before {
+    content: ""; display: block; height: 100%;
+    background: linear-gradient(90deg, var(--pink) 50%, var(--cream) 50%) 0 0 / calc(var(--scallop) * 4) 100% repeat-x;
+    -webkit-mask:
+      radial-gradient(circle at var(--scallop) calc(100% - var(--scallop)), #000 calc(var(--scallop) - .5px), #0000 var(--scallop)) 0 0 / calc(var(--scallop) * 2) 100% repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--scallop)) no-repeat;
+            mask:
+      radial-gradient(circle at var(--scallop) calc(100% - var(--scallop)), #000 calc(var(--scallop) - .5px), #0000 var(--scallop)) 0 0 / calc(var(--scallop) * 2) 100% repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--scallop)) no-repeat;
+  }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative; overflow: hidden; padding-bottom: 104px;
+    background: var(--mint) radial-gradient(rgba(255, 255, 255, .62) 2px, transparent 2.6px) 0 0 / 30px 30px;
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 84px; position: relative; z-index: 5; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 27px/1 var(--font-display); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+  .logo svg { width: 24px; height: 34px; flex: none; }
+  .logo em { color: var(--rasp); font-weight: 600; }
+  .nav__links { display: flex; gap: 34px; list-style: none; margin: 0; padding: 0; font-weight: 700; font-size: 16px; }
+  .nav__links a { text-decoration: none; padding: 12px 0; position: relative; }
+  .nav__links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: var(--rasp); transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+  .nav__links a:hover::after, .nav__links a:focus-visible::after { transform: scaleX(1); }
+  .nav__right { display: flex; align-items: center; gap: 10px; }
+  .menu-btn { display: none; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--cream); color: var(--choc); cursor: pointer; padding: 0; }
+  .menu-btn span { display: block; width: 18px; height: 2px; margin: 4px auto; background: currentColor; border-radius: 2px; transition: transform .2s ease, opacity .2s ease; }
+  .menu-btn[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .menu-btn[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .menu-btn[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  .hero__text { text-align: center; max-width: 880px; margin: 34px auto 0; position: relative; z-index: 2; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 12px; border-radius: 999px; background: var(--cream); color: var(--rasp-dark); font-weight: 800; font-size: 14px; box-shadow: 0 2px 0 rgba(74, 42, 48, .08); }
+  .pill svg { width: 16px; height: 16px; fill: var(--rasp); }
+  .hero h1 { font-size: clamp(42px, 6.1vw, 84px); font-weight: 800; margin-top: 22px; }
+  .hero h1 em { display: block; color: var(--rasp); font-weight: 700; padding-bottom: .08em; }
+  .hero__lede { font-size: 20px; line-height: 1.6; max-width: 56ch; margin: 22px auto 0; color: #5C3C43; }
+  .hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 32px; }
+
+  .windows { display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin-top: 68px; position: relative; }
+  .window { margin: 0; border-radius: 999px 999px 20px 20px; overflow: hidden; border: 9px solid var(--cream); background: var(--cream); box-shadow: var(--shadow); }
+  .window img { width: 100%; height: 100%; object-fit: cover; }
+  .window--side { width: min(280px, 27%); aspect-ratio: 280 / 380; }
+  .window--main { width: min(340px, 33%); aspect-ratio: 340 / 470; }
+  .badge { position: absolute; width: 136px; height: 136px; left: calc(50% + 118px); top: -46px; filter: drop-shadow(0 10px 12px rgba(74, 42, 48, .22)); z-index: 3; }
+  .badge svg { width: 100%; height: 100%; display: block; }
+  .badge text { font: 800 10.5px var(--font-body); fill: var(--choc); letter-spacing: .12em; }
+  .badge .spin { transform-origin: 60px 60px; animation: spin 24s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- marquee ---------- */
+  .marquee { background: var(--rasp); color: var(--cream); overflow: hidden; padding: 18px 0; }
+  .marquee__track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .marquee__group { display: flex; align-items: center; gap: 36px; padding-right: 36px; }
+  .marquee span { font: italic 600 26px/1.2 var(--font-display); white-space: nowrap; }
+  .marquee svg { width: 16px; height: 16px; fill: var(--pink); flex: none; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  /* ---------- what we bake ---------- */
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .card { border-radius: 30px; padding: 16px 16px 28px; text-align: center; transition: transform .3s ease; }
+  .card:hover { transform: translateY(-6px); }
+  .card--pink { background: var(--pink-soft); }
+  .card--mint { background: var(--mint-card); }
+  .card--butter { background: var(--butter-soft); }
+  .card--peach { background: var(--peach); }
+  .card__img { border-radius: 999px 999px 18px 18px; overflow: hidden; aspect-ratio: 4 / 5; background: #fff; }
+  .card__img img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+  .card:hover .card__img img { transform: scale(1.05); }
+  .card h3 { font-size: 27px; margin-top: 24px; }
+  .card p { font-size: 16px; line-height: 1.55; color: var(--choc-soft); margin: 10px 6px 18px; }
+  .card__tag { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .75); font-size: 13.5px; font-weight: 800; }
+
+  /* ---------- story ---------- */
+  .story { background: var(--pink-soft); }
+  .story__grid { display: grid; grid-template-columns: 5fr 6fr; gap: 88px; align-items: center; }
+  .story__media { position: relative; padding: 0 44px 44px 0; }
+  .story__media::before { content: ""; position: absolute; left: -34px; top: 56px; width: 128px; height: 128px; border-radius: 50%; background: var(--butter); }
+  .story__main { position: relative; border-radius: 999px 999px 24px 24px; overflow: hidden; aspect-ratio: 4 / 5; border: 10px solid var(--cream); background: var(--cream); box-shadow: var(--shadow); }
+  .story__small { position: absolute; right: 0; bottom: 0; width: 44%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 10px solid var(--cream); background: var(--cream); box-shadow: var(--shadow); }
+  .story__main img, .story__small img { width: 100%; height: 100%; object-fit: cover; }
+  .story h2 { font-size: clamp(32px, 3.7vw, 50px); }
+  .story h2 em { color: var(--rasp); }
+  .story__copy > p:not(.kicker):not(.signoff) { margin-top: 20px; color: #5C3C43; max-width: 52ch; }
+  .ticks { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 14px; }
+  .ticks li { display: flex; align-items: center; gap: 14px; font-weight: 700; }
+  .ticks svg { flex: none; width: 30px; height: 30px; padding: 7px; border-radius: 50%; background: var(--rasp); fill: #fff; }
+  .signoff { font: italic 500 23px/1.3 var(--font-display); color: var(--rasp-dark); margin-top: 30px; }
+
+  /* ---------- flavours ---------- */
+  .flavours { list-style: none; margin: 0 auto; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 900px; }
+  .flavours li { display: inline-flex; align-items: center; gap: 11px; padding: 11px 22px 11px 13px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1.5px rgba(74, 42, 48, .12); font-weight: 700; font-size: 17px; transition: transform .2s ease, box-shadow .2s ease; }
+  .flavours li:hover { transform: translateY(-3px); box-shadow: 0 0 0 1.5px rgba(74, 42, 48, .12), 0 12px 18px -12px rgba(74, 42, 48, .4); }
+  .flavours i { width: 24px; height: 24px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12), inset 0 3px 0 rgba(255, 255, 255, .28); }
+  .flavours__note { text-align: center; margin-top: 30px; color: var(--choc-soft); }
+
+  /* ---------- how to order ---------- */
+  .how { background: var(--mint) radial-gradient(rgba(255, 255, 255, .62) 2px, transparent 2.6px) 0 0 / 30px 30px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; position: relative; }
+  .steps::before { content: ""; position: absolute; top: 37px; left: 16.66%; right: 16.66%; border-top: 3px dashed var(--rasp); opacity: .55; }
+  .steps li { position: relative; text-align: center; padding: 0 12px; }
+  .steps__num { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 24px; border-radius: 50%; background: var(--rasp); color: #fff; font: 700 32px/1 var(--font-display); box-shadow: 0 0 0 10px var(--mint); }
+  .steps h3 { font-size: 26px; }
+  .steps p { margin: 10px auto 0; max-width: 30ch; color: #5C3C43; font-size: 17px; }
+  .how__note { width: fit-content; max-width: 100%; margin: 52px auto 0; padding: 14px 26px; border-radius: 999px; background: var(--cream); font-weight: 700; text-align: center; }
+
+  /* ---------- gallery ---------- */
+  .gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 250px; gap: 18px; }
+  .gallery figure { margin: 0; border-radius: 24px; overflow: hidden; background: var(--pink-soft); }
+  .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+  .gallery figure:hover img { transform: scale(1.05); }
+  .g-wide { grid-column: span 2; }
+  .g-tall { grid-row: span 2; }
+  .gallery__cta { display: flex; justify-content: center; margin-top: 44px; }
+
+  /* ---------- faq ---------- */
+  .faq { background: var(--butter-soft); }
+  .faq__grid { display: grid; grid-template-columns: 4fr 7fr; gap: 72px; align-items: start; }
+  .faq h2 { font-size: clamp(34px, 4vw, 52px); }
+  .faq__intro p:not(.kicker) { margin-top: 16px; color: #5C3C43; max-width: 34ch; }
+  details { background: #fff; border-radius: 22px; padding: 0 24px; box-shadow: 0 0 0 1.5px rgba(74, 42, 48, .1); }
+  details + details { margin-top: 12px; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 70px; font-weight: 800; font-size: 19px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; flex: none; width: 34px; height: 34px; border-radius: 50%;
+    background:
+      linear-gradient(var(--rasp), var(--rasp)) center / 14px 2px no-repeat,
+      linear-gradient(var(--rasp), var(--rasp)) center / 2px 14px no-repeat,
+      var(--pink-soft);
+    transition: transform .25s ease;
+  }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { padding: 0 44px 24px 0; color: var(--choc-soft); }
+
+  /* ---------- order band ---------- */
+  .cta { position: relative; overflow: hidden; background: var(--rasp); color: var(--cream); text-align: center; padding: 136px 0 116px; }
+  .cta::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: var(--scallop); background: radial-gradient(circle at var(--scallop) 0, var(--butter-soft) calc(var(--scallop) - .5px), transparent var(--scallop)) 0 0 / calc(var(--scallop) * 2) var(--scallop) repeat-x; }
+  .cta .wrap { position: relative; z-index: 1; }
+  .cta .kicker { color: var(--butter); }
+  .cta h2 { font-size: clamp(38px, 5.2vw, 70px); color: #fff; }
+  .cta p:not(.kicker) { font-size: 20px; max-width: 46ch; margin: 18px auto 0; }
+  .cta .btn { margin-top: 34px; }
+  .cta__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 32px; margin-top: 28px; font-weight: 800; }
+  .cta__links a { color: #fff; text-underline-offset: 5px; text-decoration-thickness: 2px; padding: 10px 0; }
+  .sprinkle { position: absolute; width: 28px; height: 9px; border-radius: 99px; background: var(--c); transform: rotate(var(--r)); }
+
+  /* ---------- footer ---------- */
+  .footer { background: #3E2228; color: #EBD9D2; padding: 60px 0 40px; }
+  .footer__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+  .footer .logo { color: var(--cream); font-size: 30px; }
+  .footer .logo em { color: var(--pink); }
+  .footer__links { display: flex; flex-wrap: wrap; gap: 6px 28px; list-style: none; margin: 0; padding: 0; font-weight: 700; }
+  .footer__links a { text-decoration: none; padding: 10px 0; display: inline-block; }
+  .footer__links a:hover { color: var(--pink); }
+  .footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 36px; padding-top: 24px; border-top: 1px solid rgba(235, 217, 210, .2); font-size: 15px; color: #C9B1AA; }
+  .footer :focus-visible { outline-color: var(--cream); }
+
+  /* ---------- motion ---------- */
+  .js [data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--d, 0s); }
+  .js [data-reveal].is-in { opacity: 1; transform: none; }
+  .hero__text > *, .window, .badge { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+  .hero__text > :nth-child(2) { animation-delay: .08s; }
+  .hero__text > :nth-child(3) { animation-delay: .16s; }
+  .hero__text > :nth-child(4) { animation-delay: .24s; }
+  .window:nth-of-type(1) { animation-delay: .38s; }
+  .window:nth-of-type(2) { animation-delay: .3s; }
+  .window:nth-of-type(3) { animation-delay: .46s; }
+  .badge { animation-name: pop; animation-delay: .8s; animation-duration: .5s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) rotate(-20deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js [data-reveal] { opacity: 1; transform: none; }
+    .marquee__track { width: auto; flex-wrap: wrap; justify-content: center; }
+    .marquee__group[aria-hidden="true"] { display: none; }
+    .marquee__group { flex-wrap: wrap; justify-content: center; padding: 0 24px; gap: 14px 28px; }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1000px) {
+    .section { padding: 88px 0; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .story__grid { grid-template-columns: 1fr; gap: 56px; }
+    .story__media { max-width: 440px; margin-inline: auto; width: 100%; }
+    .faq__grid { grid-template-columns: 1fr; gap: 36px; }
+    .faq__intro p:not(.kicker) { max-width: 52ch; }
+    .gallery { grid-auto-rows: 210px; }
+    .sprinkle--mid { display: none; }
+  }
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav__links {
+      position: absolute; top: 76px; left: 0; right: 0; flex-direction: column; gap: 0;
+      background: var(--cream); border-radius: 22px; padding: 10px 22px; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(-8px); pointer-events: none; visibility: hidden;
+      transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+    }
+    .nav__links.is-open { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+    .nav__links a { display: block; padding: 14px 0; font-size: 18px; }
+    .nav__links a::after { display: none; }
+    .nav__links li + li { border-top: 1px solid rgba(74, 42, 48, .1); }
+  }
+  @media (max-width: 640px) {
+    :root { --scallop: 16px; }
+    body { font-size: 17px; }
+    .wrap { width: calc(100% - 36px); }
+    .section { padding: 72px 0; }
+    .section__head { margin-bottom: 40px; }
+    .awning { height: 44px; }
+    .nav { height: 72px; }
+    .nav { gap: 10px; }
+    .logo { font-size: 21px; gap: 8px; }
+    .logo svg { width: 18px; height: 26px; }
+    .nav .btn--small { padding: 0 16px; font-size: 15px; }
+    .hero { padding-bottom: 72px; }
+    .hero__text { margin-top: 22px; }
+    .hero__lede { font-size: 18px; }
+    .hero__cta .btn { flex: 1 1 100%; }
+    .windows { gap: 10px; margin-top: 52px; }
+    .window { border-width: 5px; border-radius: 999px 999px 12px 12px; }
+    .window--side { width: 29%; }
+    .window--main { width: 36%; }
+    .badge { width: 88px; height: 88px; left: auto; right: -4px; top: -52px; }
+    .marquee { padding: 14px 0; }
+    .marquee span { font-size: 21px; }
+    .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -18px; padding: 0 18px 14px; scrollbar-width: none; }
+    .cards::-webkit-scrollbar { display: none; }
+    .card { flex: 0 0 78%; scroll-snap-align: center; }
+    .card:hover { transform: none; }
+    .story__media { padding: 0 28px 28px 0; }
+    .story__media::before { left: -18px; width: 88px; height: 88px; }
+    .flavours li { font-size: 16px; padding: 9px 18px 9px 11px; }
+    .flavours i { width: 20px; height: 20px; }
+    .steps { grid-template-columns: 1fr; gap: 40px; }
+    .steps::before { top: 38px; bottom: 38px; left: 50%; right: auto; border-top: 0; border-left: 3px dashed var(--rasp); }
+    .steps li { background: var(--mint); padding: 6px 12px; }
+    .how__note { border-radius: 22px; }
+    .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 150px; gap: 10px; }
+    .gallery figure { border-radius: 16px; }
+    summary { font-size: 17.5px; min-height: 64px; }
+    details { padding: 0 18px; }
+    details p { padding-right: 0; }
+    .cta { padding: 104px 0 88px; }
+    .cta p:not(.kicker) { font-size: 18px; }
+    .sprinkle { width: 20px; height: 7px; }
+    .footer__top, .footer__bottom { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9.5 17.6 4.4 12.5l1.9-1.9 3.2 3.2 8.2-8.2 1.9 1.9z"/></symbol>
+  <symbol id="i-pop" viewBox="0 0 28 40">
+    <rect x="12.6" y="24" width="2.8" height="16" rx="1.4" fill="currentColor"/>
+    <circle cx="14" cy="14" r="13" fill="var(--rasp)"/>
+    <path transform="translate(6.2 6.4) scale(.65)" fill="#fff" d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/>
+  </symbol>
+</svg>
+
+<header class="hero" id="top">
+  <div class="awning" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="logo" href="#top" aria-label="Pops and Love, home">
+        <svg aria-hidden="true"><use href="#i-pop"/></svg>
+        <span>Pops <em>&amp;</em> Love</span>
+      </a>
+      <ul class="nav__links" id="nav">
+        <li><a href="#bake">What we bake</a></li>
+        <li><a href="#flavours">Flavours</a></li>
+        <li><a href="#how">How to order</a></li>
+        <li><a href="#faq">Good to know</a></li>
+      </ul>
+      <div class="nav__right">
+        <a class="btn btn--primary btn--small" href="#order">Order now</a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="hero__text">
+      <p class="pill"><svg aria-hidden="true"><use href="#i-heart"/></svg>Handmade to order</p>
+      <h1>Sweet little things, <em>baked with love.</em></h1>
+      <p class="hero__lede">Cake pops, celebration cakes, cupcakes and macarons, made by hand for birthdays, weddings and every happy excuse in between.</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary" href="#order">Order your sweets</a>
+        <a class="btn btn--ghost" href="#bake">See what we bake</a>
+      </div>
+    </div>
+
+    <div class="windows">
+      <figure class="window window--side">
+        <img src="assets/img/cakepops-white-plate.webp" width="1024" height="683" style="object-position: 36% 50%" alt="White chocolate cake pops standing on a plate">
+      </figure>
+      <figure class="window window--main">
+        <img src="assets/img/cake-ruffle-roses.webp" width="683" height="1024" style="object-position: 55% 30%" alt="Ruffled buttercream cake topped with fresh pink roses">
+      </figure>
+      <figure class="window window--side">
+        <img src="assets/img/macarons-pink-teal.webp" width="683" height="1024" alt="A row of pink macarons with pistachio cream">
+      </figure>
+      <div class="badge" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <defs><path id="badge-circle" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/></defs>
+          <circle cx="60" cy="60" r="60" fill="var(--butter)"/>
+          <circle cx="60" cy="60" r="30" fill="none" stroke="var(--choc)" stroke-opacity=".25" stroke-dasharray="2 4"/>
+          <g class="spin"><text><textPath href="#badge-circle" textLength="262" lengthAdjust="spacing">MADE TO ORDER • BAKED WITH LOVE •</textPath></text></g>
+          <path transform="translate(44.5 45.5) scale(1.29)" fill="var(--rasp)" d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    <div class="marquee__group">
+      <span>Cake pops</span><svg><use href="#i-heart"/></svg>
+      <span>Celebration cakes</span><svg><use href="#i-heart"/></svg>
+      <span>Cupcakes</span><svg><use href="#i-heart"/></svg>
+      <span>Macarons</span><svg><use href="#i-heart"/></svg>
+      <span>Dessert tables</span><svg><use href="#i-heart"/></svg>
+      <span>Party favours</span><svg><use href="#i-heart"/></svg>
+    </div>
+    <div class="marquee__group" aria-hidden="true">
+      <span>Cake pops</span><svg><use href="#i-heart"/></svg>
+      <span>Celebration cakes</span><svg><use href="#i-heart"/></svg>
+      <span>Cupcakes</span><svg><use href="#i-heart"/></svg>
+      <span>Macarons</span><svg><use href="#i-heart"/></svg>
+      <span>Dessert tables</span><svg><use href="#i-heart"/></svg>
+      <span>Party favours</span><svg><use href="#i-heart"/></svg>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <section class="section" id="bake" aria-labelledby="bake-title">
+    <div class="wrap">
+      <div class="section__head" data-reveal>
+        <p class="kicker">From our kitchen</p>
+        <h2 id="bake-title">What we bake</h2>
+        <p>Everything is made fresh for your date. Nothing sits on a shelf waiting.</p>
+      </div>
+      <div class="cards">
+        <article class="card card--pink" data-reveal>
+          <div class="card__img"><img src="assets/img/cakepops-white-sprinkles.webp" width="1024" height="814" loading="lazy" alt="White chocolate cake pops covered in rainbow sprinkles"></div>
+          <h3>Cake pops</h3>
+          <p>Soft sponge and buttercream, rolled by hand and dipped in real chocolate. Our signature.</p>
+          <span class="card__tag">Boxes of 6, 12 or 24</span>
+        </article>
+        <article class="card card--mint" data-reveal style="--d:.08s">
+          <div class="card__img"><img src="assets/img/cake-candles-light.jpg" width="960" height="640" loading="lazy" style="object-position: 58% 50%" alt="Sprinkle birthday cake with lit pastel candles"></div>
+          <h3>Celebration cakes</h3>
+          <p>Layered, filled and decorated around your theme, from small birthday cakes to wedding tiers.</p>
+          <span class="card__tag">Any size, any theme</span>
+        </article>
+        <article class="card card--butter" data-reveal style="--d:.16s">
+          <div class="card__img"><img src="assets/img/cupcake-pink.jpg" width="960" height="720" loading="lazy" style="object-position: 30% 50%" alt="Cupcake with a tall swirl of pink buttercream"></div>
+          <h3>Cupcakes</h3>
+          <p>Light sponge with a generous swirl of buttercream, finished to match your colours.</p>
+          <span class="card__tag">By the dozen</span>
+        </article>
+        <article class="card card--peach" data-reveal style="--d:.24s">
+          <div class="card__img"><img src="assets/img/macarons-wood-b.jpg" width="960" height="640" loading="lazy" style="object-position: 78% 50%" alt="Stack of orange, raspberry and pistachio macarons"></div>
+          <h3>Macarons</h3>
+          <p>Crisp shells, soft centres and fillings made from scratch, in every colour you can think of.</p>
+          <span class="card__tag">Boxes of 6, 12 or 24</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section story" aria-labelledby="story-title">
+    <div class="wrap story__grid">
+      <div class="story__media" data-reveal>
+        <div class="story__main"><img src="assets/img/hand-holding-cake.jpg" width="2400" height="3600" loading="lazy" style="object-position: 50% 30%" alt="A hand holding up a small cake decorated with macarons"></div>
+        <div class="story__small"><img src="assets/img/macarons-plate-light.webp" width="1024" height="727" loading="lazy" style="object-position: 62% 70%" alt="Three pastel macarons on a small plate next to a cup of coffee"></div>
+      </div>
+      <div class="story__copy" data-reveal style="--d:.1s">
+        <p class="kicker">Our promise</p>
+        <h2 id="story-title">Every sweet is made by hand, <em>just for you.</em></h2>
+        <p>Pops and Love is a small kitchen with a big sweet tooth. We bake in small batches and only to order, so what you pick up was made for your day and nobody else's.</p>
+        <ul class="ticks">
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Baked fresh for your date, never frozen</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Real butter, real chocolate, real vanilla</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Colours and decoration matched to your theme</li>
+        </ul>
+        <p class="signoff">With love, Pops &amp; Love</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="flavours" aria-labelledby="flavours-title">
+    <div class="wrap">
+      <div class="section__head" data-reveal>
+        <p class="kicker">Mix and match</p>
+        <h2 id="flavours-title">Pick your flavours</h2>
+        <p>Every flavour works as a cake pop, a cupcake, a macaron or a cake filling. Mix as many as you like in one box.</p>
+      </div>
+      <ul class="flavours" data-reveal>
+        <li><i style="--c:#F3E3B3"></i>Vanilla bean</li>
+        <li><i style="--c:#F5A9BC"></i>Strawberry and cream</li>
+        <li><i style="--c:#5B3A2E"></i>Dark chocolate</li>
+        <li><i style="--c:#D99A4E"></i>Salted caramel</li>
+        <li><i style="--c:#F3D860"></i>Lemon</li>
+        <li><i style="--c:#A9C77E"></i>Pistachio</li>
+        <li><i style="--c:#D2416B"></i>Raspberry</li>
+        <li><i style="--c:#8D97D8"></i>Blueberry</li>
+        <li><i style="--c:#A8324A"></i>Red velvet</li>
+        <li><i style="--c:#CFC6BA"></i>Cookies and cream</li>
+      </ul>
+      <p class="flavours__note" data-reveal>Have another flavour in mind? Just ask.</p>
+    </div>
+  </section>
+
+  <section class="section how" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="section__head" data-reveal>
+        <p class="kicker">Easy as one, two, three</p>
+        <h2 id="how-title">How to order</h2>
+      </div>
+      <ol class="steps">
+        <li data-reveal>
+          <span class="steps__num" aria-hidden="true">1</span>
+          <h3>Tell us the date</h3>
+          <p>Send a message with the day, the occasion and how many people you are treating.</p>
+        </li>
+        <li data-reveal style="--d:.1s">
+          <span class="steps__num" aria-hidden="true">2</span>
+          <h3>Choose your flavours</h3>
+          <p>We suggest sizes and designs, then send you a price. Nothing is baked until you say yes.</p>
+        </li>
+        <li data-reveal style="--d:.2s">
+          <span class="steps__num" aria-hidden="true">3</span>
+          <h3>Collect or get it delivered</h3>
+          <p>Your sweets are made fresh for the day and boxed, ready for the party.</p>
+        </li>
+      </ol>
+      <p class="how__note" data-reveal>Please order at least 5 days ahead. For weddings and big parties, a few weeks is better.</p>
+    </div>
+  </section>
+
+  <!-- PLACEHOLDER: gallery uses stock photos until real product photos are available -->
+  <section class="section" aria-labelledby="gallery-title">
+    <div class="wrap">
+      <div class="section__head" data-reveal>
+        <p class="kicker">Fresh from the kitchen</p>
+        <h2 id="gallery-title">A little inspiration</h2>
+      </div>
+      <div class="gallery" data-reveal>
+        <figure class="g-wide"><img src="assets/img/cake-flowers.jpg" width="960" height="639" loading="lazy" alt="Two-tier semi-naked cake decorated with red flowers and greenery"></figure>
+        <figure class="g-tall"><img src="assets/img/macarons-box-a.jpg" width="2400" height="3121" loading="lazy" alt="A gift box filled with a row of macarons in different flavours"></figure>
+        <figure><img src="assets/img/hand-holding-macaron.webp" width="1024" height="683" loading="lazy" alt="An open hand holding a single peach macaron"></figure>
+        <figure><img src="assets/img/cake-strawberry-white.webp" width="1024" height="685" loading="lazy" alt="Layer cake with cream and fresh strawberries"></figure>
+        <figure><img src="assets/img/sprinkles-bowl.jpg" width="2400" height="1600" loading="lazy" style="object-position: 50% 80%" alt="A glass bowl full of rainbow sprinkles"></figure>
+        <figure><img src="assets/img/cupcake-tower.jpg" width="2400" height="3600" loading="lazy" style="object-position: 50% 78%" alt="A tiered stand of vanilla cupcakes at a baby shower"></figure>
+      </div>
+      <div class="gallery__cta" data-reveal>
+        <a class="btn btn--ghost" href="#">Follow on Instagram</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLACEHOLDER: answers below are sample copy, confirm the real policies -->
+  <section class="section faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <div class="faq__intro" data-reveal>
+        <p class="kicker">Before you order</p>
+        <h2 id="faq-title">Good to know</h2>
+        <p>The questions we hear most often. If yours is not here, send us a message and we will answer it.</p>
+      </div>
+      <div data-reveal style="--d:.1s">
+        <details open>
+          <summary>How far ahead should I order?</summary>
+          <p>At least 5 days ahead for cake pops, cupcakes and macarons. For weddings, large parties and detailed cakes, a few weeks gives us time to plan it properly.</p>
+        </details>
+        <details>
+          <summary>How much does it cost?</summary>
+          <p>It depends on the size, the flavours and how detailed the decoration is. Tell us what you have in mind and we send a price before anything is baked.</p>
+        </details>
+        <details>
+          <summary>Can you match a theme or colours?</summary>
+          <p>Yes. Send us a photo, an invitation or just a colour, and we design the sweets around it.</p>
+        </details>
+        <details>
+          <summary>Do you deliver?</summary>
+          <p>You can always collect your order. Local delivery can be arranged when you order, and we recommend it for large or tiered cakes.</p>
+        </details>
+        <details>
+          <summary>What about allergies?</summary>
+          <p>Please tell us about any allergies when you order. Our kitchen works with nuts, gluten, eggs and dairy, so we cannot promise that any sweet is completely free of them.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLACEHOLDER: Instagram handle and email are not real yet -->
+  <section class="cta" id="order" aria-labelledby="order-title">
+    <span class="sprinkle" style="left:5%;top:16%;--r:28deg;--c:var(--pink)" aria-hidden="true"></span>
+    <span class="sprinkle sprinkle--mid" style="left:11%;top:40%;--r:-36deg;--c:var(--butter)" aria-hidden="true"></span>
+    <span class="sprinkle sprinkle--mid" style="left:3%;top:56%;--r:74deg;--c:#B5D9C5" aria-hidden="true"></span>
+    <span class="sprinkle sprinkle--mid" style="left:14%;top:68%;--r:12deg;--c:var(--cream)" aria-hidden="true"></span>
+    <span class="sprinkle" style="left:8%;top:88%;--r:-58deg;--c:var(--pink)" aria-hidden="true"></span>
+    <span class="sprinkle" style="left:22%;top:91%;--r:-12deg;--c:#B5D9C5" aria-hidden="true"></span>
+    <span class="sprinkle" style="right:6%;top:18%;--r:-24deg;--c:var(--butter)" aria-hidden="true"></span>
+    <span class="sprinkle sprinkle--mid" style="right:12%;top:38%;--r:40deg;--c:var(--pink)" aria-hidden="true"></span>
+    <span class="sprinkle sprinkle--mid" style="right:3%;top:54%;--r:-70deg;--c:var(--cream)" aria-hidden="true"></span>
+    <span class="sprinkle sprinkle--mid" style="right:14%;top:70%;--r:-8deg;--c:#B5D9C5" aria-hidden="true"></span>
+    <span class="sprinkle" style="right:7%;top:89%;--r:62deg;--c:var(--butter)" aria-hidden="true"></span>
+    <span class="sprinkle" style="right:23%;top:92%;--r:18deg;--c:var(--pink)" aria-hidden="true"></span>
+    <div class="wrap" data-reveal>
+      <p class="kicker">Let's bake something</p>
+      <h2 id="order-title">Got something to celebrate?</h2>
+      <p>Tell us the date and what you have in mind. We reply with ideas and a price.</p>
+      <a class="btn btn--light" href="#">Order your sweets</a>
+      <div class="cta__links">
+        <a href="#">Instagram @popsandlovee</a>
+        <a href="mailto:hello@example.com">popsandlove@gmail.com</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__top">
+      <a class="logo" href="#top" aria-label="Pops and Love, back to top">
+        <svg aria-hidden="true" style="color:var(--cream)"><use href="#i-pop"/></svg>
+        <span>Pops <em>&amp;</em> Love</span>
+      </a>
+      <ul class="footer__links">
+        <li><a href="#bake">What we bake</a></li>
+        <li><a href="#flavours">Flavours</a></li>
+        <li><a href="#how">How to order</a></li>
+        <li><a href="#faq">Good to know</a></li>
+        <li><a href="#order">Order</a></li>
+      </ul>
+    </div>
+    <div class="footer__bottom">
+      <span>Handmade sweets, baked with love.</span>
+      <span>&copy; 2026 Pops and Love</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.documentElement.classList.add('js');
+
+  // reveal sections as they enter the viewport
+  const reveals = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('is-in'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    reveals.forEach((el) => io.observe(el));
+  } else {
+    reveals.forEach((el) => el.classList.add('is-in'));
+  }
+
+  // mobile menu
+  const menuBtn = document.querySelector('.menu-btn');
+  const nav = document.getElementById('nav');
+  const setMenu = (open) => {
+    menuBtn.setAttribute('aria-expanded', String(open));
+    nav.classList.toggle('is-open', open);
+  };
+  menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+
+  // placeholder links should not jump to the top
+  document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+</script>
+</body>
+</html>

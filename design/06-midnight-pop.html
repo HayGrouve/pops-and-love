@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F0D17">
+<title>Pops and Love | Cake pops, made to order</title>
+<meta name="description" content="Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for your date. Boxes of 6, 12 or 24.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="assets/fonts/sofia-sans-extra-condensed-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sofia-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/sofia-sans.css">
+<style>
+/* Stand-ins while the display face loads, or if it never does. Each is a local bold face scaled down until it sets no wider than
+   the real one, with the same line metrics, so the swap moves nothing and no headline gains a line: a condensed face where the
+   system has one, otherwise its ordinary sans (Android, ChromeOS, Linux), and a smaller cut for the wide ones. */
+@font-face{font-family:'Sofia Fallback';src:local('Impact'),local('HelveticaNeue-CondensedBold'),local('Arial Narrow Bold'),local('ArialNarrow-Bold');font-weight:400 900;size-adjust:76%;ascent-override:118%;descent-override:39%;line-gap-override:0%}
+@font-face{font-family:'Sofia Fallback Sans';src:local('Roboto Bold'),local('Roboto-Bold'),local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold'),local('Noto Sans Bold'),local('NotoSans-Bold'),local('Ubuntu Bold'),local('Ubuntu-Bold');font-weight:400 900;size-adjust:62%;ascent-override:145%;descent-override:48%;line-gap-override:0%}
+@font-face{font-family:'Sofia Fallback Wide';src:local('DejaVu Sans Bold'),local('DejaVuSans-Bold'),local('Verdana Bold'),local('Verdana-Bold');font-weight:400 900;size-adjust:54%;ascent-override:166%;descent-override:55%;line-gap-override:0%}
+:root{
+  --bg:#1F0D17;
+  --surface-1:#2A1420;
+  --text:#F4E6DF;
+  --muted:#BBA8B0;
+  --hairline:rgba(244,230,223,.14);
+  --control-border:rgba(244,230,223,.45);
+  --accent:#E1939C;
+  --accent-hover:#EFA7AF;
+  --on-accent:#1F0D17;
+  --display:'Sofia Sans Extra Condensed','Sofia Fallback','Sofia Fallback Sans','Sofia Fallback Wide',sans-serif;
+  --body:'Sofia Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --max:1720px;                    /* the layout stops growing here; backgrounds carry on */
+  --u:min(1vw,var(--max) / 100);   /* 1% of the layout width: every fluid size hangs off this, so proportions hold on any screen */
+  --vh:1vh;
+  --gutter:max(clamp(20px,4.4 * var(--u),72px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --space:clamp(80px,10 * var(--u),168px); /* the one vertical unit: sections sit 1 or 1/2 of it apart */
+  --nav-h:72px;
+  --screen:calc(62.5 * var(--u));  /* tallest a one-screen section gets (16:10 of the layout width) */
+  --ease:cubic-bezier(.16,1,.3,1);
+  --stagger:70ms;
+}
+@supports (height:1dvh){:root{--vh:1dvh}}
+*,*::before,*::after{box-sizing:border-box}
+html{overflow-x:hidden;overflow-x:clip;color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.55 var(--body);-webkit-font-smoothing:antialiased} /* paragraphs 18px, notes and navigation 15px */
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+img{display:block;max-width:100%;height:auto}
+picture{display:contents} /* the image itself is the layout box */
+source{display:none}
+a{border-radius:4px;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(244,230,223,.12)}
+p{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+::selection{background:var(--accent);color:var(--on-accent)}
+[id]{scroll-margin-top:clamp(28px,3.4 * var(--u),56px)}
+
+/* Type: one heavy condensed face for display, one quiet sans for everything else.
+   --ink pulls a left-aligned heading out by its first letter's side bearing, so its ink starts on the text edge (--inset, where there is one).
+   Section headings follow the layout width; between phone and tablet they step down from the phone size to the tablet size
+   instead of dropping to it at once. */
+h1,h2,h3,.nav__brand,.steps span,.footer__mark{font-family:var(--display);font-weight:900;text-wrap:balance;overflow-wrap:break-word}
+h1,h2,.footer__mark{margin-left:calc(var(--inset,0px) + var(--ink,0em));letter-spacing:-.01em}
+h1{--ink:-.021em;font-size:var(--f);line-height:.88}
+h2{font-size:clamp(48px,max(8.6 * var(--u),min(14.5vw,92px - (100vw - 640px) * .203)),150px);line-height:.9}
+h3{font-weight:700;line-height:1}
+
+.skip{position:absolute;left:var(--gutter);top:14px;z-index:9;padding:12px 22px;border-radius:999px;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+/* Buttons are pills. The hover colour is a layer that fades in, so nothing snaps. */
+.btn{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--accent-hover);opacity:0}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(.98)}
+.btn--line{min-height:44px;padding:0 22px;background:none;box-shadow:inset 0 0 0 1px var(--control-border);color:var(--text);font-size:15px}
+.btn--line::after{background:var(--hairline)}
+.link{display:inline-block;padding-block:10px;font-weight:500;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:7px}
+.link:hover{text-decoration-color:currentColor}
+
+.nav,.flavours,.craft,.how,.close,.footer{max-width:var(--max);margin-inline:auto}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(20px,2.6 * var(--u),40px);min-height:var(--nav-h);padding-inline:var(--gutter);margin-top:env(safe-area-inset-top)}
+.nav__brand{display:inline-flex;align-items:center;min-height:44px;margin-right:auto;font-size:30px;line-height:1;text-decoration:none;white-space:nowrap}
+.nav__brand:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
+.nav__link:hover{color:var(--text)}
+
+/* 1. Hero: type on the left, the bouquet locked to it. Everything about the photo is a multiple of the headline size --f:
+   the pops are 3.7 f wide and their top sits on the cap line. The left-hand pop, which the photograph leaves in shadow, lies
+   behind the last two letters and the full stop of the second line (type on top, clear of the lit pop in front of it), and that
+   sends the right-hand pop off the edge of the layout. The vase sinks into the page.
+   --pad puts two fifths of the spare height above the headline. */
+.hero{overflow:hidden}
+.hero__in{
+  --f:clamp(96px,min(13 * var(--u),24 * var(--vh)),250px);
+  --h:min(100 * var(--vh) - var(--nav-h),var(--screen));
+  --gap:clamp(22px,4 * var(--u),64px);
+  --pad:clamp(24px,.4 * (var(--h) - 1.76 * var(--f) - 2 * var(--gap) - 118px),96px);
+  --photo-w:calc(3.88 * var(--f));
+  --photo-x:calc(var(--gutter) + 3.89 * var(--f));
+  --photo-y:calc(var(--pad) - .057 * var(--f));
+  position:relative;max-width:var(--max);min-height:var(--h);margin-inline:auto;padding:var(--pad) var(--gutter) 48px}
+.hero__copy{position:relative;z-index:1}
+h1 span{display:block}
+.hero__sub{max-width:38ch;margin-top:var(--gap);color:var(--muted);text-wrap:balance}
+.hero__cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;margin-top:var(--gap)}
+.hero__photo{position:absolute;inset:0 auto 0 var(--photo-x);width:var(--photo-w);overflow:hidden;-webkit-mask-image:linear-gradient(to top,transparent,#000 22%);mask-image:linear-gradient(to top,transparent,#000 22%)}
+.hero__photo img{position:absolute;top:var(--photo-y);left:0;width:100%;max-width:none}
+
+/* 2. The flavour guide: a framed card, six pops in a row, a tick in each flavour's colour dropping from its stick */
+.flavours{margin-top:calc(var(--space) * .5);padding-inline:var(--gutter)}
+.card{position:relative;padding:clamp(48px,5 * var(--u),88px) clamp(16px,4.4 * var(--u),72px) clamp(44px,4.6 * var(--u),80px);background:var(--surface-1);text-align:center}
+.card::before{content:"";position:absolute;inset:10px;border:1px solid var(--hairline);pointer-events:none}
+.card__intro{margin-top:clamp(12px,1.4 * var(--u),22px);color:var(--muted);text-wrap:balance}
+.pops{--w:140%;--row-gap:40px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:clamp(8px,1.2 * var(--u),20px)}
+.pops li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.pops img{width:var(--w);max-width:none;margin:0 0 calc(var(--w) * -.018) calc(50% - var(--w) * .52);transform-origin:52% 96%;transform:rotate(var(--r)) scale(calc(var(--s) * var(--flip)),var(--s));filter:saturate(var(--sat,1))}
+.pops h3{font-size:clamp(21px,2.1 * var(--u),34px)}
+.pops h3::before{content:"";display:block;width:1px;height:clamp(28px,3 * var(--u),48px);margin:0 auto 16px;background:var(--t)}
+.pops p{max-width:15ch;margin:8px auto 0;color:var(--muted);font-size:clamp(15px,var(--u),17px);line-height:1.4;text-wrap:balance}
+
+/* 3. Craft: five dark pops lying on the page, their sticks pointing at the statement. The sticks dissolve inside the photograph,
+   each at its own length, before they reach it. The statement is centred against the pops. */
+main{--craft-w:calc(60 * var(--u));--craft-h:calc(var(--craft-w) * 1963 / 2080);--pop-top:calc(.067 * var(--craft-h));--pop-foot:calc(.071 * var(--craft-h))} /* where the highest pop starts and the lowest case ends in the photo */
+.craft{display:grid;grid-template-columns:calc(.9 * var(--craft-w)) minmax(0,1fr);align-items:center;margin-top:calc(var(--space) - var(--pop-top))}
+.craft__photo{width:var(--craft-w);max-width:none}
+.craft__copy{padding:0 var(--gutter) 0 calc(1.2 * var(--u))}
+.craft h2{--ink:-.025em}
+.craft p{max-width:23rem;margin-top:clamp(22px,2.6 * var(--u),44px);color:var(--muted)}
+.craft .craft__note{margin-top:clamp(22px,2 * var(--u),32px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);font-size:15px}
+
+/* 4. How to order: three steps, then three pops standing along the bottom edge. The photograph fades itself out (sticks at the top,
+   floor at the bottom); it bleeds off both sides of the screen until the layout stops growing, and from there its ends dissolve too. */
+.how{margin-top:calc(var(--space) - var(--pop-foot))}
+.how h2{--inset:var(--gutter);--ink:-.027em;margin-right:var(--gutter)}
+.steps{margin-inline:var(--gutter)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(28px,4.4 * var(--u),72px);margin-top:clamp(24px,2.6 * var(--u),44px);padding-top:clamp(24px,2.6 * var(--u),44px);border-top:1px solid var(--hairline)}
+.steps li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.steps span{margin-left:-.02em;color:var(--accent);font-size:clamp(88px,11.5 * var(--u),200px);line-height:.8}
+.steps h3{margin-top:clamp(14px,1.5 * var(--u),24px);font-size:clamp(28px,2.4 * var(--u),40px)}
+.steps p{max-width:36ch;margin-top:10px;color:var(--muted)}
+.how__row{width:100%;margin-top:clamp(40px,4.45 * var(--u),76px)} /* the sticks have faded out 64px under the steps at 1440 */
+
+/* 5. Close: the finale, alone in its own screen */
+.close{display:grid;place-content:center;justify-items:center;min-height:min(100 * var(--vh),var(--screen) + var(--nav-h));padding:var(--space) var(--gutter);scroll-margin-top:0;text-align:center}
+.close h2{font-size:clamp(72px,12.5 * var(--u),240px);line-height:.88}
+.close p{margin-top:clamp(18px,2.2 * var(--u),36px);color:var(--muted);text-wrap:balance}
+.close .close__cta{margin-top:clamp(28px,2.8 * var(--u),44px)}
+.close .close__links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 36px;margin-top:16px;color:var(--text)}
+
+/* Footer: the surface runs to both screen edges; the wordmark's ink fills the measure from gutter to gutter.
+   The wordmark is clipped to its own box, so its tall glyph area cannot lie over the links above it. */
+.footer{container-type:inline-size;padding:clamp(16px,2 * var(--u),32px) var(--gutter) env(safe-area-inset-bottom);background:var(--surface-1);box-shadow:0 0 0 100vmax var(--surface-1);-webkit-clip-path:inset(0 -100vmax);clip-path:inset(0 -100vmax)}
+.footer__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px}
+.footer__row nav{display:flex;gap:28px}
+.footer__row a{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;text-decoration:none}
+.footer__row a:hover{color:var(--text)}
+.footer__mark{--ink:-.031em;--fit:4.352;overflow:hidden;margin:clamp(8px,1.6 * var(--u),28px) -.06em 0 var(--ink);white-space:nowrap;padding-bottom:.19em;font-size:calc((100 * var(--u) - 2 * var(--gutter)) / var(--fit));font-size:calc(100cqw / var(--fit));line-height:.84}
+
+/* Motion. On load the headline and the bouquet are there from the first frame and only settle into place (no fade:
+   they are the largest paint); the subline and buttons follow. Everything is still by 600ms.
+   Below the hero the script hides a block just before it scrolls in (.wait) and lets it rise (.in). */
+@media (prefers-reduced-motion:no-preference){
+  h1 span,.hero__photo{animation:settle .5s var(--ease) both}
+  .hero__sub,.hero__cta{animation:rise .45s var(--ease) .07s both}
+  .hero__cta{animation-delay:.14s}
+  .btn{transition:transform .2s var(--ease)}
+  .btn::after{transition:opacity .2s linear}
+}
+@keyframes settle{from{transform:translateY(16px)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.wait{opacity:0;transform:translateY(18px)}
+.wait.in{opacity:1;transform:none;transition:opacity .7s var(--ease) calc(var(--i,0) * var(--stagger)),transform .7s var(--ease) calc(var(--i,0) * var(--stagger))}
+@media print{.wait{opacity:1;transform:none}}
+
+/* Short landscape screens (phones on their side): the headline is sized by height so the buttons stay above the fold,
+   and the closing section is tightened so its headline, sentence, button and links share one screen */
+@media (max-height:520px) and (orientation:landscape){
+  :root{--nav-h:56px}
+  .hero__in{--f:clamp(56px,min(13 * var(--u),21 * var(--vh)),250px);--gap:14px;--pad:8px;--photo-w:calc(40 * var(--u));--photo-x:calc(100% - 37 * var(--u));--photo-y:calc(var(--pad) + .084 * var(--f) - 1.48 * var(--u));padding-bottom:16px}
+  .hero__sub{font-size:16px}
+  .hero__cta .btn{min-height:44px}
+  .close{padding-block:24px}
+  .close h2{font-size:clamp(48px,21 * var(--vh),105px)}
+  .close p{margin-top:12px}
+  .close .close__cta{margin-top:16px}
+  .close .btn{min-height:48px}
+  .close .close__links{margin-top:4px}
+}
+
+/* Wider than the layout: the row of pops stops growing and its two ends dissolve into the page */
+@media (min-width:1721px){
+  .how__row{--end:clamp(0px,(100vw - var(--max)) * 1.5,220px);-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--end),#000 calc(100% - var(--end)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--end),#000 calc(100% - var(--end)),transparent)}
+}
+
+/* Narrower desktops and tablets: the flavour row drops to three across (six need 940px for every name to stay on one line) */
+@media (max-width:939px){
+  .pops{--w:94%;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pops li:nth-child(n+4){margin-top:var(--row-gap)}
+}
+
+/* Stacked hero: portrait screens */
+@media (orientation:portrait),(max-width:560px){
+  .hero__in{--f:clamp(56px,min(19 * var(--u),21 * var(--vh)),250px);--h:calc(100 * var(--vh) - var(--nav-h));display:flex;flex-direction:column;padding:clamp(12px,4vw,44px) var(--gutter) 0}
+  .hero__sub{margin-top:clamp(20px,3vw,32px)}
+  .hero__cta{margin-top:clamp(24px,3.4vw,36px)}
+  .hero__photo{position:relative;inset:auto;flex:1 0 clamp(260px,60vw,480px);width:auto;margin:clamp(16px,4vw,40px) calc(-1 * var(--gutter)) 0}
+  .hero__photo img{top:0;left:50%;width:min(96vw,600px);margin-left:max(-48vw,-300px)}
+}
+
+/* Up to small tablets the craft statement stacks: the photograph (its own crop, sticks running off the edge), then the words */
+@media (max-width:767px){
+  main{--craft-h:calc(100vw * 1461 / 1200)}
+  .craft{display:block}
+  .craft__photo{width:100%}
+  .craft__copy{margin-top:8px;padding:0 var(--gutter)}
+  .how{margin-top:var(--space)}
+}
+
+/* Phone */
+@media (max-width:640px){
+  :root{--stagger:0ms;--nav-h:64px}
+  body{font-size:17px}
+  .nav__brand{font-size:27px}
+  .nav__link{display:none}
+  .btn{min-height:52px;padding-inline:28px}
+  .btn--line{min-height:44px;padding-inline:20px}
+  .card::before{inset:8px}
+  .card h2{font-size:min(14.5vw,(100vw - 108px) / 5.33)} /* one line, at least 24px clear of the frame */
+  .steps{grid-template-columns:1fr;row-gap:36px}
+  .steps li{grid-template-columns:auto 1fr;grid-template-rows:auto auto;grid-row:auto;column-gap:20px}
+  .steps span{grid-row:1/3;min-width:.5em;font-size:104px}
+  .steps h3{margin-top:4px;font-size:30px}
+  .steps p{margin-top:8px}
+  .how__row{margin-top:32px}
+  .close{min-height:0;padding:96px var(--gutter) 80px}
+  .close h2{font-size:clamp(64px,19.2vw,140px)}
+  .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .footer__row{flex-direction:column-reverse;align-items:flex-start}
+}
+@media (max-width:599px){
+  .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pops li:nth-child(n+3){margin-top:var(--row-gap)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header id="top">
+  <nav class="nav" aria-label="Main">
+    <a class="nav__brand" href="#top" translate="no">Pops and Love</a>
+    <a class="nav__link" href="#flavours">Flavours</a>
+    <a class="nav__link" href="#how">How to order</a>
+    <a class="btn btn--line" href="#order">Order a box</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__in">
+      <div class="hero__copy">
+        <h1 id="hero-title"><span>Cake pops,</span> <span>made to order.</span></h1>
+        <p class="hero__sub">Baked fresh for the day you choose, in 6&nbsp;flavours.</p>
+        <p class="hero__cta">
+          <a class="btn" href="#order">Order a box</a>
+          <a class="link" href="#flavours">See the flavours</a>
+        </p>
+      </div>
+      <div class="hero__photo">
+        <picture>
+          <source media="(orientation: portrait), (max-width: 560px), (max-height: 520px)" srcset="assets/img/pop-06-hero-vase-cut-lit-800.webp 800w, assets/img/pop-06-hero-vase-cut-lit-1200.webp 1200w" sizes="(orientation: portrait) min(96vw, 600px), 40vw" width="1200" height="1588">
+          <img src="assets/img/pop-06-hero-vase-cut-880.webp" srcset="assets/img/pop-06-hero-vase-cut-880.webp 880w, assets/img/pop-06-hero-vase-cut-1200.webp 1200w, assets/img/pop-06-hero-vase-cut.webp 1760w" sizes="min(50.5vw, 868px)" width="1760" height="2328" fetchpriority="high" alt="7 milk chocolate cake pops dusted with gold sugar, standing on sticks in a dark fluted vase">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section class="flavours" id="flavours" aria-labelledby="flavours-title">
+    <div class="card" data-rise>
+      <h2 id="flavours-title">The flavour guide</h2>
+      <p class="card__intro">Mix them however you like, in boxes of 6, 12 or&nbsp;24.</p>
+      <ul class="pops" role="list">
+        <li data-rise style="--i:0;--r:3.5deg;--s:1;--flip:1;--sat:.78;--t:rgba(176,42,85,.9)">
+          <img src="assets/img/pop-flavour-raspberry-cut.webp" srcset="assets/img/pop-06-flavour-raspberry-400.webp 400w, assets/img/pop-flavour-raspberry-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" alt="A deep pink raspberry cake pop with a chocolate drizzle">
+          <h3>Raspberry</h3>
+          <p>Tart berry, white chocolate</p>
+        </li>
+        <li data-rise style="--i:1;--r:-2deg;--s:.95;--flip:-1;--sat:.88;--t:rgba(97,92,173,.9)">
+          <img src="assets/img/pop-flavour-blueberry-cut.webp" srcset="assets/img/pop-06-flavour-blueberry-400.webp 400w, assets/img/pop-flavour-blueberry-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" alt="A violet blueberry cake pop with a chocolate drizzle">
+          <h3>Blueberry</h3>
+          <p>Wild berries, vanilla cream</p>
+        </li>
+        <li data-rise style="--i:2;--r:.5deg;--s:1.04;--flip:1;--t:rgba(183,136,75,.75)">
+          <img src="assets/img/pop-flavour-caramel-cut.webp" srcset="assets/img/pop-06-flavour-caramel-400.webp 400w, assets/img/pop-flavour-caramel-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" alt="A golden salted caramel cake pop with a chocolate drizzle">
+          <h3>Salted caramel</h3>
+          <p>Slow-cooked caramel, sea salt</p>
+        </li>
+        <li data-rise style="--i:3;--r:-3.5deg;--s:.97;--flip:-1;--t:rgba(209,160,170,.6)">
+          <img src="assets/img/pop-flavour-strawberry-cut.webp" srcset="assets/img/pop-06-flavour-strawberry-400.webp 400w, assets/img/pop-flavour-strawberry-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" alt="A pale pink strawberry and cream cake pop with a chocolate drizzle">
+          <h3>Strawberry&nbsp;&amp;&nbsp;cream</h3>
+          <p>Ripe berry, whipped cream</p>
+        </li>
+        <li data-rise style="--i:4;--r:2deg;--s:1.02;--flip:1;--t:rgba(209,204,189,.5)">
+          <img src="assets/img/pop-flavour-vanilla-cut.webp" srcset="assets/img/pop-06-flavour-vanilla-400.webp 400w, assets/img/pop-flavour-vanilla-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" alt="An ivory vanilla bean cake pop with a chocolate drizzle">
+          <h3>Vanilla bean</h3>
+          <p>Real vanilla, nothing else</p>
+        </li>
+        <li data-rise style="--i:5;--r:-.5deg;--s:.96;--flip:-1;--t:rgba(212,188,96,.6)">
+          <img src="assets/img/pop-flavour-lemon-cut.webp" srcset="assets/img/pop-06-flavour-lemon-400.webp 400w, assets/img/pop-flavour-lemon-cut.webp 700w" sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)" width="700" height="900" loading="lazy" decoding="async" alt="A yellow lemon cake pop with a chocolate drizzle">
+          <h3>Lemon</h3>
+          <p>Sharp curd, soft sponge</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="craft" id="craft" aria-labelledby="craft-title">
+    <picture>
+      <source media="(max-width: 767px)" srcset="assets/img/pop-06-craft-chocolate-phone-800.webp 800w, assets/img/pop-06-craft-chocolate-phone.webp 1200w" sizes="100vw" width="1200" height="1461">
+      <img class="craft__photo" data-rise src="assets/img/pop-06-craft-chocolate-1080.webp" srcset="assets/img/pop-06-craft-chocolate-1080.webp 1080w, assets/img/pop-06-craft-chocolate.webp 2080w" sizes="min(60vw, 1032px)" width="2080" height="1963" loading="lazy" decoding="async" alt="5 dark chocolate cake pops in striped paper cases, lying with their sticks pointing to the right">
+    </picture>
+    <div class="craft__copy" data-rise style="--i:1">
+      <h2 id="craft-title">Rolled, dipped<br>and finished<br>by hand.</h2>
+      <p>Sponge baked from scratch, crumbled with buttercream and dipped in real chocolate, one pop at a time.</p>
+      <p class="craft__note">Ask about macarons and celebration cakes too.</p>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title" data-rise>How to order</h2>
+    <ol class="steps" role="list">
+      <li data-rise style="--i:0">
+        <span aria-hidden="true">1</span>
+        <h3>Name the date</h3>
+        <p>Say what you are celebrating and how many people are coming. Order at least 5&nbsp;days ahead.</p>
+      </li>
+      <li data-rise style="--i:1">
+        <span aria-hidden="true">2</span>
+        <h3>Choose your flavours</h3>
+        <p>Pick from the guide or ask for a suggestion. You get a price before anything is baked.</p>
+      </li>
+      <li data-rise style="--i:2">
+        <span aria-hidden="true">3</span>
+        <h3>Collect or have it delivered</h3>
+        <p>Fresh on the day, boxed and ready to give.</p>
+      </li>
+    </ol>
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/img/pop-06-row-rose-phone-800.webp 800w, assets/img/pop-06-row-rose-phone.webp 1280w" sizes="100vw" width="1280" height="954">
+      <img class="how__row" data-rise src="assets/img/pop-06-row-rose-1760.webp" srcset="assets/img/pop-06-row-rose-1200.webp 1200w, assets/img/pop-06-row-rose-1760.webp 1760w, assets/img/pop-06-row-rose.webp 3200w" sizes="min(100vw, 1720px)" width="3200" height="1424" loading="lazy" decoding="async" alt="3 rose and cream cake pops with sugar pearls, standing in paper cases, their wooden sticks rising into the dark">
+    </picture>
+  </section>
+
+  <section class="close" id="order" aria-labelledby="order-title">
+    <h2 id="order-title" data-rise>Have a date<br>in mind?</h2>
+    <p data-rise style="--i:1">Email the date and the occasion for ideas and a price.</p>
+    <p class="close__cta" data-rise style="--i:2"><a class="btn" href="mailto:popsandlove@gmail.com?subject=Cake%20pop%20order&amp;body=Date%3A%20%0AOccasion%3A%20%0AHow%20many%20people%3A%20%0AFlavours%3A%20">Order by email</a></p>
+    <p class="close__links" data-rise style="--i:3">
+      <a class="link" href="mailto:popsandlove@gmail.com" translate="no">popsandlove@gmail.com</a>
+      <a class="link" href="https://www.instagram.com/popsandlovee/" rel="noopener">Instagram <span translate="no">@popsandlovee</span></a>
+    </p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__row">
+    <p>&copy;&nbsp;2026 <span translate="no">Pops&nbsp;and&nbsp;Love</span></p>
+    <nav aria-label="Footer">
+      <a href="#flavours">Flavours</a>
+      <a href="#how">How to order</a>
+    </nav>
+  </div>
+  <p class="footer__mark" translate="no" aria-hidden="true">Pops and Love</p>
+</footer>
+
+<script>
+/* Scroll reveal. Everything is visible by default. A block is hidden only while it is still fully below the fold and about
+   to scroll in, rises once it is inside, and a timer shows it anyway if that never happens. Anything on screen is left alone. */
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function show(el) { el.classList.add('in'); }
+  function watch(margin, hit) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); hit(e.target, e.boundingClientRect.top); }
+      });
+    }, { rootMargin: margin });
+    return io;
+  }
+  var inside = watch('0px 0px -12% 0px', show);
+  var near = watch('0px 0px 160px 0px', function (el, top) {
+    if (top < innerHeight) return;
+    el.classList.add('wait');
+    inside.observe(el);
+    setTimeout(show, 1500, el);
+  });
+  document.querySelectorAll('[data-rise]').forEach(function (el) { near.observe(el); });
+})();
+</script>
+</body>
+</html>
