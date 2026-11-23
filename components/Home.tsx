@@ -1,0 +1,328 @@
+/* eslint-disable @next/next/no-img-element -- the photographs keep the prototype's hand-tuned <picture>/srcset/sizes art direction
+   (phone crops, a lit variant for stacked layouts, sizes measured against the layout); next/image would re-derive all of it. */
+import type { CSSProperties } from 'react';
+import { Fragment } from 'react';
+import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
+import { flavourLooks } from '@/lib/flavours';
+import { otherLocale, type Locale } from '@/lib/i18n';
+import { CONTACT } from '@/lib/site';
+import { Flag } from './Flag';
+
+/** The copyright year: the year of the build (the pages are static) */
+const YEAR = new Date().getFullYear();
+
+/** CSS custom properties in a style prop (the stagger index --i, a pop's resting pose) */
+type Vars = CSSProperties & Record<`--${string}`, string | number>;
+
+/** A heading set on fixed lines; the last line is the italic phrase that lands it */
+function Lines({ lines }: { lines: string[] }) {
+  const last = lines.length - 1;
+  return lines.map((line, i) =>
+    i < last ? (
+      <Fragment key={i}>
+        {line}
+        <br />
+      </Fragment>
+    ) : (
+      <em key={i}>{line}</em>
+    ),
+  );
+}
+
+function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
+  const other = otherLocale(locale);
+  return (
+    <header id="top">
+      <nav className="nav" aria-label={t.nav.aria}>
+        <a className="nav__brand" href="#top" translate="no" lang="en">
+          <span>
+            Pops <em>and</em> Love
+          </span>
+        </a>
+        <a className="nav__link" href="#flavours">
+          {t.nav.flavours}
+        </a>
+        <a className="nav__link" href="#how">
+          {t.nav.how}
+        </a>
+        {/* The page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
+        <a className="lang" href={`/${other}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
+          <Flag locale={other} />
+          <span className="lang__code">{other.toUpperCase()}</span>
+        </a>
+        <a className="btn btn--line" href="#order">
+          {t.nav.ctaShort ? (
+            <>
+              <span className="cta-long">{t.nav.cta}</span>
+              <span className="cta-short">{t.nav.ctaShort}</span>
+            </>
+          ) : (
+            t.nav.cta
+          )}
+        </a>
+      </nav>
+    </header>
+  );
+}
+
+function Hero({ t }: { t: Dictionary }) {
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero__in">
+        <div className="hero__copy">
+          <h1 id="hero-title">
+            <span>{t.hero.line1}</span>{' '}
+            <span>
+              <em>{t.hero.line2}</em>
+            </span>
+          </h1>
+          <p className="hero__sub">{t.hero.sub}</p>
+          <p className="hero__cta">
+            <a className="btn" href="#order">
+              {t.hero.cta}
+            </a>
+            <a className="link" href="#flavours">
+              {t.hero.link}
+            </a>
+          </p>
+        </div>
+        <div className="hero__photo">
+          <picture>
+            <source
+              media="(orientation: portrait), (max-width: 560px), (max-height: 520px)"
+              srcSet="/img/pop-06-hero-vase-cut-lit-800.webp 800w, /img/pop-06-hero-vase-cut-lit-1200.webp 1200w"
+              sizes="(orientation: portrait) min(96vw, 600px), 40vw"
+              width={1200}
+              height={1588}
+            />
+            <img
+              src="/img/pop-06-hero-vase-cut-880.webp"
+              srcSet="/img/pop-06-hero-vase-cut-880.webp 880w, /img/pop-06-hero-vase-cut-1200.webp 1200w, /img/pop-06-hero-vase-cut.webp 1760w"
+              sizes="min(50.5vw, 868px)"
+              width={1760}
+              height={2328}
+              fetchPriority="high"
+              alt={t.hero.alt}
+            />
+          </picture>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FlavourGuide({ t }: { t: Dictionary }) {
+  const f = t.flavours;
+  return (
+    <section className="flavours" id="flavours" aria-labelledby="flavours-title">
+      <div className="card" data-rise="">
+        <h2 id="flavours-title">{f.title}</h2>
+        <p className="card__intro">{f.intro}</p>
+        <ul className="pops" role="list">
+          {flavourIds.map((id, i) => {
+            const look = flavourLooks[id];
+            const copy = f.items[id];
+            const style: Vars = { '--i': i, '--r': look.r, '--s': look.s, '--flip': look.flip };
+            if (look.sat != null) style['--sat'] = look.sat;
+            style['--t'] = look.tick;
+            return (
+              <li key={id} data-rise="" style={style}>
+                <img
+                  src={`/img/pop-flavour-${id}-cut.webp`}
+                  srcSet={`/img/pop-06-flavour-${id}-400.webp 400w, /img/pop-flavour-${id}-cut.webp 700w`}
+                  sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)"
+                  width={700}
+                  height={900}
+                  loading="lazy"
+                  decoding="async"
+                  alt={copy.alt}
+                />
+                {/* Hidden until PageEffects runs: without scripts the guide is a plain list */}
+                <button
+                  className="pops__btn"
+                  type="button"
+                  popoverTarget={`say-${id}`}
+                  aria-controls={`say-${id}`}
+                  aria-expanded="false"
+                  aria-label={copy.more}
+                  hidden
+                />
+                <h3>{copy.name}</h3>
+                <p>{copy.note}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="says">
+          {flavourIds.map((id) => {
+            const copy = f.items[id];
+            return (
+              <div className="say" id={`say-${id}`} popover="" key={id}>
+                <p className="say__hi">{copy.hi}</p>
+                <p>{copy.body}</p>
+                <p className="say__label" id={`say-${id}-made`}>
+                  {f.madeWith}
+                </p>
+                <ul className="say__made" role="list" aria-labelledby={`say-${id}-made`}>
+                  {copy.made.map((item, i) => (
+                    <Fragment key={item}>
+                      {i > 0 && ' '}
+                      <li>{item}</li>
+                    </Fragment>
+                  ))}
+                </ul>
+                <button
+                  className="say__x"
+                  type="button"
+                  popoverTarget={`say-${id}`}
+                  popoverTargetAction="hide"
+                  aria-label={f.close}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <p className="sr-only" id="say-live" aria-live="polite"></p>
+      </div>
+    </section>
+  );
+}
+
+function Craft({ t }: { t: Dictionary }) {
+  return (
+    <section className="craft" id="craft" aria-labelledby="craft-title">
+      <div className="craft__frame" data-rise="">
+        <img
+          className="craft__photo"
+          src="/img/pop-07-craft-cakesicle-800.webp"
+          srcSet="/img/pop-07-craft-cakesicle-800.webp 800w, /img/pop-07-craft-cakesicle-1080.webp 1080w"
+          sizes="(max-width: 767px) calc(100vw - 40px), min(40vw, 620px)"
+          width={1080}
+          height={1458}
+          loading="lazy"
+          decoding="async"
+          alt={t.craft.alt}
+        />
+      </div>
+      <div className="craft__copy" data-rise="" style={{ '--i': 1 } as Vars}>
+        <h2 id="craft-title">
+          <Lines lines={t.craft.title} />
+        </h2>
+        <p>{t.craft.body}</p>
+        <p className="craft__note">{t.craft.note}</p>
+      </div>
+    </section>
+  );
+}
+
+function HowToOrder({ t }: { t: Dictionary }) {
+  return (
+    <section className="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title" data-rise="">
+        {t.how.title}
+      </h2>
+      <ol className="steps" role="list">
+        {t.how.steps.map((step, i) => (
+          <li key={i} data-rise="" style={{ '--i': i } as Vars}>
+            <span aria-hidden="true">{i + 1}</span>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </li>
+        ))}
+      </ol>
+      <picture>
+        <source
+          media="(max-width: 640px)"
+          srcSet="/img/pop-06-row-rose-phone-800.webp 800w, /img/pop-06-row-rose-phone.webp 1280w"
+          sizes="100vw"
+          width={1280}
+          height={954}
+        />
+        <img
+          className="how__row"
+          data-rise=""
+          src="/img/pop-06-row-rose-1760.webp"
+          srcSet="/img/pop-06-row-rose-1200.webp 1200w, /img/pop-06-row-rose-1760.webp 1760w, /img/pop-06-row-rose.webp 3200w"
+          sizes="min(100vw, 1720px)"
+          width={3200}
+          height={1424}
+          loading="lazy"
+          decoding="async"
+          alt={t.how.alt}
+        />
+      </picture>
+    </section>
+  );
+}
+
+function Close({ t }: { t: Dictionary }) {
+  return (
+    <section className="close" id="order" aria-labelledby="order-title">
+      <h2 id="order-title" data-rise="">
+        <Lines lines={t.close.title} />
+      </h2>
+      <p data-rise="" style={{ '--i': 1 } as Vars}>
+        {t.close.body}
+      </p>
+      <p className="close__cta" data-rise="" style={{ '--i': 2 } as Vars}>
+        <a className="btn" href={t.close.mailto}>
+          {t.close.cta}
+        </a>
+      </p>
+      <p className="close__links" data-rise="" style={{ '--i': 3 } as Vars}>
+        <a className="link" href={`mailto:${CONTACT.email}`} translate="no" lang="en">
+          {CONTACT.email}
+        </a>
+        <a className="link" href={CONTACT.instagram} rel="noopener">
+          {'Instagram '}
+          <span translate="no" lang="en">
+            {CONTACT.instagramHandle}
+          </span>
+        </a>
+      </p>
+    </section>
+  );
+}
+
+function Footer({ t }: { t: Dictionary }) {
+  return (
+    <footer className="footer">
+      <div className="footer__row">
+        <p>
+          {`©\u00a0${YEAR} `}
+          <span translate="no" lang="en">
+            {'Pops\u00a0and\u00a0Love'}
+          </span>
+        </p>
+        <nav aria-label={t.footer.navAria}>
+          <a href="#flavours">{t.nav.flavours}</a>
+          <a href="#how">{t.nav.how}</a>
+        </nav>
+      </div>
+      <p className="footer__mark" translate="no" lang="en" aria-hidden="true">
+        Pops <em>and</em> Love
+      </p>
+    </footer>
+  );
+}
+
+/** The one page, server-rendered in either language */
+export function Home({ locale }: { locale: Locale }) {
+  const t = getDictionary(locale);
+  return (
+    <>
+      <a className="skip" href="#main">
+        {t.skip}
+      </a>
+      <Header t={t} locale={locale} />
+      <main id="main">
+        <Hero t={t} />
+        <FlavourGuide t={t} />
+        <Craft t={t} />
+        <HowToOrder t={t} />
+        <Close t={t} />
+      </main>
+      <Footer t={t} />
+    </>
+  );
+}
