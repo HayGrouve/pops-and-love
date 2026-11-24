@@ -57,7 +57,7 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             <Icon name="pop" />
             {t.nav.flavours}
           </a>
-          <a className="nav__link" href={`${home}#order`}>
+          <a className="nav__link" href={`${home}#how`}>
             <Icon name="gift" />
             {t.nav.cta}
           </a>
@@ -107,7 +107,7 @@ function Hero({ t }: { t: Dictionary }) {
           </h1>
           <p className="hero__sub">{t.hero.sub}</p>
           <p className="hero__cta">
-            <a className="btn" href="#order">
+            <a className="btn" href="#how">
               <Icon name="gift" />
               {t.hero.cta}
             </a>
@@ -308,9 +308,11 @@ function Close({ t }: { t: Dictionary }) {
         {t.close.body}
       </p>
       <p className="close__cta" data-rise="" style={{ '--i': 2 } as Vars}>
-        <a className="btn" href={t.close.mailto}>
-          <Icon name="gift" />
-          {t.close.cta}
+        {/* Orders come by phone: the owners take them on a call, not by email */}
+        <a className="btn" href={`tel:${CONTACT.telephone}`}>
+          <Icon name="phone" />
+          {/* one span, so the words and the number are one flex item and keep their space */}
+          <span>{`${t.close.cta} ${CONTACT.telephoneLocal}`}</span>
         </a>
       </p>
       <p className="close__links" data-rise="" style={{ '--i': 3 } as Vars}>
