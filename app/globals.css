@@ -107,8 +107,13 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .link:hover{text-decoration-color:currentColor}
 
 .nav,.flavours,.craft,.how,.close,.footer{max-width:var(--max);margin-inline:auto}
-.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(20px,2.6 * var(--u),40px);min-height:var(--nav-h);padding-inline:var(--gutter);margin-top:env(safe-area-inset-top)}
-.nav__brand{display:inline-flex;align-items:center;min-height:44px;margin-right:auto;font-size:26px;line-height:1;text-decoration:none;white-space:nowrap} /* its words sit in one span: as separate flex items they would lose their spaces */
+/* The bar: the brand on the left, the two actions (the flavours link, the order button) in the middle of the screen, the language
+   switcher at the far right. Two equal outer columns keep the middle on the centre line; where the brand needs more than its half
+   of the spare room (phones), its column grows and the middle moves right a little rather than overlap it. */
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:clamp(20px,2.6 * var(--u),40px);min-height:var(--nav-h);padding-inline:var(--gutter);margin-top:env(safe-area-inset-top)}
+.nav__actions{display:flex;align-items:center;column-gap:inherit}
+.nav .lang{justify-self:end}
+.nav__brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px;font-size:26px;line-height:1;text-decoration:none;white-space:nowrap} /* its words sit in one span: as separate flex items they would lose their spaces */
 .nav__brand:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
 .nav__link:hover{color:var(--text)}

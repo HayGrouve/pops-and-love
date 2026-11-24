@@ -51,24 +51,27 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             Pops <em>and</em> Love
           </span>
         </a>
-        <a className="nav__link" href={`${home}#flavours`}>
-          <Icon name="pop" />
-          {t.nav.flavours}
-        </a>
-        {/* This page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
+        {/* The two ways into the page, in the middle of the bar */}
+        <div className="nav__actions">
+          <a className="nav__link" href={`${home}#flavours`}>
+            <Icon name="pop" />
+            {t.nav.flavours}
+          </a>
+          <a className="btn btn--line" href={`${home}#order`}>
+            {t.nav.ctaShort ? (
+              <>
+                <span className="cta-long">{t.nav.cta}</span>
+                <span className="cta-short">{t.nav.ctaShort}</span>
+              </>
+            ) : (
+              t.nav.cta
+            )}
+          </a>
+        </div>
+        {/* This page in the other language, at the far right: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
         <a className="lang" href={`/${other}${page ?? ''}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
           <Flag locale={other} />
           <span className="lang__code">{other.toUpperCase()}</span>
-        </a>
-        <a className="btn btn--line" href={`${home}#order`}>
-          {t.nav.ctaShort ? (
-            <>
-              <span className="cta-long">{t.nav.cta}</span>
-              <span className="cta-short">{t.nav.ctaShort}</span>
-            </>
-          ) : (
-            t.nav.cta
-          )}
         </a>
       </nav>
     </header>
