@@ -276,19 +276,19 @@ function HowToOrder({ t }: { t: Dictionary }) {
       <picture>
         <source
           media="(max-width: 640px)"
-          srcSet="/img/pop-07-order-row-phone-800.webp 800w, /img/pop-07-order-row-phone-1160.webp 1160w"
+          srcSet="/img/pop-08-row-flavours-phone-800.webp 800w, /img/pop-08-row-flavours-phone.webp 1280w"
           sizes="100vw"
-          width={1160}
-          height={851}
+          width={1280}
+          height={954}
         />
         <img
           className="how__row"
           data-rise=""
-          src="/img/pop-07-order-row-1680.webp"
-          srcSet="/img/pop-07-order-row-800.webp 800w, /img/pop-07-order-row-1200.webp 1200w, /img/pop-07-order-row-1680.webp 1680w"
+          src="/img/pop-08-row-flavours-1760.webp"
+          srcSet="/img/pop-08-row-flavours-1200.webp 1200w, /img/pop-08-row-flavours-1760.webp 1760w, /img/pop-08-row-flavours.webp 3200w"
           sizes="min(100vw, 1720px)"
-          width={1680}
-          height={916}
+          width={3200}
+          height={1424}
           loading="lazy"
           decoding="async"
           alt={t.how.alt}
