@@ -18,6 +18,7 @@ export type IconName =
   | 'arrow-left'
   | 'retry'
   | 'instagram'
+  | 'tiktok'
   | 'shield'
   | 'cake';
 
@@ -37,13 +38,8 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M3 5.5l9 7 9-7" />
     </>
   ),
-  // a handset seen face on, its home bar at the foot (drawn to match the business card's)
-  phone: (
-    <>
-      <path d="M6.5 2.5h11v19h-11z" />
-      <path d="M10.75 18h2.5" />
-    </>
-  ),
+  // the classic handset, earpiece top left and mouthpiece bottom right, the way "call" is drawn everywhere
+  phone: <path d="M3.5 5.5L7.5 3l3 5.5-2.5 2c1.2 2.4 3 4.3 5.5 5.5l2-2.5 5.5 3-2.5 4C11.5 20 4.5 13 3.5 5.5z" />,
   // a calendar with the chosen day marked
   calendar: (
     <>
@@ -78,6 +74,8 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M17.2 6.8h.01" />
     </>
   ),
+  // the TikTok glyph as a line: the note's stem and head, and the flag that curls off its top
+  tiktok: <path d="M14 2.5v14a4.5 4.5 0 1 1-4.5-4.5M14 2.5c0 3.3 2.7 6 6 6" />,
   shield: <path d="M12 3l8 3v6c0 4.6-3.3 7.9-8 9-4.7-1.1-8-4.4-8-9V6z" />,
   // a celebration cake with one candle
   cake: (

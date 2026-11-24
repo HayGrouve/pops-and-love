@@ -206,7 +206,7 @@ export const en: Dictionary = {
         body: [
           'When you email us, we receive your email address and whatever you write: usually the date, the occasion, the number of guests and your flavours, and perhaps a phone number or a delivery address. We use it only to reply, give you a price, and make and deliver your order. Our email runs on Google’s Gmail.',
           'We don’t sell your details or share them with anyone, except what a courier needs if your order is delivered. We keep your messages for as long as your order needs them, and longer only where accounting law requires it.',
-          'If you write to us on Instagram, Instagram’s own privacy policy applies to that conversation.',
+          'If you write to us on Instagram or TikTok, that platform’s own privacy policy applies to the conversation.',
         ],
       },
       {

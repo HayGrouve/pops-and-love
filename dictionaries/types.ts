@@ -79,7 +79,7 @@ export interface Dictionary {
     /** Set lines; the last is italic */
     title: string[];
     body: string;
-    /** The order button's words before the phone number, e.g. "Call" */
+    /** The order button's spoken label before the phone number, e.g. "Call" (the button shows only the icon and the number) */
     cta: string;
   };
   /* -- Edge pages: 404, error, offline, and the connection banner (components/StatusPage.tsx, ConnectionStatus.tsx) -- */
