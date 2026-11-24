@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useStatusChrome } from '@/components/StatusChrome';
+import { Icon } from '@/components/Icon';
 import { StatusPage } from '@/components/StatusPage';
 import { DEV_GLOBAL_ERROR } from '@/lib/dev-error';
 
@@ -33,9 +34,11 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
         actions={
           <>
             <button className="btn" type="button" onClick={() => retry()}>
+              <Icon name="retry" />
               {status.error.retry}
             </button>
             <a className="link" href={`/${chrome.locale}`}>
+              <Icon name="arrow-left" />
               {status.home}
             </a>
           </>
