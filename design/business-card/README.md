@@ -4,7 +4,7 @@ The card is in Bulgarian; the brand name stays English, as on the site.
 
 - **Front:** the site's raspberry pop, talking. To its left, the cream speech bubble from the site's flavour guide says "*Сладко ми е да се запознаем.*" ("sweet to meet you", a play on "приятно ми е да се запознаем"), its tail pointing at the pop. Under it, the wordmark and the site's Bulgarian hero line "Кейк попс по поръчка."
 - **Back:** who is behind it, set straight onto the black cherry (no bubble): top left, "*Здравей, аз съм Мари.*" with the title "любител сладкар" under it; along the bottom, under a hairline, how to reach her:
-  - on the left, one line each, led by a small line icon in the rose accent (phone, envelope, globe, Instagram): 0878 837 052, popsandlove@gmail.com, popsandlove.com, @popsandlovee. The icons are the website's own set (`components/Icon.tsx`); the phone and the globe are drawn to match it;
+  - on the left, one line each, led by a small line icon in the rose accent (phone, envelope, globe, Instagram): 0878 837 052, popsandlove@gmail.com, popsandlove.com, @popsandlovee. The icons are the website's own set (`components/Icon.tsx`), the phone being its classic handset; the globe is drawn to match it;
   - on the right, a QR code to the website. It has no tile: its modules are cream, knocked out of the dark, and it is as tall as the four lines (its top on the first line's cap height, its bottom on the last line's baseline). Its data modules are round dots; its corner squares stay square.
 
 ## Spec

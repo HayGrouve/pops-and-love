@@ -309,10 +309,10 @@ function Close({ t }: { t: Dictionary }) {
       </p>
       <p className="close__cta" data-rise="" style={{ '--i': 2 } as Vars}>
         {/* Orders come by phone: the owners take them on a call, not by email */}
-        <a className="btn" href={`tel:${CONTACT.telephone}`}>
+        {/* The icon and the number say it on screen; the label says it aloud ("Call 0878 837 052"), the number in it as shown */}
+        <a className="btn" href={`tel:${CONTACT.telephone}`} aria-label={`${t.close.cta} ${CONTACT.telephoneLocal}`}>
           <Icon name="phone" />
-          {/* one span, so the words and the number are one flex item and keep their space */}
-          <span>{`${t.close.cta} ${CONTACT.telephoneLocal}`}</span>
+          {CONTACT.telephoneLocal}
         </a>
       </p>
       <p className="close__links" data-rise="" style={{ '--i': 3 } as Vars}>
@@ -327,6 +327,15 @@ function Close({ t }: { t: Dictionary }) {
             {'Instagram '}
             <span translate="no" lang="en">
               {CONTACT.instagramHandle}
+            </span>
+          </span>
+        </a>
+        <a className="link" href={CONTACT.tiktok} rel="me noopener">
+          <Icon name="tiktok" />
+          <span>
+            {'TikTok '}
+            <span translate="no" lang="en">
+              {CONTACT.tiktokHandle}
             </span>
           </span>
         </a>
