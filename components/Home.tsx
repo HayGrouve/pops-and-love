@@ -53,11 +53,12 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
         </a>
         {/* The two ways into the page, in the middle of the bar */}
         <div className="nav__actions">
-          <a className="nav__link" href={`${home}#flavours`}>
+          <a className="nav__link nav__link--wide" href={`${home}#flavours`}>
             <Icon name="pop" />
             {t.nav.flavours}
           </a>
-          <a className="btn btn--line" href={`${home}#order`}>
+          <a className="nav__link" href={`${home}#order`}>
+            <Icon name="van" />
             {t.nav.ctaShort ? (
               <>
                 <span className="cta-long">{t.nav.cta}</span>

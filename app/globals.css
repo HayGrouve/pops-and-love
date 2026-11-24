@@ -74,7 +74,7 @@ p{text-wrap:pretty}
    the flavour guide 8.27 ("Нашите вкусове"); the hero's second line 5.92 instead of 6.24, so the bouquet moves .32 f closer to keep
    its shaded pop behind the full stop, and on stacked screens both lines fit at 6.0 (two lines on phones: "по поръчка." cannot break);
    "празникът?" 6.36, which on phones sets the close below its usual size; the craft heading's widest line "и глазирани" 6.26.
-   The Bulgarian nav button shortens to "Поръчай" up to 700px (see there).
+   The Bulgarian nav order link shortens to "Поръчай" on phones, up to 640px (see there).
    Letterforms: the whole page uses the standard Cyrillic shapes, not the Bulgarian ones (в as a small B, д as g, п т и as n m u),
    which read as Latin in big upright type and would otherwise mix with it. The fonts get there differently: Vollkorn draws Bulgarian
    shapes only through locl under lang="bg", which "locl" 0 turns off (every browser); Sofia Sans draws them by default and keeps
@@ -101,8 +101,6 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .btn::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent-hover);opacity:0}
 .btn:hover::after{opacity:1}
 .btn:active{transform:scale(.98)}
-.btn--line{min-height:44px;padding:0 22px;background:none;box-shadow:inset 0 0 0 1px var(--control-border);color:var(--text);font-size:15px}
-.btn--line::after{background:var(--hairline)}
 .link{display:inline-block;padding-block:10px;font-weight:500;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:7px}
 .link:hover{text-decoration-color:currentColor}
 
@@ -440,11 +438,10 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   :root{--stagger:0ms;--nav-h:64px}
   body{font-size:17px}
   .nav__brand{font-size:22px}
-  .nav__link{display:none}
-  .nav{column-gap:14px} /* brand, switcher and button share one line at 375px */
+  .nav__link--wide{display:none} /* the flavours link; the order link stays */
+  .nav{column-gap:14px} /* brand, order link and switcher share one line at 375px */
   .lang{gap:6px}
   .btn{min-height:52px;padding-inline:28px}
-  .btn--line{min-height:44px;padding-inline:20px}
   .card::before{inset:8px}
   .steps{grid-template-columns:1fr;row-gap:36px}
   .steps li{grid-template-columns:auto 1fr;grid-template-rows:auto auto;grid-row:auto;column-gap:20px}
@@ -457,21 +454,21 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   .footer__row{flex-direction:column-reverse;align-items:flex-start}
 }
-/* "Поръчай кутия" needs 47px more than "Поръчай": the Bulgarian nav (links, switcher, button) fits from 701px, and on phones
-   brand, switcher and button share 375px only with the short label */
-@media (max-width:700px){
+/* "Поръчай кутия" is the long Bulgarian label for the nav's order link, "Поръчай" the short one for narrower screens, where
+   brand, order link and switcher share one line: from 641px the long one fits beside the flavours link, but on a 375px phone it
+   would leave 9px before the flag */
+@media (max-width:640px){
   .cta-long{display:none}
   .cta-short{display:inline}
 }
 /* Narrow phones: below 375px the switcher shows only its flag (its name stays in aria-label, the target stays 44px), and below
-   360px the nav tightens a little more, so brand, flag and button share one line down to 320px in both languages */
+   360px the nav tightens a little more, so brand, order link and flag share one line down to 320px in both languages */
 @media (max-width:374px){
   .lang__code{display:none}
 }
 @media (max-width:359px){
   .nav{column-gap:10px}
   .nav__brand{font-size:20px}
-  .btn--line{padding-inline:14px}
 }
 @media (max-width:599px){
   .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -565,7 +562,7 @@ html[lang=bg] .status__say{font-feature-settings:"locl" 0}
 }
 
 /* The connection banner: a slim cream bubble low on the left, its tail towards the edge, a rose strip like the guide's bubbles.
-   Fixed (nothing moves), at the foot of the screen, clear of the nav's button. While offline it types • • • before its sentence;
+   Fixed (nothing moves), at the foot of the screen, clear of the nav. While offline it types • • • before its sentence;
    back online it says so and leaves. On the offline page the page itself says it, so only "back online" shows there. */
 .netbar{position:fixed;z-index:8;left:var(--gutter);bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(64ch,100vw - 2 * var(--gutter));pointer-events:none}
 .netbar__say{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:12px 18px 11px;background:var(--text);color:var(--bg);font-size:15px;font-weight:500;line-height:1.4;text-wrap:pretty;box-shadow:0 18px 36px -16px rgba(8,2,5,.85);transform-origin:20px calc(100% + 12px)}
