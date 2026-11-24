@@ -33,6 +33,7 @@ app/
   globals.css             the prototype's stylesheet, ported verbatim, plus a scoped block for text pages (.legal) at the end
   fonts.css               @font-face rules for the webfonts in public/fonts
   icon.tsx, apple-icon.tsx   favicon and home-screen icon (drawn by lib/mark.tsx)
+  favicon.ico             16, 32 and 48 px of the same mark, for browsers and tools that ask for /favicon.ico
   manifest.ts             the web app manifest; its icons come from icons/[file]/route.tsx (192, 512, maskable 512)
   sitemap.ts, robots.ts
   global-not-found.tsx    404 for unmatched URLs
@@ -40,7 +41,7 @@ components/
   Home.tsx                the page's markup (server component)
   PageEffects.tsx         all client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, parallax,
                           the language switcher's cookie
-  JsonLd.tsx              structured data (Bakery with its flavours as an OfferCatalog of Products, WebSite, WebPage)
+  JsonLd.tsx              structured data (Bakery with its flavours as a Menu, WebSite, WebPage)
   Flag.tsx                the switcher's flags
 dictionaries/
   en.ts, bg.ts            every string on the pages, typed by types.ts
@@ -50,7 +51,7 @@ lib/
   mark.tsx                the brand mark ("P") for the favicon and the app icons
   i18n.ts                 locales, cookie name, <html lang> and Open Graph locale per language
   flavours.ts             each pop's resting pose and colour in the flavour guide
-proxy.ts                  sends / to /bg or /en
+proxy.ts                  sends / and /privacy to a language, lower-cases addresses
 assets/og/                TrueType fonts and the baked bouquet for the generated images (Satori cannot read WOFF2)
 public/fonts, public/img  webfonts and photographs (served with a one-year immutable cache)
 design/                   the design prototypes and their assets; the reference, not used by the build
@@ -67,9 +68,11 @@ Each language has its own URL and is complete server-rendered HTML: `/bg` (`<htm
 - **Copy** lives in `dictionaries/en.ts` and `dictionaries/bg.ts`, plain strings typed by `dictionaries/types.ts`. No-break
   spaces are written `\u00a0` so they stay visible; keep them where they are, they hold short words to the next one.
   The Bulgarian was proofread in the prototype and copied verbatim.
-- **`/`** redirects (307) to a language in `proxy.ts`: the `NEXT_LOCALE` cookie first (set when someone uses the switcher),
-  then the browser's `Accept-Language` (the first of Bulgarian or English by preference), else English. The prototype's
-  `?lang=bg|en` links redirect too. `/bg` and `/en` themselves are never redirected, so crawlers reach both.
+- **`/`** and **`/privacy`** (the pages' unprefixed addresses, their hreflang `x-default`) redirect (307) to that page in a
+  language in `proxy.ts`: the `NEXT_LOCALE` cookie first (set when someone uses the switcher), then the browser's
+  `Accept-Language` (the first of Bulgarian or English by preference), else English. The prototype's `?lang=bg|en` links redirect
+  too, and an address in capitals (`/BG/Privacy`) is sent (308) to its lower-case self. `/bg` and `/en` themselves are never
+  redirected, so crawlers reach both.
 - **The switcher** is a plain link to the other language that also sets the cookie (`components/PageEffects.tsx`).
 - Bulgarian-only CSS hangs off `html[lang=bg]` in `app/globals.css` (Vollkorn for Cyrillic headings, standard Cyrillic letterforms,
   per-language fit values). The Cyrillic fonts are preloaded on `/bg` only.
@@ -114,8 +117,9 @@ node -e "const s=require('sharp');for(const f of process.argv.slice(1))s('public
 - **Link previews.** `/bg/og-image.jpg` and `/en/og-image.jpg` (1200×630 JPEG, about 65 KB) are drawn once at build and named in
   each page's `og:image` and `twitter:image` with their size, type and alt text. After changing them, refresh the cached previews
   with the debuggers listed in `docs/domain-day.md`.
-- **Structured data** (`components/JsonLd.tsx`): the bakery, its six flavours (name and description per language, no prices),
-  the website and the page. Check it with Google's [Rich Results Test](https://search.google.com/test/rich-results) and the
+- **Structured data** (`components/JsonLd.tsx`): the bakery (one `@id` and `url` in both languages), its six flavours as its
+  menu (`hasMenu` > `MenuSection` > `MenuItem`: name and the short note per language; not `Product`s, which Google flags without a
+  price or reviews), the website and each language's page. Check it with Google's [Rich Results Test](https://search.google.com/test/rich-results) and the
   [Schema Markup Validator](https://validator.schema.org/) after a deploy.
 - **Sitemap dates.** `<lastmod>` comes from `CONTENT_UPDATED` in `lib/site.ts`: change a page's date when you change its words.
   The privacy notice shows the same date.
@@ -128,7 +132,8 @@ node -e "const s=require('sharp');for(const f of process.argv.slice(1))s('public
 ## Privacy notice
 
 `/bg/privacy` and `/en/privacy` describe what the site actually does: no tracking cookies; one functional cookie (`NEXT_LOCALE`,
-the language choice); one localStorage entry (`pops-talked`, whether a flavour bubble has been opened); anonymous, cookieless usage
+the language choice); one localStorage entry (`pops-talked`, whether a flavour bubble has been opened); the service worker's
+offline copies in Cache Storage (pages, fonts, images, scripts; replaced on every deploy); anonymous, cookieless usage
 statistics via Vercel; hosting logs; orders by email through Gmail; the visitor's rights. **It is a template, not legal advice**:
 have it checked before relying on it, and update it (and `CONTENT_UPDATED.privacy`) whenever the site starts storing or sending
 anything new, such as a contact form, a newsletter or a third-party embed.
@@ -149,7 +154,7 @@ The Content Security Policy, and what a new feature has to fit into:
 | `style-src` | `'self' 'unsafe-inline'` | the markup sets custom properties in `style` attributes and the script positions the bubbles |
 | `img-src` | `'self' data: blob:` | |
 | `font-src` | `'self'` | the webfonts in `public/fonts` |
-| `connect-src` | `'self'` | `fetch`/beacons; Vercel Web Analytics and Speed Insights report to `/_vercel/*` on the same origin |
+| `connect-src` | `'self'` | `fetch`/beacons; Vercel Web Analytics and Speed Insights report to their hashed first-party paths on the same origin (see Analytics) |
 | `worker-src` | `'self'` | the service worker, `/sw.js` (`public/sw.js`); any worker must come from this origin |
 | `manifest-src` | `'self'` | `/manifest.webmanifest` |
 | `media-src` | `'self'` | |
@@ -174,27 +179,42 @@ The Content Security Policy, and what a new feature has to fit into:
 ## Analytics
 
 Vercel Web Analytics (`@vercel/analytics`) and Speed Insights (`@vercel/speed-insights`) are rendered in
-`app/[locale]/layout.tsx`. Both are cookieless and load their scripts from `/_vercel/*` on the site's own origin, which
-`proxy.ts` leaves alone. They are rendered only in Vercel builds (`VERCEL=1`); locally and in CI there is nothing to load.
-Both must also be enabled on the Vercel project (Speed Insights already is):
+`app/[locale]/layout.tsx`. Both are cookieless and load from the site's own origin, under a hashed first-party prefix per
+project that Vercel sets at build (`NEXT_PUBLIC_VERCEL_OBSERVABILITY_BASEPATH`): today Web Analytics loads
+`/18518ad607e76dff/script.js` and reports to `/18518ad607e76dff/view` and `/event`, and Speed Insights loads
+`/758314d521a471c8/script.js` and reports to `/758314d521a471c8/vitals`. (`/_vercel/insights/*` and `/_vercel/speed-insights/*`
+are the packages' default paths without that prefix; they still answer.) Vercel's edge answers all of these itself, before the
+deployment is reached, so neither `proxy.ts` nor the 404 page ever sees them: their responses carry none of the site's headers
+(no CSP), and an unknown path of the same shape, such as `/abcdef0123456789/view`, gets the site's own 404. The proxy would not
+redirect them anyway (only a language, `/` and a page's unprefixed address are), its matcher skips anything with a file extension,
+and the service worker leaves them alone. They are rendered only in Vercel builds (`VERCEL=1`); locally and in CI there is nothing
+to load. Both must also be enabled on the Vercel project (Speed Insights already is):
 
 ```sh
 vercel project web-analytics enable pops-and-love --scope haygrouves-projects
 vercel project speed-insights enable pops-and-love --scope haygrouves-projects
 ```
 
-then redeploy. `curl -sI https://pops-and-love.vercel.app/_vercel/insights/script.js` answers 200 once Web Analytics is on.
+then redeploy. Web Analytics is on when the script answers 200 (the prefix is in the page's `<script data-sdkn="@vercel/analytics/next">`
+after it loads):
+
+```sh
+curl -sI https://pops-and-love.vercel.app/18518ad607e76dff/script.js   # Web Analytics
+curl -sI https://pops-and-love.vercel.app/758314d521a471c8/script.js   # Speed Insights
+```
 
 ## Tests and CI
 
 `tests/` holds Playwright smoke tests and axe-core accessibility checks, run against the production build in Chromium, Firefox,
 WebKit and a phone (Pixel 7):
 
-- `/` redirects by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/_vercel/*` is never redirected;
+- `/` and `/privacy` redirect by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/BG/Privacy` is lower-cased (query kept);
+  the analytics paths (`/_vercel/*` and the hashed ones) are never redirected;
 - `/bg` and `/en` have their headline, title and `<html lang>`; the language link opens the other language and sets the cookie;
 - a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; reduced motion leaves nothing hidden or moving;
 - no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
-  under the CSP; the link previews, icons, manifest and security headers are served; an unknown path is a 404;
+  under the CSP; the link previews, icons (`/favicon.ico` too), manifest and security headers are served; an unknown path is a
+  404 with `noindex`;
 - zero axe violations (WCAG 2.2 A/AA and best practices) on every page, the 404 included, and in an open bubble.
 
 ```sh
