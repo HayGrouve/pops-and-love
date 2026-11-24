@@ -51,11 +51,12 @@ const paths: Record<IconName, ReactNode> = {
       <circle cx="12" cy="15.2" r="4.5" />
     </>
   ),
-  // a box with a bow: boxed and ready to give
+  // a box with a bow: boxed and ready to give. Drawn 2 units high: the thin bow weighs little, so the box itself (lid to foot) is
+  // what the eye centres on the text, and it sits on the middle of the frame
   gift: (
     <>
-      <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13" />
-      <path d="M12 8C10.5 4.5 6.5 3.6 6.5 6 6.5 7.6 9 8 12 8zM12 8c1.5-3.5 5.5-4.4 5.5-2 0 1.6-2.5 2-5.5 2z" />
+      <path d="M3 6h18v4H3zM5 10v9h14v-9M12 6v13" />
+      <path d="M12 6C10.5 2.5 6.5 1.6 6.5 4 6.5 5.6 9 6 12 6zM12 6c1.5-3.5 5.5-4.4 5.5-2 0 1.6-2.5 2-5.5 2z" />
     </>
   ),
   'arrow-down': <path d="M12 4v15M6 13.5l6 6 6-6" />,
