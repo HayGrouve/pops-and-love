@@ -508,3 +508,79 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
 }
 /* The footer's links wrap rather than overflow once there are three of them on a narrow phone */
 .footer__row nav{flex-wrap:wrap;row-gap:0}
+
+/* ===== Edge pages: 404, error, offline (components/StatusPage.tsx) and the connection banner (components/ConnectionStatus.tsx) =====
+   Not part of the prototype. They borrow the page's nav, buttons, footer and speech bubble; nothing above depends on this block.
+   One screen: a label, a two-line heading landing on its italic line (sized like the hero's, a step down, and fitted to its column
+   by the measured width of its longer line in em, --fit, per page and language with a little to spare), a sentence, the way on;
+   beside it a pop leaning a little, with a cream bubble whose tail points at the ball. Phones stack the pop above the words. */
+.status{--fit:6.05;--art:clamp(220px,27 * var(--u),460px);--col-gap:clamp(32px,5 * var(--u),96px);--gap:clamp(18px,2.2 * var(--u),36px);display:grid;grid-template-columns:minmax(0,1fr) var(--art);align-items:center;column-gap:var(--col-gap);max-width:var(--max);min-height:min(100 * var(--vh) - var(--nav-h),var(--screen));margin-inline:auto;padding:clamp(24px,3 * var(--u),56px) var(--gutter) clamp(56px,6 * var(--u),112px)}
+html[lang=bg] .status{--fit:7.6} /* "wandered off." 5.99, "Тази страница" 7.51 */
+.status[data-status=error]{--fit:5.5} /* "went wrong." 5.43 */
+html[lang=bg] .status[data-status=error]{--fit:5} /* "се обърка." 4.94 */
+.status[data-status=offline]{--fit:6.5} /* "No connection," 6.44 */
+html[lang=bg] .status[data-status=offline]{--fit:6.7} /* "Няма връзка" 6.62 */
+.status h1{font-size:min(clamp(52px,min(8.4 * var(--u),15 * var(--vh)),150px),(100 * var(--u) - 2 * var(--gutter) - var(--art) - var(--col-gap)) / var(--fit))}
+.status__label{margin-bottom:clamp(14px,1.6 * var(--u),26px);color:var(--accent);font:700 clamp(17px,1.35 * var(--u),22px)/1 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.status__body{max-width:40ch;margin-top:var(--gap);color:var(--muted)}
+.status__cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;margin-top:calc(var(--gap) * 1.3)}
+.status button.btn{border:0;border-radius:0;font-family:inherit;font-language-override:inherit;cursor:pointer} /* buttons inherit no font settings, and the Bulgarian page's letterforms hang off font-language-override */
+.status__art{--lean:7deg;position:relative}
+.status[data-status=error] .status__art{--lean:-6deg}
+.status[data-status=offline] .status__art{--lean:3deg}
+.status__pop{width:100%;transform:rotate(var(--lean));transform-origin:50% 92%;filter:saturate(var(--sat,1))}
+.status__say{position:absolute;z-index:1;right:45%;bottom:87%;width:max-content;max-width:min(15ch,60vw);margin:0;padding:18px 22px 16px;background:var(--text);color:var(--bg);font:italic 900 clamp(20px,1.75 * var(--u),28px)/1.1 var(--display);font-synthesis:none;letter-spacing:-.01em;text-wrap:balance;box-shadow:0 24px 48px -18px rgba(8,2,5,.75);transform-origin:calc(100% - 22px) calc(100% + 20px)}
+html[lang=bg] .status__say{font-feature-settings:"locl" 0}
+.status__say::after{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--surface-1);background:linear-gradient(var(--t),var(--t)),var(--surface-1)} /* the flavour's strip, as on the guide's bubbles */
+.status__say::before{content:"";position:absolute;top:calc(100% - 1px);right:22px;width:22px;height:20px;background:inherit;clip-path:polygon(0 0,100% 0,100% 100%)}
+.status__say--dots{display:flex;gap:7px;padding:21px 22px 19px}
+.status__say--dots i{width:9px;height:9px;border-radius:50%;background:var(--bg);opacity:.3}
+@media (prefers-reduced-motion:no-preference){
+  .status__label,.status__body,.status__cta{animation:rise .45s var(--ease) .07s both}
+  .status__cta{animation-delay:.14s}
+  .status__pop{animation:settle .6s var(--ease) both}
+  .status__say{animation:peep-in .45s var(--spring) .45s both}
+  .status__say--dots i{animation:peep-type 1s ease-in-out .9s infinite}
+  .status__say--dots i:nth-child(2){animation-delay:1.05s}
+  .status__say--dots i:nth-child(3){animation-delay:1.2s}
+}
+@media (prefers-reduced-motion:reduce){
+  .status__say--dots i{animation:peep-glow 1.2s ease-in-out infinite}
+  .status__say--dots i:nth-child(2){animation-delay:.15s}
+  .status__say--dots i:nth-child(3){animation-delay:.3s}
+}
+@media (max-width:767px){
+  .status{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:clamp(56px,14vw,88px)}
+  .status h1{font-size:min(clamp(40px,14vw,104px),(100vw - 2 * var(--gutter)) / var(--fit))}
+  .status__art{order:-1;justify-self:end;width:min(40vw,210px);margin:0 4vw clamp(20px,5vw,40px) 0}
+  .status__say{max-width:min(14ch,52vw);padding:14px 16px 12px;font-size:clamp(17px,4.6vw,22px);transform-origin:calc(100% - 16px) calc(100% + 14px)}
+  .status__say::before{right:16px;width:16px;height:14px}
+  .status__say--dots{gap:6px;padding:17px 16px 15px}
+  .status__say--dots i{width:7px;height:7px}
+}
+
+/* The connection banner: a slim cream bubble low on the left, its tail towards the edge, a rose strip like the guide's bubbles.
+   Fixed (nothing moves), at the foot of the screen, clear of the nav's button. While offline it types • • • before its sentence;
+   back online it says so and leaves. On the offline page the page itself says it, so only "back online" shows there. */
+.netbar{position:fixed;z-index:8;left:var(--gutter);bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(64ch,100vw - 2 * var(--gutter));pointer-events:none}
+.netbar__say{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:12px 18px 11px;background:var(--text);color:var(--bg);font-size:15px;font-weight:500;line-height:1.4;text-wrap:pretty;box-shadow:0 18px 36px -16px rgba(8,2,5,.85);transform-origin:20px calc(100% + 12px)}
+.netbar__say::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent)}
+.netbar__say::before{content:"";position:absolute;top:calc(100% - 1px);left:18px;width:14px;height:12px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+.netbar__dots{display:flex;flex:none;gap:4px}
+.netbar__dots i{width:5px;height:5px;border-radius:50%;background:var(--bg);opacity:.3}
+body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .netbar__say{animation:peep-in .45s var(--spring) both}
+  .netbar[data-state=leaving] .netbar__say{animation:peep-out .3s var(--ease) both}
+  .netbar__dots i{animation:peep-type 1s ease-in-out .3s infinite}
+  .netbar__dots i:nth-child(2){animation-delay:.45s}
+  .netbar__dots i:nth-child(3){animation-delay:.6s}
+}
+@media (prefers-reduced-motion:reduce){
+  .netbar__say{animation:peep-fade-in .3s linear both}
+  .netbar[data-state=leaving] .netbar__say{animation:peep-fade-out .3s linear both}
+  .netbar__dots i{animation:peep-glow 1.2s ease-in-out infinite}
+  .netbar__dots i:nth-child(2){animation-delay:.15s}
+  .netbar__dots i:nth-child(3){animation-delay:.3s}
+}
+@media print{.netbar{display:none}}

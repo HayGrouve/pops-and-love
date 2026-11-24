@@ -3,8 +3,13 @@ import { notFound } from 'next/navigation';
 import { preload } from 'react-dom';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { ConnectionStatus } from '@/components/ConnectionStatus';
+import { ServiceWorker } from '@/components/ServiceWorker';
+import { StatusChromeProvider } from '@/components/StatusChrome';
+import { getDictionary } from '@/dictionaries';
 import { htmlLang, isLocale, locales } from '@/lib/i18n';
 import { BRAND_BG, SITE_NAME, SITE_URL } from '@/lib/site';
+import { statusChrome } from '@/lib/status';
 import '../fonts.css';
 import '../globals.css';
 
@@ -71,7 +76,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   return (
     <html lang={htmlLang[locale]}>
       <body>
-        {children}
+        {/* Edge pages: the 404 and error pages' copy, the offline banner, the service worker (offline support) */}
+        <StatusChromeProvider value={statusChrome(locale)}>{children}</StatusChromeProvider>
+        <ConnectionStatus {...getDictionary(locale).status.banner} />
+        <ServiceWorker />
         {/* Vercel Web Analytics and Speed Insights: cookieless, their scripts load from /_vercel/* on this origin after hydration.
             Only in Vercel builds: elsewhere (pnpm start, CI) their scripts don't exist and would only log 404s. */}
         {process.env.VERCEL === '1' && (

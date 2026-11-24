@@ -7,14 +7,26 @@ const pages = [
   { path: '/en', lang: 'en-GB', t: en },
 ] as const;
 
-/** Every page a visitor can land on, for the console and CSP check */
-const documents = ['/bg', '/en', '/bg/privacy', '/en/privacy'];
+/** Every page a visitor can land on, for the console and CSP check, with the status it answers */
+const documents = [
+  ['/bg', 200],
+  ['/en', 200],
+  ['/bg/privacy', 200],
+  ['/en/privacy', 200],
+  ['/bg/offline', 200],
+  ['/en/offline', 200],
+  ['/xyz', 404],
+] as const;
 
 /** Collects console errors, uncaught exceptions and CSP violations from the moment the page starts loading */
 async function watch(page: Page) {
   const problems: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    if (message.type() !== 'error') return;
+    // a 404 page's own status is reported as a failed load; that one is expected
+    const url = message.location().url;
+    if (message.text().startsWith('Failed to load resource') && /\/xyz$/.test(url)) return;
+    problems.push(`console: ${message.text()} (${url})`);
   });
   page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
   await page.addInitScript(() => {
@@ -167,9 +179,9 @@ test('with reduced motion nothing is hidden for a scroll reveal and the hero doe
 
 test('no console errors or CSP violations on any page', async ({ page }) => {
   const problems = await watch(page);
-  for (const path of documents) {
+  for (const [path, status] of documents) {
     const response = await page.goto(path);
-    expect(response?.status(), path).toBe(200);
+    expect(response?.status(), path).toBe(status);
     await page.waitForLoadState('networkidle');
     // scroll through, so the lazy images and the effects below the fold load too
     await page.mouse.wheel(0, 20_000);
@@ -178,7 +190,19 @@ test('no console errors or CSP violations on any page', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-// Track B makes unknown paths real 404s; until then `/xyz` is first redirected to /en/xyz, which is the 404
+test('the service worker registers and installs under the CSP', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Chromium is enough to check registration');
+  const problems = await watch(page);
+  await page.goto('/en');
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    return { active: registration.active?.state, script: registration.active?.scriptURL };
+  });
+  expect(state.script).toMatch(/\/sw\.js\?v=/);
+  expect(['activating', 'activated']).toContain(state.active);
+  expect(problems).toEqual([]);
+});
+
 test('an unknown path is a 404', async ({ page }) => {
   const response = await page.goto('/xyz');
   expect(response?.status()).toBe(404);

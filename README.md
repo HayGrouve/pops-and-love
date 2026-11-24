@@ -150,7 +150,7 @@ The Content Security Policy, and what a new feature has to fit into:
 | `img-src` | `'self' data: blob:` | |
 | `font-src` | `'self'` | the webfonts in `public/fonts` |
 | `connect-src` | `'self'` | `fetch`/beacons; Vercel Web Analytics and Speed Insights report to `/_vercel/*` on the same origin |
-| `worker-src` | `'self'` | a service worker must be served from this origin (e.g. `/sw.js`) |
+| `worker-src` | `'self'` | the service worker, `/sw.js` (`public/sw.js`); any worker must come from this origin |
 | `manifest-src` | `'self'` | `/manifest.webmanifest` |
 | `media-src` | `'self'` | |
 | `frame-src` | `'none'` | no embeds |
@@ -193,9 +193,9 @@ WebKit and a phone (Pixel 7):
 - `/` redirects by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/_vercel/*` is never redirected;
 - `/bg` and `/en` have their headline, title and `<html lang>`; the language link opens the other language and sets the cookie;
 - a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; reduced motion leaves nothing hidden or moving;
-- no console errors or CSP violations on `/bg`, `/en`, `/bg/privacy`, `/en/privacy`; the link previews, icons, manifest and
-  security headers are served; an unknown path is a 404;
-- zero axe violations (WCAG 2.2 A/AA and best practices) on every page and in an open bubble.
+- no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
+  under the CSP; the link previews, icons, manifest and security headers are served; an unknown path is a 404;
+- zero axe violations (WCAG 2.2 A/AA and best practices) on every page, the 404 included, and in an open bubble.
 
 ```sh
 pnpm exec playwright install --with-deps chromium firefox webkit   # once (without --with-deps if sudo is not available)

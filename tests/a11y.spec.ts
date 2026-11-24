@@ -8,10 +8,10 @@ test.skip(({ browserName }) => browserName !== 'chromium');
    the same either way); the motion itself is covered by the smoke tests. */
 test.use({ reducedMotion: 'reduce' });
 
-for (const path of ['/bg', '/en', '/bg/privacy', '/en/privacy']) {
+for (const path of ['/bg', '/en', '/bg/privacy', '/en/privacy', '/bg/offline', '/en/offline', '/xyz']) {
   test(`${path} has no axe violations`, async ({ page }) => {
     await page.goto(path);
-    if (!path.includes('privacy')) await expect(page.locator('.pops.live')).toHaveCount(1);
+    if (path === '/bg' || path === '/en') await expect(page.locator('.pops.live')).toHaveCount(1);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();

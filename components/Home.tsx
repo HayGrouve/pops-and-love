@@ -33,12 +33,13 @@ function Lines({ lines }: { lines: string[] }) {
 }
 
 /** The links to the home page's sections: in-page on the home page, to the home page from any other */
-function homeHref(locale: Locale, page: PagePath) {
-  return page ? `/${locale}` : '';
+function homeHref(locale: Locale, page: PagePath | null) {
+  return page === '' ? '' : `/${locale}`;
 }
 
-/** The nav, shared by every page. `page` is the current page's path below its language ('' for the home page). */
-export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath }) {
+/** The nav, shared by every page. `page` is the current page's path below its language ('' for the home page), or null for a page
+    outside the site's map (404, error, offline: components/StatusPage.tsx), whose switcher goes to the other home page. */
+export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath | null }) {
   const other = otherLocale(locale);
   const home = homeHref(locale, page);
   return (
@@ -56,7 +57,7 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
           {t.nav.how}
         </a>
         {/* This page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
-        <a className="lang" href={`/${other}${page}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
+        <a className="lang" href={`/${other}${page ?? ''}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
           <Flag locale={other} />
           <span className="lang__code">{other.toUpperCase()}</span>
         </a>
@@ -320,7 +321,7 @@ function Close({ t }: { t: Dictionary }) {
 }
 
 /** The footer, shared by every page (see Header for `page`) */
-export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath }) {
+export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath | null }) {
   const home = homeHref(locale, page);
   return (
     <footer className="footer">
