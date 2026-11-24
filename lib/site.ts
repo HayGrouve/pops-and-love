@@ -20,6 +20,8 @@ export const CONTACT = {
   /** E.164; shown locally as 0878 837 052 */
   telephone: '+359878837052',
   telephoneDisplay: '+359 878 837 052',
+  /** The local form, as on the business card: the order button's label */
+  telephoneLocal: '0878 837 052',
   instagram: 'https://www.instagram.com/popsandlovee/',
   instagramHandle: '@popsandlovee',
 } as const;

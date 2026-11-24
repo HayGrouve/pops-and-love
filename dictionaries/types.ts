@@ -79,9 +79,8 @@ export interface Dictionary {
     /** Set lines; the last is italic */
     title: string[];
     body: string;
+    /** The order button's words before the phone number, e.g. "Call" */
     cta: string;
-    /** The order button's mailto link, with a subject and a body to fill in */
-    mailto: string;
   };
   /* -- Edge pages: 404, error, offline, and the connection banner (components/StatusPage.tsx, ConnectionStatus.tsx) -- */
   status: {
