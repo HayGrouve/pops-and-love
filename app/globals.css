@@ -74,7 +74,6 @@ p{text-wrap:pretty}
    the flavour guide 8.27 ("Нашите вкусове"); the hero's second line 5.92 instead of 6.24, so the bouquet moves .32 f closer to keep
    its shaded pop behind the full stop, and on stacked screens both lines fit at 6.0 (two lines on phones: "по поръчка." cannot break);
    "празникът?" 6.36, which on phones sets the close below its usual size; the craft heading's widest line "и глазирани" 6.26.
-   The Bulgarian nav order link shortens to "Поръчай" on phones, up to 640px (see there).
    Letterforms: the whole page uses the standard Cyrillic shapes, not the Bulgarian ones (в as a small B, д as g, п т и as n m u),
    which read as Latin in big upright type and would otherwise mix with it. The fonts get there differently: Vollkorn draws Bulgarian
    shapes only through locl under lang="bg", which "locl" 0 turns off (every browser); Sofia Sans draws them by default and keeps
@@ -105,12 +104,12 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .link:hover{text-decoration-color:currentColor}
 
 .nav,.flavours,.craft,.how,.close,.footer{max-width:var(--max);margin-inline:auto}
-/* The bar: the brand on the left, the two actions (the flavours link, the order button) in the middle of the screen, the language
-   switcher at the far right. Two equal outer columns keep the middle on the centre line; where the brand needs more than its half
-   of the spare room (phones), its column grows and the middle moves right a little rather than overlap it. */
+/* The bar: the brand on the left, the two actions (the flavours link, the order link) in the middle of the screen, the language
+   switcher at the far right, in its own column so it stays there when the middle is hidden (phones: see there). Two equal outer
+   columns keep the middle on the centre line. */
 .nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:clamp(20px,2.6 * var(--u),40px);min-height:var(--nav-h);padding-inline:var(--gutter);margin-top:env(safe-area-inset-top)}
 .nav__actions{display:flex;align-items:center;column-gap:inherit}
-.nav .lang{justify-self:end}
+.nav .lang{grid-column:3;justify-self:end}
 .nav__brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px;font-size:26px;line-height:1;text-decoration:none;white-space:nowrap} /* its words sit in one span: as separate flex items they would lose their spaces */
 .nav__brand:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
@@ -121,7 +120,6 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .lang:hover{color:var(--text)}
 .lang__flag{display:block;flex:none;width:20px;height:12px;box-shadow:0 0 0 1px rgba(244,230,223,.18)}
 .lang__code{position:relative;margin-right:-.1em} /* the tracking after the last letter */
-.cta-short{display:none} /* "Поръчай кутия" on wider screens, "Поръчай" on phones (the nav has no room for it next to the switcher) */
 
 /* 1. Hero: type on the left, the bouquet locked to it. Everything about the photo is a multiple of the headline size --f:
    the photo is 4.2 f wide (the pops 4 f) and their top sits on the cap line. The second line ends 6.18 f along; the left-hand pop,
@@ -438,8 +436,7 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   :root{--stagger:0ms;--nav-h:64px}
   body{font-size:17px}
   .nav__brand{font-size:22px}
-  .nav__link--wide{display:none} /* the flavours link; the order link stays */
-  .nav{column-gap:14px} /* brand, order link and switcher share one line at 375px */
+  .nav__actions{display:none} /* the hero's two buttons, right below the bar, lead to the same places */
   .lang{gap:6px}
   .btn{min-height:52px;padding-inline:28px}
   .card::before{inset:8px}
@@ -453,22 +450,6 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .close h2{font-size:min(clamp(48px,17vw,108px),var(--close-max,999px))}
   .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   .footer__row{flex-direction:column-reverse;align-items:flex-start}
-}
-/* "Поръчай кутия" is the long Bulgarian label for the nav's order link, "Поръчай" the short one for narrower screens, where
-   brand, order link and switcher share one line: from 641px the long one fits beside the flavours link, but on a 375px phone it
-   would leave 9px before the flag */
-@media (max-width:640px){
-  .cta-long{display:none}
-  .cta-short{display:inline}
-}
-/* Narrow phones: below 375px the switcher shows only its flag (its name stays in aria-label, the target stays 44px), and below
-   360px the nav tightens a little more, so brand, order link and flag share one line down to 320px in both languages */
-@media (max-width:374px){
-  .lang__code{display:none}
-}
-@media (max-width:359px){
-  .nav{column-gap:10px}
-  .nav__brand{font-size:20px}
 }
 @media (max-width:599px){
   .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -51,22 +51,15 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             Pops <em>and</em> Love
           </span>
         </a>
-        {/* The two ways into the page, in the middle of the bar */}
+        {/* The two ways into the page, in the middle of the bar (hidden on phones, where the hero's buttons right below do the same) */}
         <div className="nav__actions">
-          <a className="nav__link nav__link--wide" href={`${home}#flavours`}>
+          <a className="nav__link" href={`${home}#flavours`}>
             <Icon name="pop" />
             {t.nav.flavours}
           </a>
           <a className="nav__link" href={`${home}#order`}>
             <Icon name="van" />
-            {t.nav.ctaShort ? (
-              <>
-                <span className="cta-long">{t.nav.cta}</span>
-                <span className="cta-short">{t.nav.ctaShort}</span>
-              </>
-            ) : (
-              t.nav.cta
-            )}
+            {t.nav.cta}
           </a>
         </div>
         {/* This page in the other language, at the far right: a real link (crawlable, works without scripts); PageEffects remembers the choice */}

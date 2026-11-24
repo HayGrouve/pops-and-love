@@ -39,9 +39,8 @@ export interface Dictionary {
     aria: string;
     flavours: string;
     how: string;
-    /** The nav button; `ctaShort`, when given, replaces it up to 700px wide (see .cta-short in the CSS) */
+    /** The nav's order link */
     cta: string;
-    ctaShort?: string;
   };
   /** The switcher's accessible name when it points to this language: "English, EN", "Български, BG". It contains the visible code
       as a word of its own (WCAG 2.5.3 Label in Name: "(EN)" in brackets would not count), so "click EN" works for voice control. */
