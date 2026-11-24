@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 export type IconName =
   | 'pop'
   | 'envelope'
+  | 'phone'
   | 'calendar'
   | 'swatches'
   | 'gift'
@@ -34,6 +35,13 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M3 5h18v14H3z" />
       <path d="M3 5.5l9 7 9-7" />
+    </>
+  ),
+  // a handset seen face on, its home bar at the foot (drawn to match the business card's)
+  phone: (
+    <>
+      <path d="M6.5 2.5h11v19h-11z" />
+      <path d="M10.75 18h2.5" />
     </>
   ),
   // a calendar with the chosen day marked

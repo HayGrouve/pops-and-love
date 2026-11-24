@@ -5,7 +5,7 @@ export const en: Dictionary = {
   meta: {
     title: 'Pops and Love | Handmade cake pops to order in Bulgaria',
     description:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by email.',
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.',
   },
   skip: 'Skip to content',
   nav: {
@@ -111,10 +111,8 @@ export const en: Dictionary = {
   },
   close: {
     title: ['Have a date', 'in mind?'],
-    body: 'Email the date and the occasion for ideas and a price.',
-    cta: 'Order by email',
-    mailto:
-      'mailto:popsandlove@gmail.com?subject=Cake%20pop%20order&body=Date%3A%20%0AOccasion%3A%20%0AHow%20many%20people%3A%20%0AFlavours%3A%20',
+    body: 'Call us with the date and the occasion for ideas and a price.',
+    cta: 'Call',
   },
   /* -- Edge pages -- */
   status: {
