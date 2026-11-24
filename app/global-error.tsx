@@ -61,6 +61,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     <html lang="en-GB">
       <body style={s.body}>
         <title>Something went wrong | Pops and Love</title>
+        <meta name="robots" content="noindex, follow" />
         <main style={s.main}>
           <p style={s.brand} translate="no">
             Pops <em>and</em> Love
