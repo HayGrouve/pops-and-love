@@ -587,18 +587,16 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 
 /* ===== Icons (components/Icon.tsx). Not part of the prototype; added so the eye can find its way down the page. =====
    One line set in currentColor, sized in em where it sits in text, so it follows the type at every width. Three uses:
-   - Section markers (.mark): the section's icon in a square hairline tile above its heading, rose on the dark, the card's hairline
-     round it; centred over the centred sections (the guide, the close), on the text edge over the others.
-   - Wayfinding next to words: nav and footer links, buttons, the hero's link, the steps' titles, the contact links, the craft note.
+   - The section marker (.mark): the close's icon in a square hairline tile above its heading, rose on the dark, the card's
+     hairline round it, centred like the section.
+   - Wayfinding next to words: the nav's flavours link, the footer's privacy link, buttons, the hero's link, the steps' titles, the contact links, the craft note.
      The icon goes before the words, except an arrow, which goes after them, the way it points.
    - The steps carry theirs in the accent, like their numerals. */
 .icon{display:block;flex:none;width:1.15em;height:1.15em;overflow:visible}
 .mark{display:grid;place-items:center;width:clamp(48px,3.6 * var(--u),60px);aspect-ratio:1;margin-bottom:clamp(18px,1.8 * var(--u),30px);box-shadow:inset 0 0 0 1px var(--control-border);color:var(--accent)}
 .mark .icon{width:52%;height:52%}
-.card .mark,.close .mark{margin-inline:auto}
+.close .mark{margin-inline:auto}
 .close__head{display:flex;flex-direction:column;align-items:center}
-.how__head{margin-left:var(--gutter)}
-.how__head h2{--inset:0px}
 .btn{gap:12px}
 .btn .icon{width:20px;height:20px;margin-left:-4px}
 .link:has(.icon){display:inline-flex;align-items:center;gap:10px}

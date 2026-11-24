@@ -65,7 +65,6 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
           {t.nav.flavours}
         </a>
         <a className="nav__link" href={`${home}#how`}>
-          <Icon name="list" />
           {t.nav.how}
         </a>
         {/* This page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
@@ -166,7 +165,6 @@ function FlavourGuide({ t }: { t: Dictionary }) {
   return (
     <section className="flavours" id="flavours" aria-labelledby="flavours-title">
       <div className="card" data-rise="">
-        <Mark icon="pop" />
         <h2 id="flavours-title">{f.title}</h2>
         <p className="card__intro">{f.intro}</p>
         <ul className="pops" role="list">
@@ -256,7 +254,6 @@ function Craft({ t }: { t: Dictionary }) {
         />
       </div>
       <div className="craft__copy" data-rise="" style={{ '--i': 1 } as Vars}>
-        <Mark icon="whisk" />
         <h2 id="craft-title">
           <Lines lines={t.craft.title} />
         </h2>
@@ -276,10 +273,9 @@ const stepIcons: IconName[] = ['calendar', 'swatches', 'gift'];
 function HowToOrder({ t }: { t: Dictionary }) {
   return (
     <section className="how" id="how" aria-labelledby="how-title">
-      <div className="how__head" data-rise="">
-        <Mark icon="list" />
-        <h2 id="how-title">{t.how.title}</h2>
-      </div>
+      <h2 id="how-title" data-rise="">
+        {t.how.title}
+      </h2>
       <ol className="steps" role="list">
         {t.how.steps.map((step, i) => (
           <li key={i} data-rise="" style={{ '--i': i } as Vars}>
@@ -368,14 +364,8 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
           </span>
         </p>
         <nav aria-label={t.footer.navAria}>
-          <a href={`${home}#flavours`}>
-            <Icon name="pop" />
-            {t.nav.flavours}
-          </a>
-          <a href={`${home}#how`}>
-            <Icon name="list" />
-            {t.nav.how}
-          </a>
+          <a href={`${home}#flavours`}>{t.nav.flavours}</a>
+          <a href={`${home}#how`}>{t.nav.how}</a>
           <a href={`/${locale}/privacy`} aria-current={page === '/privacy' ? 'page' : undefined}>
             <Icon name="shield" />
             {t.privacy.link}

@@ -9,8 +9,6 @@ import type { ReactNode } from 'react';
 
 export type IconName =
   | 'pop'
-  | 'whisk'
-  | 'list'
   | 'envelope'
   | 'calendar'
   | 'swatches'
@@ -32,16 +30,6 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M8.6 9.2c2.3-1.7 6.6-2.8 11.6-1M9.6 12.6c2.6-1.6 6.2-2.3 10.1-1.2" />
     </>
   ),
-  // a balloon whisk, slanted like the pop (upright, it reads as a balloon): its wires, the collar, the handle
-  whisk: (
-    <g transform="rotate(40 12 12)">
-      <path d="M12 14.5c-3.4 0-5-4.6-5-7.6C7 4 9.2 2 12 2s5 2 5 4.9c0 3-1.6 7.6-5 7.6z" />
-      <path d="M12 14.5c-1.3 0-2.1-4.8-2.1-7.6S10.8 2 12 2s2.1 2.1 2.1 4.9-.8 7.6-2.1 7.6z" />
-      <path d="M12 14.5V22M10.5 15.5h3" />
-    </g>
-  ),
-  // three steps in order
-  list: <path d="M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10" />,
   envelope: (
     <>
       <path d="M3 5h18v14H3z" />
