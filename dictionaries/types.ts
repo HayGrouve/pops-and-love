@@ -100,10 +100,12 @@ export interface Dictionary {
   privacy: PrivacyCopy;
 }
 
-/** A cookie or storage entry on the privacy page: its technical name, then what it does */
+/** A cookie or storage entry on the privacy page: its name, then what it does. The name is a technical key, shown as code and never
+    translated (NEXT_LOCALE), unless `plain` says it is words in the page's language (Offline copies). */
 export interface PrivacyItem {
   name: string;
   body: string;
+  plain?: true;
 }
 
 /**

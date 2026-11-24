@@ -46,9 +46,7 @@ function Items({ items }: { items: PrivacyItem[] }) {
     <dl>
       {items.map((item) => (
         <div key={item.name}>
-          <dt>
-            <code translate="no">{item.name}</code>
-          </dt>
+          <dt>{item.plain ? <span>{item.name}</span> : <code translate="no">{item.name}</code>}</dt>
           <dd>{item.body}</dd>
         </div>
       ))}
