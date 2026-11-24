@@ -58,7 +58,7 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             {t.nav.flavours}
           </a>
           <a className="nav__link" href={`${home}#order`}>
-            <Icon name="van" />
+            <Icon name="gift" />
             {t.nav.cta}
           </a>
         </div>
@@ -346,8 +346,14 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
           </span>
         </p>
         <nav aria-label={t.footer.navAria}>
-          <a href={`${home}#flavours`}>{t.nav.flavours}</a>
-          <a href={`${home}#how`}>{t.nav.how}</a>
+          <a href={`${home}#flavours`}>
+            <Icon name="pop" />
+            {t.nav.flavours}
+          </a>
+          <a href={`${home}#how`}>
+            <Icon name="gift" />
+            {t.nav.how}
+          </a>
           <a href={`/${locale}/privacy`} aria-current={page === '/privacy' ? 'page' : undefined}>
             <Icon name="shield" />
             {t.privacy.link}

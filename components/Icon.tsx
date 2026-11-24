@@ -13,7 +13,6 @@ export type IconName =
   | 'calendar'
   | 'swatches'
   | 'gift'
-  | 'van'
   | 'arrow-down'
   | 'arrow-left'
   | 'retry'
@@ -57,15 +56,6 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13" />
       <path d="M12 8C10.5 4.5 6.5 3.6 6.5 6 6.5 7.6 9 8 12 8zM12 8c1.5-3.5 5.5-4.4 5.5-2 0 1.6-2.5 2-5.5 2z" />
-    </>
-  ),
-  // a delivery van: the box body, the cab with its slanted windscreen, two wheels
-  van: (
-    <>
-      <path d="M14 17V5H2v12h3M9 17h6" />
-      <path d="M14 8h4l4 4.5V17h-3" />
-      <circle cx="7" cy="17" r="2" />
-      <circle cx="17" cy="17" r="2" />
     </>
   ),
   'arrow-down': <path d="M12 4v15M6 13.5l6 6 6-6" />,

@@ -570,7 +570,7 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 
 /* ===== Icons (components/Icon.tsx). Not part of the prototype; added so the eye can find its way down the page. =====
    One line set in currentColor, sized in em where it sits in text, so it follows the type at every width.
-   - Wayfinding next to words: the nav's flavours link, the footer's privacy link, buttons, the hero's link, the steps' titles, the contact links, the craft note.
+   - Wayfinding next to words: the nav's and the footer's links (the same icon for the same place in both), buttons, the hero's link, the steps' titles, the contact links, the craft note.
      The icon goes before the words, except an arrow, which goes after them, the way it points.
    - The steps carry theirs in the accent, like their numerals. */
 .icon{display:block;flex:none;width:1.15em;height:1.15em;overflow:visible}
