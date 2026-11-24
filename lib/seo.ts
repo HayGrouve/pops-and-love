@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import { getDictionary } from '@/dictionaries';
-import { locales, ogLocale, otherLocale, type Locale } from './i18n';
+import { locales, ogLocale, otherLocale, type Locale, type PagePath } from './i18n';
 import { SITE_NAME } from './site';
 
 /** The link preview drawn by app/[locale]/og-image.jpg/route.tsx */
 export const OG_IMAGE = { width: 1200, height: 630, type: 'image/jpeg' } as const;
 
-/** A page's path below its language: '' for the home page, '/privacy' for the privacy notice */
-export type PagePath = '' | '/privacy';
+export type { PagePath } from './i18n';
 
 /**
  * The per-page metadata both pages share: canonical URL, hreflang alternates (x-default is the unprefixed path, which proxy.ts

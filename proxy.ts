@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isLocale, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale, type Locale } from '@/lib/i18n';
+import { isLocale, isPagePath, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale, type Locale } from '@/lib/i18n';
 
 /*
  * Language routing. Every page lives under /bg or /en, and those are never redirected (crawlers reach both).
- *   /             307 to a language: 1. the NEXT_LOCALE cookie, set when the visitor picked a language with the switcher;
- *                 2. else Accept-Language: the first entry, by q-order, that is Bulgarian or English; 3. else English.
- *   /BG/...       308 to /bg/... (a language in capitals is still that language).
+ *   /, /privacy   a page's unprefixed address (its hreflang x-default): 307 to that page in a language: 1. the NEXT_LOCALE cookie,
+ *                 set when the visitor picked a language with the switcher; 2. else Accept-Language: the first entry, by q-order,
+ *                 that is Bulgarian or English; 3. else English. Any capitalisation (/Privacy) goes to the same page.
+ *   /BG/Privacy   308 to /bg/privacy: the whole path in lower case (every page's address is), query string kept. The browser keeps
+ *                 a #fragment across the redirect itself (it never reaches the server).
  *   ?lang=bg|en   the prototype's shared links: 307 to that language's page (on /, and on /bg, /en and the pages under them).
  *   /xyz/...      any other first segment is a real 404 (status 404 at that address, not a redirect to one), like an unknown
  *                 path under /bg or /en: Next answers with app/global-not-found.tsx. This passes it the language in a request
@@ -41,19 +43,22 @@ export function proxy(request: NextRequest) {
     // /bg?lang=en and the like: the old query string names the language
     if (isLocale(legacy)) {
       url.searchParams.delete('lang');
-      url.pathname = ['', legacy, ...rest].join('/');
+      url.pathname = ['', legacy, ...rest].join('/').toLowerCase();
       return NextResponse.redirect(url, 307);
     }
-    if (named === first) return onward(request, named);
-    url.pathname = ['', named, ...rest].join('/');
+    const lower = url.pathname.toLowerCase();
+    if (lower === url.pathname) return onward(request, named);
+    url.pathname = lower;
     return NextResponse.redirect(url, 308);
   }
 
   const locale = isLocale(legacy) ? legacy : pickLocale(request);
 
-  if (url.pathname === '/') {
+  // A page's unprefixed address (/, /privacy): the page in the visitor's language
+  const page = url.pathname === '/' ? '' : url.pathname.toLowerCase();
+  if (isPagePath(page)) {
     url.searchParams.delete('lang');
-    url.pathname = `/${locale}`;
+    url.pathname = `/${locale}${page}`;
     return personal(NextResponse.redirect(url, 307));
   }
 
@@ -65,8 +70,11 @@ export const config = {
   matcher: [
     /*
      * Everything except Next's own files, the public folder's (anything with a file extension: fonts, images, favicon.ico,
-     * sitemap.xml, robots.txt), the generated icons and link-preview images, and Vercel's /_vercel/* (Web Analytics and Speed
-     * Insights report to /_vercel/insights/view and the like, which must not be sent to a language).
+     * sitemap.xml, robots.txt), the generated icons and link-preview images, and /_vercel/*.
+     * Vercel Web Analytics and Speed Insights: on Vercel their scripts and endpoints live under a hashed first-party prefix per
+     * project (/18518ad607e76dff/script.js, /18518ad607e76dff/view, /758314d521a471c8/vitals), which Vercel's edge answers
+     * itself, before the deployment and this proxy are reached; /_vercel/* is their unprefixed default. Neither would be
+     * redirected here anyway: only a language, / and a page's unprefixed address are, and a hash is none of them.
      */
     '/((?!_next/|_vercel/|api/|fonts/|img/|icon|apple-icon|.*opengraph-image|.*twitter-image|.*\\..*).*)',
   ],
