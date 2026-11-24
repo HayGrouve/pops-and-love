@@ -107,7 +107,7 @@ export const en: Dictionary = {
         body: 'Fresh on the day, boxed and ready to give.',
       },
     ],
-    alt: '3 rose and cream cake pops with sugar pearls, standing in paper cases, their wooden sticks rising into the dark',
+    alt: '4 cake pops lying in a row on their sticks: pink with a white drizzle, white and dark chocolate with rainbow sprinkles, and dark chocolate with a white drizzle and a golden crumb',
   },
   close: {
     title: ['Have a date', 'in mind?'],
