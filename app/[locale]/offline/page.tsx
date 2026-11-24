@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Icon } from '@/components/Icon';
 import { RetryLink } from '@/components/RetryLink';
 import { StatusPage } from '@/components/StatusPage';
 import { getDictionary } from '@/dictionaries';
@@ -26,8 +27,12 @@ export default async function Offline({ params }: PageProps<'/[locale]/offline'>
       kind="offline"
       actions={
         <>
-          <RetryLink href={`/${locale}`}>{chrome.status.offline.retry}</RetryLink>
+          <RetryLink href={`/${locale}`}>
+            <Icon name="retry" />
+            {chrome.status.offline.retry}
+          </RetryLink>
           <a className="link" href={`/${locale}`}>
+            <Icon name="arrow-left" />
             {chrome.status.home}
           </a>
         </>

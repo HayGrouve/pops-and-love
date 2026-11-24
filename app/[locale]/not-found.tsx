@@ -1,6 +1,7 @@
 'use client';
 
 import { useStatusChrome } from '@/components/StatusChrome';
+import { Icon } from '@/components/Icon';
 import { StatusPage } from '@/components/StatusPage';
 
 /* The same 404 page as app/global-not-found.tsx, for a notFound() thrown inside a page under /bg or /en (none today; a future
@@ -20,6 +21,7 @@ export default function NotFound() {
         kind="notFound"
         actions={
           <a className="btn" href={`/${chrome.locale}`}>
+            <Icon name="arrow-left" />
             {status.home}
           </a>
         }

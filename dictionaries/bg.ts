@@ -16,7 +16,6 @@ export const bg: Dictionary = {
     flavours: 'Вкусове',
     how: 'Как да поръчаш',
     cta: 'Поръчай кутия',
-    ctaShort: 'Поръчай',
   },
   switchTo: 'Български, BG',
   hero: {

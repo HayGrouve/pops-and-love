@@ -9,6 +9,7 @@ import { otherLocale, type Locale } from '@/lib/i18n';
 import type { PagePath } from '@/lib/seo';
 import { CONTACT } from '@/lib/site';
 import { Flag } from './Flag';
+import { Icon, type IconName } from './Icon';
 
 /** The copyright year: the year of the build (the pages are static) */
 const YEAR = new Date().getFullYear();
@@ -50,26 +51,21 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             Pops <em>and</em> Love
           </span>
         </a>
-        <a className="nav__link" href={`${home}#flavours`}>
-          {t.nav.flavours}
-        </a>
-        <a className="nav__link" href={`${home}#how`}>
-          {t.nav.how}
-        </a>
-        {/* This page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
+        {/* The two ways into the page, in the middle of the bar (hidden on phones, where the hero's buttons right below do the same) */}
+        <div className="nav__actions">
+          <a className="nav__link" href={`${home}#flavours`}>
+            <Icon name="pop" />
+            {t.nav.flavours}
+          </a>
+          <a className="nav__link" href={`${home}#order`}>
+            <Icon name="gift" />
+            {t.nav.cta}
+          </a>
+        </div>
+        {/* This page in the other language, at the far right: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
         <a className="lang" href={`/${other}${page ?? ''}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
           <Flag locale={other} />
           <span className="lang__code">{other.toUpperCase()}</span>
-        </a>
-        <a className="btn btn--line" href={`${home}#order`}>
-          {t.nav.ctaShort ? (
-            <>
-              <span className="cta-long">{t.nav.cta}</span>
-              <span className="cta-short">{t.nav.ctaShort}</span>
-            </>
-          ) : (
-            t.nav.cta
-          )}
         </a>
       </nav>
     </header>
@@ -112,10 +108,12 @@ function Hero({ t }: { t: Dictionary }) {
           <p className="hero__sub">{t.hero.sub}</p>
           <p className="hero__cta">
             <a className="btn" href="#order">
+              <Icon name="gift" />
               {t.hero.cta}
             </a>
             <a className="link" href="#flavours">
               {t.hero.link}
+              <Icon name="arrow-down" />
             </a>
           </p>
         </div>
@@ -245,11 +243,17 @@ function Craft({ t }: { t: Dictionary }) {
           <Lines lines={t.craft.title} />
         </h2>
         <p>{t.craft.body}</p>
-        <p className="craft__note">{t.craft.note}</p>
+        <p className="craft__note">
+          <Icon name="cake" />
+          <span>{t.craft.note}</span>
+        </p>
       </div>
     </section>
   );
 }
+
+/** Each step's icon: the date, the flavours, the box */
+const stepIcons: IconName[] = ['calendar', 'swatches', 'gift'];
 
 function HowToOrder({ t }: { t: Dictionary }) {
   return (
@@ -261,7 +265,10 @@ function HowToOrder({ t }: { t: Dictionary }) {
         {t.how.steps.map((step, i) => (
           <li key={i} data-rise="" style={{ '--i': i } as Vars}>
             <span aria-hidden="true">{i + 1}</span>
-            <h3>{step.title}</h3>
+            <h3>
+              <Icon name={stepIcons[i]} />
+              {step.title}
+            </h3>
             <p>{step.body}</p>
           </li>
         ))}
@@ -302,17 +309,23 @@ function Close({ t }: { t: Dictionary }) {
       </p>
       <p className="close__cta" data-rise="" style={{ '--i': 2 } as Vars}>
         <a className="btn" href={t.close.mailto}>
+          <Icon name="gift" />
           {t.close.cta}
         </a>
       </p>
       <p className="close__links" data-rise="" style={{ '--i': 3 } as Vars}>
         <a className="link" href={`mailto:${CONTACT.email}`} translate="no" lang="en">
+          <Icon name="envelope" />
           {CONTACT.email}
         </a>
         <a className="link" href={CONTACT.instagram} rel="me noopener">
-          {'Instagram '}
-          <span translate="no" lang="en">
-            {CONTACT.instagramHandle}
+          <Icon name="instagram" />
+          {/* one span, so the label is one flex item with one underline */}
+          <span>
+            {'Instagram '}
+            <span translate="no" lang="en">
+              {CONTACT.instagramHandle}
+            </span>
           </span>
         </a>
       </p>
@@ -333,9 +346,16 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
           </span>
         </p>
         <nav aria-label={t.footer.navAria}>
-          <a href={`${home}#flavours`}>{t.nav.flavours}</a>
-          <a href={`${home}#how`}>{t.nav.how}</a>
+          <a href={`${home}#flavours`}>
+            <Icon name="pop" />
+            {t.nav.flavours}
+          </a>
+          <a href={`${home}#how`}>
+            <Icon name="gift" />
+            {t.nav.how}
+          </a>
           <a href={`/${locale}/privacy`} aria-current={page === '/privacy' ? 'page' : undefined}>
+            <Icon name="shield" />
             {t.privacy.link}
           </a>
         </nav>

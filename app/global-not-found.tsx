@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
+import { Icon } from '@/components/Icon';
 import { StatusPage } from '@/components/StatusPage';
 import { getDictionary } from '@/dictionaries';
 import { htmlLang, isLocale, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale } from '@/lib/i18n';
@@ -45,6 +46,7 @@ export default async function GlobalNotFound() {
           kind="notFound"
           actions={
             <a className="btn" href={`/${chrome.locale}`}>
+              <Icon name="arrow-left" />
               {chrome.status.home}
             </a>
           }
