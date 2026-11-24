@@ -237,6 +237,43 @@ async function recolour(file, sc, dy, name) {
     for (let k = 0; k < 3; k++) out[i * 4 + k] = toS(LUT[data[i * 4 + k]] * (1 - ww) + (acc[k] / w) * ww);
   }
 
+  // 6. The right pop's stick. In the photograph the coating climbs its right side in a ragged line and the silhouette steps in
+  //    under the stick's corner: pink on wood hid that, violet on wood reads as a chipped stick. So the stick's right edge is
+  //    carried straight down (wood copied along the stick's own axis), and the coating meets it in one clean line.
+  if (2600 * sc < W) {
+    const before = Buffer.from(out);
+    const E = (y) => 2566.7 + 0.203 * (y - 286.7); // the stick's right edge
+    const wood = await poly([[2500, 276], [E(276), 276], [E(318), 318], [2545, 327], [2520, 333], [2500, 337]], Math.max(0.5, 0.8 * sc));
+    const coat = await poly([[2549, 325.5], [E(318), 318], [E(329), 329], [2581, 337], [2588, 343], [2597, 348.5], [2562, 344], [2550, 334]], Math.max(0.5, 1.1 * sc));
+    const at = (x, y, c) => {
+      // bilinear read of the picture as it was
+      const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+      const g = (xx, yy) => before[(Math.min(H - 1, Math.max(0, yy)) * W + Math.min(W - 1, Math.max(0, xx))) * 4 + c];
+      return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy;
+    };
+    const X = (v) => v * sc, Yy = (v) => (v + dy) * sc;
+    for (let y = Math.floor(Yy(272)); y <= Math.ceil(Yy(352)); y++) {
+      for (let x = Math.floor(X(2495)); x <= Math.ceil(X(2600)); x++) {
+        const i = y * W + x;
+        const ww = (wood[i] / 255) * ss(x, X(2506), X(2518)) * ss(y, Yy(278), Yy(300));
+        const wc = coat[i] / 255;
+        if (ww <= 0 && wc <= 0) continue;
+        const shade = 1 - 0.14 * ss(x, X(2555), X(2578)); // the coating turns away from the light here
+        for (let c = 0; c < 4; c++) {
+          let v = out[i * 4 + c];
+          if (ww > 0) v = v * (1 - ww) + (c === 3 ? 255 : at(x - 0.203 * 46 * sc, y - 46 * sc, c)) * ww; // wood from 46px up the stick
+          if (wc > 0) {
+            // coating: the collar just left of the gap, carried across row by row
+            const col = (at(X(2545), y - 1, c) + at(X(2546), y, c) + at(X(2547), y + 1, c) + at(X(2544), y, c)) / 4;
+            const grain = ((((i * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 4;
+            v = v * (1 - wc) + (c === 3 ? 255 : col * shade + grain) * wc;
+          }
+          out[i * 4 + c] = Math.round(v);
+        }
+      }
+    }
+  }
+
   const raw = { raw: { width: W, height: H, channels: 4 } };
   if (DEBUG) {
     await mkdir(DEBUG, { recursive: true });
