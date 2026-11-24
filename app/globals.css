@@ -237,11 +237,9 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
 .craft p{max-width:23rem;margin-top:clamp(22px,2.6 * var(--u),44px);color:var(--muted)}
 .craft .craft__note{margin-top:clamp(22px,2 * var(--u),32px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);font-size:15px}
 
-/* 4. How to order: three steps, then four pops lying in a row on their sticks. It is the client's own photograph: the pops and
-   sticks keep their colour, the gingham cloth under them is toned down to the page colour, so only a faint check and the pops'
-   own shadows are left. The fades are painted into the picture (the cloth on every side, the sticks at the bottom and at the left
-   end) and the file is opaque: a half-transparent dark pixel comes out a shade darker than the page and draws a faint frame. It
-   bleeds off both sides of the screen until the layout stops growing; from there it simply ends, in the page colour. */
+/* 4. How to order: three steps, then three pops standing along the bottom edge, one each in lemon, raspberry and blueberry (the stock
+   row of prototype 07 with its coatings recoloured, see scripts/order-row-flavours.mjs). The photograph fades itself out (sticks at the top,
+   floor at the bottom); it bleeds off both sides of the screen until the layout stops growing, and from there its ends dissolve too. */
 .how{margin-top:var(--space)}
 .how h2{--inset:var(--gutter);--ink:-.025em;margin-right:var(--gutter)}
 .steps{margin-inline:var(--gutter)}
@@ -250,7 +248,7 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
 .steps span{margin-left:-.02em;color:var(--accent);font-size:clamp(80px,10.5 * var(--u),180px);line-height:.8}
 .steps h3{margin-top:clamp(14px,1.5 * var(--u),24px);font-size:clamp(28px,2.4 * var(--u),40px)}
 .steps p{max-width:36ch;margin-top:10px;color:var(--muted)}
-.how__row{width:100%;margin-top:clamp(40px,4.45 * var(--u),76px)} /* the first pop starts 50px into the photograph at 1440 */
+.how__row{width:100%;margin-top:clamp(40px,4.45 * var(--u),76px)} /* the sticks have faded out 64px under the steps at 1440 */
 
 /* 5. Close: the finale, alone in its own screen */
 .close{display:grid;place-content:center;justify-items:center;min-height:min(100 * var(--vh),var(--screen) + var(--nav-h));padding:var(--space) var(--gutter);scroll-margin-top:0;text-align:center}
@@ -399,6 +397,11 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .close .close__cta{margin-top:16px}
   .close .btn{min-height:48px}
   .close .close__links{margin-top:4px}
+}
+
+/* Wider than the layout: the row of pops stops growing and its two ends dissolve into the page */
+@media (min-width:1721px){
+  .how__row{--end:clamp(0px,(100vw - var(--max)) * 1.5,220px);-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--end),#000 calc(100% - var(--end)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--end),#000 calc(100% - var(--end)),transparent)}
 }
 
 /* Narrower desktops and tablets: the flavour row drops to three across (six need 940px for every name to stay on one line) */
