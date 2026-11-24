@@ -51,6 +51,8 @@ const pearls = [[66, 287, 26], [170, 207, 24], [201, 203, 22], [243, 167, 20], [
 const crack = [[40, 432], [86, 417], [129, 408], [229, 411], [261, 423], [357, 428], [389, 431], [430, 440], [457, 456], [500, 467], [550, 492], [607, 499], [686, 531], [720, 537]];
 // Lone white specks on a coating (not pearls): centre and the radius to fill.
 const specks = [[1508, 596, 10]];
+// A pearl that sits alone, low on the blueberry pop's shaded side: taken out with its glow (centre, radius to fill).
+const strays = [[2977, 835, 38]];
 // x of the line between the middle and the right pop
 const divider = (y) => (y < 560 ? 2032 : y < 650 ? 2030 : y < 700 ? 2030 - ((y - 650) / 50) * 38 : 1992);
 
@@ -111,25 +113,32 @@ async function recolour(file, sc, dy, name) {
     for (let i = 0; i < N; i++) if (dots[i] > m8[i]) m8[i] = dots[i];
     const mB = await gray(m8, Math.max(0.6, 2.5 * sc));
     const m = new Float32Array(N);
-    const keep = Buffer.alloc(N);
-    for (let i = 0; i < N; i++) {
-      m[i] = Math.min(1, (mB[i] / 255) * 3);
-      keep[i] = Math.round(255 * (1 - m[i]));
-    }
-    // the blur's kernel is cut off at 20% of its peak by default, about 1.8 sigma out: too short to reach the middle of a filled
-    // disc, which then keeps a dot of the speck. Cut it off at 0.1% instead.
-    const sig = Math.max(1.2, 6 * sc);
-    const wide = (buf) => sharp(buf, one).blur({ sigma: sig, minAmplitude: 0.001 }).toColourspace('b-w').raw().toBuffer();
-    const kb = await wide(keep);
-    for (let c = 0; c < 3; c++) {
-      const ch = Buffer.alloc(N);
-      for (let i = 0; i < N; i++) ch[i] = Math.round(data[i * 4 + c] * (1 - m[i]));
-      const cb = await wide(ch);
-      for (let i = 0; i < N; i++) {
-        if (m[i] <= 0 || kb[i] <= 2) continue;
-        const grain = ((((i * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 5; // a little grain back, so the fill is not a smooth streak
-        data[i * 4 + c] = Math.max(0, Math.min(255, Math.round(data[i * 4 + c] * (1 - m[i]) + ((cb[i] * 255) / kb[i] + grain) * m[i])));
+    for (let i = 0; i < N; i++) m[i] = Math.min(1, (mB[i] / 255) * 3);
+    // Fills the pixels under mask m from the pixels around them: a blur that skips the masked pixels. The blur's kernel is cut
+    // off at 20% of its peak by default, about 1.8 sigma out: too short to reach the middle of a filled disc, which then keeps a
+    // dot of what was there. It is cut off at 0.1% instead.
+    const heal = async (m, sig) => {
+      const wide = (buf) => sharp(buf, one).blur({ sigma: sig, minAmplitude: 0.001 }).toColourspace('b-w').raw().toBuffer();
+      const keep = Buffer.alloc(N);
+      for (let i = 0; i < N; i++) keep[i] = Math.round(255 * (1 - m[i]));
+      const kb = await wide(keep);
+      for (let c = 0; c < 3; c++) {
+        const ch = Buffer.alloc(N);
+        for (let i = 0; i < N; i++) ch[i] = Math.round(data[i * 4 + c] * (1 - m[i]));
+        const cb = await wide(ch);
+        for (let i = 0; i < N; i++) {
+          if (m[i] <= 0 || kb[i] <= 2) continue;
+          const grain = ((((i * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 5; // a little grain back, so the fill is not a smooth streak
+          data[i * 4 + c] = Math.max(0, Math.min(255, Math.round(data[i * 4 + c] * (1 - m[i]) + ((cb[i] * 255) / kb[i] + grain) * m[i])));
+        }
       }
+    };
+    await heal(m, Math.max(1.2, 6 * sc));
+    // the stray pearl is a far larger hole, filled from further away
+    for (const [x, y, r] of strays) {
+      if ((x - r) * sc >= W) continue; // not in the phone crop
+      const disc = await draw(`<circle cx="${px(x)}" cy="${py(y)}" r="${px(r)}" fill="#fff"/>`, Math.max(0.6, 3 * sc));
+      await heal(Float32Array.from(disc, (v) => v / 255), Math.max(2, r * 0.65 * sc));
     }
   }
 
@@ -145,8 +154,6 @@ async function recolour(file, sc, dy, name) {
   const zoneR = await poly(polys.right, Math.max(2, 22 * sc)); // the right pop and a soft margin around it
   const zoneM = await poly(polys.mid, Math.max(2, 22 * sc)); // the same for the middle pop
   const stickR = await poly(polys.rightStick, Math.max(0.6, 3 * sc));
-  // a lone pearl out on the right pop's shaded side
-  const lone = await draw(`<circle cx="${px(2937)}" cy="${py(838)}" r="${px(44)}" fill="#fff"/>`, Math.max(0.6, 8 * sc));
 
   // 2. Left pop, bottom edge: the rim of its paper case. The coating is grey and so is the paper, so no colour key tells them
   //    apart; the rim is the strongest step up in brightness down each column, kept continuous from column to column.
@@ -230,7 +237,7 @@ async function recolour(file, sc, dy, name) {
       }
       if (zoneR[i] > 12) {
         // what is left of the pink around the blueberry pop (it shows through the rim of its paper case, it rims the pearls)
-        sw[i] = ss(zoneR[i] / 255, 0.06, 0.45) * ss(x - divider(y / sc - dy) * sc, -2 * sc, 6 * sc) * ss(Y[i], 0.02, 0.06) * ss((B - G) / mx, -0.12, -0.03) * ss((R - B) / mx, -0.01, 0.04) * a * (1 - lone[i] / 255) * (1 - stickR[i] / 255);
+        sw[i] = ss(zoneR[i] / 255, 0.06, 0.45) * ss(x - divider(y / sc - dy) * sc, -2 * sc, 6 * sc) * ss(Y[i], 0.02, 0.06) * ss((B - G) / mx, -0.12, -0.03) * ss((R - B) / mx, -0.01, 0.04) * a * (1 - stickR[i] / 255);
       }
     }
   }
@@ -284,10 +291,7 @@ async function recolour(file, sc, dy, name) {
     const add = (weight, o) => { for (let k = 0; k < 3; k++) acc[k] += weight * o[k]; };
     if (a > 0) add(a, recol(looks.lemon, Y[i]));
     if (b > 0) add(b, recol(looks.raspberry, yM));
-    if (c > 0) {
-      const e = lone[i] / 255; // around the lone pearl the coating is taken as dark as the shade it sits in, or its glow turns into a bright ring
-      add(c, recol(looks.blueberry, Y[i] * (1 - e) + Math.min(Y[i], 0.016) * e));
-    }
+    if (c > 0) add(c, recol(looks.blueberry, Y[i]));
     const ww = Math.min(1, w);
     for (let k = 0; k < 3; k++) out[i * 4 + k] = toS(LUT[data[i * 4 + k]] * (1 - ww) + (acc[k] / w) * ww);
   }
