@@ -16,6 +16,8 @@ pnpm dev      # http://localhost:3000 (redirects to /bg or /en)
 pnpm build    # production build; type-checks too
 pnpm start    # serve the build (pnpm start -p 3100 for another port)
 pnpm lint
+pnpm exec tsc --noEmit           # after a build or `pnpm exec next typegen` (the route types are generated)
+pnpm exec playwright test        # browser tests against the build (see Tests and CI)
 ```
 
 ## Structure
@@ -24,7 +26,7 @@ pnpm lint
 app/
   [locale]/
     layout.tsx            <html lang>, font preloads per language, viewport, site-wide metadata (metadataBase, robots,
-                          search-console verification, format detection)
+                          search-console verification, format detection), Vercel Web Analytics and Speed Insights
     page.tsx              the page and its metadata (lib/seo.ts)
     privacy/page.tsx      the privacy notice, with the home page's nav and footer
     og-image.jpg/route.tsx   1200×630 JPEG link preview per language, drawn at build (Open Graph and Twitter)
@@ -53,6 +55,9 @@ assets/og/                TrueType fonts and the baked bouquet for the generated
 public/fonts, public/img  webfonts and photographs (served with a one-year immutable cache)
 design/                   the design prototypes and their assets; the reference, not used by the build
 docs/domain-day.md        the checklist for when the real domain goes live
+next.config.ts            security headers (CSP and friends) and cache headers
+tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
+.github/workflows/ci.yml  lint, types, build and the browser tests on every pull request and push to main
 ```
 
 ## Languages
@@ -91,6 +96,16 @@ open speech bubbles. The prototype in `design/07-midnight-pop.html` (`?lang=bg|e
 Images are plain `<img>`/`<picture>` with hand-tuned `srcset`/`sizes` rather than `next/image`; files in `public/img` keep stable
 names, so a replaced photograph needs a new file name (they are cached for a year).
 
+The hero bouquet is the page's largest paint (LCP), so it gets extra care in `components/Home.tsx`: each of its five WebP files
+has an AVIF twin at about half the size, the `<picture>` offers the AVIF first, and both art-directed crops are preloaded from the
+head with the same `srcset`/`sizes` and a media query each. The AVIFs were made from the WebPs with sharp; if the bouquet changes,
+regenerate them (with new names) the same way and check them against the WebP side by side:
+
+```sh
+node -e "const s=require('sharp');for(const f of process.argv.slice(1))s('public/img/'+f+'.webp').avif({quality:60,effort:9,chromaSubsampling:'4:4:4'}).toFile('public/img/'+f+'.avif')" \
+  pop-06-hero-vase-cut-lit-800 pop-06-hero-vase-cut-lit-1200 pop-06-hero-vase-cut-880 pop-06-hero-vase-cut-1200 pop-06-hero-vase-cut
+```
+
 ## Search engines and link previews
 
 - **Metadata.** Each page has its own title, description, canonical URL and hreflang links (`bg`, `en`, and `x-default` pointing
@@ -117,3 +132,78 @@ the language choice); one localStorage entry (`pops-talked`, whether a flavour b
 statistics via Vercel; hosting logs; orders by email through Gmail; the visitor's rights. **It is a template, not legal advice**:
 have it checked before relying on it, and update it (and `CONTENT_UPDATED.privacy`) whenever the site starts storing or sending
 anything new, such as a contact form, a newsletter or a third-party embed.
+
+## Security headers
+
+`next.config.ts` sends these on every response: `Content-Security-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy`
+that turns off camera, microphone, geolocation, payment, USB and the like (the site uses none of them). Check them with
+`curl -sI https://pops-and-love.vercel.app/bg`.
+
+The Content Security Policy, and what a new feature has to fit into:
+
+| Directive | Allows | Notes |
+| --- | --- | --- |
+| `default-src` | `'self'` | anything not listed below |
+| `script-src` | `'self' 'unsafe-inline'` | the pages are prerendered, so no nonces: `'unsafe-inline'` is for Next's inline bootstrap scripts, which change with every build. JSON-LD is data and needs nothing. No third-party scripts. |
+| `style-src` | `'self' 'unsafe-inline'` | the markup sets custom properties in `style` attributes and the script positions the bubbles |
+| `img-src` | `'self' data: blob:` | |
+| `font-src` | `'self'` | the webfonts in `public/fonts` |
+| `connect-src` | `'self'` | `fetch`/beacons; Vercel Web Analytics and Speed Insights report to `/_vercel/*` on the same origin |
+| `worker-src` | `'self'` | the service worker, `/sw.js` (`public/sw.js`); any worker must come from this origin |
+| `manifest-src` | `'self'` | `/manifest.webmanifest` |
+| `media-src` | `'self'` | |
+| `frame-src` | `'none'` | no embeds |
+| `object-src` | `'none'` | |
+| `base-uri`, `form-action` | `'self'` | (mailto links are not forms) |
+| `frame-ancestors` | `'none'` | nobody may frame the site (with `X-Frame-Options: DENY` for old browsers) |
+| `upgrade-insecure-requests` | | on Vercel builds only: on `http://localhost`, WebKit would upgrade the page's own requests and fail them |
+
+- **`next dev`** adds `'unsafe-eval'` (React's dev tooling) and `https://va.vercel-scripts.com` (the analytics' debug scripts).
+- **Preview deployments** (`VERCEL_ENV=preview`, read at build) add Vercel's documented hosts for the Toolbar and comments:
+  `vercel.live` (scripts, styles, images, fonts, frames, connections), `vercel.com` and `assets.vercel.com` (images, fonts) and
+  `wss://ws-us3.pusher.com`. Production never loads the Toolbar, so it gets none of them.
+- **Adding something?** Prefer serving it from this origin. If a third party is unavoidable (an embed, a script, a font CDN), add
+  exactly its host to exactly the directive it needs in `contentSecurityPolicy()`, update this table and the privacy notice, and run
+  the browser tests: they fail on any CSP violation in the console.
+- **HSTS** is not set here: Vercel sends `Strict-Transport-Security` on `*.vercel.app`. When the custom domain is live, check it
+  with `curl -sI https://<domain> | grep -i strict-transport`; if it is missing, add
+  `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` to `security` in `next.config.ts`, and submit the
+  domain to [hstspreload.org](https://hstspreload.org) only once every subdomain serves HTTPS.
+
+## Analytics
+
+Vercel Web Analytics (`@vercel/analytics`) and Speed Insights (`@vercel/speed-insights`) are rendered in
+`app/[locale]/layout.tsx`. Both are cookieless and load their scripts from `/_vercel/*` on the site's own origin, which
+`proxy.ts` leaves alone. They are rendered only in Vercel builds (`VERCEL=1`); locally and in CI there is nothing to load.
+Both must also be enabled on the Vercel project (Speed Insights already is):
+
+```sh
+vercel project web-analytics enable pops-and-love --scope haygrouves-projects
+vercel project speed-insights enable pops-and-love --scope haygrouves-projects
+```
+
+then redeploy. `curl -sI https://pops-and-love.vercel.app/_vercel/insights/script.js` answers 200 once Web Analytics is on.
+
+## Tests and CI
+
+`tests/` holds Playwright smoke tests and axe-core accessibility checks, run against the production build in Chromium, Firefox,
+WebKit and a phone (Pixel 7):
+
+- `/` redirects by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/_vercel/*` is never redirected;
+- `/bg` and `/en` have their headline, title and `<html lang>`; the language link opens the other language and sets the cookie;
+- a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; reduced motion leaves nothing hidden or moving;
+- no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
+  under the CSP; the link previews, icons, manifest and security headers are served; an unknown path is a 404;
+- zero axe violations (WCAG 2.2 A/AA and best practices) on every page, the 404 included, and in an open bubble.
+
+```sh
+pnpm exec playwright install --with-deps chromium firefox webkit   # once (without --with-deps if sudo is not available)
+pnpm build
+pnpm exec playwright test                     # starts `pnpm start` on port 3100, or reuses a server already there
+PORT=3203 pnpm exec playwright test --project=chromium   # another port, one browser
+```
+
+`.github/workflows/ci.yml` runs lint, the type-check, the build and the browser tests on every pull request and on pushes to
+`main` (pnpm store, Next build cache and Playwright's browsers are cached). A failed run keeps the traces as an artifact
+(`pnpm exec playwright show-trace <trace.zip>`).

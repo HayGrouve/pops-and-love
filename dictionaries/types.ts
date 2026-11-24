@@ -43,7 +43,8 @@ export interface Dictionary {
     cta: string;
     ctaShort?: string;
   };
-  /** The switcher's accessible name when it points to this language: "English (EN)", "Български (BG)" */
+  /** The switcher's accessible name when it points to this language: "English, EN", "Български, BG". It contains the visible code
+      as a word of its own (WCAG 2.5.3 Label in Name: "(EN)" in brackets would not count), so "click EN" works for voice control. */
   switchTo: string;
   hero: {
     line1: string;

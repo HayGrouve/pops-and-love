@@ -2,6 +2,7 @@
    (phone crops, a lit variant for stacked layouts, sizes measured against the layout); next/image would re-derive all of it. */
 import type { CSSProperties } from 'react';
 import { Fragment } from 'react';
+import { preload } from 'react-dom';
 import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
@@ -75,7 +76,29 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
   );
 }
 
+/* The bouquet is the largest paint. It comes in two art-directed crops (the lit one for stacked layouts, the cut one for side by
+   side), each as AVIF (about half the bytes; the same pixels to the eye, PSNR over 44 dB against the WebP) with the WebP behind it
+   for any browser without AVIF. Both AVIF crops are preloaded from the head, each under its own media query and with the same
+   srcset/sizes as the <picture> below, so the browser starts on exactly the file the picture will pick before it has parsed down
+   to it, and fetches nothing else. A browser without AVIF skips the preloads (type) and loads the WebP as before. */
+const HERO_STACKED = '(orientation: portrait), (max-width: 560px), (max-height: 520px)';
+const HERO_SIDE = '(orientation: landscape) and (width > 560px) and (height > 520px)'; // the complement of HERO_STACKED
+const HERO_STACKED_SIZES = '(orientation: portrait) min(96vw, 600px), 40vw';
+const HERO_SIZES = 'min(50.5vw, 868px)';
+const stackedSrcSet = (ext: string) =>
+  `/img/pop-06-hero-vase-cut-lit-800.${ext} 800w, /img/pop-06-hero-vase-cut-lit-1200.${ext} 1200w`;
+const srcSet = (ext: string) =>
+  `/img/pop-06-hero-vase-cut-880.${ext} 880w, /img/pop-06-hero-vase-cut-1200.${ext} 1200w, /img/pop-06-hero-vase-cut.${ext} 1760w`;
+
 function Hero({ t }: { t: Dictionary }) {
+  const image = { as: 'image', type: 'image/avif', fetchPriority: 'high' } as const;
+  preload('/img/pop-06-hero-vase-cut-lit-800.avif', {
+    ...image,
+    imageSrcSet: stackedSrcSet('avif'),
+    imageSizes: HERO_STACKED_SIZES,
+    media: HERO_STACKED,
+  });
+  preload('/img/pop-06-hero-vase-cut-880.avif', { ...image, imageSrcSet: srcSet('avif'), imageSizes: HERO_SIZES, media: HERO_SIDE });
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero__in">
@@ -99,16 +122,19 @@ function Hero({ t }: { t: Dictionary }) {
         <div className="hero__photo">
           <picture>
             <source
-              media="(orientation: portrait), (max-width: 560px), (max-height: 520px)"
-              srcSet="/img/pop-06-hero-vase-cut-lit-800.webp 800w, /img/pop-06-hero-vase-cut-lit-1200.webp 1200w"
-              sizes="(orientation: portrait) min(96vw, 600px), 40vw"
+              media={HERO_STACKED}
+              type="image/avif"
+              srcSet={stackedSrcSet('avif')}
+              sizes={HERO_STACKED_SIZES}
               width={1200}
               height={1588}
             />
+            <source media={HERO_STACKED} srcSet={stackedSrcSet('webp')} sizes={HERO_STACKED_SIZES} width={1200} height={1588} />
+            <source type="image/avif" srcSet={srcSet('avif')} sizes={HERO_SIZES} width={1760} height={2328} />
             <img
               src="/img/pop-06-hero-vase-cut-880.webp"
-              srcSet="/img/pop-06-hero-vase-cut-880.webp 880w, /img/pop-06-hero-vase-cut-1200.webp 1200w, /img/pop-06-hero-vase-cut.webp 1760w"
-              sizes="min(50.5vw, 868px)"
+              srcSet={srcSet('webp')}
+              sizes={HERO_SIZES}
               width={1760}
               height={2328}
               fetchPriority="high"

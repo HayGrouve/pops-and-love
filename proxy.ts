@@ -65,8 +65,9 @@ export const config = {
   matcher: [
     /*
      * Everything except Next's own files, the public folder's (anything with a file extension: fonts, images, favicon.ico,
-     * sitemap.xml, robots.txt) and the generated icons and link-preview images.
+     * sitemap.xml, robots.txt), the generated icons and link-preview images, and Vercel's /_vercel/* (Web Analytics and Speed
+     * Insights report to /_vercel/insights/view and the like, which must not be sent to a language).
      */
-    '/((?!_next/|api/|fonts/|img/|icon|apple-icon|.*opengraph-image|.*twitter-image|.*\\..*).*)',
+    '/((?!_next/|_vercel/|api/|fonts/|img/|icon|apple-icon|.*opengraph-image|.*twitter-image|.*\\..*).*)',
   ],
 };

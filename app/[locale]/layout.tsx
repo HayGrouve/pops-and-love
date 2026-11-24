@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { preload } from 'react-dom';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { ConnectionStatus } from '@/components/ConnectionStatus';
 import { ServiceWorker } from '@/components/ServiceWorker';
 import { StatusChromeProvider } from '@/components/StatusChrome';
@@ -78,6 +80,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
         <StatusChromeProvider value={statusChrome(locale)}>{children}</StatusChromeProvider>
         <ConnectionStatus {...getDictionary(locale).status.banner} />
         <ServiceWorker />
+        {/* Vercel Web Analytics and Speed Insights: cookieless, their scripts load from /_vercel/* on this origin after hydration.
+            Only in Vercel builds: elsewhere (pnpm start, CI) their scripts don't exist and would only log 404s. */}
+        {process.env.VERCEL === '1' && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );
