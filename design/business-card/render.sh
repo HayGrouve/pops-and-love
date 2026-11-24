@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Regenerate the print PDF and the PNG previews from card.html (and mockup.html).
 # Needs: python3, agent-browser (its bundled Chrome is used for the PDF too). Run from anywhere:
-#   business-card/render.sh
+#   business-card/render.sh            (PORT=8500 business-card/render.sh if something else holds port 8481)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
-port=8481
+port="${PORT:-8481}"
 base="http://localhost:$port/business-card"
 export AGENT_BROWSER_SESSION=card
 
@@ -14,9 +14,9 @@ chrome="${CHROME:-$(ls -d "$HOME"/.agent-browser/browsers/chrome-*/chrome 2>/dev
 
 # Serve the project root (the card uses ../assets for fonts)
 started=""
-if ! curl -fs "$base/card.html" -o /dev/null; then
+if ! curl -fs --max-time 2 "$base/card.html" -o /dev/null; then
   (cd "$root" && exec python3 -m http.server "$port" >/dev/null 2>&1) & started=$!
-  for _ in $(seq 50); do curl -fs "$base/card.html" -o /dev/null && break; sleep 0.1; done
+  for _ in $(seq 50); do curl -fs --max-time 2 "$base/card.html" -o /dev/null && break; sleep 0.1; done
 fi
 cleanup(){ [ -n "$started" ] && kill "$started" 2>/dev/null || true; }
 trap cleanup EXIT
