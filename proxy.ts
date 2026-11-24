@@ -1,58 +1,64 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from '@/lib/i18n';
+import { isLocale, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale, type Locale } from '@/lib/i18n';
 
 /*
  * Language routing. Every page lives under /bg or /en, and those are never redirected (crawlers reach both).
- * Anything else is sent (307) to a language:
- *   1. the NEXT_LOCALE cookie, set when the visitor picked a language with the switcher;
- *   2. else Accept-Language: the first entry, by q-order, that is Bulgarian or English;
- *   3. else English.
- * The prototype's shared links (?lang=bg|en) go to that language's page, on any path.
+ *   /             307 to a language: 1. the NEXT_LOCALE cookie, set when the visitor picked a language with the switcher;
+ *                 2. else Accept-Language: the first entry, by q-order, that is Bulgarian or English; 3. else English.
+ *   /BG/...       308 to /bg/... (a language in capitals is still that language).
+ *   ?lang=bg|en   the prototype's shared links: 307 to that language's page (on /, and on /bg, /en and the pages under them).
+ *   /xyz/...      any other first segment is a real 404 (status 404 at that address, not a redirect to one), like an unknown
+ *                 path under /bg or /en: Next answers with app/global-not-found.tsx. This passes it the language in a request
+ *                 header: the address's (/bg/nope), else the one chosen as for / (or by ?lang=).
+ * Trailing slashes are Next's own: /bg/ is 308 to /bg before this runs.
  */
 
-/** The browser's languages, best first (stable for equal q), as primary subtags: "bg-BG;q=0.9" -> "bg" */
-function acceptedLanguages(header: string | null): string[] {
-  if (!header) return [];
-  return header
-    .split(',')
-    .map((part, index) => {
-      const [tag, ...params] = part.trim().split(';');
-      const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
-      const weight = q ? Number(q.slice(2)) : 1;
-      return { lang: tag.trim().toLowerCase().split('-')[0], q: Number.isFinite(weight) ? weight : 0, index };
-    })
-    .filter((entry) => entry.lang && entry.q > 0)
-    .sort((a, b) => b.q - a.q || a.index - b.index)
-    .map((entry) => entry.lang);
+function pickLocale(request: NextRequest): Locale {
+  return visitorLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));
 }
 
-function pickLocale(request: NextRequest): Locale {
-  const chosen = request.cookies.get(LOCALE_COOKIE)?.value;
-  if (isLocale(chosen)) return chosen;
-  return acceptedLanguages(request.headers.get('accept-language')).find(isLocale) ?? defaultLocale;
+/** Carries on to the page, telling a 404 (app/global-not-found.tsx, which cannot see the address) which language to speak */
+function onward(request: NextRequest, locale: Locale) {
+  const headers = new Headers(request.headers);
+  headers.set(LOCALE_HEADER, locale);
+  return NextResponse.next({ request: { headers } });
+}
+
+/** The answer depends on these request headers: no shared cache may hand one visitor's language to another */
+function personal(response: NextResponse) {
+  response.headers.set('Vary', 'Cookie, Accept-Language');
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }
 
 export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const [, first, ...rest] = url.pathname.split('/');
   const legacy = url.searchParams.get('lang');
+  const named = first.toLowerCase();
 
-  if (isLocale(first)) {
+  if (isLocale(named)) {
     // /bg?lang=en and the like: the old query string names the language
-    if (!isLocale(legacy)) return NextResponse.next();
-    url.searchParams.delete('lang');
-    url.pathname = ['', legacy, ...rest].join('/');
-    return NextResponse.redirect(url, 307);
+    if (isLocale(legacy)) {
+      url.searchParams.delete('lang');
+      url.pathname = ['', legacy, ...rest].join('/');
+      return NextResponse.redirect(url, 307);
+    }
+    if (named === first) return onward(request, named);
+    url.pathname = ['', named, ...rest].join('/');
+    return NextResponse.redirect(url, 308);
   }
 
   const locale = isLocale(legacy) ? legacy : pickLocale(request);
-  url.searchParams.delete('lang');
-  url.pathname = `/${locale}${url.pathname === '/' ? '' : url.pathname}`;
-  const response = NextResponse.redirect(url, 307);
-  // The answer depends on these request headers: no shared cache may hand one visitor's language to another
-  response.headers.set('Vary', 'Cookie, Accept-Language');
-  response.headers.set('Cache-Control', 'private, no-store');
-  return response;
+
+  if (url.pathname === '/') {
+    url.searchParams.delete('lang');
+    url.pathname = `/${locale}`;
+    return personal(NextResponse.redirect(url, 307));
+  }
+
+  // No page lives here: Next answers 404 with app/global-not-found.tsx, in the visitor's language
+  return personal(onward(request, locale));
 }
 
 export const config = {

@@ -83,6 +83,16 @@ export interface Dictionary {
     /** The order button's mailto link, with a subject and a body to fill in */
     mailto: string;
   };
+  /* -- Edge pages: 404, error, offline, and the connection banner (components/StatusPage.tsx, ConnectionStatus.tsx) -- */
+  status: {
+    /** The link back to the home page */
+    home: string;
+    notFound: StatusCopy;
+    error: StatusCopy & { retry: string };
+    offline: StatusCopy & { retry: string };
+    /** The banner while the browser is offline, and the word it leaves on its way out when the connection is back */
+    banner: { offline: string; online: string };
+  };
   footer: {
     navAria: string;
   };
@@ -112,4 +122,14 @@ export interface PrivacyCopy {
   intro: string;
   /** Each section: a heading, then paragraphs and lists of cookie/storage entries in order */
   sections: { title: string; body: (string | PrivacyItem[])[] }[];
+}
+
+/** One edge page: its <title>, the small label over the heading, the heading's two lines (the second italic), a sentence, and
+    what the pop beside it says (no bubble words: it types • • •) */
+export interface StatusCopy {
+  title: string;
+  label: string;
+  heading: [string, string];
+  body: string;
+  say?: string;
 }

@@ -116,6 +116,36 @@ export const en: Dictionary = {
     mailto:
       'mailto:popsandlove@gmail.com?subject=Cake%20pop%20order&body=Date%3A%20%0AOccasion%3A%20%0AHow%20many%20people%3A%20%0AFlavours%3A%20',
   },
+  /* -- Edge pages -- */
+  status: {
+    home: 'Back to the home page',
+    notFound: {
+      title: 'Page not found | Pops and Love',
+      label: 'Error 404',
+      heading: ['This page', 'wandered off.'],
+      body: 'The link may be old, or the address may have a typo. Everything we bake is still on the home page.',
+      say: 'Hello, I’m lost too.',
+    },
+    error: {
+      title: 'Something went wrong | Pops and Love',
+      label: 'Error',
+      heading: ['Something', 'went wrong.'],
+      body: 'A hiccup on our side, not yours. Try again in a moment, or head back to the home page.',
+      say: 'Oh, crumbs.',
+      retry: 'Try again',
+    },
+    offline: {
+      title: 'Offline | Pops and Love',
+      label: 'Offline',
+      heading: ['No connection,', 'for now.'],
+      body: 'This page needs the internet, and we couldn’t reach it. Check your connection and try again; pages you’ve already opened still work.',
+      retry: 'Try again',
+    },
+    banner: {
+      offline: 'You’re offline. Some things may not load until you’re back.',
+      online: 'Back online.',
+    },
+  },
   footer: {
     navAria: 'Footer',
   },
