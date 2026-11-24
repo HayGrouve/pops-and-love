@@ -586,17 +586,11 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 @media print{.netbar{display:none}}
 
 /* ===== Icons (components/Icon.tsx). Not part of the prototype; added so the eye can find its way down the page. =====
-   One line set in currentColor, sized in em where it sits in text, so it follows the type at every width. Three uses:
-   - The section marker (.mark): the close's icon in a square hairline tile above its heading, rose on the dark, the card's
-     hairline round it, centred like the section.
+   One line set in currentColor, sized in em where it sits in text, so it follows the type at every width.
    - Wayfinding next to words: the nav's flavours link, the footer's privacy link, buttons, the hero's link, the steps' titles, the contact links, the craft note.
      The icon goes before the words, except an arrow, which goes after them, the way it points.
    - The steps carry theirs in the accent, like their numerals. */
 .icon{display:block;flex:none;width:1.15em;height:1.15em;overflow:visible}
-.mark{display:grid;place-items:center;width:clamp(48px,3.6 * var(--u),60px);aspect-ratio:1;margin-bottom:clamp(18px,1.8 * var(--u),30px);box-shadow:inset 0 0 0 1px var(--control-border);color:var(--accent)}
-.mark .icon{width:52%;height:52%}
-.close .mark{margin-inline:auto}
-.close__head{display:flex;flex-direction:column;align-items:center}
 .btn{gap:12px}
 .btn .icon{width:20px;height:20px;margin-left:-4px}
 .link:has(.icon){display:inline-flex;align-items:center;gap:10px}
@@ -604,7 +598,6 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 .link .icon:last-child{transition:translate .35s var(--ease)}
 .nav__link,.footer__row a{gap:8px}
 .nav__link .icon,.footer__row a .icon{width:16px;height:16px;opacity:.8}
-@media (max-width:700px){.nav__link .icon{display:none}} /* the nav's links show from 641px, and with their icons they fit on its line only from 660px: up to the short-label breakpoint they go without */
 .steps h3{display:flex;align-items:flex-start;gap:.4em}
 .steps h3 .icon{width:.82em;height:.82em;margin-top:.09em;color:var(--accent)} /* centred on the first line (line-height 1), so a title that wraps keeps its icon at its start */
 .craft .craft__note{display:flex;align-items:flex-start;gap:12px}

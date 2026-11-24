@@ -33,15 +33,6 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-/** A section's marker: its icon in a square hairline tile above the heading, so the eye finds each section's start in the scroll */
-function Mark({ icon }: { icon: IconName }) {
-  return (
-    <span className="mark" aria-hidden="true">
-      <Icon name={icon} />
-    </span>
-  );
-}
-
 /** The links to the home page's sections: in-page on the home page, to the home page from any other */
 function homeHref(locale: Locale, page: PagePath | null) {
   return page === '' ? '' : `/${locale}`;
@@ -63,9 +54,6 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
         <a className="nav__link" href={`${home}#flavours`}>
           <Icon name="pop" />
           {t.nav.flavours}
-        </a>
-        <a className="nav__link" href={`${home}#how`}>
-          {t.nav.how}
         </a>
         {/* This page in the other language: a real link (crawlable, works without scripts); PageEffects remembers the choice */}
         <a className="lang" href={`/${other}${page ?? ''}`} hrefLang={other} lang={other} aria-label={getDictionary(other).switchTo}>
@@ -316,12 +304,9 @@ function HowToOrder({ t }: { t: Dictionary }) {
 function Close({ t }: { t: Dictionary }) {
   return (
     <section className="close" id="order" aria-labelledby="order-title">
-      <div className="close__head" data-rise="">
-        <Mark icon="envelope" />
-        <h2 id="order-title">
-          <Lines lines={t.close.title} />
-        </h2>
-      </div>
+      <h2 id="order-title" data-rise="">
+        <Lines lines={t.close.title} />
+      </h2>
       <p data-rise="" style={{ '--i': 1 } as Vars}>
         {t.close.body}
       </p>
