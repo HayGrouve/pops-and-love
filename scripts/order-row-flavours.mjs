@@ -3,17 +3,30 @@
 // guide. The pale pop becomes lemon, the two rose ones raspberry and blueberry. Pearls, paper cases, sticks, background and the
 // alpha channel are left as they were.
 //
-//   node scripts/order-row-flavours.mjs            writes the five WebP files
-//   node scripts/order-row-flavours.mjs --debug    also writes flattened PNG previews and the masks to ./tmp-order-row
+//   node scripts/order-row-flavours.mjs --enhance <model.onnx> --ort <dir>   writes the five WebP files, as committed
+//   node scripts/order-row-flavours.mjs                                      the same without the sharpening pass (softer)
+//   ... --debug    also writes flattened PNG previews and the masks to ./tmp-order-row
+//
+// The sharpening pass: the photograph is soft at full size (shallow focus; its 4000x6000 original on Pexels is no sharper), so
+// after recolouring, the picture is halved and brought back with a 4x super-resolution model, which redraws the edges of pearls,
+// paper and outlines crisply. Model: Real-ESRGAN's realesr-general-x4v3 (BSD-3-Clause) as ONNX, 4.6 MB, e.g.
+// https://huggingface.co/jonathanst29/tinier-upscale-models/resolve/main/realesr-general-x4v3.onnx. It runs on the CPU in about
+// half a minute through onnxruntime-node, which is not a dependency of the site: `npm i onnxruntime-node` in any scratch
+// folder and pass that package's folder as --ort.
 //
 // All geometry below is in the pixels of the 3200x1424 file. The phone file is another crop of the same source photograph
 // (x 0-2120, y 2950-4530 against y 3200-4624, scaled to 1280 wide), so a point (x, y) sits at ((x) * sc, (y + dy) * sc) there.
 import { mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import sharp from 'sharp';
 
 const SRC = 'design/assets/img';
 const OUT = 'public/img';
 const DEBUG = process.argv.includes('--debug') ? 'tmp-order-row' : null;
+const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : null);
+const MODEL = arg('--enhance');
+const ORT = arg('--ort');
 const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 
 // t: the coating in plain light (where the photo's coating has luminance ref); sh: its colour deep in shade; g: contrast of the
@@ -285,16 +298,66 @@ async function recolour(file, sc, dy, name) {
   return sharp(out, raw).png().toBuffer();
 }
 
+// The sharpening pass (see the top of the file). Colour only: the alpha channel is the photograph's soft fade and stays as it
+// is. Pixels as dark as the page are left alone too, so the picture still melts into the page without a seam.
+let session;
+async function enhance(png, name) {
+  if (!MODEL) return png;
+  const ort = createRequire(import.meta.url)(resolve(ORT ?? 'node_modules/onnxruntime-node'));
+  session ??= await ort.InferenceSession.create(MODEL, { graphOptimizationLevel: 'all' });
+  const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height, N = W * H;
+  const w = Math.round(W / 2), h = Math.round(H / 2), S = 4, T = 256, PAD = 16;
+  const small = await sharp(png).removeAlpha().resize(w, h, { kernel: 'lanczos3', fit: 'fill' }).raw().toBuffer();
+  const big = Buffer.alloc(w * S * h * S * 3);
+  for (let ty = 0; ty < h; ty += T) {
+    for (let tx = 0; tx < w; tx += T) {
+      // a tile with a margin, so no seams show where tiles meet
+      const x0 = Math.max(0, tx - PAD), y0 = Math.max(0, ty - PAD), x1 = Math.min(w, tx + T + PAD), y1 = Math.min(h, ty + T + PAD);
+      const tw = x1 - x0, th = y1 - y0;
+      const f = new Float32Array(3 * tw * th);
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const i = ((y0 + y) * w + x0 + x) * 3;
+          for (let c = 0; c < 3; c++) f[c * tw * th + y * tw + x] = small[i + c] / 255;
+        }
+      }
+      const res = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, th, tw]) });
+      const o = res[session.outputNames[0]].data, ow = tw * S, oh = th * S;
+      const cx = (tx - x0) * S, cy = (ty - y0) * S, cw = Math.min(T, w - tx) * S, ch = Math.min(T, h - ty) * S;
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const di = ((ty * S + y) * w * S + tx * S + x) * 3;
+          for (let c = 0; c < 3; c++) big[di + c] = Math.max(0, Math.min(255, Math.round(o[c * ow * oh + (cy + y) * ow + cx + x] * 255)));
+        }
+      }
+    }
+  }
+  const sharpRGB = await sharp(big, { raw: { width: w * S, height: h * S, channels: 3 } }).resize(W, H, { kernel: 'lanczos3', fit: 'fill' }).raw().toBuffer();
+  for (let i = 0; i < N; i++) {
+    const k = ss(Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]), 36, 64);
+    if (k <= 0) continue;
+    // the model also smooths the photo's grain away; a little goes back, or the coatings turn to plastic
+    const grain = 1 + ((((i * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 0.028;
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.max(0, Math.min(255, Math.round(data[i * 4 + c] * (1 - k) + sharpRGB[i * 3 + c] * grain * k)));
+  }
+  const raw = { raw: { width: W, height: H, channels: 4 } };
+  if (DEBUG) await sharp(data, raw).flatten({ background: PAGE }).png().toFile(`${DEBUG}/${name}-enhanced.png`);
+  return sharp(data, raw).png().toBuffer();
+}
+
 const webp = { quality: 80, alphaQuality: 100, effort: 6, smartSubsample: true };
 const save = async (png, width, name) => {
-  const i = await (width ? sharp(png).resize({ width }) : sharp(png)).webp(webp).toFile(`${OUT}/${name}`);
+  // the smaller copies get a touch of sharpening after the resize, which softens them again
+  const i = await (width ? sharp(png).resize({ width }).sharpen({ sigma: 0.7, m1: 0.5, m2: 1 }) : sharp(png)).webp(webp).toFile(`${OUT}/${name}`);
   console.log(`${name}  ${i.width}x${i.height}  ${Math.round(i.size / 1024)} KB`);
 };
 
-const wide = await recolour(`${SRC}/pop-06-row-rose.webp`, 1, 0, 'wide');
+if (!MODEL) console.warn('No --enhance model given: writing the row WITHOUT the sharpening pass the committed files have.');
+const wide = await enhance(await recolour(`${SRC}/pop-06-row-rose.webp`, 1, 0, 'wide'), 'wide');
 await save(wide, null, 'pop-08-row-flavours.webp');
 await save(wide, 1760, 'pop-08-row-flavours-1760.webp');
 await save(wide, 1200, 'pop-08-row-flavours-1200.webp');
-const phone = await recolour(`${SRC}/pop-06-row-rose-phone.webp`, 1280 / 2120, 250, 'phone');
+const phone = await enhance(await recolour(`${SRC}/pop-06-row-rose-phone.webp`, 1280 / 2120, 250, 'phone'), 'phone');
 await save(phone, null, 'pop-08-row-flavours-phone.webp');
 await save(phone, 800, 'pop-08-row-flavours-phone-800.webp');
