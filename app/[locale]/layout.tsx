@@ -54,7 +54,9 @@ export const viewport: Viewport = {
 };
 
 /* The faces the first screen needs, fetched before the stylesheet asks for them: Fraunces (headline, both styles) and Sofia Sans
-   (body) in Latin, and on the Bulgarian page their Cyrillic: Vollkorn for the headings' letters, Sofia's Cyrillic for the body. */
+   (body) in Latin, and on the Bulgarian page their Cyrillic: Vollkorn for the headings' letters, Sofia's Cyrillic for the body.
+   All six render on /bg's first screen too: the brand is Fraunces, and spaces, digits and "EN" fall in the Latin subsets. Leaving
+   the Latin ones out of /bg's preloads was tried (November 2026): the later swap moved the brand (CLS above 0), so they stay. */
 const preloads = {
   en: ['fraunces-normal-latin', 'fraunces-italic-latin', 'sofia-sans-normal-latin'],
   bg: [
@@ -80,7 +82,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
         <StatusChromeProvider value={statusChrome(locale)}>{children}</StatusChromeProvider>
         <ConnectionStatus {...getDictionary(locale).status.banner} />
         <ServiceWorker />
-        {/* Vercel Web Analytics and Speed Insights: cookieless, their scripts load from /_vercel/* on this origin after hydration.
+        {/* Vercel Web Analytics and Speed Insights: cookieless, their scripts load after hydration from hashed paths on this origin
+            (/18518ad607e76dff/script.js and the like), which Vercel's edge answers before the app (README, Analytics).
             Only in Vercel builds: elsewhere (pnpm start, CI) their scripts don't exist and would only log 404s. */}
         {process.env.VERCEL === '1' && (
           <>

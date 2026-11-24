@@ -8,8 +8,16 @@ const plain = (text: string) => text.replace(/\u00a0/g, ' ');
 
 /**
  * Structured data for search engines: the bakery (no address or opening hours: it bakes to order and has no shop to visit),
- * the website, and this language's page. The bakery's six flavours are its offer catalogue, one Product each, named and
- * described in the page's language (no prices or ratings: the price is quoted per order, and there are no reviews to cite).
+ * the website, and this language's page.
+ *
+ * The bakery is one entity in both languages: the same @id and url (the site's root, which proxy.ts sends to the visitor's
+ * language) on /bg and /en, described in each page's language; each language's WebPage points at it (about).
+ *
+ * Its six flavours are its menu (hasMenu, a FoodEstablishment's own property: Menu > MenuSection > MenuItem), each with its name
+ * and the short note shown under its pop. Not Products in an OfferCatalog: Google reads any Product as a candidate for its product
+ * snippets and merchant listings, and reports one without a price (offers), review or rating as an error in Search Console. The
+ * price is quoted per order and there are no reviews to cite, so a Product could only be fixed by inventing one. Menus have no
+ * Google rich result, so nothing validates them against requirements the bakery can't meet; they stay plain, truthful data.
  */
 export function JsonLd({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
@@ -23,7 +31,7 @@ export function JsonLd({ locale }: { locale: Locale }) {
         '@type': 'Bakery',
         '@id': bakeryId,
         name: SITE_NAME,
-        url: pageUrl,
+        url: SITE_URL,
         description: t.meta.description,
         email: CONTACT.email,
         telephone: CONTACT.telephone,
@@ -33,25 +41,28 @@ export function JsonLd({ locale }: { locale: Locale }) {
         areaServed: { '@type': 'Country', name: 'Bulgaria' },
         // Organization has no inLanguage (that belongs to the pages below); knowsLanguage is its counterpart
         knowsLanguage: ['bg', 'en'],
-        hasOfferCatalog: {
-          '@type': 'OfferCatalog',
-          name: t.flavours.title,
-          numberOfItems: flavourIds.length,
-          itemListElement: flavourIds.map((id) => {
-            const f = t.flavours.items[id];
-            return {
-              '@type': 'Offer',
-              itemOffered: {
-                '@type': 'Product',
+        hasMenu: {
+          '@type': 'Menu',
+          '@id': `${pageUrl}#menu`,
+          name: SITE_NAME,
+          url: `${pageUrl}#flavours`,
+          inLanguage: htmlLang[locale],
+          hasMenuSection: {
+            '@type': 'MenuSection',
+            name: plain(t.flavours.title),
+            description: plain(t.flavours.intro),
+            hasMenuItem: flavourIds.map((id) => {
+              const f = t.flavours.items[id];
+              return {
+                '@type': 'MenuItem',
                 '@id': `${pageUrl}#flavour-${id}`,
                 name: plain(f.name),
-                // the note under the pop and its ingredients, as the speech bubble lists them
-                description: plain(`${f.note}. ${t.flavours.madeWith}: ${f.made.join(', ')}.`),
+                // the note under the pop, as the page shows it (the bubbles' ingredient lists are stand-ins until confirmed)
+                description: plain(f.note),
                 image: `${SITE_URL}/img/pop-flavour-${id}-cut.webp`,
-                brand: { '@id': bakeryId },
-              },
-            };
-          }),
+              };
+            }),
+          },
         },
       },
       {

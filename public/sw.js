@@ -8,7 +8,8 @@
  *                            after a few seconds, and the network's answer still updates it.
  *   /_next/static, /fonts,   cache first: their names change whenever their content does (hashed, or kept stable on purpose:
  *   /img, /icon, /apple-icon see next.config.ts), so a saved file is never out of date.
- *   Everything else          not touched: other methods than GET, other origins, /_vercel (analytics), Next's data requests.
+ *   Everything else          not touched: other methods than GET, other origins, Next's data requests, Vercel's analytics
+ *                            (/_vercel/*, and its hashed paths such as /18518ad607e76dff/script.js: not pages, nor files above).
  *
  * Versions: every cache name carries the build id (?v=). A new deployment registers a new script URL; the new worker saves its
  * offline pages, takes over at once (skipWaiting, clients.claim) and deletes the old caches, saved pages included, since those

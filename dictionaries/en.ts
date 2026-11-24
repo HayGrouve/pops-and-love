@@ -21,7 +21,7 @@ export const en: Dictionary = {
     sub: 'Baked fresh for the day you choose, in 6\u00a0flavours.',
     cta: 'Order a box',
     link: 'See the flavours',
-    alt: '7 milk chocolate cake pops dusted with gold sugar, standing on sticks in a dark fluted vase',
+    alt: '8 milk chocolate cake pops dusted with gold sugar, standing on sticks in a dark fluted vase',
   },
   flavours: {
     title: 'The flavour guide',
@@ -138,7 +138,7 @@ export const en: Dictionary = {
       title: 'Offline | Pops and Love',
       label: 'Offline',
       heading: ['No connection,', 'for now.'],
-      body: 'This page needs the internet, and we couldn’t reach it. Check your connection and try again; pages you’ve already opened still work.',
+      body: 'This page needs the internet, and we couldn’t reach it. Check your connection and try again; pages you’ve opened recently may still work.',
       retry: 'Try again',
     },
     banner: {
@@ -172,7 +172,7 @@ export const en: Dictionary = {
       {
         title: 'Cookies and storage',
         body: [
-          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Two small things may be saved in your browser, only so the site works the way you expect:',
+          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Three things may be saved in your browser, only so the site works the way you expect:',
           [
             {
               name: 'NEXT_LOCALE',
@@ -182,8 +182,13 @@ export const en: Dictionary = {
               name: 'pops-talked',
               body: 'A note in your browser’s local storage that you have opened one of the flavours’ speech bubbles, so the little hints stop. It never leaves your device.',
             },
+            {
+              name: 'Offline copies',
+              plain: true,
+              body: 'Copies of the pages you’ve opened (and of the page shown when you’re offline), and of the site’s fonts, images and scripts. They are kept in your browser’s Cache Storage, only on your device, so those pages can still open without a connection, and they are replaced when the site updates.',
+            },
           ],
-          'You can delete both at any time in your browser’s settings.',
+          'You can delete all three at any time in your browser’s settings.',
         ],
       },
       {

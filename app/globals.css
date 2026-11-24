@@ -495,7 +495,7 @@ html[lang=bg] .legal h1{--fit-legal:7.98}
 html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keeps its standard Cyrillic behind locl (see Letterforms), which the h2 rule turns off */
 .legal dl{display:grid;gap:12px;margin:20px 0 6px}
 .legal dl div{padding:18px 22px 20px;background:var(--surface-1)}
-.legal dt code{color:var(--accent);font-family:var(--body);font-size:15px;font-weight:700;line-height:1.3;letter-spacing:.02em}
+.legal dt>*{color:var(--accent);font-family:var(--body);font-size:15px;font-weight:700;line-height:1.3;letter-spacing:.02em}
 .legal dd{margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.5}
 @media (min-width:940px){
   .legal__head{display:grid;grid-template-columns:var(--cols);column-gap:var(--col-gap);align-items:baseline}
@@ -519,7 +519,7 @@ html[lang=bg] .status{--fit:7.6} /* "wandered off." 5.99, "Тази страни
 .status[data-status=error]{--fit:5.5} /* "went wrong." 5.43 */
 html[lang=bg] .status[data-status=error]{--fit:5} /* "се обърка." 4.94 */
 .status[data-status=offline]{--fit:6.5} /* "No connection," 6.44 */
-html[lang=bg] .status[data-status=offline]{--fit:6.7} /* "Няма връзка" 6.62 */
+html[lang=bg] .status[data-status=offline]{--fit:6.6} /* "няма връзка." 6.52 */
 .status h1{font-size:min(clamp(52px,min(8.4 * var(--u),15 * var(--vh)),150px),(100 * var(--u) - 2 * var(--gutter) - var(--art) - var(--col-gap)) / var(--fit))}
 .status__label{margin-bottom:clamp(14px,1.6 * var(--u),26px);color:var(--accent);font:700 clamp(17px,1.35 * var(--u),22px)/1 var(--label);letter-spacing:.14em;text-transform:uppercase}
 .status__body{max-width:40ch;margin-top:var(--gap);color:var(--muted)}

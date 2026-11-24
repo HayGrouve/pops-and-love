@@ -29,7 +29,8 @@ const ogImage = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-wh
    connection, worker or frame has to follow. The pages are prerendered, so the policy has no nonces: 'unsafe-inline' for scripts
    covers Next's inline bootstrap (self.__next_f.push(...)), whose content changes with every build; the JSON-LD block is data,
    which CSP does not govern. Everything else the site loads is its own: Vercel Web Analytics and Speed Insights are served from
-   /_vercel/* on the same origin. */
+   hashed first-party paths on the same origin (/18518ad607e76dff/script.js and the like, answered by Vercel's edge; see Analytics
+   in the README). */
 const onVercel = process.env.VERCEL === '1';
 /* Preview deployments carry the Vercel Toolbar (comments, sharing), which loads from vercel.live and talks to Pusher; production
    never loads it. The hosts are Vercel's documented list (vercel.com/docs/vercel-toolbar/managing-toolbar). */

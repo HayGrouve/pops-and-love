@@ -3,6 +3,15 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = 'en';
 
+/** Every page's path below its language: '' for the home page (/bg, /en), '/privacy' for the privacy notice. Each also answers at
+    its unprefixed address (/, /privacy: hreflang x-default), which proxy.ts sends to the visitor's language. */
+export const pagePaths = ['', '/privacy'] as const;
+export type PagePath = (typeof pagePaths)[number];
+
+export function isPagePath(value: string): value is PagePath {
+  return (pagePaths as readonly string[]).includes(value);
+}
+
 /** The cookie the language switcher sets: a visitor's own choice, which beats Accept-Language on `/` */
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
 
