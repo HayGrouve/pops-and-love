@@ -330,6 +330,15 @@ function Close({ t }: { t: Dictionary }) {
             </span>
           </span>
         </a>
+        <a className="link" href={CONTACT.tiktok} rel="me noopener">
+          <Icon name="tiktok" />
+          <span>
+            {'TikTok '}
+            <span translate="no" lang="en">
+              {CONTACT.tiktokHandle}
+            </span>
+          </span>
+        </a>
       </p>
     </section>
   );

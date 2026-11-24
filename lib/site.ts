@@ -24,6 +24,8 @@ export const CONTACT = {
   telephoneLocal: '0878 837 052',
   instagram: 'https://www.instagram.com/popsandlovee/',
   instagramHandle: '@popsandlovee',
+  tiktok: 'https://www.tiktok.com/@popsandlovee',
+  tiktokHandle: '@popsandlovee',
 } as const;
 
 /** The page background (black cherry): theme colour, icons, Open Graph image */

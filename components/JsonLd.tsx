@@ -35,7 +35,7 @@ export function JsonLd({ locale }: { locale: Locale }) {
         description: t.meta.description,
         email: CONTACT.email,
         telephone: CONTACT.telephone,
-        sameAs: [CONTACT.instagram],
+        sameAs: [CONTACT.instagram, CONTACT.tiktok],
         image: `${SITE_URL}/img/pop-06-hero-vase-cut-1200.webp`,
         logo: `${SITE_URL}${iconUrl('icon-512.png')}`,
         areaServed: { '@type': 'Country', name: 'Bulgaria' },
