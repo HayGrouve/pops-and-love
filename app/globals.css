@@ -45,7 +45,9 @@
   --spring:cubic-bezier(.34,1.56,.64,1); /* overshoots a touch, for things that come forward on hover; they settle back on --ease */
   --stagger:70ms;
 }
-@supports (height:1dvh){:root{--vh:1dvh}}
+/* The small viewport (a phone with its toolbars showing): it stays put while the page scrolls, where dvh would grow as the address
+   bar slides away and push everything below the hero down mid-scroll */
+@supports (height:1svh){:root{--vh:1svh}}
 @supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.071,.241,.452,.664,.847,.987,1.081,1.132,1.148,1.138,1.114,1.083,1.052,1.024,1.003,.989,.981,.978,.979,.983,.987,.992,.996,1)}} /* a damped spring: one 15% overshoot, one small dip */
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:hidden;overflow-x:clip;color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -450,6 +452,7 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .close h2{font-size:min(clamp(48px,17vw,108px),var(--close-max,999px))}
   .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   .footer__row{flex-direction:column-reverse;align-items:flex-start}
+  .footer__row p{align-self:center} /* the copyright line sits centred under the links, above the centred-looking wordmark */
 }
 @media (max-width:599px){
   .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}

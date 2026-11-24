@@ -5,7 +5,8 @@
  * hydrated, one effect wires up the server-rendered markup, which is complete and usable without it.
  *   - scroll reveal ([data-rise])
  *   - in-page links that glide, with focus management
- *   - the flavour guide: pops that lift, talking speech bubbles (popovers), a live region, the first-visit hint
+ *   - the flavour guide: pops that lift, talking speech bubbles (popovers), a live region, the first pop's greeting, the
+ *     first-visit hint
  *   - hero parallax
  *   - the language switcher remembering a choice (the NEXT_LOCALE cookie)
  * Every listener, observer and timer is torn down on unmount (React runs effects twice in development).
@@ -225,10 +226,15 @@ function flavours(signal: AbortSignal): Cleanup | void {
   let inView = false;
   let over = false;
   let hintObserver: IntersectionObserver | null = null;
+  // The greeting (declared here for cleanup, set up below)
+  let greeted = false;
+  let greeting = false;
+  let greetTimer = 0;
 
   function cleanup() {
     clearTimeout(rest);
     clearTimeout(timer);
+    clearTimeout(greetTimer);
     cancelAnimationFrame(raf);
     hintObserver?.disconnect();
     document.querySelectorAll('.say').forEach((say) => {
@@ -248,8 +254,9 @@ function flavours(signal: AbortSignal): Cleanup | void {
   // a click in that same column then leaves it closed instead of opening it again.
   document.addEventListener(
     'pointerdown',
-    () => {
+    (e) => {
       down = open;
+      if (e.target instanceof Element && e.target.closest('.pops')) greeted = true; // the visitor got there first
     },
     { capture: true, signal },
   );
@@ -309,7 +316,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
         if (state === 'open') {
           open = li;
           desc.textContent = words(say);
-          found();
+          if (!greeting) found();
         } else {
           back = say.contains(document.activeElement);
           if (open === li) open = null;
@@ -442,6 +449,56 @@ function flavours(signal: AbortSignal): Cleanup | void {
     );
     hintObserver.observe(card);
   }
+
+  /* The greeting: the first pop's bubble opens by itself, once per page view, so it is plain that the pops talk. It waits until
+     most of the guide is in view (as the hints do), with that pop's ball wholly on screen and room for most of the bubble under
+     it, and for the page to be still for 0.45s, so it never opens mid-glide or mid-swipe and is placed where the guide comes to
+     rest. Not if a bubble is already open or the visitor has pressed on the pops first. It moves no focus, says nothing to the
+     live region (a screen reader finds it from the ball, which reads as expanded), and doesn't count as the visitor finding the
+     bubbles, so the hints may still follow once it is closed. Once closed (or scrolled away) it stays closed. */
+  function greet() {
+    clearTimeout(greetTimer);
+    if (greeted) return;
+    if (open) {
+      greeted = true;
+      return;
+    }
+    const vh = innerHeight;
+    const c = card.getBoundingClientRect();
+    const first = pops!.firstElementChild as HTMLElement;
+    const r = button(first).getBoundingClientRect();
+    if (Math.min(c.bottom, vh) - Math.max(c.top, 0) < 0.6 * Math.min(c.height, vh) || r.top < 0 || r.bottom > vh) return;
+    // and room under the ball for most of the bubble (measured unseen: it is fixed, so this moves nothing; the ball's lifted middle
+    // and radius as in place()): its greeting and words on screen, at most the foot of its list below the fold
+    const say = bubble(first);
+    say.style.display = 'block';
+    say.style.visibility = 'hidden';
+    const h = say.offsetHeight;
+    say.style.display = say.style.visibility = '';
+    const lifted = r.top + r.width / 2 - (motion ? r.width * 0.16 : 0) + (r.width / 2) * (motion ? 1.07 : 1);
+    if (lifted + 28 + 0.75 * h > vh) return;
+    if (Date.now() - moved < 450) {
+      greetTimer = window.setTimeout(greet, 450);
+      return;
+    }
+    greeted = true;
+    greeting = true;
+    speak = false;
+    (say.showPopover as (options?: { source?: HTMLElement }) => void)({ source: button(first) });
+    greeting = false;
+    place(true);
+  }
+  addEventListener(
+    'scroll',
+    () => {
+      if (!greeted) {
+        clearTimeout(greetTimer);
+        greetTimer = window.setTimeout(greet, 450);
+      }
+    },
+    on,
+  );
+  greet(); // a page opened at #flavours, or reloaded further down
 
   /* Hanging from the pop: under its ball (its middle and radius once lifted), so it never covers that ball and the pops beside it
      stay clickable. It goes over the ball instead only where that keeps it among the pops (never over the heading or off the top of
