@@ -49,6 +49,8 @@ const polys = {
 const pearls = [[66, 287, 26], [170, 207, 24], [201, 203, 22], [243, 167, 20], [377, 163, 23], [487, 256, 27], [497, 297, 27], [603, 274, 26], [396, 343, 29], [464, 332, 29], [421, 400, 27], [682, 342, 27], [721, 337, 24], [796, 417, 25], [812, 447, 24], [795, 497, 27], [843, 492, 27]];
 // The hairline crack across the pale pop, traced roughly; the retouch finds the line itself near this path.
 const crack = [[40, 432], [86, 417], [129, 408], [229, 411], [261, 423], [357, 428], [389, 431], [430, 440], [457, 456], [500, 467], [550, 492], [607, 499], [686, 531], [720, 537]];
+// Lone white specks on a coating (not pearls): centre and the radius to fill.
+const specks = [[1508, 596, 10]];
 // x of the line between the middle and the right pop
 const divider = (y) => (y < 560 ? 2032 : y < 650 ? 2030 : y < 700 ? 2030 - ((y - 650) / 50) * 38 : 1992);
 
@@ -92,6 +94,7 @@ async function recolour(file, sc, dy, name) {
   const circles = (pad, sig) => draw(pearls.map(([x, y, r]) => `<circle cx="${px(x)}" cy="${py(y)}" r="${px(r + pad)}" fill="#fff"/>`).join(''), sig);
 
   // 1. The crack: a thin dark ridge near its traced path, filled from both sides (a blur that skips the crack's own pixels).
+  //    A stray white speck on the middle pop is filled the same way.
   {
     const d = crack.map(([x, y], k) => `${k ? 'L' : 'M'}${px(x)},${py(y)}`).join(' ');
     const band = await draw(`<path d="${d}" fill="none" stroke="#fff" stroke-width="${px(44)}" stroke-linecap="round" stroke-linejoin="round"/>`, Math.max(0.5, 3 * sc));
@@ -103,6 +106,9 @@ async function recolour(file, sc, dy, name) {
     const fine = await gray(g8, Math.max(0.4, sc));
     const m8 = Buffer.alloc(N);
     for (let i = 0; i < N; i++) if (band[i] > 0) m8[i] = Math.round(band[i] * ss((lo[i] - fine[i]) / Math.max(lo[i], 1), 0.012, 0.03) * (1 - shadow[i] / 255));
+    // the specks go the same way
+    const dots = await draw(specks.map(([x, y, r]) => `<circle cx="${px(x)}" cy="${py(y)}" r="${px(r)}" fill="#fff"/>`).join(''), Math.max(0.5, 1.5 * sc));
+    for (let i = 0; i < N; i++) if (dots[i] > m8[i]) m8[i] = dots[i];
     const mB = await gray(m8, Math.max(0.6, 2.5 * sc));
     const m = new Float32Array(N);
     const keep = Buffer.alloc(N);
@@ -110,12 +116,15 @@ async function recolour(file, sc, dy, name) {
       m[i] = Math.min(1, (mB[i] / 255) * 3);
       keep[i] = Math.round(255 * (1 - m[i]));
     }
+    // the blur's kernel is cut off at 20% of its peak by default, about 1.8 sigma out: too short to reach the middle of a filled
+    // disc, which then keeps a dot of the speck. Cut it off at 0.1% instead.
     const sig = Math.max(1.2, 6 * sc);
-    const kb = await gray(keep, sig);
+    const wide = (buf) => sharp(buf, one).blur({ sigma: sig, minAmplitude: 0.001 }).toColourspace('b-w').raw().toBuffer();
+    const kb = await wide(keep);
     for (let c = 0; c < 3; c++) {
       const ch = Buffer.alloc(N);
       for (let i = 0; i < N; i++) ch[i] = Math.round(data[i * 4 + c] * (1 - m[i]));
-      const cb = await gray(ch, sig);
+      const cb = await wide(ch);
       for (let i = 0; i < N; i++) {
         if (m[i] <= 0 || kb[i] <= 2) continue;
         const grain = ((((i * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 5; // a little grain back, so the fill is not a smooth streak
@@ -127,8 +136,8 @@ async function recolour(file, sc, dy, name) {
   const Y = new Float32Array(N);
   for (let i = 0; i < N; i++) Y[i] = 0.2126 * LUT[data[i * 4]] + 0.7152 * LUT[data[i * 4 + 1]] + 0.0722 * LUT[data[i * 4 + 2]];
   // smoothed copies for the colour keys (the source is a lossy WebP: its chroma comes in blocks)
-  const sm = await sharp(file).ensureAlpha().blur(Math.max(0.5, 1.5 * sc)).raw().toBuffer();
-  const sm4 = await sharp(file).ensureAlpha().blur(Math.max(0.6, 3.5 * sc)).raw().toBuffer();
+  const sm = await sharp(data, { raw: { width: W, height: H, channels: 4 } }).blur(Math.max(0.5, 1.5 * sc)).raw().toBuffer(); // of the retouched pixels: a filled speck must key as coating
+  const sm4 = await sharp(data, { raw: { width: W, height: H, channels: 4 } }).blur(Math.max(0.6, 3.5 * sc)).raw().toBuffer();
 
   const pL = await poly(polys.left, Math.max(0.6, 2.2 * sc));
   const pM = await poly(polys.mid, Math.max(0.6, 3 * sc));
