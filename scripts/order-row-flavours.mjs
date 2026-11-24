@@ -40,7 +40,7 @@ const looks = {
 // Outlines, generous where a pop meets the dark and close where it meets paper or its neighbour.
 const polys = {
   left: [[-20, 345], [-20, 250], [30, 268], [95, 240], [140, 215], [150, 165], [225, 140], [246, 120], [246, -20], [410, -20], [410, 190], [440, 205], [470, 222], [525, 235], [570, 238], [640, 245], [660, 300], [740, 305], [760, 372], [800, 385], [845, 400], [850, 460], [880, 470], [884, 520], [882, 560], [892, 620], [899, 680], [904, 740], [903, 780], [899, 805], [891, 822], [866, 845], [862, 868], [862, 1000], [-20, 1000]],
-  mid: [[1335, 150], [1490, 150], [1495, 215], [1560, 222], [1620, 200], [1710, 205], [1790, 255], [1850, 300], [1885, 330], [1915, 385], [1955, 440], [1990, 500], [2014, 570], [2024, 645], [2016, 662], [1960, 662], [1913, 700], [1869, 772], [1847, 800], [1802, 825], [1758, 868], [1702, 890], [1658, 925], [1602, 925], [1558, 936], [1524, 925], [1480, 936], [1424, 925], [1369, 902], [1313, 892], [1258, 870], [1202, 848], [1147, 825], [1091, 790], [1047, 757], [1020, 722], [990, 715], [985, 600], [1020, 520], [1025, 440], [1085, 400], [1095, 330], [1150, 300], [1215, 295], [1290, 270], [1330, 235]],
+  mid: [[1335, 150], [1490, 150], [1495, 215], [1560, 222], [1620, 200], [1710, 205], [1790, 255], [1850, 300], [1885, 330], [1915, 385], [1955, 440], [1990, 500], [2014, 570], [2022, 630], [2016, 645], [1972, 645], [1970, 661], [1916, 661], [1915, 697], [1882, 697], [1880, 748], [1850, 748], [1847, 800], [1802, 825], [1758, 868], [1702, 890], [1658, 925], [1602, 925], [1558, 936], [1524, 925], [1480, 936], [1424, 925], [1369, 902], [1313, 892], [1258, 870], [1202, 848], [1147, 825], [1091, 790], [1047, 757], [1020, 722], [990, 715], [985, 600], [1020, 520], [1025, 440], [1085, 400], [1095, 330], [1150, 300], [1215, 295], [1290, 270], [1330, 235]],
   right: [[2400, 290], [2590, 290], [2600, 340], [2660, 368], [2700, 360], [2770, 385], [2830, 425], [2880, 470], [2925, 520], [2960, 600], [2995, 700], [3005, 800], [2980, 870], [2930, 898], [2850, 905], [2760, 908], [2680, 918], [2600, 932], [2520, 950], [2450, 975], [2400, 1000], [2370, 985], [2330, 1000], [2290, 1015], [2230, 1010], [2200, 1005], [2120, 1035], [2060, 1058], [2015, 1070], [1992, 1050], [1992, 700], [2028, 650], [2032, 590], [2080, 545], [2110, 520], [2180, 460], [2240, 400], [2320, 385], [2390, 370]],
   // the right pop's wooden stick: stays wood
   rightStick: [[2405, 250], [2578, 250], [2553, 310], [2522, 330], [2433, 345]],
@@ -143,6 +143,7 @@ async function recolour(file, sc, dy, name) {
   const pM = await poly(polys.mid, Math.max(0.6, 3 * sc));
   const pR = await poly(polys.right, Math.max(0.6, 5 * sc));
   const zoneR = await poly(polys.right, Math.max(2, 22 * sc)); // the right pop and a soft margin around it
+  const zoneM = await poly(polys.mid, Math.max(2, 22 * sc)); // the same for the middle pop
   const stickR = await poly(polys.rightStick, Math.max(0.6, 3 * sc));
   // a lone pearl out on the right pop's shaded side
   const lone = await draw(`<circle cx="${px(2937)}" cy="${py(838)}" r="${px(44)}" fill="#fff"/>`, Math.max(0.6, 8 * sc));
@@ -202,7 +203,7 @@ async function recolour(file, sc, dy, name) {
   const pearl = await gray(pearl8, Math.max(0.5, 2.2 * sc));
 
   // 4. The weights: how much of each pixel is lemon (wl), raspberry (wm), blueberry (wr), and where leftover pink turns violet (sw).
-  const wl = new Float32Array(N), wm = new Float32Array(N), wr = new Float32Array(N), sw = new Float32Array(N);
+  const wl = new Float32Array(N), wm = new Float32Array(N), wr = new Float32Array(N), sw = new Float32Array(N), nt = new Float32Array(N);
   const stickA = (195 + dy) * sc, stickB = (100 + dy) * sc, stickX0 = 240 * sc, stickX1 = 415 * sc;
   const feather = Math.max(1.5, 4 * sc);
   for (let y = 0; y < H; y++) {
@@ -222,6 +223,11 @@ async function recolour(file, sc, dy, name) {
         wm[i] = pk * (pM[i] / 255) * ss(Y[i], 0.012, 0.05);
         wr[i] = pk * (pR[i] / 255) * ss(Y[i], 0.005, 0.011) * (1 - stickR[i] / 255);
       }
+      if (zoneM[i] > 12) {
+        // ...and around the raspberry pop: the paper of its case is tinted pink where the pop shows through. Next to a deep
+        // raspberry that reads as colour run onto the paper, so the paper goes back to its own lilac white (red down to blue).
+        nt[i] = ss(zoneM[i] / 255, 0.06, 0.45) * ss(divider(y / sc - dy) * sc - x, -2 * sc, 6 * sc) * ss(Y[i], 0.04, 0.1) * ss((B - G) / mx, -0.12, -0.03) * ss((R - B) / mx, 0, 0.05) * a;
+      }
       if (zoneR[i] > 12) {
         // what is left of the pink around the blueberry pop (it shows through the rim of its paper case, it rims the pearls)
         sw[i] = ss(zoneR[i] / 255, 0.06, 0.45) * ss(x - divider(y / sc - dy) * sc, -2 * sc, 6 * sc) * ss(Y[i], 0.02, 0.06) * ss((B - G) / mx, -0.12, -0.03) * ss((R - B) / mx, -0.01, 0.04) * a * (1 - lone[i] / 255) * (1 - stickR[i] / 255);
@@ -234,7 +240,29 @@ async function recolour(file, sc, dy, name) {
     return b;
   };
   const wlS = await gray(toB(wl), Math.max(0.4, sc)), wmS = await gray(toB(wm), Math.max(0.4, sc)), wrS = await gray(toB(wr), Math.max(0.4, sc));
-  const swS = await gray(toB(sw), Math.max(0.5, 2.5 * sc));
+  const swS = await gray(toB(sw), Math.max(0.5, 2.5 * sc)), ntS = await gray(toB(nt), Math.max(0.5, 2.5 * sc));
+
+  // The raspberry pop's edge. A pixel on the border of the coating is part coating, part paper (or pearl), so it is brighter
+  // than the coating beside it; painted raspberry at that brightness it becomes a hot pink line along the paper. Border pixels
+  // are painted as dark as the coating just inside them instead.
+  const insideM = await gray(wmS, Math.max(1, 5 * sc)); // 255 well inside the coating, falling off towards its border
+  const reach = (buf) => sharp(buf, one).blur({ sigma: Math.max(2, 14 * sc), minAmplitude: 0.001 }).toColourspace('b-w').raw().toBuffer();
+  const num8 = Buffer.alloc(N), den8 = Buffer.alloc(N);
+  for (let i = 0; i < N; i++) {
+    const k = (wmS[i] / 255) * ss(insideM[i] / 255, 0.9, 1);
+    den8[i] = Math.round(255 * k);
+    num8[i] = Math.round(255 * k * Math.sqrt(Math.min(1, Y[i])));
+  }
+  const numM = await reach(num8), denM = await reach(den8);
+  //   Returns [luminance to paint with, share of the pixel that is coating at all]: a border pixel much brighter than the
+  //   coating beside it is paper that has taken on some pink (the top edges of the folds), not coating, and is not painted.
+  const coatM = (i) => {
+    const e = 1 - ss(insideM[i] / 255, 0.8, 0.99);
+    if (e <= 0) return [Y[i], 1];
+    if (denM[i] < 4) return [Y[i], 1 - e * ss(Y[i], 0.06, 0.12)]; // a bright scrap with no coating near it (the tips of the folds beside the next pop): paper
+    const near = (numM[i] / denM[i]) ** 2; // luminance of the coating nearby
+    return [Y[i] * (1 - e) + Math.min(Y[i], near * 1.1) * e, 1 - e * ss(Y[i] / Math.max(near, 1e-4), 1.3, 1.8)];
+  };
 
   // 5. Paint.
   const out = Buffer.from(data);
@@ -245,12 +273,17 @@ async function recolour(file, sc, dy, name) {
       out[i * 4] = data[i * 4] = Math.round(R + (B - R) * t);
       out[i * 4 + 2] = data[i * 4 + 2] = Math.round(B + (R - B) * t);
     }
-    const a = wlS[i] / 255, b = wmS[i] / 255, c = wrS[i] / 255, w = a + b + c;
+    if (ntS[i] > 0) {
+      const t = ntS[i] / 255, R = data[i * 4], B = data[i * 4 + 2];
+      if (R > B) out[i * 4] = data[i * 4] = Math.round(R + (B - R) * t);
+    }
+    const [yM, shareM] = wmS[i] > 0 ? coatM(i) : [0, 0];
+    const a = wlS[i] / 255, b = (wmS[i] / 255) * shareM, c = wrS[i] / 255, w = a + b + c;
     if (w <= 0.003) continue;
     const acc = [0, 0, 0];
     const add = (weight, o) => { for (let k = 0; k < 3; k++) acc[k] += weight * o[k]; };
     if (a > 0) add(a, recol(looks.lemon, Y[i]));
-    if (b > 0) add(b, recol(looks.raspberry, Y[i]));
+    if (b > 0) add(b, recol(looks.raspberry, yM));
     if (c > 0) {
       const e = lone[i] / 255; // around the lone pearl the coating is taken as dark as the shade it sits in, or its glow turns into a bright ring
       add(c, recol(looks.blueberry, Y[i] * (1 - e) + Math.min(Y[i], 0.016) * e));
