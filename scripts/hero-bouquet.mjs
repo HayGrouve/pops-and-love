@@ -14,23 +14,25 @@
 //   strength, its lit edge (no dark rim there) and its fall into a deep shade, and each ball looks it up by the direction each
 //   point faces, turned so the sheen is at the upper left, where the bouquet photo's light is. The mid-tones are eased a little
 //   lighter, as in the owner's favourite earlier version; each flavour's exposure and saturation are set in BALLS and SAT.
-// - Fine detail: the coating's real satin texture and soft lumps, from the guide's high-resolution source photo
-//   (design/assets/img/pop-flavour-source-crop.jpg): the photo over a smooth version of itself, from its clean, evenly lit part
-//   (no drizzle, speckles, neck or rim), laid over each ball in overlapping windows from random places, so no two pops match.
-// - On top, the light's own reflection: a soft highlight at about half past ten, a third of the way out, broken up by the same
-//   real texture (lumpy, as a satin sheen is), lighter and a little whiter than the coating round it, never white.
-// - Flecks of vanilla bean and fruit under the coating: the real speckles cut out of the source photo (only the rounder ones),
-//   each scaled to a size drawn from the guide's spread, turned at random, scattered with a slight clumping, fading from a dark
-//   core to nothing at its edge, and coloured dark brown, a deep shade of the pop's own colour, or light tan, tinted by a
-//   colourful coating; the highlight passes over them.
+// - Fine detail: only the finest grain of the coating, its one- and two-pixel satin tooth, from the guide's high-resolution
+//   source photo (design/assets/img/pop-flavour-source-crop.jpg), laid over each ball in overlapping windows from random places,
+//   so no two pops match. Its softer mottle is left out (it read as smoke). The grain shows most in the highlight, least in
+//   shade.
+// - On top, the light's own reflection: a smooth, broad highlight at about half past ten, a third of the way out, lighter and a
+//   little whiter than the coating round it but never white, its outline bent by a few very broad, gentle swells.
+// - Flecks of vanilla bean and fruit under the coating, of three kinds (tiny dark cores in a faint halo, soft dots in a deep
+//   shade of the pop's own colour, a few longer flakes), shaped as real speckles cut out of the source photo, some lying deeper
+//   in the coating; the highlight brightens them, in their own colour. A few lie on the collar too.
 // - Each ball is a little out of round: a seeded height field (slow swells, a squash, a few soft dents) bends its outline and
 //   tilts the surface a little. The side away from the light darkens a little more at its edge; a faint rim of light catches the
-//   right-hand edges. The far-left pop, darkened under the headline's end, never goes darker than the page.
-// - Each casts a soft shadow on whatever is behind it, down and right, darkest close to its edge. Where its stick goes in, the
-//   coating curves in to a sleeve round the stick, in one smooth piece with the ball, and ends a little way down it in an
-//   uneven, beaded edge, as on the guide's pops.
+//   right-hand edges. The far-left pop, which the headline's end overlaps on wide screens, is darkened there evenly, its
+//   outline crisp and its left edge catching a faint rim of light.
+// - Each casts a soft shadow on whatever is behind it, down and right, away from the light, tight where balls nearly touch.
+//   Where its stick goes in, the coating curves in to a sleeve round the stick, in one smooth piece with the ball, and ends a
+//   little way down it in an uneven, beaded drip edge, as on the guide's pops. The stick below is in the ball's shade, as is a
+//   stick close behind another ball.
 // The sticks are the photograph's, below the old coating; above that each is carried on, straight, up into its ball. The vase and
-// everything from BOTTOM down are untouched. Which ball gets which flavour, and where each sits, is BALLS below. Everything
+// everything from STICK_BOTTOM down are untouched. Which ball gets which flavour, and where each sits, is BALLS below. Everything
 // random is seeded, so a re-run makes the same picture.
 import sharp from 'sharp';
 
@@ -42,16 +44,16 @@ const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 
 // The bouquet, back to front: centre and radius in the pixels of the 1760x2328 file, its exposure (gain, linear: how much lighter
 // or darker than its guide pop it is printed, set so that each pop's mid-tones are as light and as colourful as in the owner's
-// favourite earlier version, a little more; the pops at the back a little darker), and for the back row how far its surface is
-// out of focus (a blur of its flecks and texture, in px; never of its outline, which stays crisp against its neighbours). A,
-// the top; B, back left; D, back right; C, the middle; E, far left (the headline's end lies over it on wide screens, and the cut
-// darkens it there as the chocolate one did); H, far right; G and F, the two big pops in front.
+// favourite earlier version, a little more), whether it is in the back row (its highlight a touch dimmer), and for the far-left
+// one the size of its hollow and sleeve (see the neck). A, the top; B, back left; D, back right; C, the middle; E, far left
+// (the headline's end lies over it on wide screens, and the cut darkens it there as the chocolate one did); H, far right; G and
+// F, the two big pops in front.
 const BALLS = [
-  { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, gain: 0.72, focus: 0.6 },
-  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, gain: 0.62, focus: 0.6 },
-  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, gain: 0.7, focus: 0.6 },
-  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, gain: 0.62, focus: 0.4 },
-  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, gain: 1.0 },
+  { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, gain: 0.75, back: true },
+  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, gain: 0.62, back: true },
+  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, gain: 0.7, back: true },
+  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, gain: 0.62, back: true },
+  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, gain: 1.0, fillet: 0.1, sleeve: 0.44 },
   { id: 'H', flavour: 'raspberry', x: 1478, y: 628, r: 225, gain: 1.15 },
   { id: 'G', flavour: 'blueberry', x: 1105, y: 672, r: 258, gain: 1.1 },
   { id: 'F', flavour: 'raspberry', x: 585, y: 628, r: 282, gain: 1.1 },
@@ -66,7 +68,8 @@ const STICKS = [
   { top: 919, l: [-0.2404, 1388.2], r: [-0.2383, 1427.8], ball: 'D' },
   { top: 838, l: [-0.4204, 1660], r: [-0.3714, 1654.1], ball: 'H' },
 ];
-const BOTTOM = 1010; // nothing is changed from here down (the vase starts at about 1080)
+const BOTTOM = 1010; // no ball reaches below this
+const STICK_BOTTOM = 1060; // nothing is changed from here down (the vase's rim starts at about 1068; above it there are only sticks)
 
 const LUT = Float32Array.from({ length: 256 }, (_, i) => {
   const v = i / 255;
@@ -164,6 +167,11 @@ function gblur(a, W, H, sigma) {
 function nblur(a, m, W, H, sigma) {
   const den = gblur(m, W, H, sigma), num = gblur(a.map((v, i) => v * m[i]), W, H, sigma);
   return { v: num.map((v, i) => (den[i] > 1e-5 ? v / den[i] : 0)), den };
+}
+// a 3x3 binomial blur of a square float image of side n, at pixel i (edges clamped)
+function gblur1(a, n, i) {
+  const x = i % n, y = (i / n) | 0, at = (dx, dy) => a[Math.min(n - 1, Math.max(0, y + dy)) * n + Math.min(n - 1, Math.max(0, x + dx))];
+  return (4 * at(0, 0) + 2 * (at(-1, 0) + at(1, 0) + at(0, -1) + at(0, 1)) + at(-1, -1) + at(1, -1) + at(-1, 1) + at(1, 1)) / 16;
 }
 // bilinear lookup in a float image (edges clamped)
 function bil(a, W, H, x, y) {
@@ -334,14 +342,14 @@ async function sourcePhoto() {
       sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
     }
     const tr = (sxx + syy) / n, det = (sxx * syy - sxy * sxy) / (n * n), l1 = tr / 2 + Math.sqrt(Math.max(0, (tr * tr) / 4 - det)), l2 = tr - l1;
-    if (Math.sqrt(l1 / Math.max(l2, 1e-6)) > 2) continue;
-    stamps.push({ w, h, a: sm, cx: mx + 0.5, cy: my + 0.5, eq: 2 * Math.sqrt(n / Math.PI) });
+    const aspect = Math.sqrt(l1 / Math.max(l2, 1e-6));
+    if (aspect > 2) continue;
+    stamps.push({ w, h, a: sm, cx: mx + 0.5, cy: my + 0.5, eq: 2 * Math.sqrt(n / Math.PI), aspect });
   }
   // The coating's real texture: each pixel over a smooth version of the coating round it (a blur of 4% of the radius that skips
-  // marks), so its slow shading goes and its satin grain and soft lumps stay. Taken from the evenly lit part right of the
-  // drizzle and above the neck, well inside the rim (where it is seen face on, not squeezed), and with every mark more than 5%
-  // darker or lighter than the coating (speckles, the drizzle's edge) taken out with a margin; those holes are left to the
-  // windows of the quilt.
+  // marks), so its slow shading goes and its satin grain stays (only the finest of it is used, in section 6). Taken from the
+  // evenly lit part right of the drizzle and above the neck, well inside the rim (where it is seen face on, not squeezed), and
+  // with every mark more than 5% darker or lighter than the coating (speckles, the drizzle's edge) taken out with a margin.
   const Ys = blurS(Y, 0.8);
   let ok = Float32Array.from(inside), base;
   for (let it = 0; it < 3; it++) {
@@ -361,6 +369,21 @@ async function sourcePhoto() {
     d[y * eW + x] = v;
     m[y * eW + x] = 1;
     s1 += v; s2 += v * v; sn++;
+  }
+  // The holes (marks) are filled with the clean texture a set distance away, so that only the photo's own grain is left
+  // anywhere in it: a hole's edge, high-passed, showed as a faint ring.
+  const d0 = Float32Array.from(d), m0 = Float32Array.from(m);
+  const offs = [[37, 11], [-29, 23], [17, -41], [-45, -13], [53, 31], [-11, 47], [61, -19], [-57, 37], [29, 59], [-37, -53], [73, 7], [-71, -29]];
+  for (let y = 0; y < eH; y++) for (let x = 0; x < eW; x++) {
+    const j = y * eW + x;
+    if (m0[j]) continue;
+    for (const [ox, oy] of offs) {
+      const xx = x + ox, yy = y + oy;
+      if (xx < 0 || yy < 0 || xx >= eW || yy >= eH || !m0[yy * eW + xx]) continue;
+      d[j] = d0[yy * eW + xx];
+      m[j] = 1;
+      break;
+    }
   }
   console.log(`source ball r ${R.toFixed(0)} px: ${stamps.length} of ${found} speckles kept as stamps; texture ${eW}x${eH} px, ${Math.round((100 * sn) / (eW * eH))}% clean, ${(100 * Math.sqrt(s2 / sn - (s1 / sn) ** 2)).toFixed(1)}% rms`);
   return { R, stamps, detail: { W: eW, H: eH, d, m } };
@@ -533,7 +556,7 @@ const NRIM = 2048;
 const TILT = 0.4;
 function surface(b, n) {
   const seed = 4099 + n * 104729, rand = rng(seed);
-  const big = perlin(seed + 1), mid = perlin(seed + 2), mot = perlin(seed + 4), o = Array.from({ length: 9 }, () => rand() * 50);
+  const big = perlin(seed + 1), mid = perlin(seed + 2), o = Array.from({ length: 9 }, () => rand() * 50);
   // a slight squash along a random axis, not quite in the picture's plane
   const qa = rand() * Math.PI, q = norm3(Math.cos(qa), Math.sin(qa), rand() - 0.5), squash = 0.012 + 0.014 * rand();
   // two to four soft dents, each with a faint raised lip, on the side facing us
@@ -568,12 +591,10 @@ function surface(b, n) {
     const gp = gx * x + gy * y + gz * z;
     return norm3(x - (gx - gp * x), y - (gy - gp * y), z - (gz - gp * z));
   };
-  // a faint, slow mottle in the coating's colour, about 1% either way, so two pops of one flavour are not one print
-  const tone = (x, y, z) => 1 + 0.035 * mot(4 * x + o[2], 4 * y + o[5], 4 * z + o[8]) + 0.02 * mot(11 * x + o[1], 11 * y + o[4], 11 * z + o[7]);
   // its own small variation of the guide's light: a few degrees of turn and a slow warp of where the guide is looked up, so no
   // two sheens have quite the same shape
   const look = { turn: (rand() - 0.5) * 0.16, warp: perlin(seed + 5), wo: [rand() * 40, rand() * 40] };
-  return { rim, normal, tone, rand, look };
+  return { rim, normal, rand, look };
 }
 
 // the ball's outline: its radius (in the file's pixels) towards (dx, dy) from its centre
@@ -605,12 +626,23 @@ function neckOf(b, S) {
   const qc = (b.x - cc) * ay - b.y * ax; // the ball's centre, across from the stick's centre line
   const rs = rimR(b, S, ax, ay), te = Math.sqrt(rs * rs - qc * qc); // the ball's radius down the stick; where the stick goes in
   const cw = st.half + 3; // the sleeve's radius: a little more than the stick's
-  const k = (0.27 + 0.12 * S.rand()) * b.r, Lc = (0.24 + 0.1 * S.rand()) * b.r, ph = S.rand() * 2 * Math.PI, dq = S.rand() * 1.4 - 0.7;
-  // where the sleeve ends: not quite level, longer where a drop ran a little further, and beaded along its edge
-  const bq = [S.rand() * 1.6 - 0.8, S.rand() * 1.6 - 0.8];
+  let k = (0.27 + 0.12 * S.rand()) * b.r, Lc = (0.24 + 0.1 * S.rand()) * b.r;
+  const ph = S.rand() * 2 * Math.PI;
+  let dq = S.rand() * 1.4 - 0.7;
+  // where the sleeve ends: not quite level, longer where a drop ran a little further, and beaded and rippled along its edge, a
+  // few pixels either way (never a ruler-straight cut); the drop always where it can be seen
+  const bq = [S.rand() * 1.6 - 0.8, S.rand() * 1.6 - 0.8], ph2 = S.rand() * 2 * Math.PI, ph3 = S.rand() * 2 * Math.PI;
+  dq = Math.max(-0.55, Math.min(0.55, dq));
+  // a ball whose stick goes in far off its middle (the far-left one) has only a small hollow, so its round bottom stays round
+  if (b.fillet) k = b.fillet * b.r;
+  // the far-left one's sleeve is longer, so that its end shows below the front pop that hides most of it; and no sleeve may run
+  // past BOTTOM, below which no ball is drawn (one that did ended in a ruler-straight cut)
+  if (b.sleeve) Lc = b.sleeve * b.r;
+  Lc = Math.min(Lc, ((BOTTOM - 14 - b.y) / ay - te - 7) / 1.24);
   const end = (q) =>
     te + Lc * (1 + 0.06 * Math.sin((2.2 * q) / cw + ph) + 0.16 * Math.exp(-(((q / cw - dq) / 0.4) ** 2))) +
-    0.06 * cw * bq.reduce((s, c) => s + Math.exp(-(((q / cw - c) / 0.14) ** 2)), 0);
+    2.2 * Math.sin((5.3 * q) / cw + ph2) + 1.2 * Math.sin((9.1 * q) / cw + ph3) +
+    3 * bq.reduce((s, c) => s + Math.exp(-(((q / cw - c) / 0.16) ** 2)), 0);
   // a smooth minimum whose curvature is continuous too (cubic), so the hollow shows no crease where it starts; and how much of
   // it is a's
   const smin = (a, c, k) => {
@@ -624,6 +656,7 @@ function neckOf(b, S) {
     return smin(Math.hypot(dx, dy, z) - R, sleeve, k);
   };
   return {
+    ax, ay, qc, te, Lc, cw, // the stick's direction, its offset, where it goes in, the sleeve's length and radius
     yEnd: (te + 1.25 * Lc) * ay + cw + 4, // how far below the ball's centre it reaches
     // only near the stick can the sleeve change anything
     near: (dx, dy) => Math.abs(dx * ay - dy * ax + qc) < cw + k + 4 && dx * ax + dy * ay > 0.5 * te,
@@ -633,108 +666,144 @@ function neckOf(b, S) {
   };
 }
 
-// ---- 4. Flecks: vanilla bean and fruit, under the coating. Each ball gets FLECKS of them, and their clumps, over the half of it
-// we see (about 200 in each area of its diameter squared, as on the guide's pops), scattered evenly over the surface with a
-// slight clumping. Each is a stamp (section 1) turned to any angle, perhaps flipped, scaled to a size drawn from the guide's
-// spread (equivalent diameter about 0.9% of the ball's as it reads, none under 0.3% or over 2.1%), squeezed where the surface
-// turns away, opaque in its core and fading to nothing over a pixel or two. Half are dark brown (warmer on vanilla, redder on
-// strawberry), three in ten a deep shade of the pop's own colour, two in ten light tan (never lighter than the coating), each a
-// little lighter or darker than the next, and some half sunk in the coating (fainter).
-// The layer over the box (x0, y0, w, h): how much of each pixel is fleck (a) and its colour (col, linear, as lit by the key at
-// the lit side's plateau: the coating's light scales it); focus blurs it (in px), for the back row.
-const FLECKS = 285;
-const DARK = { vanilla: [82, 50, 30], strawberry: [108, 46, 38], other: [86, 50, 32] };
-const DEEP = { raspberry: [122, 24, 58], strawberry: [150, 58, 76], blueberry: [62, 46, 112], lemon: [150, 104, 36], caramel: [118, 68, 30], vanilla: [136, 92, 54] };
-const TAN = [192, 152, 106];
-// the median drawn size, at the stamp's outer edge (it fades towards there, so it measures about 0.9% on the picture)
-const FLECK_SIZE = 0.015;
-function flecks(SPK, b, n, sc, x0, y0, w, h, focus, plateau) {
+// ---- 4. Flecks: vanilla bean and fruit, under the coating, of three kinds, as on the guide's pops (sizes are for a front pop,
+// radius about 270 px in the 1760-wide file, and scale with the radius):
+// - six in ten are tiny cores, 2.4 to 4 px across, near black (a warm brown on the pale flavours), mostly at 80 to 95%, most in
+//   a faint halo of the pop's own colour, deepened (the speck's colour bled into the coating);
+// - three in ten are soft dots, 4 to 8 px, in a deep shade of the pop's own colour, at 40 to 60%, each in a faint halo twice
+//   its radius (the colour bleeding into the coating round it);
+// - one in ten is a flake, 8 to 14 px long and about half as wide: amber on the pale flavours, a deep red-brown or violet-brown
+//   on the berries.
+// A fifth of them lie deeper under the coating, at 30 to 50%. Each is a stamp (section 1) of a real speckle's shape, turned to
+// any angle, perhaps flipped, opaque in its core and fading to nothing over a pixel or two, and squeezed where the surface turns
+// away. They are scattered evenly over the half of the ball we see, the cores with a slight clumping, FLECKS in all (as dense as
+// on the guide's pops), and a few more on the collar. The layer over the box (x0, y0, w, h): how much of each
+// pixel is fleck (a) and its colour (col, linear, as lit at the lit side's plateau: the coating's light scales it).
+const FLECKS = 420;
+const CORE = { vanilla: [96, 58, 34], lemon: [90, 54, 24], caramel: [70, 40, 20], strawberry: [82, 32, 36], other: [42, 16, 24] };
+const DOT = { raspberry: [122, 12, 42], strawberry: [160, 70, 92], blueberry: [58, 42, 122], lemon: [156, 112, 34], caramel: [120, 66, 28], vanilla: [116, 68, 34] };
+const FLAKE = { raspberry: [96, 26, 34], blueberry: [62, 40, 82], other: [176, 112, 42] };
+const PALE = ['vanilla', 'lemon', 'strawberry'];
+function flecks(SPK, b, n, sc, x0, y0, w, h, nk) {
   const a0 = new Float32Array(w * h), col = [0, 1, 2].map(() => new Float32Array(w * h));
-  const r = b.r * sc, cx = b.x * sc, cy = b.y * sc, rand = rng(1000 + n * 7919);
-  const ofLevel = (c) => c.map(fromLevel), lumOf = (c) => lum(c);
-  const scaleTo = (c, Y) => c.map((v) => (v * Y) / lumOf(c));
-  // Seen through a coloured coating a fleck takes on some of its colour: the more colourful the coating, the more (untinted,
-  // brown and tan on raspberry and blueberry read as khaki and beige stickers). A pale coating keeps its flecks brown.
-  const cmax = Math.max(...plateau.c), chroma = (cmax - Math.min(...plateau.c)) / cmax;
-  const through = (c, tint) => c.map((v, ch) => v * (1 - tint + (tint * plateau.c[ch]) / plateau.Y));
-  const dark = through(ofLevel(DARK[b.flavour] || DARK.other), 0.15 + 0.5 * chroma), deep = ofLevel(DEEP[b.flavour]);
-  const tanned = through(ofLevel(TAN), 0.15 + 0.75 * chroma);
-  const tanMax = 0.68 - 0.25 * chroma; // light tan, but on a dark, colourful coating no lighter than half its brightness
-  // a size: log-normal about FLECK_SIZE of the diameter, kept within 0.3% to 2.1%; and a colour: dark brown, the coating's own
-  // colour deepened, or light tan, each a little lighter or darker than the next
-  const size = () => Math.min(0.021, Math.max(0.003, FLECK_SIZE * Math.exp(0.48 * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()))));
-  const colour = (kind) => {
-    const vary = 0.8 + 0.4 * rand();
-    if (kind < 0.5) return scaleTo(dark, Math.min(lumOf(dark) * vary, 0.4 * plateau.Y));
-    if (kind < 0.8) return scaleTo(deep, Math.min(lumOf(deep) * vary, 0.5 * plateau.Y));
-    return scaleTo(tanned, Math.min(lumOf(tanned) * vary, tanMax * plateau.Y));
-  };
-  // the flecks: even over the sphere (z even in 0..1); a quarter start a little clump of one to three smaller ones of the same
-  // kind, each clear of the first (the distance in radii is twice the sum of the sizes in diameters, more or less)
-  const all = [];
-  while (all.length < FLECKS) {
-    const z = rand(), az = rand() * 2 * Math.PI, rho = Math.sqrt(1 - z * z), p = [rho * Math.cos(az), rho * Math.sin(az), z];
-    const f = size(), kind = rand();
-    all.push({ p, f, fc: colour(kind) });
-    if (rand() < 0.25) for (let k = 1 + Math.floor(rand() * 3); k > 0; k--) {
-      const fk = Math.max(0.003, f * (0.4 + 0.3 * rand())), d = (f + fk) * (1.4 + 1.2 * rand()), t = rand() * 2 * Math.PI;
-      all.push({ p: norm3(p[0] + d * Math.cos(t), p[1] + d * Math.sin(t), p[2] + d * (rand() - 0.5)), f: fk, fc: colour(kind) });
-    }
-  }
-  for (const { p: [u, v, nz], f, fc } of all) {
-    const st = SPK.stamps[Math.floor(rand() * SPK.stamps.length)], ang = rand() * 2 * Math.PI, flip = rand() < 0.5;
-    const s = (f * 2 * r) / st.eq, op = rand() < 0.15 ? 0.7 + 0.2 * rand() : 0.92 + 0.08 * rand(); // picture px per stamp px
-    if (nz < 0.06) continue; // too side-on to see
-    const rho = Math.hypot(u, v), px = cx + u * r, py = cy + v * r;
-    const ex = rho > 1e-3 ? u / rho : 1, ey = rho > 1e-3 ? v / rho : 0; // the way the surface turns away
-    const ca = Math.cos(ang), sa = Math.sin(ang), ext = (Math.max(st.w, st.h) / 2 + 1) * s;
+  const r = b.r * sc, cx = b.x * sc, cy = b.y * sc, rand = rng(1000 + n * 7919), px1 = (r / 270) * 1; // a front pop's pixel
+  const ofLevel = (c) => c.map(fromLevel);
+  const core = ofLevel(CORE[b.flavour] || CORE.other), dot = ofLevel(DOT[b.flavour]), flake = ofLevel(FLAKE[b.flavour] || FLAKE.other);
+  const round = SPK.stamps.filter((st) => st.aspect < 1.5), any = SPK.stamps;
+  const pale = PALE.includes(b.flavour); // on a pale coating a dark core is a sharper step: softer and a little lighter there
+  // one fleck, at picture position (px, py), its surface turning away along (ex, ey) by nz; d its size across in picture px,
+  // stretch how much longer than wide, op its opacity, and between which levels of the stamp it fades in (lo, hi: a core's edge
+  // is crisp, a dot's soft)
+  const put = (px, py, ex, ey, nz, d, stretch, fc, op, [lo, hi], pool) => {
+    const st = pool[Math.floor(rand() * pool.length)], ang = rand() * 2 * Math.PI, flip = rand() < 0.5;
+    const s = d / st.eq, sx = s * Math.sqrt(stretch), sy = s / Math.sqrt(stretch); // picture px per stamp px, along and across
+    const ca = Math.cos(ang), sa = Math.sin(ang), ext = (Math.max(st.w, st.h) / 2 + 1) * Math.max(sx, sy);
     for (let y = Math.floor(py - ext); y <= Math.ceil(py + ext); y++) for (let x = Math.floor(px - ext); x <= Math.ceil(px + ext); x++) {
       const lx = x - x0, ly = y - y0;
       if (lx < 0 || ly < 0 || lx >= w || ly >= h) continue;
-      // three by three samples in the pixel, each as dense as the stamp is there: opaque in its core, fading over a pixel or
-      // two to nothing at its edge (no hard outline: a speck sunk in the coating)
+      // three by three samples in the pixel, each as dense as the stamp is there
       let cov = 0;
-      for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) {
-        const dx = x + (sx + 0.5) / 3 - px, dy = y + (sy + 0.5) / 3 - py;
+      for (let qy = 0; qy < 3; qy++) for (let qx = 0; qx < 3; qx++) {
+        const dx = x + (qx + 0.5) / 3 - px, dy = y + (qy + 0.5) / 3 - py;
         const al = (dx * ex + dy * ey) / nz, tr = -dx * ey + dy * ex; // across the turn (unsqueezed), and along it
-        const qx = al * ex - tr * ey, qy = al * ey + tr * ex;
-        let fx = (qx * ca - qy * sa) / s, fy = (qx * sa + qy * ca) / s;
+        const ux = al * ex - tr * ey, uy = al * ey + tr * ex;
+        let fx = (ux * ca - uy * sa) / sx, fy = (ux * sa + uy * ca) / sy;
         if (flip) fx = -fx;
         fx += st.cx - 0.5; fy += st.cy - 0.5;
         if (fx < 0 || fy < 0 || fx > st.w - 1 || fy > st.h - 1) continue;
-        const e = bil(st.a, st.w, st.h, fx, fy);
-        cov += ss(e, 0.12, 0.75);
+        cov += ss(bil(st.a, st.w, st.h, fx, fy), lo, hi);
       }
-      if (cov <= 0) continue;
-      const an = (op * cov) / 9, j = ly * w + lx, ao = a0[j], au = ao + an * (1 - ao);
-      for (let c = 0; c < 3; c++) col[c][j] = (col[c][j] * ao * (1 - an) + fc[c] * an) / au;
-      a0[j] = au;
+      if (cov > 0) over(ly * w + lx, (op * cov) / 9, fc);
+    }
+  };
+  const over = (j, an, fc) => {
+    const ao = a0[j], au = ao + an * (1 - ao);
+    for (let c = 0; c < 3; c++) col[c][j] = (col[c][j] * ao * (1 - an) + fc[c] * an) / au;
+    a0[j] = au;
+  };
+  // a faint round halo of radius hr round (px, py), squeezed as the fleck is
+  const halo = (px, py, ex, ey, nz, hr, fc, op) => {
+    for (let y = Math.floor(py - 2 * hr); y <= Math.ceil(py + 2 * hr); y++) for (let x = Math.floor(px - 2 * hr); x <= Math.ceil(px + 2 * hr); x++) {
+      const lx = x - x0, ly = y - y0;
+      if (lx < 0 || ly < 0 || lx >= w || ly >= h) continue;
+      const dx = x + 0.5 - px, dy = y + 0.5 - py, al = (dx * ex + dy * ey) / nz, tr = -dx * ey + dy * ex;
+      const an = op * Math.exp(-(al * al + tr * tr) / (2 * (0.55 * hr) ** 2));
+      if (an > 0.004) over(ly * w + lx, an, fc);
+    }
+  };
+  const vary = (c) => {
+    const k = 0.8 + 0.4 * rand();
+    return c.map((v) => v * k);
+  };
+  const deeper = () => rand() < 0.2;
+  // one fleck of a kind at a point (u, v, nz) of the ball, or at a picture point on the collar (flat: nz 1)
+  const fleck = (kind, px, py, ex, ey, nz) => {
+    if (kind < 0.6) {
+      const op = deeper() ? 0.3 + 0.2 * rand() : (pale ? 0.68 : 0.8) + 0.15 * rand(), d = (2.4 + 1.6 * rand()) * px1, fc = vary(core);
+      if (rand() < 0.8) halo(px, py, ex, ey, nz, 2 * d, vary(dot), 0.5 * op);
+      put(px, py, ex, ey, nz, d, 1, fc, op, pale ? [0.05, 0.6] : [0.07, 0.6], round);
+    } else if (kind < 0.9) {
+      const d = (4 + 4 * rand()) * px1, op = deeper() ? 0.3 + 0.1 * rand() : 0.42 + 0.18 * rand(), fc = vary(dot);
+      halo(px, py, ex, ey, nz, d, fc, 0.45 * op);
+      put(px, py, ex, ey, nz, d, 1, fc, op, [0.04, 0.6], round);
+    } else {
+      const op = deeper() ? 0.35 + 0.15 * rand() : 0.6 + 0.25 * rand();
+      put(px, py, ex, ey, nz, (8 + 6 * rand()) * px1 * 0.7, 2 + 0.5 * rand(), vary(flake), op, [0.12, 0.7], any);
+    }
+  };
+  let count = 0;
+  const total = FLECKS * (pale ? 0.8 : 1);
+  while (count < total) {
+    const z = rand(), az = rand() * 2 * Math.PI, rho = Math.sqrt(1 - z * z), kind = rand();
+    const pts = [[rho * Math.cos(az), rho * Math.sin(az), z]];
+    if (kind < 0.6 && rand() < 0.25) for (let k = 1 + Math.floor(rand() * 2); k > 0; k--) {
+      const d = 0.02 + 0.03 * rand(), t = rand() * 2 * Math.PI;
+      pts.push(norm3(pts[0][0] + d * Math.cos(t), pts[0][1] + d * Math.sin(t), pts[0][2] + d * (rand() - 0.5)));
+    }
+    for (const [u, v, nz] of pts) {
+      count++;
+      if (nz < 0.06) continue; // too side-on to see
+      const q = Math.hypot(u, v), ex = q > 1e-3 ? u / q : 1, ey = q > 1e-3 ? v / q : 0; // the way the surface turns away
+      fleck(kind, cx + u * r, cy + v * r, ex, ey, nz);
     }
   }
-  if (!focus) return { a: a0, col };
-  // out of focus: blur the cover, and the colour weighted by it
-  const ab = gblur(a0, w, h, focus);
-  return { a: ab, col: col.map((c) => gblur(c.map((v, j) => v * a0[j]), w, h, focus).map((v, j) => (ab[j] > 1e-4 ? v / ab[j] : 0))) };
+  // a few on the collar, down the stick from where it goes in
+  if (nk) for (let k = 0; k < 7; k++) {
+    const t = nk.te + (0.1 + 0.8 * rand()) * nk.Lc, q = (rand() * 1.4 - 0.7) * nk.cw;
+    const dx = t * nk.ax + (q - nk.qc) * nk.ay, dy = t * nk.ay - (q - nk.qc) * nk.ax;
+    fleck(rand() * 0.9, cx + dx * sc, cy + dy * sc, nk.ay, -nk.ax, Math.sqrt(Math.max(0.2, 1 - (q / nk.cw) ** 2)));
+  }
+  return { a: a0, col };
 }
 
 // ---- 5. The light. The bouquet photograph is lit from the upper left and a little in front (its vase's rim and the sticks are
 // brightest on that side), while the guide's pops are lit from their right: the guide's light, read round its sheen (section
 // 2), is looked up round KEY_ANG, half past ten, so the sheen sits there, at the distance from the middle it has in the guide.
 const KEY_ANG = -0.75 * Math.PI; // the key's direction in the picture: up and to the left
-// The texture shows at TEX times the photo's (the guide pops' own fine texture is about twice the source's: the relighting and
-// the WebP raised it), more on the lit side than in shade.
-const TEX = 1.3;
+// The coating's texture is only the photo's finest grain, its one- and two-pixel satin tooth (its softer mottle read as smoke):
+// GRAIN of the coating's brightness at the lit side, half that in shade and GRAIN_HL times it inside the highlight, as a satin
+// coating shows its tooth most where it catches the light; on the pale coatings GRAIN_PALE of that (the same share of a brighter
+// coating is more contrast).
+const GRAIN = 0.022, GRAIN_HL = 2.5, GRAIN_PALE = 0.62;
 // The highlight: the reflection of the key, a large softbox, on the satin coating. It is centred HL_AT of the radius out
-// towards the key and HL_SIZE of the radius across at half its strength, and raises the coating by HL_LEVELS sRGB levels at its
-// peak (the back row's a touch less), rolling off towards HL_CAP so the pale pops never clip, and takes HL_WHITE of the colour
-// out there (the light's own white). Its strength is broken up by the photo's texture, smoothed to its soft lumps.
-const HL_AT = 0.36, HL_SIZE = 0.5, HL_LEVELS = 35, HL_CAP = 238, HL_WHITE = 0.25;
+// towards the key and HL_SIZE of the radius across at half its strength, and raises the coating by HL_GAIN of its brightness
+// (in sRGB levels) at its peak (the back row's a touch less), rolling off towards HL_CAP so the pale pops never clip, and takes
+// HL_WHITE of the coating's colour out there (the light's own white). Its outline is bent by a few very broad, gentle swells of
+// the coating (each about a third of the ball across), which also lift or lower it a little.
+const HL_AT = 0.37, HL_SIZE = 0.5, HL_GAIN = 0.24, HL_CAP = 238, HL_WHITE = 0.22;
 // The edges: on the side away from the key the coating darkens a little more as it turns away (the guide's own edge is only
 // trusted to 95% of its radius); on the lit side it does not. A faint light from behind and to the right catches the
 // right-hand edges in a rim two or three pixels wide, RIM_LEVELS lighter (more read as a cut-out's halo).
-const SHADE_EDGE = 0.2, RIM_LEVELS = 7;
-// Deep shade drifts a little towards a warm grey where the guide's own shade turns olive (lemon) or inky (blueberry).
-const SHADE_WARM = { lemon: 0.3, blueberry: 0.12, caramel: 0.1 }, WARM = [1.06, 1, 0.88];
+const SHADE_EDGE = 0.2, RIM_LEVELS = 7, RIM_DIR = [0.86, 0.5];
+// Deep shade drifts towards a warmer colour of the same brightness where the guide's own shade turns olive (lemon), inky
+// (blueberry) or grey (vanilla, whose shade should be a warm mauve brown): how far, and towards what (linear, its brightness 1).
+const SHADE_TINT = {
+  lemon: [0.3, [1.06, 1, 0.88]],
+  blueberry: [0.12, [1.06, 1, 0.88]],
+  caramel: [0.1, [1.06, 1, 0.88]],
+  vanilla: [0.55, [1.34, 0.93, 0.73]],
+  strawberry: [0.2, [1.25, 0.95, 0.9]],
+};
 // How much more saturated than its guide pop each flavour is: vanilla and caramel (whose guide pops are paler than the
 // favourite version's) clearly, the berries not at all.
 const SAT = { raspberry: 1, blueberry: 1, lemon: 1.05, strawberry: 1.12, caramel: 1.2, vanilla: 1.35 };
@@ -748,7 +817,7 @@ const shoulder = (v) => (v <= 0.72 ? v : 0.72 + 0.17 * (1 - Math.exp(-(v - 0.72)
 // A ball's light, from its guide map: the colour at the surface normal (nx, ny, nz), its plateau (the lit side's colour, for
 // the flecks), and a function that lights one pixel.
 function lighting(b, G, S) {
-  const map = G.maps[b.flavour], L = S.look, c = [0, 0, 0], sat = SAT[b.flavour];
+  const map = G.maps[b.flavour], L = S.look, c = [0, 0, 0], sat = SAT[b.flavour], [tintK, tint] = SHADE_TINT[b.flavour] || [0, null];
   const at = (nx, ny, nz) => {
     const rho = Math.hypot(nx, ny), w1 = L.warp(1.8 * nx + L.wo[0], 1.8 * ny, 1.8 * nz), w2 = L.warp(1.8 * nx, 1.8 * ny + L.wo[1], 1.8 * nz);
     let al = Math.abs(Math.atan2(ny, nx) - KEY_ANG - L.turn - 0.1 * w1);
@@ -760,47 +829,56 @@ function lighting(b, G, S) {
   };
   // the plateau: the guide's colour in the middle of its sheen, a little in from it
   const p = at(G.lobe.rho * 0.8 * Math.cos(KEY_ANG), G.lobe.rho * 0.8 * Math.sin(KEY_ANG), 0.8);
-  const plateau = { c: p, Y: lum(p) };
+  const plateau = { c: p, Y: lum(p) }, grainK = GRAIN * (PALE.includes(b.flavour) ? GRAIN_PALE : 1);
   const hx = HL_AT * Math.cos(KEY_ANG), hy = HL_AT * Math.sin(KEY_ANG), hs = HL_SIZE / 2.355;
-  const out = [0, 0, 0];
-  // n: the surface normal; edge: how far into the outline's last pixels (0..1, 1 at the outline) and rim: the rim light's band;
-  // fl: fleck cover and colour; tex: the photo's texture (its departure from 1) and lumps (smoothed, unit spread); tone: mottle;
-  // gloss: how strongly it shows the highlight (1 on the ball, less on the sleeve)
-  const light = (nx, ny, nz, edge, rim, fa, fc, tex, lumps, tone, gloss) => {
+  const out = [0, 0, 0], fo = [0, 0, 0];
+  // n: the surface normal; edge: how far into the outline's last pixels (0..1, 1 at the outline) and rim: the rim light's band
+  // (rimDir: which way it faces, rimLevels: how much lighter); fa, fc: fleck cover and colour; grain: the photo's finest
+  // texture (unit spread); gloss: how strongly it shows the highlight (1 on the ball, less on the sleeve)
+  const light = (nx, ny, nz, edge, rim, rimDir, rimLevels, fa, fc, grain, gloss) => {
     const coat = at(nx, ny, nz);
     let Y = lum(coat);
-    const deep = (SHADE_WARM[b.flavour] || 0) * (1 - ss(Y / plateau.Y, 0.2, 0.65)), fill = FILL * (1 - ss(Y / plateau.Y, 0.1, 0.55));
+    const deep = tintK * (1 - ss(Y / plateau.Y, 0.2, 0.75)), fill = FILL * (1 - ss(Y / plateau.Y, 0.1, 0.55));
     const lift = Y < plateau.Y ? (Y / plateau.Y) ** (MID - 1) : 1;
-    for (let ch = 0; ch < 3; ch++) coat[ch] = (coat[ch] * lift + (Y * WARM[ch] - coat[ch]) * deep + plateau.c[ch] * fill) * tone;
+    for (let ch = 0; ch < 3; ch++) coat[ch] = coat[ch] * lift + (tint ? (Y * lift * tint[ch] - coat[ch] * lift) * deep : 0) + plateau.c[ch] * fill;
     Y = lum(coat);
     const lit = ss(Y / plateau.Y, 0.25, 1);
-    // flecks under the coating, in the coating's light
-    const sh = Y / plateau.Y;
-    for (let ch = 0; ch < 3; ch++) out[ch] = coat[ch] * (1 - fa) + fc[ch] * sh * fa;
-    // the coating's real texture over both
-    const t = 1 + TEX * tex * (0.55 + 0.6 * lit);
-    for (let ch = 0; ch < 3; ch++) out[ch] *= t;
+    // the highlight's strength here: a smooth soft spot, its outline bent and its strength nudged by broad swells
+    const bx = nx + 0.07 * L.warp(1.6 * nx + 11, 1.6 * ny + 3, 1.6 * nz), by = ny + 0.07 * L.warp(1.6 * nx + 5, 1.6 * ny + 17, 1.6 * nz);
+    const g = Math.exp(-((bx - hx) ** 2 + (by - hy) ** 2) / (2 * hs * hs)) * (1 + 0.12 * L.warp(1.4 * nx + 29, 1.4 * ny, 1.4 * nz + 7)) * gloss;
+    // the coating's grain, over coating and flecks alike
+    const t = 1 + grainK * grain * (0.5 + 0.5 * lit) * (1 + (GRAIN_HL - 1) * Math.min(1, g));
+    for (let ch = 0; ch < 3; ch++) out[ch] = coat[ch] * t;
+    // the highlight on the coating, in sRGB levels over its own brightness
+    let rel = 0;
+    if (g > 1e-3) {
+      const Yt = Y * t, s0 = toLevel(Yt);
+      let s1 = s0 * (1 + HL_GAIN * (b.back ? 0.85 : 1) * g);
+      const knee = HL_CAP - 14;
+      if (s1 > knee) s1 = Math.max(s0, knee + 14 * (1 - Math.exp(-(s1 - knee) / 14)));
+      const dY = fromLevel(s1) - Yt;
+      rel = dY / Math.max(Yt, 1e-5);
+      for (let ch = 0; ch < 3; ch++) out[ch] += dY * (coat[ch] / Math.max(Y, 1e-5));
+      const Yo = lum(out), k = HL_WHITE * Math.min(1, g);
+      for (let ch = 0; ch < 3; ch++) out[ch] += (Yo - out[ch]) * k;
+    }
+    // flecks under the coating, in its light and grain; the highlight brightens them in their own colour, never greys them
+    if (fa > 0) {
+      const sh = (Y / plateau.Y) * t * (1 + 0.7 * rel);
+      for (let ch = 0; ch < 3; ch++) {
+        fo[ch] = fc[ch] * sh;
+        out[ch] = out[ch] * (1 - fa) + fo[ch] * fa;
+      }
+    }
     // the side away from the key: darker at its edge
     const rho = Math.hypot(nx, ny), away = rho > 1e-4 ? -(nx * Math.cos(KEY_ANG) + ny * Math.sin(KEY_ANG)) / rho : 0;
     const dk = 1 - SHADE_EDGE * edge * ss(away, -0.1, 0.8);
     for (let ch = 0; ch < 3; ch++) out[ch] *= dk;
-    // the highlight, over the flecks too (they are under the coating), in sRGB levels over the coating's own brightness
-    const d2 = (nx - hx) ** 2 + (ny - hy) ** 2, g = Math.exp(-d2 / (2 * hs * hs)) * Math.max(0, 1 + 0.15 * lumps) * gloss;
-    if (g > 1e-3) {
-      const Yt = Y * t, s0 = toLevel(Yt);
-      let s1 = s0 + HL_LEVELS * (b.focus ? 0.85 : 1) * g;
-      const knee = HL_CAP - 14;
-      if (s1 > knee) s1 = Math.max(s0, knee + 14 * (1 - Math.exp(-(s1 - knee) / 14)));
-      const dY = fromLevel(s1) - Yt;
-      for (let ch = 0; ch < 3; ch++) out[ch] += dY * (coat[ch] / Math.max(Y, 1e-5));
-      const Yo = lum(out), k = HL_WHITE * g;
-      for (let ch = 0; ch < 3; ch++) out[ch] += (Yo - out[ch]) * k;
-    }
-    // the rim light on the right-hand edges
+    // the rim light
     if (rim > 0) {
-      const face = rho > 1e-4 ? ss((nx * 0.86 + ny * 0.5) / rho, 0.2, 0.85) : 0, k = rim * face;
+      const face = rho > 1e-4 ? ss((nx * rimDir[0] + ny * rimDir[1]) / rho, 0.2, 0.85) : 0, k = rim * face;
       if (k > 1e-3) {
-        const Yo = lum(out), dY = fromLevel(toLevel(Yo) + RIM_LEVELS * k) - Yo;
+        const Yo = lum(out), dY = fromLevel(toLevel(Yo) + rimLevels * k) - Yo;
         for (let ch = 0; ch < 3; ch++) out[ch] += dY * (0.5 * (coat[ch] / Math.max(Y, 1e-5)) + 0.5);
       }
     }
@@ -810,17 +888,32 @@ function lighting(b, G, S) {
 }
 
 // ---- 6. The picture.
+// The far-left pop's darkening in the wide-screen cut (linear: two stops, to a mean near (55, 50, 95)) and its left rim
+// (how much lighter, linear: about 8% in sRGB levels).
+const E_DIM = 0.25, E_RIM = 0.18;
+// How much of the light reaches a stick just under its ball's collar (linear: about 63% as it reads), and how far down (px) it is
+// back in the full light.
+const STICK_SHADE = 0.36, STICK_FADE = 110;
+// How strong a ball's shadow on what is behind it is on its upper left (the side the light comes from), against its lower right.
+const SHADOW_UL = 0.4;
 async function render(file, sc, headlineShade, SPK, G, surfaces, necks) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const W = info.width, H = Math.min(info.height, Math.round(BOTTOM * sc)), N = W * H;
+  const W = info.width, H = Math.min(info.height, Math.round(STICK_BOTTOM * sc)), N = W * H;
   const L = new Float32Array(N * 4); // linear, premultiplied; starts empty (transparent)
   const Gm = new Float32Array(N); // how much of each pixel is a drawn pop (for the grain, last)
+  const Sm = new Float32Array(N); // how much of each pixel is a stick still in view (for the balls' shade on them)
   const ballOf = (id) => BALLS.find((b) => b.id === id);
 
   // Sticks. Below where each came out of the old coating (and 40 px more, past its dark collar), as photographed; above, that
-  // row carried on up the stick's line, a fraction of a pixel at a time, to 30 px inside its ball.
+  // row carried on up the stick's line, a fraction of a pixel at a time, to 30 px inside its ball. Under its ball a stick is in
+  // the ball's shade: just below the collar it gets STICK_SHADE of the light, all of it again STICK_FADE px further down.
   for (const st of STICKS) {
-    const t0 = st.top + 40, m = 14, b = ballOf(st.ball), [kc, cc] = axis(st);
+    const t0 = st.top + 40, m = 14, b = ballOf(st.ball), [kc, cc] = axis(st), nk = necks[b.id];
+    const fade = Math.min(STICK_FADE, (STICK_BOTTOM - 4 - b.y) / nk.ay - (nk.te + nk.Lc)); // done before the untouched photo below
+    const under = (X, Y) => {
+      const t = (X / sc - b.x) * nk.ax + (Y / sc - b.y) * nk.ay - (nk.te + nk.Lc);
+      return STICK_SHADE + (1 - STICK_SHADE) * ss(t, -10, fade);
+    };
     let yEnd = t0;
     while (yEnd > 0 && Math.hypot(kc * yEnd + cc - b.x, yEnd - b.y) > b.r - 30) yEnd--;
     for (let Y0 = Math.round(yEnd * sc); Y0 < H; Y0++) {
@@ -836,76 +929,59 @@ async function render(file, sc, headlineShade, SPK, G, surfaces, necks) {
         const x0 = Math.floor(Xd - off), f = Xd - off - x0, d = (Y0 * W + Xd) * 4;
         const a = (1 - f) * pm(x0, 3) + f * pm(x0 + 1, 3);
         if (a <= L[d + 3]) continue;
-        for (let c = 0; c < 3; c++) L[d + c] = (1 - f) * pm(x0, c) + f * pm(x0 + 1, c);
+        const k = under(Xd + 0.5, Y0 + 0.5);
+        for (let c = 0; c < 3; c++) L[d + c] = ((1 - f) * pm(x0, c) + f * pm(x0 + 1, c)) * k;
         L[d + 3] = a;
+        Sm[Y0 * W + Xd] = a;
       }
     }
   }
 
-  // The cut darkens the far-left pop under the headline's end. How much, column by column, is measured as the old cut over the
-  // old lit file, and followed with a smooth ramp: lo + (1 - lo) ss(x, a, b).
-  let shadeX = null;
-  if (headlineShade) {
-    const litFile = await sharp(`${SRC}/pop-06-hero-vase-cut-lit-1200.webp`).resize(W, info.height, { fit: 'fill' }).ensureAlpha().raw().toBuffer();
-    const meas = [];
-    for (let x = 0; x < Math.round(360 * sc); x++) {
-      const v = [];
-      for (let y = Math.round(380 * sc); y < Math.round(820 * sc); y++) {
-        const i = (y * W + x) * 4;
-        if (data[i + 3] < 250 || litFile[i + 3] < 250) continue;
-        const b = lum([LUT[litFile[i]], LUT[litFile[i + 1]], LUT[litFile[i + 2]]]);
-        if (b > 0.01) v.push(lum([LUT[data[i]], LUT[data[i + 1]], LUT[data[i + 2]]]) / b);
-      }
-      if (v.length > 20) meas.push([x / sc, Math.min(1, quantile(v, 0.5))]);
-    }
-    const lo = Math.min(...meas.map((m) => m[1]));
-    let best = [Infinity, 0, 0];
-    for (let a = 0; a <= 400; a += 5) for (let b = a + 40; b <= 900; b += 5) {
-      let e = 0;
-      for (const [x, v] of meas) e += (lo + (1 - lo) * ss(x, a, b) - v) ** 2;
-      if (e < best[0]) best = [e, a, b];
-    }
-    shadeX = Float32Array.from({ length: W }, (_, x) => lo + (1 - lo) * ss(x / sc, best[1], best[2]));
-    console.log(`headline shade over the far-left pop: ${lo.toFixed(2)} at the edge, back to 1 from x ${best[1]} to ${best[2]}`);
-  }
-  // Where it is darkened, the pop is never darker than the page (FLOOR of the page's colour; the headline sits on the page, so a
-  // black hole under it read as a hole), and its outline keeps a faint rim, two pixels wide.
-  const FLOOR = [PAGE.r, PAGE.g, PAGE.b].map((v) => LUT[v] * 1.08);
-
+  // The cut darkens the far-left pop, which the headline's end overlaps on wide screens: evenly, by E_DIM, its
+  // outline left crisp, with a faint rim of light down its left edge so it still reads as a round ball behind the letters.
   BALLS.forEach((b, n) => {
-    const S = surfaces[b.id], nk = necks[b.id], focus = (b.focus || 0) * sc;
-    const { light, plateau } = lighting(b, G, S);
-    const dim = (x) => (shadeX && b.id === 'E' ? shadeX[x] : 1);
-    const cx = b.x * sc, cy = b.y * sc, r = b.r * sc, soft = 0.14 * r;
+    const S = surfaces[b.id], nk = necks[b.id], dimmed = headlineShade && b.id === 'E';
+    const { light } = lighting(b, G, S);
+    const cx = b.x * sc, cy = b.y * sc, r = b.r * sc, soft = 0.12 * r;
     const yBot = nk ? Math.max(cy + r + 3 * soft, (b.y + nk.yEnd + 6) * sc) : cy + r + 3 * soft;
     const x0 = Math.max(0, Math.floor(cx - 1.08 * r - 3 * soft)), x1 = Math.min(W - 1, Math.ceil(cx + 1.08 * r + 3 * soft));
     const y0 = Math.max(0, Math.floor(cy - 1.08 * r - 3 * soft)), y1 = Math.min(H - 1, Math.ceil(yBot));
 
-    // Its shadow on whatever is behind it: a broad soft one, a little right and down (away from the light), and a tight, darker
-    // one hugging its outline, where little light gets in between.
+    // Its shadow on whatever is behind it, cast away from the light: a broad soft one, offset right and down, and a tight one
+    // hugging its outline (about a twenty-fifth of its radius wide), where little light gets in between; both at full strength
+    // on its lower right and SHADOW_UL of it on its upper left. A stick behind it, beside or below it, is in its shade too, out to
+    // half its radius from its outline (so a stick between two balls is darkest where they nearly meet).
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const dx = (x + 0.5) / sc - b.x, dy = (y + 0.5) / sc - b.y, e = Math.hypot(dx, dy) - rimR(b, S, dx, dy);
-      const sx = dx - 0.04 * b.r, sy = dy - 0.07 * b.r, es = (Math.hypot(sx, sy) - rimR(b, S, sx, sy)) * sc;
-      const s = (1 - ss(es, -soft, 2 * soft)) * 0.68, t = (1 - ss(e * sc, 0, 0.07 * r)) * 0.55;
-      if (s <= 0 && t <= 0) continue;
-      const i = (y * W + x) * 4, k = (1 - s) * (1 - t);
+      const dx = (x + 0.5) / sc - b.x, dy = (y + 0.5) / sc - b.y, d = Math.hypot(dx, dy), e = d - rimR(b, S, dx, dy);
+      const sx = dx - 0.05 * b.r, sy = dy - 0.08 * b.r, es = (Math.hypot(sx, sy) - rimR(b, S, sx, sy)) * sc;
+      const away = SHADOW_UL + (1 - SHADOW_UL) * ss((dx * 0.55 + dy * 0.83) / Math.max(d, 1e-3), -0.5, 0.7);
+      const s = (1 - ss(es, -soft, 2 * soft)) * 0.6 * (0.5 + 0.5 * away), t = (1 - ss(e * sc, 0, 0.04 * r)) * 0.5 * away;
+      const i = (y * W + x) * 4, st = Sm[y * W + x] * (1 - ss(e * sc, 0, 0.5 * r)) * ss(dy, -0.4 * b.r, 0.1 * b.r) * ss((STICK_BOTTOM - 2) * sc - y, 0, 30 * sc) * 0.26;
+      if (s <= 0 && t <= 0 && st <= 0) continue;
+      const k = (1 - s) * (1 - t) * (1 - st);
       L[i] *= k; L[i + 1] *= k; L[i + 2] *= k;
     }
 
     // The ball, and its neck where there is one. Away from the stick a pixel's point on the ball is its offset over the outline's
     // radius there; near it, the surface of the ball-and-sleeve solid is found along the line of sight (bisection: the field
     // grows with z), and its normal is the field's gradient, with the ball's own lumps added in as far as it is the ball.
-    const sw = x1 - x0 + 1, fl = flecks(SPK, b, n, sc, x0, y0, sw, y1 - y0 + 1, focus / 2, plateau), fc = [0, 0, 0];
-    // the photo's texture, laid on the ball's surface: a texture point at arc length s from the middle shows at sin s, so it
-    // narrows towards the rim; and its soft lumps, for the highlight
-    const half = Math.ceil((Math.PI / 2) * r + 2), tn = 2 * half;
-    let tex = quilt(SPK.detail, tn, r / SPK.R, 0.14 * r, 300 + n * 71);
-    let lumps = gblur(tex, tn, tn, 0.009 * r);
-    let l2 = 0;
-    for (let i = 0; i < lumps.length; i++) l2 += lumps[i] * lumps[i];
-    const lsd = Math.sqrt(l2 / lumps.length) || 1;
-    lumps = lumps.map((v) => v / lsd);
-    if (focus) tex = gblur(tex, tn, tn, focus);
+    const sw = x1 - x0 + 1, fl = flecks(SPK, b, n, sc, x0, y0, sw, y1 - y0 + 1, nk), fc = [0, 0, 0];
+    // the photo's finest texture, laid on the ball's surface (a texture point at arc length s from the middle shows at sin s, so
+    // it narrows towards the rim): the quilt less a one-pixel blur of itself, so only the one- and two-pixel grain is left (the
+    // softer, 8 to 30 px mottle read as smoke), at unit spread
+    const half = Math.ceil((Math.PI / 2) * r + 2), tn = 2 * half, q0 = quilt(SPK.detail, tn, r / SPK.R, 0.14 * r, 300 + n * 71);
+    const unit = (a) => {
+      let t2 = 0;
+      for (let i = 0; i < a.length; i++) t2 += a[i] * a[i];
+      const sd = Math.sqrt(t2 / a.length) || 1;
+      return a.map((v) => v / sd);
+    };
+    const qb = gblur(q0, tn, tn, 1), real = unit(q0.map((v, i) => v - qb[i]));
+    // mixed with a little even noise of the same fineness, so the photo's tooth does not read as cells on the pale coatings
+    const nr = rng(500 + n * 31), wn = Float32Array.from({ length: tn * tn }, () => nr() - 0.5), wb = gblur(wn, tn, tn, 0.6);
+    const even = unit(wb.map((v, i) => v - gblur1(wb, tn, i)));
+    let tex = real.map((v, i) => 0.8 * v + 0.6 * even[i]);
+    tex = unit(tex);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const dx = (x + 0.5) / sc - b.x, dy = (y + 0.5) / sc - b.y, R = rimR(b, S, dx, dy);
       let cov, u, v, z, nx, ny, nz, occ = 1, gloss = 1, e;
@@ -942,21 +1018,19 @@ async function render(file, sc, headlineShade, SPK, G, surfaces, necks) {
         [nx, ny, nz] = S.normal(u, v, z);
         e = ss(rho, 0.9, 1);
       }
-      // the rim light's band: two to four pixels in from the outline
-      const din = (R - Math.hypot(dx, dy)) * sc, rim = nk && nk.near(dx, dy) ? 0 : ss(din, -0.5, 0.6) * (1 - ss(din, 1.2, 3));
+      // the rim light's band: two or three pixels in from the outline
+      const din = (R - Math.hypot(dx, dy)) * sc, band = nk && nk.near(dx, dy) ? 0 : ss(din, -0.5, 0.6) * (1 - ss(din, 1.2, 3));
       const rho = Math.min(0.9999, Math.hypot(u, v)), arc = rho > 1e-4 ? Math.asin(rho) / rho : 1;
       const tx = half + u * arc * r, ty = half + v * arc * r, j = (y - y0) * sw + (x - x0), i = (y * W + x) * 4;
       for (let ch = 0; ch < 3; ch++) fc[ch] = fl.col[ch][j];
-      const c = light(nx, ny, nz, e, rim, fl.a[j], fc, bil(tex, tn, tn, tx, ty), bil(lumps, tn, tn, tx, ty), S.tone(u, v, z), gloss);
-      const k = dim(x), f = k * occ;
-      for (let ch = 0; ch < 3; ch++) {
-        let o = shoulder(c[ch] * f);
-        // under the headline: no darker than the page, with a faint rim
-        if (k < 1) o = Math.max(o, FLOOR[ch] * (1 - k) * (1 + 0.6 * ss(din, -0.5, 0.8) * (1 - ss(din, 1, 2.5))) + o * k);
-        L[i + ch] = L[i + ch] * (1 - cov) + o * cov;
-      }
+      const c = light(nx, ny, nz, e, band, RIM_DIR, RIM_LEVELS, fl.a[j], fc, bil(tex, tn, tn, tx, ty), gloss);
+      // the far-left pop's own rim, on its left edge, after its darkening
+      const eBand = ss(din, -0.5, 0.6) * (1 - ss(din, 2, 3.5)); // two or three pixels in from the outline
+      const f = occ * (dimmed ? E_DIM * (1 + E_RIM * eBand * ss(-nx / Math.max(Math.hypot(nx, ny), 1e-4), 0.3, 0.85)) : 1);
+      for (let ch = 0; ch < 3; ch++) L[i + ch] = L[i + ch] * (1 - cov) + shoulder(c[ch] * f) * cov;
       L[i + 3] = L[i + 3] * (1 - cov) + cov;
       Gm[y * W + x] = Gm[y * W + x] * (1 - cov) + cov;
+      Sm[y * W + x] *= 1 - cov;
     }
   });
 
