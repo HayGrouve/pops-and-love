@@ -165,15 +165,27 @@ function useAnnouncer() {
   }, []);
 }
 
+/** How long the Clipboard API may take before the textarea is tried: some browsers leave the promise pending (a permission prompt
+    that never shows), and the tap's user activation, which the textarea's copy needs, lasts only a few seconds */
+const CLIPBOARD_MS = 800;
+
 /** Copies text inside the tap: the Clipboard API, then a hidden textarea. False when both fail. */
 async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
+      let timer = 0;
+      const late = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error('clipboard timed out')), CLIPBOARD_MS);
+      });
+      try {
+        await Promise.race([navigator.clipboard.writeText(text), late]);
+      } finally {
+        clearTimeout(timer);
+      }
       return true;
     }
   } catch {
-    // refused (no permission, an in-app browser): try the textarea
+    // refused or stuck (no permission, an in-app browser): try the textarea
   }
   const before = document.activeElement as HTMLElement | null;
   const area = document.createElement('textarea');

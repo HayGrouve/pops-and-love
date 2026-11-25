@@ -125,7 +125,7 @@ test.describe('targeted checks', () => {
       await expect(page.locator('footer')).toBeInViewport();
       await expect(page.locator('#box, #box-live, #box-title')).toHaveCount(0);
       const pictures = new Set<string>([
-        ...Object.values(boxArt).flatMap((art) => [art.plate, art.shadow, art.rim]),
+        ...Object.values(boxArt).flatMap((art) => [art.picture, art.shadow, art.rim]),
         ...flavourIds.flatMap((id) => popSrc[id]),
       ]);
       expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-'))).toEqual([]);

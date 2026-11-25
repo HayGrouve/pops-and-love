@@ -54,7 +54,9 @@ async function axe(page: Page, include?: string) {
     const panel = document.querySelector('.box__panel');
     if (panel && matchMedia('(max-width: 899px)').matches) panel.scrollIntoView({ block: 'end', behavior: 'instant' });
   });
-  const builder = new AxeBuilder({ page }).withTags(tags);
+  // The price flash fades out over 1.8 s: caught part-way, its contrast is whatever the fade has reached. It is aria-hidden, says
+  // what the tally and #box-live already say, and at rest it is the page's own accent and muted text.
+  const builder = new AxeBuilder({ page }).withTags(tags).exclude('.box__flash');
   if (include) builder.include(include);
   const results = await builder.analyze();
   return results.violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target.join(' ')) }));

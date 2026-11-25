@@ -372,12 +372,12 @@ test.describe('images', () => {
     await section(page).scrollIntoViewIfNeeded();
     const pops = flavourIds.flatMap((id) => popSrc[id]);
     await expect.poll(() => pops.filter((src) => !asked.has(src)).length).toBe(0);
-    for (const size of boxSizes) expect(asked.has(boxArt[size].plate), `box ${size} before choosing`).toBe(false);
+    for (const size of boxSizes) expect(asked.has(boxArt[size].picture), `box ${size} before choosing`).toBe(false);
     await choose(page, 'en', 12);
     await expect(section(page).locator('.box__stage .boxpic__plate')).toHaveJSProperty('complete', true);
-    expect(asked.has(boxArt[12].plate)).toBe(true);
-    expect(asked.has(boxArt[6].plate)).toBe(false);
-    expect(asked.has(boxArt[24].plate)).toBe(false);
+    expect(asked.has(boxArt[12].picture)).toBe(true);
+    expect(asked.has(boxArt[6].picture)).toBe(false);
+    expect(asked.has(boxArt[24].picture)).toBe(false);
   });
 });
 

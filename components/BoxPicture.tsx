@@ -2,7 +2,8 @@
    next/image would wrap each layer and re-derive sizes the layout already fixes. */
 import type { CSSProperties, MouseEvent } from 'react';
 import type { FlavourId } from '@/dictionaries';
-import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale, type BoxSize } from '@/lib/box-art';
+import type { BoxSize } from '@/lib/box';
+import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale } from '@/lib/box-art';
 
 /*
  * Create your box: the box, drawn the way lib/box-art.ts says (#26 "Laying it out"). A wrapper the size of the box itself, the box
@@ -15,9 +16,6 @@ import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale, type BoxSize 
  * stays free for that motion (spec ruling 8).
  */
 
-/** Columns × rows, landscape on every screen (#25) */
-export const boxGrid: Record<BoxSize, readonly [number, number]> = { 6: [3, 2], 12: [4, 3], 24: [6, 4] };
-
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 const pct = (value: number) => `${Number((value * 100).toFixed(4))}%`;
@@ -28,10 +26,10 @@ function boxRect(size: BoxSize) {
   return { x0, y0, w: x1 - x0, h: y1 - y0 };
 }
 
-/** The custom properties a box's CSS sizes it by: its ratio, columns and rows */
+/** The custom properties a box's CSS sizes it by: its ratio, columns and rows (landscape on every screen, #25) */
 export function boxVars(size: BoxSize): Vars {
   const { w, h } = boxRect(size);
-  const [cols, rows] = boxGrid[size];
+  const { cols, rows } = boxArt[size];
   return { '--ratio': Number((w / h).toFixed(5)), '--cols': cols, '--rows': rows };
 }
 
@@ -101,7 +99,7 @@ export function BoxPicture({ size, slots, label, onSlot, className }: BoxPicture
         className="boxpic__pic"
         style={{ left: pct(-x0 / w), top: pct(-y0 / h), width: pct(art.width / w), height: pct(art.height / h) }}
       >
-        <img className="boxpic__plate" src={art.plate} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
+        <img className="boxpic__plate" src={art.picture} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
         {filled.map(({ slot, flavour }) => (
           <img
             key={`shadow-${slot}-${flavour}`}
@@ -120,7 +118,7 @@ export function BoxPicture({ size, slots, label, onSlot, className }: BoxPicture
             className="boxpic__pop"
             data-slot={slot}
             data-flavour={flavour}
-            src={popSrc[flavour][popVariant(slot, flavour)]}
+            src={popSrc[flavour][popVariant(size, slot)]}
             style={{ ...square(size, slot, popSide), scale: String(slotScale[size][slot]) }}
             alt=""
             decoding="async"
