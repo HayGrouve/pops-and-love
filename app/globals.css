@@ -290,6 +290,169 @@ h1 span{display:block}
 html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4.1,44px)} /* the Bulgarian heading has four lines, 4.1 em from the top of its capitals to the foot of its last line: no taller than the ball beside it at its full size (a ball a short screen has made smaller does not shrink the heading with it) */
 .craft__note{grid-area:3/2;width:fit-content;max-width:100%;margin-top:clamp(28px,3.2 * var(--u),52px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);color:var(--muted);font-size:15px} /* the hairline is as long as the sentence, which takes one line wherever the column has room for it */
 
+/* 3½. Create your box (components/BoxSection.tsx, BoxBuilder.tsx, BoxPicture.tsx; build spec #33). Not part of the prototype; like
+   the other added blocks it keeps to the page's tokens: Fraunces for the headings, the size names and the prices, the condensed face
+   for labels, cream on black cherry with the one rose accent, 5px corners, hairlines. The box is the big thing: a matte black tray
+   seen from straight above, layered from pictures (lib/box-art.ts), as large as #25's sizes allow (150px a slot at most, no taller
+   than 56% of the screen while filling, 44% on "Your box"; the full measure on phones). Its soft shadow on the table hangs outside
+   it, so the section clips sideways (#26). Three steps share one heading (the step's name, where focus lands on a step change) under
+   the step bar. Nothing here moves yet beyond the price flash, which is information and fades in opacity only (#27 item 17). */
+.box{max-width:var(--max);margin:var(--space) auto 0;padding-inline:var(--gutter);overflow-x:hidden;overflow-x:clip}
+:where(.box) button{margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-language-override:inherit;text-align:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.box h2{--ink:-.025em;font-size:clamp(40px,6.2 * var(--u),100px)}
+html[lang=bg] .box h2{font-size:clamp(36px,5.4 * var(--u),88px)} /* Vollkorn sets about 17% wider */
+.box [aria-disabled=true]{cursor:default}
+
+/* The step bar: reached steps are buttons, the others aria-disabled (focusable, inert). Each step is a pill: its button (number and
+   label) with its hit area and frame stretched over the whole pill (::after), and the detail beside it (size, count, price) */
+.box__steps{margin-bottom:clamp(18px,2.2 * var(--u),32px)}
+.box__steps ol{display:flex;flex-wrap:wrap;gap:8px}
+.box__steps li{position:relative;display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:11px 16px 9px 14px;color:var(--muted)}
+.box__steps button{display:inline-flex;align-items:baseline;gap:8px;font:700 19px/1 var(--label);border-radius:var(--radius)}
+.box__steps button::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)}
+.box__steps button:focus-visible{outline:none}
+.box__steps button:focus-visible::after{outline:2px solid var(--accent);outline-offset:3px}
+.box__steps b{color:var(--accent);font:900 20px/1 var(--display);font-synthesis:none}
+.box__steps small{font:500 14px/1 var(--body)}
+.box__steps li:not(.is-off):hover{color:var(--text)}
+.box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
+.box__steps li.is-current{color:var(--text)}
+.box__steps li.is-current button::after{box-shadow:inset 0 0 0 1px var(--accent)}
+.box__steps li.is-off{opacity:.5}
+
+/* Notes: the restored line, the undo notes and the box-full note. Plain text with one text button, a rose edge like the bubbles' strip */
+.box__note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;max-width:62ch;margin-top:16px;padding:10px 16px;background:var(--surface-1);font-size:16px;line-height:1.45;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
+.box__note--restored{margin:0 0 16px}
+.box__note--full{margin:0 0 12px}
+.box__textbtn{display:inline-flex;align-items:center;min-height:32px;font-weight:600;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:5px}
+.box__textbtn:hover{text-decoration-color:currentColor}
+.box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
+.box__pricenote--sample{color:var(--accent)}
+.box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
+
+/* 1. Size: three cards, each with its empty box drawn to scale (the same 40px a slot), standing on one line */
+.box__sizes{--pitch:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6 * var(--u),24px);margin-top:clamp(24px,2.8 * var(--u),44px)}
+.box__size{display:flex}
+.box__card{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:clamp(18px,2 * var(--u),28px);width:100%;padding:clamp(28px,3 * var(--u),48px) 20px clamp(24px,2.4 * var(--u),36px);background:var(--surface-1);text-align:center;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)}
+button.box__card:hover{box-shadow:inset 0 0 0 1px var(--control-border)}
+.box__card[aria-current=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.box__thumb{display:flex;align-items:flex-end;justify-content:center;min-height:calc(4 * var(--pitch) + 4px)}
+.box__cardtext{display:flex;flex-direction:column;align-items:center}
+.box__cardname{font:900 clamp(26px,2.3 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
+html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice{font-feature-settings:"locl" 0}
+.box__cardprice{margin-top:8px;color:var(--muted);font-size:16px;line-height:1.3}
+.box__comma{margin-right:-.3em;opacity:0} /* in the button's name, not on the card */
+.box__tag{margin-top:12px;padding:6px 10px 5px;background:var(--accent);color:var(--on-accent);font:700 14px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;border-radius:var(--radius)}
+/* The thumbnail: matte black board with its holes where the box picture has them (not the picture: that loads once chosen) */
+.boxthumb{position:relative;display:block;width:calc(var(--cols) * var(--pitch));aspect-ratio:var(--ratio);background:linear-gradient(155deg,#231b1f,#100b0d 55%,#0b0709);box-shadow:0 16px 26px -14px rgba(5,1,3,.9),inset 0 0 0 1px rgba(244,230,223,.06);border-radius:3px}
+.boxthumb__hole{position:absolute;aspect-ratio:1;background:radial-gradient(circle at 50% 60%,#030102 50%,#120c0f 82%,#2a2125);box-shadow:0 1px 0 rgba(244,230,223,.07);border-radius:50%}
+
+/* The box picture (BoxPicture): a wrapper the box's own size; the picture and its layers hang over it in percentages */
+.boxpic{position:relative;width:min(100%,var(--cols) * 150px,var(--ratio) * var(--hmax,56vh));aspect-ratio:var(--ratio);margin-inline:auto;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.boxpic__pic{position:absolute;pointer-events:none}
+.boxpic__pic img{position:absolute;max-width:none;height:auto;-webkit-user-drag:none}
+.boxpic__plate{inset:0;width:100%;height:100%!important}
+.boxpic__pic .boxpic__shadow,.boxpic__pic .boxpic__pop,.boxpic__pic .boxpic__rim{height:auto}
+.boxpic--live .boxpic__pop{pointer-events:auto;cursor:pointer} /* a tap on a pop takes it out: the wrapper works out which slot */
+
+/* 2. Fill: the box on the left, staying put while the page scrolls, the flavours on the right */
+.box__fill{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);column-gap:clamp(32px,4.4 * var(--u),72px);align-items:start;margin-top:clamp(20px,2.4 * var(--u),40px)}
+.box__stage{padding-block:8px 4px;background:radial-gradient(58% 52% at 50% 44%,rgba(244,230,223,.06),transparent 72%)} /* a soft pool of light on the table under the box */
+.box__fill .box__stage{position:sticky;top:20px}
+.box__fill .box__pic{--hmax:56vh}
+.box__done .box__pic{--hmax:44vh}
+.box__fill .box__pricenote,.box__done .box__pricenote{margin-top:6px;text-align:center}
+.box__tally{margin-top:clamp(14px,1.6 * var(--u),24px);text-align:center}
+.box__tallyline{position:relative;display:inline-block}
+.box__tallytext{color:var(--muted);font:700 clamp(21px,1.8 * var(--u),26px)/1.2 var(--label)}
+.box__tallytext b{margin-inline:.1em;color:var(--text);font:900 clamp(30px,2.8 * var(--u),42px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
+.box__tally--full .box__tallytext{color:var(--accent)}
+/* The price flash: above the end of the tally, gone after 1.8s; rose for more, muted for less */
+.box__flash{position:absolute;right:-.6em;bottom:calc(100% + 2px);color:var(--accent);font:700 20px/1 var(--label);white-space:nowrap;pointer-events:none;animation:box-flash 1.8s linear forwards}
+.box__flash--down{color:var(--muted)}
+@keyframes box-flash{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.box__flavours{border-top:1px solid var(--hairline)}
+.box__flavour{border-bottom:1px solid var(--hairline)}
+.box__row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:72px;padding-block:8px;cursor:pointer}
+.box__disc{width:52px;height:52px;filter:drop-shadow(0 5px 6px rgba(5,1,3,.55))}
+.box__name span{display:block;font:700 clamp(21px,1.6 * var(--u),24px)/1.05 var(--label)}
+.box__name small{display:block;margin-top:4px;color:var(--muted);font-size:15px;line-height:1.2}
+.box__count{display:flex;align-items:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__count button{display:grid;place-items:center;width:44px;height:44px;font-size:24px;line-height:1;border-radius:var(--radius)}
+.box__count button:not([aria-disabled=true]):hover{background:rgba(244,230,223,.08)}
+.box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
+.box__n{min-width:26px;text-align:center;font:700 22px/1 var(--label)}
+.box__shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.box__ghost{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;color:var(--text);font-size:16px;font-weight:500;line-height:1.2;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__ghost:not([aria-disabled=true]):hover{background:rgba(244,230,223,.07)}
+.box__ghost[aria-disabled=true]{color:rgba(187,168,176,.6);box-shadow:inset 0 0 0 1px var(--hairline)}
+.box__ghost .icon{width:18px;height:18px}
+.box__chooser{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;order:1;width:100%;margin-top:2px;padding:10px 12px;background:var(--surface-1);border-radius:var(--radius)} /* after its button in the DOM, under the row on screen */
+.box__chooser[hidden]{display:none}
+.box__chooser span{flex-basis:100%;color:var(--muted);font-size:15px}
+.box__chooser button{width:44px;height:44px;border-radius:50%}
+.box__chooser img{width:100%;height:100%;filter:drop-shadow(0 4px 5px rgba(5,1,3,.5))}
+.box__chooser button:not([aria-disabled=true]):hover img{scale:1.08}
+.box__next{margin-top:20px}
+.box__go{width:100%}
+.box .btn[aria-disabled=true]{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--hairline)}
+.box .btn[aria-disabled=true]::after{display:none}
+.box .btn[aria-disabled=true]:active{transform:none}
+.box__strip{display:none}
+
+/* 3. Your box: the box and its price on the left, the summary and the ways to send it on the right */
+.box__done{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,440px);column-gap:clamp(32px,4.4 * var(--u),72px);align-items:center;margin-top:clamp(20px,2.4 * var(--u),40px)}
+.box__bigprice{margin-top:clamp(16px,1.8 * var(--u),28px);text-align:center;font:900 clamp(56px,6.4 * var(--u),104px)/1 var(--display);font-synthesis:none;letter-spacing:-.02em}
+.box__summary{padding:18px 20px;background:var(--surface-1);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word;-webkit-user-select:text;user-select:text;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)} /* pre-wrap, not pre-line: the blank "Date: " keeps its space, so a selection is exactly what Copy sends */
+.box__lead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:20px}
+.box__lead .btn{flex:1 1 auto;border:0;cursor:pointer}
+.box__ahead{color:var(--muted);font-size:15px}
+.box__alt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
+.box__tel{white-space:nowrap}
+.box__said{margin-top:14px;padding:10px 14px;background:var(--surface-1);font-size:15px;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
+.box__change{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:22px;padding-top:14px;border-top:1px solid var(--hairline)}
+
+/* Stacked (phones, portrait tablets): one column; the "N more pops to go" button pinned to the bottom while the flavours are on
+   screen; once most of the box has scrolled up, a strip with a small copy of it, the count and the price pins to the top. The
+   strip is a picture for the eyes only (aria-hidden, nothing focusable); scroll padding keeps both bars off whatever has focus. */
+@media (max-width:899px){
+  .box__fill,.box__done{grid-template-columns:minmax(0,1fr)}
+  .box__fill .box__stage{position:static}
+  .box__fill .box__pic,.box__done .box__pic{--hmax:200vh}
+  .box__panel{margin-top:20px}
+  .box__send{margin-top:24px}
+  .box__next{position:sticky;bottom:0;z-index:3;margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -12px 18px -14px rgba(5,1,3,.9)}
+  html:has(.box__in[data-step="2"]){scroll-padding:112px 0 84px}
+  .box__strip{display:block;position:fixed;top:0;right:0;left:0;z-index:7;padding:10px max(var(--gutter),env(safe-area-inset-left));background:var(--bg);box-shadow:0 12px 20px -12px rgba(5,1,3,.9);cursor:pointer;visibility:hidden}
+  .box__strip[data-shown]{visibility:visible}
+  .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}
+  .box__strippic.boxpic{flex:none;width:calc(var(--ratio) * 84px);margin:0}
+  .box__strip .box__tallytext{text-align:left;font-size:19px}
+  .box__strip .box__tallytext b{font-size:28px}
+  .box__stripnote{margin-top:6px;font-size:13px;line-height:1.35}
+}
+@media (max-width:640px){
+  .box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}
+  .box__steps ol{gap:6px}
+  .box__steps li{gap:6px;padding:11px 10px 9px}
+  .box__steps button{gap:6px;font-size:17px}
+  .box__steps small{font-size:13px}
+  .box__sizes{--pitch:22px;grid-template-columns:minmax(0,1fr);gap:10px}
+  .box__card{flex-direction:row;justify-content:flex-start;gap:18px;padding:16px;text-align:left}
+  .box__thumb{flex:none;justify-content:flex-start;width:calc(6 * var(--pitch));min-height:0}
+  .box__cardtext{align-items:flex-start}
+  .box__row{column-gap:12px;min-height:60px;padding-block:6px}
+  .box__disc{width:44px;height:44px}
+  .box__name span{font-size:20px}
+  .box__name small{font-size:14px}
+  .box__shortcuts{margin-top:14px}
+  .box__ghost{padding-inline:13px;font-size:15px}
+  .box__bigprice{font-size:clamp(52px,15vw,72px)}
+}
+@media (max-width:380px){
+  .box__steps small{display:none} /* the details stay in each button's name */
+}
+
 /* 4. How to order: three steps, then three pops standing along the bottom edge, one each in lemon, raspberry and blueberry (the stock
    row of prototype 07 with its coatings recoloured, see scripts/order-row-flavours.mjs). The photograph fades itself out (sticks at the top,
    floor at the bottom); it bleeds off both sides of the screen until the layout stops growing, and from there its ends dissolve too. */

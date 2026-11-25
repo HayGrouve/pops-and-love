@@ -62,21 +62,29 @@ export default defineConfig({
       use: { ...devices['Pixel 7'], baseURL: hidden.baseURL },
     },
 
-    // the sample build: Create your box with sample prices. Firefox and WebKit run only the tests tagged @engines.
+    // the sample build: Create your box with sample prices (issue #31, decision 6). Desktop Chromium runs everything. Firefox and
+    // WebKit run the tests tagged @engines (the happy paths), @focus (keyboard and focus, which differ by engine) and, WebKit only,
+    // @webkit (two-tab sync). The phone runs all but the desktop-only tests (@desktop) and the saved box's spec.
     { name: 'sample-chromium', testMatch: sampleSpecs, use: { ...devices['Desktop Chrome'], baseURL: sample.baseURL } },
     {
       name: 'sample-firefox',
       testMatch: sampleSpecs,
-      grep: /@engines/,
+      grep: /@engines|@focus/,
       use: { ...devices['Desktop Firefox'], baseURL: sample.baseURL },
     },
     {
       name: 'sample-webkit',
       testMatch: sampleSpecs,
-      grep: /@engines/,
+      grep: /@engines|@focus|@webkit/,
       use: { ...devices['Desktop Safari'], baseURL: sample.baseURL },
     },
-    { name: 'sample-mobile', testMatch: sampleSpecs, use: { ...devices['Pixel 7'], baseURL: sample.baseURL } },
+    {
+      name: 'sample-mobile',
+      testMatch: sampleSpecs,
+      testIgnore: ['logic/**', /box-storage/],
+      grepInvert: /@desktop/,
+      use: { ...devices['Pixel 7'], baseURL: sample.baseURL },
+    },
   ],
   webServer: [
     {

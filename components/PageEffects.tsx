@@ -14,6 +14,7 @@
  */
 
 import { useEffect } from 'react';
+import { clearSavedBox } from '@/lib/box-storage';
 import { LOCALE_COOKIE } from '@/lib/i18n';
 
 type Cleanup = () => void;
@@ -576,6 +577,17 @@ function flavours(signal: AbortSignal): Cleanup | void {
   return cleanup;
 }
 
+/* The saved box (pops-box, #29 item 15): a page rendered without Create your box (prices not confirmed on production, or the
+   section taken out) deletes any box left from when it had one, so the privacy notice's list of what is stored stays true. The
+   builder itself (components/BoxBuilder.tsx) is the only thing that writes it. Beside pops-talked (flavours, above), the page's
+   other stored item; called from the effect below, so it runs in every browser. */
+function forgetBox() {
+  if (document.getElementById('box')) return;
+  try {
+    clearSavedBox(localStorage);
+  } catch {}
+}
+
 /* Craft: the pop opens with the scroll (see the CSS). As served the figure shows the pop cut open with its three callouts; this
    lays the whole pop's picture over it, clipped to the piece that comes away (decoration: no alt, hidden from screen readers),
    and writes one number on the figure, --p, from which the stylesheet draws everything: how far the lid has swung, how much of
@@ -874,6 +886,7 @@ export function PageEffects() {
     const cleanups = [reveal(), flavours(ac.signal), craft(), parallax(ac.signal)];
     glide(ac.signal);
     languageSwitch(ac.signal);
+    forgetBox();
     return () => {
       ac.abort();
       cleanups.forEach((fn) => fn?.());

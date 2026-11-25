@@ -9,6 +9,7 @@ import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
 import type { PagePath } from '@/lib/seo';
 import { CONTACT } from '@/lib/site';
+import { BoxSection } from './BoxSection';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 /* The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork */
@@ -436,6 +437,7 @@ export function Home({ locale }: { locale: Locale }) {
         <Hero t={t} />
         <FlavourGuide t={t} />
         <Craft t={t} />
+        <BoxSection t={t} locale={locale} />
         <HowToOrder t={t} />
         <Close t={t} />
       </main>
