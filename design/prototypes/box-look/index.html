@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Box look prototype</title>
+<!--
+  PROTOTYPE for HayGrouve/pops-and-love#26 (map #20). Throwaway: not part of the site.
+  Question: what does the filled box look like?
+  Every box here is layered live, the way the real section would be: the empty box picture (Blender render), then one shadow
+  image per filled slot, then one pop image per filled slot (drawn by the hero's renderer). Nothing is a baked composite.
+  Parts are made by scripts/prototypes/box-look.mjs; data.js holds each plate's slot centres from Blender's camera.
+  Opens via file:// from this folder: fonts and the reference images load from ../../../public/.
+-->
+<style>
+@font-face{font-family:'Fraunces';font-weight:900;font-display:swap;src:url(../../../public/fonts/fraunces-normal-latin.woff2) format('woff2')}
+@font-face{font-family:'Sofia Sans';font-weight:400 700;font-display:swap;src:url(../../../public/fonts/sofia-sans-normal-latin.woff2) format('woff2')}
+@font-face{font-family:'Sofia Sans Extra Condensed';font-weight:400 900;font-display:swap;src:url(../../../public/fonts/sofia-sans-extra-condensed-normal-latin.woff2) format('woff2')}
+:root{
+  --bg:#1F0D17;--surface-1:#2A1420;--text:#F4E6DF;--muted:#BBA8B0;--hairline:rgba(244,230,223,.14);
+  --control-border:rgba(244,230,223,.45);--accent:#E1939C;--on-accent:#1F0D17;
+  --display:'Fraunces',Georgia,serif;--label:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--body:'Sofia Sans',system-ui,sans-serif;
+  --radius:5px;--ease:cubic-bezier(.16,1,.3,1);--gutter:clamp(16px,4vw,64px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--radius)}
+.flag{font:500 13px/1.3 system-ui,sans-serif;background:#F7D774;color:#2a1a00;padding:6px var(--gutter);text-align:center}
+main{overflow-x:clip;max-width:1400px;margin:0 auto;padding:clamp(28px,5vw,64px) var(--gutter) 80px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(36px,5.4vw,72px);line-height:.98;letter-spacing:-.01em;max-width:14ch}
+h2{font-family:var(--display);font-weight:900;font-size:clamp(26px,3vw,40px);line-height:1.05;margin-bottom:8px}
+.lede{color:var(--muted);max-width:62ch;margin-top:14px}
+.label{font-family:var(--label);font-weight:700;font-size:21px;line-height:1.1}
+.muted{color:var(--muted)}
+section{margin-top:clamp(48px,7vw,96px)}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:18px 0 26px}
+.seg{display:inline-flex;gap:4px;align-items:center}
+.seg>span{font-family:var(--label);font-weight:700;font-size:19px;color:var(--muted);margin-right:6px}
+.seg button{min-height:40px;padding:0 14px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--hairline);font-size:15px;color:var(--muted)}
+.seg button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--control-border);color:var(--text);background:rgba(244,230,223,.06)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:var(--radius)}
+.state{font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--muted);margin-top:40px;overflow-wrap:anywhere}
+
+/* the box: a wrapper the size of the box itself; the plate image (box + its shadow) hangs over its edges */
+.box{position:relative;margin-inline:auto}
+.plate{position:absolute;pointer-events:none}
+.plate>img,.plate .layer>img{position:absolute;display:block;max-width:none}
+.plate>img.base{left:0;top:0;width:100%;height:100%}
+.layer{position:absolute;inset:0}
+.pop{transition:opacity .2s}
+.pop.drop{animation:drop .42s var(--ease) both}
+.sh.drop{animation:shadow .42s var(--ease) both}
+@keyframes drop{from{transform:translateY(-14%) scale(1.12);opacity:0}}
+@keyframes shadow{from{opacity:0;transform:translate(6%,8%) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.pop.drop,.sh.drop{animation:none}}
+
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.trio figure{margin:0}
+.trio figcaption{margin-top:34px}
+/* the plates' soft shadows hang below their boxes: text stays above them */
+figcaption,.state,.controls,h2,.lede{position:relative;z-index:1}
+.trio figcaption p{color:var(--muted);font-size:15px;margin-top:2px;max-width:36ch}
+
+.real{display:grid;grid-template-columns:minmax(0,597px) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.refs{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;max-width:420px}
+.refs figure{margin:0}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+
+.sizes{display:flex;flex-wrap:wrap;gap:clamp(32px,3vw,40px);align-items:flex-end;justify-content:center}
+.sizes figure{margin:0}
+.sizes figcaption{margin-top:36px;text-align:center}
+
+@media (max-width:900px){
+  .trio{grid-template-columns:1fr;gap:48px}
+  .real{grid-template-columns:1fr}
+  .refs{max-width:none}
+}
+</style>
+</head>
+<body>
+<p class="flag">Prototype for #26: box pictures are a Blender stand-in (no photo of the real box yet); pops are the hero's renderer. Throwaway.</p>
+<main>
+  <h1>What the filled box looks like</h1>
+  <p class="lede">Each box is built in the browser from layers: the empty box, then a soft shadow and a pop in every filled slot. Shuffle the mix to see that any combination holds together.</p>
+
+  <section aria-labelledby="h-card">
+    <h2 id="h-card">Three card finishes, same pops</h2>
+    <div class="controls">
+      <button class="btn" type="button" data-mix>Another mix</button>
+      <div class="seg" role="group" aria-label="How full">
+        <span>Fill</span>
+        <button type="button" data-fill="full" aria-pressed="true">Full</button>
+        <button type="button" data-fill="part" aria-pressed="false">Filling (7 of 12)</button>
+      </div>
+      <div class="seg" role="group" aria-label="How the pop sits">
+        <span>Pop sits</span>
+        <button type="button" data-seat="well" aria-pressed="true">Down in a hole</button>
+        <button type="button" data-seat="stick" aria-pressed="false">On its stick</button>
+      </div>
+      <div class="seg" role="group" aria-label="Pop picture">
+        <span>Pops</span>
+        <button type="button" data-pop="hero" aria-pressed="true">Smooth, like the hero</button>
+        <button type="button" data-pop="guide" aria-pressed="false">Drizzled, like the guide</button>
+      </div>
+      <div class="seg" role="group" aria-label="Camera">
+        <span>Camera</span>
+        <button type="button" data-tilt="0" aria-pressed="true">Straight down</button>
+        <button type="button" data-tilt="20" aria-pressed="false">Tilted 20°</button>
+      </div>
+    </div>
+    <div class="trio" id="trio"></div>
+  </section>
+
+  <section aria-labelledby="h-real">
+    <h2 id="h-real">At its real size, next to the hero and the guide</h2>
+    <p class="lede">The box of 12 at the size the fill step gives it on a 1280 screen (597 px wide), full width on a phone.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Card">
+        <span>Card</span>
+        <button type="button" data-material="black" aria-pressed="true">Black</button>
+        <button type="button" data-material="kraft" aria-pressed="false">Kraft</button>
+        <button type="button" data-material="cream" aria-pressed="false">Cream</button>
+      </div>
+    </div>
+    <div class="real">
+      <div id="real"></div>
+      <div class="refs">
+        <figure><img src="../../../public/img/pop-11-hero-smooth-lit-800.webp" alt="The hero bouquet" width="800" height="1058"><figcaption>Hero (live site)</figcaption></figure>
+        <figure><img src="../../../public/img/pop-flavour-raspberry-cut.webp" alt="Raspberry pop from the flavour guide" width="700" height="900"><figcaption>Flavour guide pop</figcaption></figure>
+      </div>
+    </div>
+    <p class="state" id="state"></p>
+  </section>
+
+  <section aria-labelledby="h-sizes">
+    <h2 id="h-sizes">The same method for 6 and 24</h2>
+    <p class="lede">At the fill step's sizes on a 1280 screen: 450 px and 672 px wide. Same pop and shadow images, only the empty box changes. Card follows the choice above.</p>
+    <div class="sizes" id="sizes"></div>
+  </section>
+</main>
+<script src="data.js"></script>
+<script>
+const DATA = window.BOX_LOOK;
+const FLAVOURS = ['raspberry', 'blueberry', 'caramel', 'strawberry', 'vanilla', 'lemon'];
+const MATERIALS = { black: ['Matte black', 'Soft-touch black board. The pops carry all the colour.'],
+  kraft: ['Kraft', 'Unbleached brown board. Warm and honest, a little rustic.'],
+  cream: ['Cream', 'Ivory board. Light and bakery-like; the brightest thing on the page.'] };
+const state = { seat: 'well', tilt: 0, material: 'black', fill: 'full', pop: 'hero', mix: {} };
+const PART = [0, 1, 2, 4, 5, 8, 9]; // which 7 slots are filled in "Filling"
+
+const rand = (n) => Math.floor(Math.random() * n);
+function newMix() {
+  for (const n of [6, 12, 24]) state.mix[n] = Array.from({ length: n }, () => [FLAVOURS[rand(6)], rand(3)]);
+}
+
+// One box: wrapper sized to the box itself (`width` css px, or 100% of its column), the plate hanging over it.
+function box(name, width, animate) {
+  const p = DATA.plates[name];
+  if (!p) return Object.assign(document.createElement('p'), { className: 'muted', textContent: `${name}: not rendered yet` });
+  const [bx0, by0, bx1, by1] = p.box, bw = bx1 - bx0, bh = by1 - by0;
+  const wrap = document.createElement('div');
+  wrap.className = 'box';
+  wrap.style.width = width ? `min(100%, ${width}px)` : '100%';
+  wrap.style.aspectRatio = `${bw} / ${bh}`;
+  const plate = document.createElement('div');
+  plate.className = 'plate';
+  Object.assign(plate.style, { left: `${(-bx0 / bw) * 100}%`, top: `${(-by0 / bh) * 100}%`, width: `${(p.width / bw) * 100}%`, height: `${(p.height / bh) * 100}%` });
+  const base = new Image();
+  base.className = 'base';
+  base.src = `plates/${name}.webp`;
+  base.alt = '';
+  plate.append(base);
+  const shadows = document.createElement('div'), pops = document.createElement('div');
+  shadows.className = pops.className = 'layer';
+  const mix = state.mix[p.n], filled = state.fill === 'part' && p.n === 12 ? PART : mix.map((_, i) => i);
+  const popW = (2 * p.ballR * 324) / 320, shW = p.shadowSide;
+  filled.forEach((i, k) => {
+    const [x, y] = p.balls[i], [f, v] = mix[i];
+    const sh = new Image();
+    sh.className = 'sh';
+    sh.src = `shadows/${name}.webp`;
+    sh.alt = '';
+    Object.assign(sh.style, { left: `${((x - shW / 2) / p.width) * 100}%`, top: `${((y - shW / 2) / p.height) * 100}%`, width: `${(shW / p.width) * 100}%` });
+    const pop = new Image();
+    pop.className = 'pop';
+    pop.src = state.pop === 'guide' ? `pops/guide-${f}.webp` : `pops/pop-${f}-${v}.webp`;
+    pop.alt = f;
+    Object.assign(pop.style, { left: `${((x - popW / 2) / p.width) * 100}%`, top: `${((y - popW / 2) / p.height) * 100}%`, width: `${(popW / p.width) * 100}%` });
+    if (animate) {
+      for (const el of [sh, pop]) {
+        el.classList.add('drop');
+        el.style.animationDelay = `${k * 28}ms`;
+      }
+    }
+    shadows.append(sh);
+    pops.append(pop);
+  });
+  plate.append(shadows, pops);
+  wrap.append(plate);
+  wrap.setAttribute('role', 'img');
+  wrap.setAttribute('aria-label', `Box of ${p.n}: ${filled.map((i) => mix[i][0]).join(', ')}`);
+  return wrap;
+}
+
+const nameOf = (n, material, seat = state.seat, tilt = state.tilt) => `box-${n}-${material}-${seat}-t${tilt}`;
+
+function render(animate) {
+  // the trio: three finishes, the current seat and angle (tilt and stick exist for the 12 only, in the hole seat for tilt)
+  const seat = state.tilt ? 'well' : state.seat;
+  const trio = document.getElementById('trio');
+  trio.replaceChildren(...Object.entries(MATERIALS).map(([m, [title, note]]) => {
+    const fig = document.createElement('figure');
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<span class="label">${title}</span><p>${note}</p>`;
+    fig.append(box(nameOf(12, m, seat), null, animate), cap);
+    return fig;
+  }));
+  document.getElementById('real').replaceChildren(box(nameOf(12, state.material, seat), 597, animate));
+  const sizes = document.getElementById('sizes');
+  sizes.replaceChildren(...[[6, 450], [24, 672]].map(([n, w]) => {
+    const fig = document.createElement('figure');
+    fig.style.width = `min(100%, ${w}px)`;
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<span class="label">Box of ${n}</span>`;
+    fig.append(box(nameOf(n, state.material, 'well', 0), w, animate), cap);
+    return fig;
+  }));
+  // what is on screen, and what it weighs
+  const p = DATA.plates[nameOf(12, state.material, seat)];
+  if (p) {
+    const used = new Set(state.mix[12].map(([f, v]) => `${f}-${v}`));
+    const popKB = [...used].reduce((t, k) => { const [f, v] = k.split('-'); return t + (DATA.pops[f][+v] || 0); }, 0);
+    document.getElementById('state').textContent =
+      `${p.name} · plate ${p.width}×${p.height} ${p.kb.plateWebp.toFixed(0)} KB webp (${p.kb.plateAvif.toFixed(0)} KB avif) · shadow ${p.shadowSide}px ${p.kb.shadow.toFixed(1)} KB · ` +
+      `${used.size} distinct pop images ${popKB.toFixed(0)} KB · layers: 1 plate + ${state.fill === 'part' ? 7 : 12} shadows + ${state.fill === 'part' ? 7 : 12} pops · mix: ${state.mix[12].map(([f]) => f).join(' ')}`;
+  }
+  document.querySelectorAll('[data-seat]').forEach((b) => { b.disabled = !!state.tilt; b.style.opacity = state.tilt ? 0.4 : 1; });
+}
+
+function press(attr, value) {
+  document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('mix' in b.dataset) { newMix(); render(true); return; }
+  for (const k of ['seat', 'material', 'fill', 'tilt', 'pop']) {
+    if (k in b.dataset) {
+      state[k] = k === 'tilt' ? +b.dataset[k] : b.dataset[k];
+      press(k, b.dataset[k]);
+      render(false);
+    }
+  }
+});
+// ?mix=seed is not needed for a prototype: every load starts with a fresh random mix
+newMix();
+render(false);
+</script>
+</body>
+</html>
