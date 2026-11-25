@@ -138,8 +138,14 @@ for (const locale of locales) {
         `Instagram ${CONTACT.instagramHandle}`,
         `TikTok ${CONTACT.tiktokHandle}`,
       ]);
-      // every link carries its small line icon, decoration only
+      // every link carries its small line icon, decoration only; the order channels' own drawings (components/Icon.tsx), told
+      // apart by their bubbles: Viber's squarish one with the tail straight down, WhatsApp's round one
       await expect(links.locator('svg.icon[aria-hidden="true"]')).toHaveCount(5);
+      const bubble = (i: number) => links.nth(i).locator('svg.icon path').first().getAttribute('d');
+      expect(await bubble(0)).toBe('M7 17.9V20l3-2H16a5 5 0 0 0 5-5V8a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v5a5 5 0 0 0 4 4.9z');
+      expect(await bubble(1)).toBe('M5.04 16.38L3.5 20.5l4.91-1.3A8.5 8.5 0 1 0 5.04 16.38z');
+      await expect(links.nth(0).locator('svg.icon path')).toHaveCount(3);
+      await expect(links.nth(1).locator('svg.icon path')).toHaveCount(2);
     });
 
     test('meta: the flag-on description everywhere it goes; the title and the preview image unchanged', async ({ page }) => {
