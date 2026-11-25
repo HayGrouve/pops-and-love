@@ -1,6 +1,6 @@
 import type { Locale } from '@/lib/i18n';
 
-/** The switcher's square flag: Bulgaria, or the United Kingdom for English (the prototype's drawings) */
+/** The switcher's flag (rounded by app/globals.css): Bulgaria, or the United Kingdom for English (the prototype's drawings) */
 export function Flag({ locale }: { locale: Locale }) {
   if (locale === 'bg') {
     return (

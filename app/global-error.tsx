@@ -40,7 +40,7 @@ const s = {
     minHeight: 56,
     padding: '0 32px',
     border: 0,
-    borderRadius: 0,
+    borderRadius: 5,
     background: accent,
     color: bg,
     font: `600 17px/1 ${body}`,

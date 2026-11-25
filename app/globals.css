@@ -40,6 +40,7 @@
   --gutter:max(clamp(20px,4.4 * var(--u),72px),env(safe-area-inset-left),env(safe-area-inset-right));
   --space:clamp(80px,10 * var(--u),168px); /* the one vertical unit: sections sit 1 or 1/2 of it apart */
   --nav-h:72px;
+  --radius:5px;                    /* every corner on the page */
   --screen:calc(62.5 * var(--u));  /* tallest a one-screen section gets (16:10 of the layout width) */
   --ease:cubic-bezier(.16,1,.3,1);
   --spring:cubic-bezier(.34,1.56,.64,1); /* overshoots a touch, for things that come forward on hover; they settle back on --ease */
@@ -59,7 +60,8 @@ picture{display:contents} /* the image itself is the layout box */
 source{display:none}
 a{color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(244,230,223,.12)}
 p{text-wrap:pretty}
-:focus-visible{outline:2px solid var(--accent);outline-offset:4px} /* square, like every corner on the page */
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+:where(:focus-visible){border-radius:var(--radius)} /* the ring rounds like every corner on the page; anything with its own radius keeps it */
 [tabindex="-1"]:focus{outline:none} /* a section an in-page link has just moved focus to: the scroll is the cue, not a frame round it */
 ::selection{background:var(--accent);color:var(--on-accent)}
 [id]{scroll-margin-top:clamp(28px,3.4 * var(--u),56px)}
@@ -93,13 +95,13 @@ h1{--ink:-.025em;font-size:var(--f);line-height:.95}
 h2{--h2:clamp(44px,max(8.05 * var(--u),min(14vw,89.6px - (100vw - 640px) * .217)),140px);font-size:var(--h2);line-height:.95}
 h3{font-family:var(--label);font-weight:700;line-height:1}
 
-.skip{position:absolute;left:var(--gutter);top:14px;z-index:9;padding:12px 22px;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none;transform:translateY(-200%)}
+.skip{position:absolute;left:var(--gutter);top:14px;z-index:9;padding:12px 22px;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none;transform:translateY(-200%);border-radius:var(--radius)}
 .skip:focus{transform:none}
 
-/* Buttons are square-cornered, like the card and its frame. The hover colour is a layer that fades in (with a pointer and
+/* Buttons have the page's 5px corners, like the card and its frame. The hover colour is a layer that fades in (with a pointer and
    motion, it wipes across from the left and leaves to the right), so nothing snaps. */
-.btn{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}
-.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent-hover);opacity:0}
+.btn{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;border-radius:var(--radius)}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent-hover);opacity:0;border-radius:inherit}
 .btn:hover::after{opacity:1}
 .btn:active{transform:scale(.98)}
 .link{display:inline-block;padding-block:10px;font-weight:500;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:7px}
@@ -116,11 +118,11 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .nav__brand img{display:block;width:auto;height:56px}
 .nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
 .nav__link:hover{color:var(--text)}
-/* Language switcher: one link to the page in the other language (its flag and code), a plain link that works without scripts. Square flags like every corner
+/* Language switcher: one link to the page in the other language (its flag and code), a plain link that works without scripts. Flags with the page's rounded corners
    here, a hairline round them so Bulgaria's white keeps its edge on the dark; the same 44px target and hover as the nav links. */
 .lang{display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.1em;line-height:1;text-decoration:none}
 .lang:hover{color:var(--text)}
-.lang__flag{display:block;flex:none;width:20px;height:12px;box-shadow:0 0 0 1px rgba(244,230,223,.18)}
+.lang__flag{display:block;flex:none;width:20px;height:12px;box-shadow:0 0 0 1px rgba(244,230,223,.18);border-radius:var(--radius)}
 .lang__code{position:relative;margin-right:-.1em} /* the tracking after the last letter */
 
 /* 1. Hero: type on the left, the bouquet locked to it. Everything about the photo is a multiple of the headline size --f:
@@ -148,8 +150,8 @@ h1 span{display:block}
 /* 2. The flavour guide: a framed card, six pops in a row, a tick in each flavour's colour dropping from its stick.
    Each pop rests at its own angle and size (--r --s --flip); a hover only moves it away from there by --lift --tilt --grow. */
 .flavours{margin-top:calc(var(--space) * .5);padding-inline:var(--gutter)}
-.card{position:relative;padding:clamp(48px,5 * var(--u),88px) clamp(16px,4.4 * var(--u),72px) clamp(44px,4.6 * var(--u),80px);background:var(--surface-1);text-align:center}
-.card::before{content:"";position:absolute;inset:10px;border:1px solid var(--hairline);pointer-events:none}
+.card{position:relative;padding:clamp(48px,5 * var(--u),88px) clamp(16px,4.4 * var(--u),72px) clamp(44px,4.6 * var(--u),80px);background:var(--surface-1);text-align:center;border-radius:var(--radius)}
+.card::before{content:"";position:absolute;inset:10px;border:1px solid var(--hairline);pointer-events:none;border-radius:var(--radius)}
 .card h2{font-size:min(var(--h2),(100 * var(--u) - 4 * var(--gutter) - 24px) / var(--fit-card,7.46))} /* one line inside the frame (the card's padding follows the gutter); phones let it take two lines at full size */
 .card__intro{margin-top:clamp(12px,1.4 * var(--u),22px);color:var(--muted);text-wrap:balance}
 .pops{--w:140%;--row-gap:40px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:clamp(8px,1.2 * var(--u),20px)}
@@ -178,13 +180,13 @@ h1 span{display:block}
 
 /* Speech bubbles: popovers, so they sit in the top layer and Esc or a click elsewhere closes them. The script hangs each under its
    ball like a tag on the stick (over it if the screen has no room below), leaning towards the card's middle, and keeps it there
-   while the page scrolls. Cream, with square corners like the buttons and the flavour's colour along its top (as it shows on the
+   while the page scrolls. Cream, with rounded corners like the buttons and the flavour's colour along its top (as it shows on the
    card: --t over the card's surface). Its speech tail is a cream right triangle whose upright edge stands under the ball's middle
    and whose base leans towards the bubble's middle (data-tail: the edge it leaves from; --tail: where along it the upright edge is;
    data-lean: r or l); where it leaves the top edge, the colour strip parts for it, so tail and bubble read as one shape. */
-.say{display:none;position:fixed;inset:auto;width:min(34ch + 52px,100vw - 2 * var(--gutter));margin:0;padding:26px 26px 22px;border:0;overflow:visible;background:var(--text);color:var(--bg);font-size:16px;line-height:1.45;text-align:left;box-shadow:0 24px 48px -18px rgba(8,2,5,.75)}
+.say{display:none;position:fixed;inset:auto;width:min(34ch + 52px,100vw - 2 * var(--gutter));margin:0;padding:26px 26px 22px;border:0;overflow:visible;background:var(--text);color:var(--bg);font-size:16px;line-height:1.45;text-align:left;box-shadow:0 24px 48px -18px rgba(8,2,5,.75);border-radius:var(--radius)}
 .say:popover-open{display:block}
-.say::after{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--surface-1);background:linear-gradient(var(--t),var(--t)),var(--surface-1)}
+.say::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--surface-1),var(--surface-1)) top/100% 4px no-repeat;background:linear-gradient(var(--t),var(--t)) top/100% 4px no-repeat,linear-gradient(var(--surface-1),var(--surface-1)) top/100% 4px no-repeat} /* the strip: the whole bubble's shape, painted along its top 4px, so it follows the corners */
 .say::before{content:"";position:absolute;left:var(--tail);width:30px;height:var(--reach,24px);background:inherit}
 .say[data-lean=l]::before{left:calc(var(--tail) - 30px)}
 .say[data-tail=top]::before{bottom:calc(100% - 1px)} /* 1px into the bubble, so no seam shows */
@@ -204,8 +206,8 @@ h1 span{display:block}
 .say__made{margin:7px 0 0 -1.1em;color:rgba(31,13,23,.8);font-size:14px;line-height:1.5;clip-path:inset(0 0 0 1.1em)}
 .say__made li{display:inline;white-space:nowrap}
 .say__made li::before{content:"·";content:"·" / "";display:inline-block;width:1.1em;padding-right:.3em;color:rgba(31,13,23,.45);text-align:center}
-.say__x{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:8px;border:0;background:none;background-clip:content-box;color:var(--bg);cursor:pointer}
-.say__x:hover{background-color:rgba(31,13,23,.08)}
+.say__x{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:8px;border:0;background:none;background-clip:content-box;color:var(--bg);cursor:pointer;border-radius:calc(var(--radius) + 8px)}
+.say__x:hover{background-color:rgba(31,13,23,.08)} /* its hover square is the content box, 8px in: the radius 8px larger rounds it by 5px */
 .say__x:focus-visible{outline:2px solid var(--bg);outline-offset:-8px}
 .say__x::before,.say__x::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:1.5px;margin:-.75px 0 0 -7px;background:currentColor;transform:rotate(45deg)}
 .say__x::after{transform:rotate(-45deg)}
@@ -221,7 +223,7 @@ h1 span{display:block}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* 3. Craft: the client's own photograph, a hand holding a finished cakesicle in low sun, as a framed 4:5 print: a window of warm
-   light in the dark page, with the flavour card's inset hairline, square like every corner here. It stands on the gutter, so its
+   light in the dark page, with the flavour card's inset hairline, with the page's rounded corners. It stands on the gutter, so its
    left edge lines up with the card above and the steps below; the statement is centred against it in the rest of the measure.
    The frame has hard edges (nothing in it fades), so the section keeps the page's rhythm plainly: one --space from the card above
    and one to "How to order" below. The source is 1080px wide, so the print stops growing at 620px (the 1080 file still covers it
@@ -230,8 +232,8 @@ h1 span{display:block}
    little towards the page colour. */
 main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
 .craft{display:grid;grid-template-columns:var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap);align-items:center;margin-top:var(--space);padding-inline:var(--gutter)}
-.craft__frame{position:relative;overflow:hidden;overflow:clip;aspect-ratio:4/5;background:var(--surface-1);view-timeline:--craft} /* clip, not hidden, where it can: a hidden box would be a scroll container and catch the drift's timeline */
-.craft__frame::after{content:"";position:absolute;inset:10px;border:1px solid rgba(244,230,223,.42);pointer-events:none} /* the card's hairline, a little stronger to hold over the light wallpaper */
+.craft__frame{position:relative;overflow:hidden;overflow:clip;aspect-ratio:4/5;background:var(--surface-1);view-timeline:--craft;border-radius:var(--radius)} /* clip, not hidden, where it can: a hidden box would be a scroll container and catch the drift's timeline */
+.craft__frame::after{content:"";position:absolute;inset:10px;border:1px solid rgba(244,230,223,.42);pointer-events:none;border-radius:var(--radius)} /* the card's hairline, a little stronger to hold over the light wallpaper */
 .craft__photo{position:absolute;top:-4%;left:0;width:100%;max-width:none;height:108%;object-fit:cover}
 .craft h2{--ink:-.025em;font-size:min(var(--h2),(100 * var(--u) - 2 * var(--gutter) - var(--craft-img) - var(--craft-gap)) / var(--fit-craft,6.2))} /* as big as "Rolled, dipped" fits its column */
 .craft p{max-width:23rem;margin-top:clamp(22px,2.6 * var(--u),44px);color:var(--muted)}
@@ -330,14 +332,14 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
 /* Hints, for visitors who don't yet know the pops talk (the script (components/PageEffects.tsx) picks when and which). A pop hops: a little anticipation,
    up 3.5% of its height, a barely-there squash as it lands on its stick foot (the transform origin) and a ±3° wiggle, on the
    individual translate/rotate/scale properties, so it adds to the picture's own transform (resting angle, flip, lift) instead of
-   replacing it. As it rises, a tiny cream bubble (.peep, the speech bubble in miniature: square corners, the flavour's strip, a
+   replacing it. As it rises, a tiny cream bubble (.peep, the speech bubble in miniature: rounded corners, the flavour's strip, a
    tail whose upright edge stands over the ball's middle) pops out above the ball, its tail clear of the ball at the top of the hop
    (3.5% of the picture's height is .045 of --w), types • • •, then shrinks back into its tail.
    The bubble shares the picture's grid cell like the button, so nothing moves; it is aria-hidden and takes no pointer events.
    Reduced motion: no hop; the bubble fades in and out and its dots only glow in turn. */
-.peep{position:relative;z-index:2;grid-area:1/1;align-self:start;justify-self:start;display:flex;gap:5px;margin:calc(var(--by) - var(--ball) * .5 - var(--w) * .045 - 18px) 0 0 calc(var(--bx) - 18px);padding:13px 14px 11px;translate:0 -100%;background:var(--text);box-shadow:0 10px 22px -10px rgba(8,2,5,.8);pointer-events:none;transform-origin:18px calc(100% + 14px)}
+.peep{position:relative;z-index:2;grid-area:1/1;align-self:start;justify-self:start;display:flex;gap:5px;margin:calc(var(--by) - var(--ball) * .5 - var(--w) * .045 - 18px) 0 0 calc(var(--bx) - 18px);padding:13px 14px 11px;translate:0 -100%;background:var(--text);box-shadow:0 10px 22px -10px rgba(8,2,5,.8);pointer-events:none;transform-origin:18px calc(100% + 14px);border-radius:var(--radius)}
 .peep::before{content:"";position:absolute;top:calc(100% - 1px);left:18px;width:14px;height:15px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
-.peep::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--surface-1);background:linear-gradient(var(--t),var(--t)),var(--surface-1)}
+.peep::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--surface-1),var(--surface-1)) top/100% 3px no-repeat;background:linear-gradient(var(--t),var(--t)) top/100% 3px no-repeat,linear-gradient(var(--surface-1),var(--surface-1)) top/100% 3px no-repeat}
 .peep i{width:6px;height:6px;border-radius:50%;background:var(--bg);opacity:.3}
 .peep i:nth-child(2){animation-delay:.15s}
 .peep i:nth-child(3){animation-delay:.3s}
@@ -481,7 +483,7 @@ html[lang=bg] .legal h1{--fit-legal:7.98}
 .legal a[href^="tel:"]{white-space:nowrap}
 html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keeps its standard Cyrillic behind locl (see Letterforms), which the h2 rule turns off */
 .legal dl{display:grid;gap:12px;margin:20px 0 6px}
-.legal dl div{padding:18px 22px 20px;background:var(--surface-1)}
+.legal dl div{padding:18px 22px 20px;background:var(--surface-1);border-radius:var(--radius)}
 .legal dt>*{color:var(--accent);font-family:var(--body);font-size:15px;font-weight:700;line-height:1.3;letter-spacing:.02em}
 .legal dd{margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.5}
 @media (min-width:940px){
@@ -511,14 +513,14 @@ html[lang=bg] .status[data-status=offline]{--fit:6.6} /* "няма връзка.
 .status__label{margin-bottom:clamp(14px,1.6 * var(--u),26px);color:var(--accent);font:700 clamp(17px,1.35 * var(--u),22px)/1 var(--label);letter-spacing:.14em;text-transform:uppercase}
 .status__body{max-width:40ch;margin-top:var(--gap);color:var(--muted)}
 .status__cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;margin-top:calc(var(--gap) * 1.3)}
-.status button.btn{border:0;border-radius:0;font-family:inherit;font-language-override:inherit;cursor:pointer} /* buttons inherit no font settings, and the Bulgarian page's letterforms hang off font-language-override */
+.status button.btn{border:0;font-family:inherit;font-language-override:inherit;cursor:pointer} /* buttons inherit no font settings, and the Bulgarian page's letterforms hang off font-language-override */
 .status__art{--lean:7deg;position:relative}
 .status[data-status=error] .status__art{--lean:-6deg}
 .status[data-status=offline] .status__art{--lean:3deg}
 .status__pop{width:100%;transform:rotate(var(--lean));transform-origin:50% 92%;filter:saturate(var(--sat,1))}
-.status__say{position:absolute;z-index:1;right:45%;bottom:87%;width:max-content;max-width:min(15ch,60vw);margin:0;padding:18px 22px 16px;background:var(--text);color:var(--bg);font:italic 900 clamp(20px,1.75 * var(--u),28px)/1.1 var(--display);font-synthesis:none;letter-spacing:-.01em;text-wrap:balance;box-shadow:0 24px 48px -18px rgba(8,2,5,.75);transform-origin:calc(100% - 22px) calc(100% + 20px)}
+.status__say{position:absolute;z-index:1;right:45%;bottom:87%;width:max-content;max-width:min(15ch,60vw);margin:0;padding:18px 22px 16px;background:var(--text);color:var(--bg);font:italic 900 clamp(20px,1.75 * var(--u),28px)/1.1 var(--display);font-synthesis:none;letter-spacing:-.01em;text-wrap:balance;box-shadow:0 24px 48px -18px rgba(8,2,5,.75);transform-origin:calc(100% - 22px) calc(100% + 20px);border-radius:var(--radius)}
 html[lang=bg] .status__say{font-feature-settings:"locl" 0}
-.status__say::after{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--surface-1);background:linear-gradient(var(--t),var(--t)),var(--surface-1)} /* the flavour's strip, as on the guide's bubbles */
+.status__say::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--surface-1),var(--surface-1)) top/100% 4px no-repeat;background:linear-gradient(var(--t),var(--t)) top/100% 4px no-repeat,linear-gradient(var(--surface-1),var(--surface-1)) top/100% 4px no-repeat} /* the flavour's strip, as on the guide's bubbles */
 .status__say::before{content:"";position:absolute;top:calc(100% - 1px);right:22px;width:22px;height:20px;background:inherit;clip-path:polygon(0 0,100% 0,100% 100%)}
 .status__say--dots{display:flex;gap:7px;padding:21px 22px 19px}
 .status__say--dots i{width:9px;height:9px;border-radius:50%;background:var(--bg);opacity:.3}
@@ -550,8 +552,8 @@ html[lang=bg] .status__say{font-feature-settings:"locl" 0}
    Fixed (nothing moves), at the foot of the screen, clear of the nav. While offline it types • • • before its sentence;
    back online it says so and leaves. On the offline page the page itself says it, so only "back online" shows there. */
 .netbar{position:fixed;z-index:8;left:var(--gutter);bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(64ch,100vw - 2 * var(--gutter));pointer-events:none}
-.netbar__say{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:12px 18px 11px;background:var(--text);color:var(--bg);font-size:15px;font-weight:500;line-height:1.4;text-wrap:pretty;box-shadow:0 18px 36px -16px rgba(8,2,5,.85);transform-origin:20px calc(100% + 12px)}
-.netbar__say::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent)}
+.netbar__say{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:12px 18px 11px;background:var(--text);color:var(--bg);font-size:15px;font-weight:500;line-height:1.4;text-wrap:pretty;box-shadow:0 18px 36px -16px rgba(8,2,5,.85);transform-origin:20px calc(100% + 12px);border-radius:var(--radius)}
+.netbar__say::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--accent),var(--accent)) top/100% 3px no-repeat}
 .netbar__say::before{content:"";position:absolute;top:calc(100% - 1px);left:18px;width:14px;height:12px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
 .netbar__dots{display:flex;flex:none;gap:4px}
 .netbar__dots i{width:5px;height:5px;border-radius:50%;background:var(--bg);opacity:.3}
