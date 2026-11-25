@@ -82,7 +82,7 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
   );
 }
 
-/* The bouquet (scripts/hero-flavours.mjs) is the largest paint. It comes in two art-directed crops (the lit one for stacked layouts, the cut one for side by
+/* The bouquet (scripts/hero-bouquet.mjs) is the largest paint. It comes in two art-directed crops (the lit one for stacked layouts, the cut one for side by
    side), each as AVIF (about half the bytes; the same pixels to the eye, PSNR over 44 dB against the WebP) with the WebP behind it
    for any browser without AVIF. Both AVIF crops are preloaded from the head, each under its own media query and with the same
    srcset/sizes as the <picture> below, so the browser starts on exactly the file the picture will pick before it has parsed down
@@ -92,19 +92,19 @@ const HERO_SIDE = '(orientation: landscape) and (width > 560px) and (height > 52
 const HERO_STACKED_SIZES = '(orientation: portrait) min(96vw, 600px), 40vw';
 const HERO_SIZES = 'min(50.5vw, 868px)';
 const stackedSrcSet = (ext: string) =>
-  `/img/pop-10-hero-flavours-lit-800.${ext} 800w, /img/pop-10-hero-flavours-lit-1200.${ext} 1200w`;
+  `/img/pop-11-hero-smooth-lit-800.${ext} 800w, /img/pop-11-hero-smooth-lit-1200.${ext} 1200w`;
 const srcSet = (ext: string) =>
-  `/img/pop-10-hero-flavours-880.${ext} 880w, /img/pop-10-hero-flavours-1200.${ext} 1200w, /img/pop-10-hero-flavours.${ext} 1760w`;
+  `/img/pop-11-hero-smooth-880.${ext} 880w, /img/pop-11-hero-smooth-1200.${ext} 1200w, /img/pop-11-hero-smooth.${ext} 1760w`;
 
 function Hero({ t }: { t: Dictionary }) {
   const image = { as: 'image', type: 'image/avif', fetchPriority: 'high' } as const;
-  preload('/img/pop-10-hero-flavours-lit-800.avif', {
+  preload('/img/pop-11-hero-smooth-lit-800.avif', {
     ...image,
     imageSrcSet: stackedSrcSet('avif'),
     imageSizes: HERO_STACKED_SIZES,
     media: HERO_STACKED,
   });
-  preload('/img/pop-10-hero-flavours-880.avif', { ...image, imageSrcSet: srcSet('avif'), imageSizes: HERO_SIZES, media: HERO_SIDE });
+  preload('/img/pop-11-hero-smooth-880.avif', { ...image, imageSrcSet: srcSet('avif'), imageSizes: HERO_SIZES, media: HERO_SIDE });
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero__in">
@@ -140,7 +140,7 @@ function Hero({ t }: { t: Dictionary }) {
             <source media={HERO_STACKED} srcSet={stackedSrcSet('webp')} sizes={HERO_STACKED_SIZES} width={1200} height={1588} />
             <source type="image/avif" srcSet={srcSet('avif')} sizes={HERO_SIZES} width={1760} height={2328} />
             <img
-              src="/img/pop-10-hero-flavours-880.webp"
+              src="/img/pop-11-hero-smooth-880.webp"
               srcSet={srcSet('webp')}
               sizes={HERO_SIZES}
               width={1760}

@@ -113,12 +113,13 @@ after a deploy need new file names (in the script, and in `components/Home.tsx` 
 
 The hero bouquet is the page's largest paint (LCP), so it gets extra care in `components/Home.tsx`: each of its five WebP files
 has an AVIF twin at about half the size, the `<picture>` offers the AVIF first, and both art-directed crops are preloaded from the
-head with the same `srcset`/`sizes` and a media query each. The bouquet is generated: `node scripts/hero-flavours.mjs` recolours
-the chocolate bouquet of the prototype (`design/assets/img/pop-06-hero-vase-cut*.webp`) pop by pop into the flavour guide's
-colours, measured from the guide's own pops, and writes the ten `pop-10-hero-flavours*` files (WebP and AVIF) and the link
-preview's `assets/og/hero-bouquet.jpg`. Which pop gets which flavour is `FLAVOURS` at the top of the script; after changing it,
-give the files new names (in the script and in `components/Home.tsx` and `components/JsonLd.tsx`), since `/img` is cached for a
-year. `--preview <dir>` writes only a quick look at the wide crop and the pops' outlines.
+head with the same `srcset`/`sizes` and a media query each. The bouquet is generated: `node scripts/hero-bouquet.mjs` keeps the vase
+and sticks of the prototype's chocolate bouquet (`design/assets/img/pop-06-hero-vase-cut*.webp`) and draws eight new pops in
+them with the flavour guide's smooth, speckled coating: each flavour's colour and lighting fitted from its pop in the guide, real
+speckles cut from the guide's source photo and scattered afresh on each ball. It writes the ten `pop-11-hero-smooth*` files (WebP
+and AVIF) and the link preview's `assets/og/hero-bouquet.jpg`. Which ball gets which flavour, and where each sits, is `BALLS` at
+the top of the script; after changing it, give the files new names (in the script and in `components/Home.tsx` and
+`components/JsonLd.tsx`), since `/img` is cached for a year. `--preview <dir>` writes only PNG previews of both crops.
 
 ## Search engines and link previews
 
