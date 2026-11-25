@@ -1,0 +1,70 @@
+- link "Skip to content":
+  - /url: "#main"
+- banner:
+  - navigation "Main":
+    - link "Pops and Love":
+      - /url: /en
+      - img "Pops and Love"
+    - link "Flavours":
+      - /url: /en#flavours
+    - link "Order a box":
+      - /url: /en#how
+    - link "Български, BG":
+      - /url: /bg/privacy
+      - text: BG
+- main:
+  - heading "Privacy" [level=1]
+  - paragraph:
+    - text: "Last updated:"
+    - time: 24 November 2026
+  - paragraph: Pops and Love is a small bakery, and this is a small website. It doesn’t track you and collects as little as it can. Here is exactly what happens to your data.
+  - heading "Who we are" [level=2]
+  - paragraph:
+    - text: Pops and Love makes cake pops by hand in Bulgaria. We run this website and look after any personal data you send us. You can reach us at
+    - link "popsandlove@gmail.com":
+      - /url: mailto:popsandlove@gmail.com
+    - text: or on
+    - link "+359 878 837 052":
+      - /url: tel:+359878837052
+    - text: .
+  - heading "Cookies and storage" [level=2]
+  - paragraph: "There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Three things may be saved in your browser, only so the site works the way you expect:"
+  - term:
+    - code: NEXT_LOCALE
+  - definition: A cookie that remembers the language you picked with the switcher (bg or en), so the site opens in it next time. It is set only when you switch language, and it expires after a year.
+  - term:
+    - code: pops-talked
+  - definition: A note in your browser’s local storage that you have opened one of the flavours’ speech bubbles, so the little hints stop. It never leaves your device.
+  - term: Offline copies
+  - definition: Copies of the pages you’ve opened (and of the page shown when you’re offline), and of the site’s fonts, images and scripts. They are kept in your browser’s Cache Storage, only on your device, so those pages can still open without a connection, and they are replaced when the site updates.
+  - paragraph: You can delete all three at any time in your browser’s settings.
+  - heading "Visit statistics" [level=2]
+  - paragraph: "We use anonymous, cookieless usage statistics from our hosting provider Vercel: how many people visit, which pages they open, where they arrive from and how quickly the pages load. They set no cookies, don’t follow you to other sites and can’t tell us who you are."
+  - heading "Hosting" [level=2]
+  - paragraph: The site is hosted by Vercel Inc. Like any web server, theirs receives your IP address and basic details about your browser in order to send you the pages and keep the site secure. Vercel keeps these logs only briefly, and may process them outside the EU under the safeguards the GDPR requires.
+  - heading "Orders and messages" [level=2]
+  - paragraph: "When you email us, we receive your email address and whatever you write: usually the date, the occasion, the number of guests and your flavours, and perhaps a phone number or a delivery address. We use it only to reply, give you a price, and make and deliver your order. Our email runs on Google’s Gmail."
+  - paragraph: We don’t sell your details or share them with anyone, except what a courier needs if your order is delivered. We keep your messages for as long as your order needs them, and longer only where accounting law requires it.
+  - paragraph: If you write to us on Instagram or TikTok, that platform’s own privacy policy applies to the conversation.
+  - heading "Your rights" [level=2]
+  - paragraph:
+    - text: "You can ask us what data we hold about you, have it corrected or deleted, or object to how we use it: just write to"
+    - link "popsandlove@gmail.com":
+      - /url: mailto:popsandlove@gmail.com
+    - text: . If you think we have mishandled your data, you can also complain to Bulgaria’s Commission for Personal Data Protection (
+    - link "cpdp.bg":
+      - /url: https://www.cpdp.bg/
+    - text: ).
+  - heading "Changes" [level=2]
+  - paragraph: If anything here changes, we’ll update this page and the date at the top.
+- contentinfo:
+  - paragraph: © YYYY Pops and Love
+  - navigation "Footer":
+    - link "Flavours":
+      - /url: /en#flavours
+    - link "How to order":
+      - /url: /en#how
+    - link "Privacy":
+      - /url: /en/privacy
+- status
+- alert

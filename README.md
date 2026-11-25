@@ -17,7 +17,8 @@ pnpm build    # production build; type-checks too
 pnpm start    # serve the build (pnpm start -p 3100 for another port)
 pnpm lint
 pnpm exec tsc --noEmit           # after a build or `pnpm exec next typegen` (the route types are generated)
-pnpm exec playwright test        # browser tests against the build (see Tests and CI)
+pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no browser, no build
+pnpm exec playwright test        # browser tests against the builds (see Tests and CI)
 ```
 
 ## Structure
@@ -62,9 +63,10 @@ scripts/                  image scripts: logo.mjs (every logo and icon file, fro
 design/                   the design prototypes and their assets; the reference, not used by the build
 scripts/craft-cutaway.mjs builds the craft section's four pictures (public/img/pop-09-craft-*) from two sources in design/assets/img
 docs/domain-day.md        the checklist for when the real domain goes live
-next.config.ts            security headers (CSP and friends) and cache headers
+next.config.ts            security headers (CSP and friends), cache headers, the build directory (NEXT_DIST_DIR)
 tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
-.github/workflows/ci.yml  lint, types, build and the browser tests on every pull request and push to main
+tests/logic/, playwright.logic.config.ts   logic tests: plain functions, no browser
+.github/workflows/ci.yml  lint, types, logic tests, both builds and the browser tests on every pull request and push to main
 ```
 
 ## Languages
@@ -216,8 +218,35 @@ curl -sI https://pops-and-love.vercel.app/758314d521a471c8/script.js   # Speed I
 
 ## Tests and CI
 
-`tests/` holds Playwright smoke tests and axe-core accessibility checks, run against the production build in Chromium, Firefox,
-WebKit and a phone (Pixel 7):
+`tests/` holds Playwright smoke tests and axe-core accessibility checks, run against a production build in Chromium, Firefox,
+WebKit and a phone (Pixel 7). There are two builds, side by side:
+
+- the **sample** build, `pnpm build` into `.next`: the site as previews, CI and local builds see it (served on port 3100);
+- the **hidden** build, `NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build`: the site as production sees it (port
+  3101). `NEXT_DIST_DIR` picks the build directory (`next.config.ts`); Vercel never sets it. The smoke and accessibility tests
+  and `box-flag-off.spec.ts` run here. Until Create your box's price flag exists the two builds are the same site.
+
+Project names say which build they test (`hidden-chromium`, `sample-mobile`, …). `box-flag-off.spec.ts` holds golden snapshots
+of what production shows (the accessibility tree, every id and link target in the body including hidden ones and the no-script
+fallback, every meta and link tag in the head, the JSON-LD and the sitemap of `/bg`, `/en` and both privacy pages), taken from
+`main` before Create your box existed, in desktop Chromium, and stored once in `tests/box-flag-off.spec.ts-snapshots/`. A
+deliberate change to any of that updates them: `pnpm exec playwright test box-flag-off --project=hidden-chromium
+--update-snapshots`, in the same PR. They hold `http://localhost:3000` as the site's address, so build with neither
+`NEXT_PUBLIC_SITE_URL` nor `VERCEL_PROJECT_PRODUCTION_URL` set (or with `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, as CI does).
+
+Running them locally:
+
+- **Both builds are needed, whatever you run:** Playwright starts both servers before any test, even with
+  `--project=hidden-chromium`, and a server whose build is missing fails to start.
+- **A server already on a port is reused as it is**, whichever checkout or build it serves (only CI always starts its own). The
+  main checkout is shared by several worktrees, so give each worktree its own pair of ports with `PORT` (the hidden server is on
+  `PORT + 1`) and stop servers you started by hand once their build changes.
+- **The hidden build rewrites `next-env.d.ts`** (gitignored) to point at `.next-hidden/types`. If you delete `.next-hidden`, run
+  `pnpm exec next typegen` (or `pnpm build`) before `tsc`, or it can't find those types.
+
+`tests/logic/` holds tests of plain functions (no page, no server), run by `playwright.logic.config.ts`.
+
+The browser tests cover:
 
 - `/` and `/privacy` redirect by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/BG/Privacy` is lower-cased (query kept);
   the analytics paths (`/_vercel/*` and the hashed ones) are never redirected;
@@ -230,11 +259,12 @@ WebKit and a phone (Pixel 7):
 
 ```sh
 pnpm exec playwright install --with-deps chromium firefox webkit   # once (without --with-deps if sudo is not available)
-pnpm build
-pnpm exec playwright test                     # starts `pnpm start` on port 3100, or reuses a server already there
-PORT=3203 pnpm exec playwright test --project=chromium   # another port, one browser
+pnpm exec playwright test -c playwright.logic.config.ts   # the logic tests, no build needed
+pnpm build && NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build   # both builds
+pnpm exec playwright test                     # starts `pnpm start` on 3100 (sample) and 3101 (hidden), or reuses servers there
+PORT=3203 pnpm exec playwright test --project=hidden-chromium   # this worktree's ports (3203 and 3204), one project
 ```
 
-`.github/workflows/ci.yml` runs lint, the type-check, the build and the browser tests on every pull request and on pushes to
-`main` (pnpm store, Next build cache and Playwright's browsers are cached). A failed run keeps the traces as an artifact
+`.github/workflows/ci.yml` runs lint, the type-check, the logic tests, both builds and the browser tests on every pull request
+and on pushes to `main` (pnpm store, both Next build caches and Playwright's browsers are cached). A failed run keeps the traces as an artifact
 (`pnpm exec playwright show-trace <trace.zip>`).
