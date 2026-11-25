@@ -50,14 +50,15 @@ dictionaries/
 lib/
   site.ts                 SITE_URL, contact details, brand colours, the pages' content dates (CONTENT_UPDATED)
   seo.ts                  per-page metadata: canonical, hreflang, Open Graph and Twitter with the link preview
-  mark.tsx                the brand mark ("P") for the favicon and the app icons
+  mark.tsx                the brand mark (the logo's mascot) for the favicon and the app icons
   i18n.ts                 locales, cookie name, <html lang> and Open Graph locale per language
   flavours.ts             each pop's resting pose and colour in the flavour guide
   craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
                           stretches of its opening
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
-assets/og/                TrueType fonts and the baked bouquet for the generated images (Satori cannot read WOFF2)
-public/fonts, public/img  webfonts and photographs (served with a one-year immutable cache)
+assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
+public/fonts, public/img  webfonts, photographs and the logo (served with a one-year immutable cache)
+scripts/                  image scripts: logo.mjs (every logo and icon file, from the owner's SVG), order-row-flavours.mjs
 design/                   the design prototypes and their assets; the reference, not used by the build
 scripts/craft-cutaway.mjs builds the craft section's four pictures (public/img/pop-09-craft-*) from two sources in design/assets/img
 docs/domain-day.md        the checklist for when the real domain goes live
