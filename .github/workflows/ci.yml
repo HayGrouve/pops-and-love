@@ -60,12 +60,14 @@ jobs:
       - name: Build (sample)
         run: pnpm build
 
-      # The hidden build: the site as production sees it, into its own distDir (NEXT_DIST_DIR in next.config.ts)
+      # The hidden build: the site as production sees it, into its own distDir (NEXT_DIST_DIR in next.config.ts). The flag-off
+      # snapshots (tests/box-flag-off.spec.ts) hold this address; set here so no repository variable can move it.
       - name: Build (hidden, as production)
         run: pnpm build
         env:
           NEXT_DIST_DIR: .next-hidden
           VERCEL_ENV: production
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
 
       # The browsers are cached by Playwright's version; the system libraries they need are installed on every run
       - name: Playwright version

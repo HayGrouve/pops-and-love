@@ -16,9 +16,10 @@ const sample = { port, baseURL: `http://localhost:${port}` };
 const hidden = { port: port + 1, baseURL: `http://localhost:${port + 1}`, distDir: '.next-hidden' };
 
 /* Hidden-server specs; sample-server specs arrive with the section (issue #31, decision 6). Projects choose tests by file and by
-   tag (grep/grepInvert here), never with test.skip inside a test for that purpose. */
-const hiddenSpecs = /(smoke|a11y|box-flag-off)\.spec\.ts$/;
-const sampleSpecs = /box-(page|flow|a11y|motion|storage)\.spec\.ts$/;
+   tag (grep/grepInvert here), never with test.skip inside a test for that purpose. Playwright tests these patterns against the
+   absolute path, so each starts at a path separator: a11y.spec.ts must not catch box-a11y.spec.ts (tests/logic/projects.spec.ts). */
+export const hiddenSpecs = /[\\/](smoke|a11y|box-flag-off)\.spec\.ts$/;
+export const sampleSpecs = /[\\/]box-(page|flow|a11y|motion|storage)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests',
@@ -34,7 +35,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    // the hidden build: production as it is today
+    // the hidden build: production as it is today. Firefox and WebKit never run box-flag-off.spec.ts (testIgnore); the phone runs
+    // its targeted checks (the phone nav, from slice 4) but not the desktop-only golden snapshots (grepInvert @golden).
     {
       name: 'hidden-chromium',
       testMatch: hiddenSpecs,

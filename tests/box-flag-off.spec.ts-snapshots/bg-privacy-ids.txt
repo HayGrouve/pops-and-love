@@ -1,0 +1,33 @@
+served, without scripts:
+a -> #main
+header#top
+a -> /bg
+a -> /bg#flavours
+a -> /bg#how
+a -> /en/privacy
+clipPath#flag-gb-half
+main#main
+a -> mailto:popsandlove@gmail.com
+a -> tel:+359878837052
+a -> mailto:popsandlove@gmail.com
+a -> https://www.cpdp.bg/
+a -> /bg#flavours
+a -> /bg#how
+a -> /bg/privacy
+
+live, after the script:
+a -> #main
+header#top
+a -> /bg
+a -> /bg#flavours
+a -> /bg#how
+a -> /en/privacy
+clipPath#flag-gb-half
+main#main
+a -> mailto:popsandlove@gmail.com
+a -> tel:+359878837052
+a -> mailto:popsandlove@gmail.com
+a -> https://www.cpdp.bg/
+a -> /bg#flavours
+a -> /bg#how
+a -> /bg/privacy

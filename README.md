@@ -227,10 +227,22 @@ WebKit and a phone (Pixel 7). There are two builds, side by side:
   and `box-flag-off.spec.ts` run here. Until Create your box's price flag exists the two builds are the same site.
 
 Project names say which build they test (`hidden-chromium`, `sample-mobile`, …). `box-flag-off.spec.ts` holds golden snapshots
-of what production shows (the accessibility tree, head tags, JSON-LD and sitemap of `/bg`, `/en` and both privacy pages), taken
-from `main` before Create your box existed, in desktop Chromium, and stored once in `tests/box-flag-off.spec.ts-snapshots/`. A
+of what production shows (the accessibility tree, every id and link target in the body including hidden ones and the no-script
+fallback, every meta and link tag in the head, the JSON-LD and the sitemap of `/bg`, `/en` and both privacy pages), taken from
+`main` before Create your box existed, in desktop Chromium, and stored once in `tests/box-flag-off.spec.ts-snapshots/`. A
 deliberate change to any of that updates them: `pnpm exec playwright test box-flag-off --project=hidden-chromium
---update-snapshots`, in the same PR.
+--update-snapshots`, in the same PR. They hold `http://localhost:3000` as the site's address, so build with neither
+`NEXT_PUBLIC_SITE_URL` nor `VERCEL_PROJECT_PRODUCTION_URL` set (or with `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, as CI does).
+
+Running them locally:
+
+- **Both builds are needed, whatever you run:** Playwright starts both servers before any test, even with
+  `--project=hidden-chromium`, and a server whose build is missing fails to start.
+- **A server already on a port is reused as it is**, whichever checkout or build it serves (only CI always starts its own). The
+  main checkout is shared by several worktrees, so give each worktree its own pair of ports with `PORT` (the hidden server is on
+  `PORT + 1`) and stop servers you started by hand once their build changes.
+- **The hidden build rewrites `next-env.d.ts`** (gitignored) to point at `.next-hidden/types`. If you delete `.next-hidden`, run
+  `pnpm exec next typegen` (or `pnpm build`) before `tsc`, or it can't find those types.
 
 `tests/logic/` holds tests of plain functions (no page, no server), run by `playwright.logic.config.ts`.
 
@@ -250,7 +262,7 @@ pnpm exec playwright install --with-deps chromium firefox webkit   # once (witho
 pnpm exec playwright test -c playwright.logic.config.ts   # the logic tests, no build needed
 pnpm build && NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build   # both builds
 pnpm exec playwright test                     # starts `pnpm start` on 3100 (sample) and 3101 (hidden), or reuses servers there
-PORT=3203 pnpm exec playwright test --project=hidden-chromium   # other ports (3203 and 3204), one project
+PORT=3203 pnpm exec playwright test --project=hidden-chromium   # this worktree's ports (3203 and 3204), one project
 ```
 
 `.github/workflows/ci.yml` runs lint, the type-check, the logic tests, both builds and the browser tests on every pull request

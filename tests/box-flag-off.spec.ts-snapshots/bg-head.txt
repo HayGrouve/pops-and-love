@@ -1,28 +1,53 @@
-html lang: bg
-title: Pops and Love | Ръчно правени кейк попс по поръчка в България
-meta description: Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона.
-meta robots: index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1
-link canonical: http://localhost:3000/bg
-link alternate bg: http://localhost:3000/bg
-link alternate en: http://localhost:3000/en
-link alternate x-default: http://localhost:3000
-meta og:title: Pops and Love | Ръчно правени кейк попс по поръчка в България
-meta og:description: Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона.
-meta og:url: http://localhost:3000/bg
-meta og:site_name: Pops and Love
-meta og:locale: bg_BG
-meta og:image: http://localhost:3000/bg/og-image.jpg
-meta og:image:type: image/jpeg
-meta og:image:width: 1200
-meta og:image:height: 630
-meta og:image:alt: 8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), поръсени със захар, на клечки в тъмна оребрена ваза
-meta og:locale:alternate: en_GB
-meta og:type: website
-meta twitter:card: summary_large_image
-meta twitter:title: Pops and Love | Ръчно правени кейк попс по поръчка в България
-meta twitter:description: Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона.
-meta twitter:image: http://localhost:3000/bg/og-image.jpg
-meta twitter:image:alt: 8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), поръсени със захар, на клечки в тъмна оребрена ваза
-meta twitter:image:type: image/jpeg
-meta twitter:image:width: 1200
-meta twitter:image:height: 630
+html lang="bg"
+title Pops and Love | Ръчно правени кейк попс по поръчка в България
+meta charset="utf-8"
+meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"
+link as="font" crossorigin="" href="/fonts/fraunces-normal-latin.woff2" rel="preload" type="font/woff2"
+link as="font" crossorigin="" href="/fonts/fraunces-italic-latin.woff2" rel="preload" type="font/woff2"
+link as="font" crossorigin="" href="/fonts/sofia-sans-normal-latin.woff2" rel="preload" type="font/woff2"
+link as="font" crossorigin="" href="/fonts/vollkorn-normal-cyrillic.woff2" rel="preload" type="font/woff2"
+link as="font" crossorigin="" href="/fonts/vollkorn-italic-cyrillic.woff2" rel="preload" type="font/woff2"
+link as="font" crossorigin="" href="/fonts/sofia-sans-normal-cyrillic.woff2" rel="preload" type="font/woff2"
+link as="image" fetchpriority="high" imagesizes="(orientation: portrait) min(96vw, 600px), 40vw" imagesrcset="/img/pop-10-hero-flavours-lit-800.avif 800w, /img/pop-10-hero-flavours-lit-1200.avif 1200w" media="(orientation: portrait), (max-width: 560px), (max-height: 520px)" rel="preload" type="image/avif"
+link as="image" fetchpriority="high" imagesizes="min(50.5vw, 868px)" imagesrcset="/img/pop-10-hero-flavours-880.avif 880w, /img/pop-10-hero-flavours-1200.avif 1200w, /img/pop-10-hero-flavours.avif 1760w" media="(orientation: landscape) and (width > 560px) and (height > 520px)" rel="preload" type="image/avif"
+link as="image" imagesizes="(max-width: 640px) 115px, 134px" imagesrcset="/img/logo-81fe1631-140.webp 140w, /img/logo-81fe1631-280.webp 280w, /img/logo-81fe1631-420.webp 420w" rel="preload"
+meta content="#1F0D17" name="theme-color"
+meta content="dark" name="color-scheme"
+meta content="Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона." name="description"
+meta content="Pops and Love" name="application-name"
+link href="http://localhost:3000" rel="author"
+meta content="Pops and Love" name="author"
+link href="/manifest.webmanifest" rel="manifest"
+meta content="Pops and Love" name="creator"
+meta content="Pops and Love" name="publisher"
+meta content="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1" name="robots"
+meta content="food" name="category"
+meta content="Pops and Love" name="apple-mobile-web-app-title"
+link href="http://localhost:3000/bg" rel="canonical"
+link href="http://localhost:3000/bg" hreflang="bg" rel="alternate"
+link href="http://localhost:3000/en" hreflang="en" rel="alternate"
+link href="http://localhost:3000" hreflang="x-default" rel="alternate"
+meta content="telephone=no, address=no, email=no" name="format-detection"
+meta content="Pops and Love | Ръчно правени кейк попс по поръчка в България" property="og:title"
+meta content="Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона." property="og:description"
+meta content="http://localhost:3000/bg" property="og:url"
+meta content="Pops and Love" property="og:site_name"
+meta content="bg_BG" property="og:locale"
+meta content="http://localhost:3000/bg/og-image.jpg" property="og:image"
+meta content="image/jpeg" property="og:image:type"
+meta content="1200" property="og:image:width"
+meta content="630" property="og:image:height"
+meta content="8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), поръсени със захар, на клечки в тъмна оребрена ваза" property="og:image:alt"
+meta content="en_GB" property="og:locale:alternate"
+meta content="website" property="og:type"
+meta content="summary_large_image" name="twitter:card"
+meta content="Pops and Love | Ръчно правени кейк попс по поръчка в България" name="twitter:title"
+meta content="Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона." name="twitter:description"
+meta content="http://localhost:3000/bg/og-image.jpg" name="twitter:image"
+meta content="8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), поръсени със захар, на клечки в тъмна оребрена ваза" name="twitter:image:alt"
+meta content="image/jpeg" name="twitter:image:type"
+meta content="1200" name="twitter:image:width"
+meta content="630" name="twitter:image:height"
+link href="/favicon.ico?[hash]" rel="icon" sizes="48x48" type="image/x-icon"
+link href="/icon?[hash]" rel="icon" sizes="96x96" type="image/png"
+link href="/apple-icon?[hash]" rel="apple-touch-icon" sizes="180x180" type="image/png"

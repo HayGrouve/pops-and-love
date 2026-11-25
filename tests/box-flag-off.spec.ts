@@ -6,13 +6,13 @@ import { expect, test, type Page } from '@playwright/test';
  *
  * The golden snapshots in box-flag-off.spec.ts-snapshots/ were taken on main before any of the section's code existed. They hold
  * everything a visitor, a crawler or the privacy notice can see, not the HTML (chunk hashes and the inline RSC payload change with
- * any code change): the accessibility tree of the body (roles, names, text and every link's URL), the head tags search engines
- * and link previews read, the JSON-LD, and the sitemap. Stored once, not per project (snapshotPathTemplate), and taken in desktop
+ * any code change): the accessibility tree of the body (roles, names, text and every link's URL); every id and link target in the
+ * body, hidden ones and the no-script fallback included; every meta and link tag in the head; the JSON-LD; and the sitemap. Stored once, not per project (snapshotPathTemplate), and taken in desktop
  * Chromium only (@golden). A deliberate change to what they hold updates them with `--update-snapshots` in the same PR.
  *
  * Nothing in them may change from build to build: the addresses come from SITE_URL (http://localhost:3000 with no
  * NEXT_PUBLIC_SITE_URL), the dates from CONTENT_UPDATED, and the one moving value, the footer's copyright year, is written as YYYY.
- * The pages carry no CSP nonce (next.config.ts), and the icon links with their content hashes are not among the tags kept.
+ * The pages carry no CSP nonce (next.config.ts); the content-hashed links in the head are normalised (headTags).
  */
 
 const documents = ['/bg', '/en', '/bg/privacy', '/en/privacy'] as const;
@@ -28,29 +28,51 @@ async function settled(page: Page, path: string) {
   if (path === '/bg' || path === '/en') await expect(page.locator('.pops.live')).toHaveCount(1);
 }
 
-/** The head tags search engines and link previews read, one per line, in document order */
-function headTags(page: Page) {
-  return page.evaluate(() => {
-    const lines = [`html lang: ${document.documentElement.lang}`, `title: ${document.title}`];
-    const selector = [
-      'meta[name="description"]',
-      'meta[name="robots"]',
-      'meta[name="googlebot"]',
-      'link[rel="canonical"]',
-      'link[rel="alternate"][hreflang]',
-      'meta[property^="og:"]',
-      'meta[name^="twitter:"]',
-    ].join(', ');
-    for (const tag of document.head.querySelectorAll(selector)) {
-      if (tag instanceof HTMLLinkElement) {
-        const hreflang = tag.getAttribute('hreflang');
-        lines.push(`link ${tag.rel}${hreflang ? ` ${hreflang}` : ''}: ${tag.getAttribute('href')}`);
-      } else {
-        lines.push(`meta ${tag.getAttribute('property') ?? tag.getAttribute('name')}: ${tag.getAttribute('content')}`);
-      }
+/**
+ * Every <meta> and <link> in the served head (what crawlers and link previews read first), one per line in document order, with
+ * all its attributes in a fixed order; then the title and <html lang>. Two kinds of link are changed so that a rebuild of the same
+ * code gives the same text: Next's own files under /_next/ (stylesheets, script preloads: content-hashed chunk names) are left out,
+ * and an icon link's query, a hash of the icon's content, is written as ?[hash].
+ */
+function headTags(page: Page, html: string) {
+  return page.evaluate((html) => {
+    const served = new DOMParser().parseFromString(html, 'text/html');
+    const lines = [`html lang="${served.documentElement.lang}"`, `title ${served.title}`];
+    for (const tag of served.head.querySelectorAll('meta, link')) {
+      const href = tag.getAttribute('href') ?? '';
+      if (tag.localName === 'link' && href.startsWith('/_next/')) continue;
+      const icon = tag.localName === 'link' && /(^|\s)(icon|apple-touch-icon)(\s|$)/.test(tag.getAttribute('rel') ?? '');
+      const attributes = [...tag.attributes]
+        .map(({ name, value }) => [name, name === 'href' && icon ? value.replace(/\?.*$/, '?[hash]') : value])
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([name, value]) => `${name}="${value}"`);
+      lines.push(`${tag.localName} ${attributes.join(' ')}`);
     }
     return `${lines.join('\n')}\n`;
-  });
+  }, html);
+}
+
+/**
+ * Every element with an id and every link's target in the body, hidden ones included, so nothing can hide in the page unseen by
+ * the accessibility tree: a hidden section, a popover, a <template>, or the no-script fallback. Taken twice: from the served HTML
+ * parsed with scripting off (so <noscript> content is elements, as for a visitor without JavaScript), and from the live page once
+ * its script has run (anything the script adds).
+ */
+async function anchors(page: Page, html: string) {
+  return page.evaluate((html) => {
+    const list = (root: ParentNode): string[] =>
+      // not <script>: Next's bootstrap scripts carry framework ids, not the page's
+      [...root.querySelectorAll('[id]:not(script), a[href], template')].flatMap((el) => {
+        const lines: string[] = [];
+        if (el.id) lines.push(`${el.localName}#${el.id}${el.closest('[hidden]') ? ' (hidden)' : ''}`);
+        if (el.localName === 'a' && el.hasAttribute('href')) lines.push(`a -> ${el.getAttribute('href')}`);
+        if (el instanceof HTMLTemplateElement) lines.push(...list(el.content).map((line) => `template: ${line}`));
+        return lines;
+      });
+    // DOMParser documents have scripting off: <noscript> is parsed as markup
+    const served = new DOMParser().parseFromString(html, 'text/html');
+    return `served, without scripts:\n${list(served.body).join('\n')}\n\nlive, after the script:\n${list(document.body).join('\n')}\n`;
+  }, html);
 }
 
 /** Every JSON-LD block, parsed and pretty-printed */
@@ -65,11 +87,15 @@ test.describe('golden snapshots from main', { tag: '@golden' }, () => {
   test.use({ reducedMotion: 'reduce' });
 
   for (const path of documents) {
-    test(`${path}: the page, its head tags and its JSON-LD are as on main`, async ({ page }) => {
+    test(`${path}: the page, its head tags and its JSON-LD are as on main`, async ({ page, request }) => {
+      const response = await request.get(path);
+      expect(response.status()).toBe(200);
+      const html = await response.text();
       await page.goto(path);
       await settled(page, path);
       expect(yearless(await page.locator('body').ariaSnapshot())).toMatchSnapshot(`${slug(path)}.aria.yml`);
-      expect(await headTags(page)).toMatchSnapshot(`${slug(path)}.head.txt`);
+      expect(await anchors(page, html)).toMatchSnapshot(`${slug(path)}.ids.txt`);
+      expect(await headTags(page, html)).toMatchSnapshot(`${slug(path)}.head.txt`);
       expect(await jsonLd(page)).toMatchSnapshot(`${slug(path)}.jsonld.json`);
     });
   }
