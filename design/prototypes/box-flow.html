@@ -75,7 +75,7 @@ button.slot{cursor:pointer}
 .disc{position:relative;display:block;flex:none;width:var(--d,44px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.45)}
 
 /* tally: count + running price */
-.tally{position:relative;display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 10px;margin-top:16px;text-align:center}
+.tally{position:relative;display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 10px;margin-top:6px;padding-top:20px;text-align:center}
 .tally__dot{color:var(--muted)}
 .tally__lab{font-size:14px;color:var(--muted)}
 .tally__count{font-family:var(--label);font-weight:700;font-size:22px;color:var(--muted)}
@@ -83,11 +83,14 @@ button.slot{cursor:pointer}
 .tally.is-full .tally__count{color:var(--accent)}
 .tally__range{flex-basis:100%;font-size:14px;color:var(--muted)}
 .sample{text-align:center;font-size:13px;color:var(--accent);margin-top:2px}
+.summary ul{margin:6px 0}
+.summary li{padding:1px 0}
+.summary__tot{border-top:1px solid var(--hairline);padding-top:6px}
 .summary{user-select:text;-webkit-user-select:text;margin:20px auto 0;max-width:460px;padding:12px 14px;border-radius:var(--radius);background:var(--surface-1);font-size:16px;text-align:left}
 .alt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;margin-top:12px}
 .send{display:flex;flex-direction:column;align-items:stretch}
-.tally__lab{position:relative}
-.delta{position:absolute;left:100%;bottom:-2px;margin-left:8px;white-space:nowrap;font-family:var(--label);font-weight:700;font-size:20px;color:var(--accent);animation:delta 1.8s var(--ease) forwards}
+.tally__price{position:relative}
+.delta{position:absolute;left:100%;bottom:88%;margin-left:2px;white-space:nowrap;line-height:1;font-family:var(--label);font-weight:700;font-size:20px;color:var(--accent);animation:delta 1.8s var(--ease) forwards}
 .delta.neg{color:var(--muted)}
 @keyframes delta{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 .hint{text-align:center;font-size:14px;color:var(--muted);margin-top:6px}
@@ -169,6 +172,15 @@ button.slot{cursor:pointer}
 .finish{margin-top:20px}
 .finish .btn{width:100%}
 
+/* ---------- C: steps, fill side by side ---------- */
+.c-fill .stage{--pmax:150px;--hmax:56vh;position:sticky;top:16px}
+.c-fill .nextbar{margin-top:18px}
+.c-fill .nextbar .btn{width:100%}
+.c-fill .stage .note{display:none}
+.c-fill .panel .note{margin:14px 0 0;max-width:none}
+.panel .hint{text-align:left;margin:0 0 8px}
+.strip{display:none}
+
 /* ---------- phones ---------- */
 @media (max-width:700px){
   body{font-size:16px;padding-bottom:24px}
@@ -179,14 +191,22 @@ button.slot{cursor:pointer}
   .rail{margin:16px 0 18px}
   .rail button{padding:6px 8px;gap:5px;font-size:15px}
   .rail li:last-child small{display:none}
-  .delta{left:auto;right:0;top:auto;bottom:100%;margin:0}
   .a-done .finish{max-width:none;margin-inline:calc(-1 * var(--gutter))}
   /* the box stays in view while the flavours scroll under it */
-  .stage{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px;margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter);box-shadow:0 10px 16px -12px rgba(0,0,0,.8)}
-  .a-done .stage{position:static;box-shadow:none}
-  .b .stage{top:0}
+  .stage,.b .stage,.c-fill .stage{position:static}
+  .strip{display:block;position:fixed;top:0;left:0;right:0;z-index:20;padding:8px var(--gutter);background:var(--bg);box-shadow:0 10px 18px -10px rgba(0,0,0,.85);transform:translateY(-110%);transition:transform .25s var(--ease)}
+  .strip.on{transform:none}
+  .strip__in{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+  .strip .box--strip{margin:0;flex:none;gap:2px;padding:5px}
+  .strip__t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+  .strip__t .tally__count{flex-basis:100%;font-size:18px}
+  .strip__t .tally__price{font-size:26px}
+  .strip .note{margin:8px 0 2px;font-size:13px}
+  .c-fill .stage .note{display:flex;margin-top:8px}
+  .c-fill .panel .note{display:none}
   .a-fill .stage,.b .stage,.a-done .stage{--hmax:200vh}
-  .tally{margin-top:10px;gap:2px 12px}
+  .tally{margin-top:2px;gap:2px 12px}
+  .delta{font-size:17px}
   .tally__price{font-size:26px}.tally__count{font-size:19px}
   .tally__range{font-size:12px}
   .tray{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
@@ -251,6 +271,7 @@ dialog p{margin-top:10px;font-size:15px}
 <main id="app"></main>
 <div id="live" class="sr" aria-live="polite"></div>
 <div id="toastHost"></div>
+<div id="strip" class="strip"></div>
 <aside class="ppanel" id="ppanel" hidden></aside>
 
 <script>
@@ -332,7 +353,7 @@ const listOf = pops => { const c = {}; pops.forEach(f => { c[f] = (c[f] || 0) + 
 /* ================= page state ================= */
 const q = new URLSearchParams(location.search);
 const S = {
-  v: q.get('v') === 'B' ? 'B' : 'A',
+  v: ['A', 'B', 'C'].includes(q.get('v')) ? q.get('v') : 'C',
   add: q.get('add') === 'brush' ? 'brush' : 'count',   // count: tap flavour adds, tap pop takes out | brush: pick a flavour, tap slots
   full: q.get('full') === 'swap' ? 'swap' : 'block',   // block: say so + offer the next size | swap: newest pop becomes the new flavour
   down: q.get('down') === 'ask' ? 'ask' : 'undo',      // undo: drop the newest, offer Undo | ask: confirm first
@@ -343,9 +364,14 @@ const S = {
 function initBox() { S.box = (S.v === 'B' && S.bstart === '12') ? BoxModel.empty(12) : null; S.step = 1; S.note = S.pending = S.delta = null; S.just = -1; S.log = []; }
 initBox();
 
+const FLOWS = { C: 'C: hybrid', A: 'A: wizard', B: 'B: one screen' };
+const FLOW_ORDER = ['C', 'A', 'B'];
+const isFill = () => !!S.box && (S.v === 'B' || S.step === 2);
 const sizeLabel = n => `Box of ${n}`;
 const fromFor = n => `from ${money(n * MINP)}`;
-const summary = () => { const b = S.box; return `${sizeLabel(b.size)}: ${listOf(b.order.map(i => b.slots[i]))}. ${money(totalNow())}`; };
+function summaryLines() { const b = S.box; const c = BoxModel.counts(b); return [sizeLabel(b.size), ...IDS.filter(f => c[f]).map(f => `${c[f]} \u00d7 ${BY[f].name}`), money(totalNow())]; }
+const summary = () => summaryLines().join('\n');
+function summaryView() { const L = summaryLines(); return `<div class="summary"><p><strong>${L[0]}</strong></p><ul>${L.slice(1, -1).map(l => `<li>${l}</li>`).join('')}</ul><p class="summary__tot"><strong>${L[L.length - 1]}</strong></p></div>`; }
 const grid = n => (phoneMQ.matches && S.phone === 'port' ? PORT : LAND)[n];
 const totalNow = () => (S.box ? BoxModel.total(S.box, PRICE) : 0);
 function say(t) { const el = document.getElementById('live'); el.textContent = ''; setTimeout(() => { el.textContent = t; }, 30); }
@@ -401,9 +427,9 @@ function act(name, arg) {
   S.note = null; S.nudge = false;
   const needBox = () => { if (!S.box) { S.note = { text: 'Choose a box size first.' }; S.nudge = true; return false; } return true; };
   switch (name) {
-    case 'size': S.pending = null; if (setSize(+arg) && S.v === 'A') S.step = 2; break;
+    case 'size': S.pending = null; if (setSize(+arg) && S.v !== 'B') S.step = 2; break;
     case 'grow': { const [n, f] = arg.split(':'); setSize(+n, f); break; }
-    case 'confirmDown': { const n = S.pending.n; S.pending = { ...S.pending, ok: true }; const prev = S.box; const r = BoxModel.resize(S.box, n); S.box = r.box; S.pending = null; log(`Size ${prev.size} → ${n}, dropped ${r.dropped.length}`); if (S.v === 'A') S.step = 2; break; }
+    case 'confirmDown': { const n = S.pending.n; S.pending = { ...S.pending, ok: true }; const prev = S.box; const r = BoxModel.resize(S.box, n); S.box = r.box; S.pending = null; log(`Size ${prev.size} → ${n}, dropped ${r.dropped.length}`); if (S.v !== 'B') S.step = 2; break; }
     case 'cancelDown': S.pending = null; break;
     case 'tapFlavour':
       if (S.add === 'brush') { S.brush = arg; log(`Brush: ${BY[arg].name}`); break; }
@@ -453,7 +479,7 @@ function tallyView() {
   const d = S.delta != null ? `<span class="delta${S.delta < 0 ? ' neg' : ''}" aria-hidden="true">${signed(S.delta)}</span>` : '';
   return `<div class="tally${full ? ' is-full' : ''}">
     <span class="tally__count">${BoxModel.filled(b)} of ${b.size}</span><span class="tally__dot" aria-hidden="true">\u00b7</span>
-    <span class="tally__price">${money(t)}</span><span class="tally__lab">${full ? 'box price' : 'so far'}${d}</span>
+    <span class="tally__price">${money(t)}${d}</span><span class="tally__lab">${full ? 'box price' : 'so far'}</span>
   </div><p class="sample">Sample prices, not real</p>`;
 }
 function hintView() { return `<p class="hint">${S.add === 'brush' ? `Choose a flavour, then tap the slots. Tap a pop again to take it out.` : 'Tap a flavour to add a pop. Tap a pop in the box to take it out.'}</p>`; }
@@ -491,26 +517,58 @@ function rail() {
   const s = (n, t, sub, ok) => `<button type="button" data-act="step" data-arg="${n}" data-k="rail${n}"${S.step === n ? ' aria-current="step"' : ''}${ok ? '' : ' disabled'}><b>${n}</b>${t}${sub ? ` <small>${sub}</small>` : ''}</button>`;
   return `<ol class="rail" aria-label="Steps"><li>${s(1, 'Size', b ? b.size : '', true)}</li><li>${s(2, 'Fill it', b ? `${BoxModel.filled(b)}/${b.size}` : '', can2)}</li><li>${s(3, 'Your box', can3 ? money(totalNow()) : '', can3)}</li></ol>`;
 }
+function sizeStep() {
+  return `<section class="a-size"><h2>How many?</h2><p class="lede">Every box takes any mix of the six flavours.</p>${rail()}
+    <div class="sizes">${SIZES.map(n => `<button type="button" class="sizecard" data-act="size" data-arg="${n}" data-k="size${n}" aria-pressed="${!!S.box && S.box.size === n}">${miniBox(n)}<span><h3>${sizeLabel(n)}</h3><p>${fromFor(n)}</p></span></button>`).join('')}</div>${noteView()}</section>`;
+}
+function nextBar() {
+  const full = !BoxModel.free(S.box);
+  return `<div class="nextbar"><button type="button" class="btn" data-act="next" data-k="next"${full ? '' : ' aria-disabled="true"'}>${full ? 'See your box' : `${plural(BoxModel.free(S.box), 'more pop')} to go`}</button></div>`;
+}
+function doneStep() {
+  return `<section class="a-done"><div class="stephead"><h2>Your box of ${S.box.size}</h2>${rail()}</div><div class="stage">${boxView({ live: false })}</div>
+    <p class="bigprice">${money(totalNow())}</p><p class="sample">Sample prices, not real</p>
+    ${summaryView()}
+    <div class="finish send">${sendButtons()}</div>
+    <div class="actions"><button type="button" class="link" data-act="step" data-arg="2" data-k="back2">Change flavours</button><button type="button" class="link" data-act="step" data-arg="1" data-k="back1">Change size</button></div></section>`;
+}
+function flavourList() {
+  return `<ul class="flist">${FLAVOURS.map(f => `<li class="${S.add === 'brush' && S.brush === f.id ? 'on' : ''}"><button type="button" class="tap" data-act="tapFlavour" data-arg="${f.id}" data-k="t${f.id}"${S.add === 'brush' ? ` aria-pressed="${S.brush === f.id}"` : ` aria-label="Add a ${f.name}"`}>${disc(f.id)}<span><span class="name">${f.name}</span><span class="each">${money(f.price)} each</span></span></button>${stepper(f.id)}</li>`).join('')}</ul>`;
+}
 function viewA() {
-  let body = '';
-  if (S.step === 1) {
-    body = `<section class="a-size"><h2>How many?</h2><p class="lede">Every box takes any mix of the six flavours.</p>${rail()}
-      <div class="sizes">${SIZES.map(n => `<button type="button" class="sizecard" data-act="size" data-arg="${n}" data-k="size${n}" aria-pressed="${!!S.box && S.box.size === n}">${miniBox(n)}<span><h3>${sizeLabel(n)}</h3><p>${fromFor(n)}</p></span></button>`).join('')}</div>${noteView()}</section>`;
-  } else if (S.step === 2) {
-    const full = !BoxModel.free(S.box);
-    body = `<section class="a-fill"><div class="stephead"><h2>Fill your box</h2>${rail()}</div>
-      <div class="stage">${boxView()}${tallyView()}</div>${noteView()}${hintView()}
-      <div class="tray">${FLAVOURS.map(f => `<div class="tcard${S.add === 'brush' && S.brush === f.id ? ' on' : ''}"><button type="button" class="tap" data-act="tapFlavour" data-arg="${f.id}" data-k="t${f.id}"${S.add === 'brush' ? ` aria-pressed="${S.brush === f.id}"` : ` aria-label="Add a ${f.name}"`}>${disc(f.id)}<span class="name">${f.name}</span><span class="each">${money(f.price)} each</span></button>${stepper(f.id)}</div>`).join('')}</div>
-      ${shortcutsView()}
-      <div class="nextbar"><button type="button" class="btn" data-act="next" data-k="next"${full ? '' : ' aria-disabled="true"'}>${full ? 'See your box' : `${plural(BoxModel.free(S.box), 'more pop')} to go`}</button></div></section>`;
-  } else {
-    body = `<section class="a-done"><div class="stephead"><h2>Your box of ${S.box.size}</h2>${rail()}</div><div class="stage">${boxView({ live: false })}</div>
-      <p class="bigprice">${money(totalNow())}</p><p class="sample">Sample prices, not real</p>
-      <p class="summary">${summary()}</p>
-      <div class="finish send">${sendButtons()}</div>
-      <div class="actions"><button type="button" class="link" data-act="step" data-arg="2" data-k="back2">Change flavours</button><button type="button" class="link" data-act="step" data-arg="1" data-k="back1">Change size</button></div></section>`;
-  }
-  return body;
+  if (S.step === 1) return sizeStep();
+  if (S.step === 3) return doneStep();
+  return `<section class="a-fill"><div class="stephead"><h2>Fill your box</h2>${rail()}</div>
+    <div class="stage">${boxView()}${tallyView()}</div>${noteView()}${hintView()}
+    <div class="tray">${FLAVOURS.map(f => `<div class="tcard${S.add === 'brush' && S.brush === f.id ? ' on' : ''}"><button type="button" class="tap" data-act="tapFlavour" data-arg="${f.id}" data-k="t${f.id}"${S.add === 'brush' ? ` aria-pressed="${S.brush === f.id}"` : ` aria-label="Add a ${f.name}"`}>${disc(f.id)}<span class="name">${f.name}</span><span class="each">${money(f.price)} each</span></button>${stepper(f.id)}</div>`).join('')}</div>
+    ${shortcutsView()}${nextBar()}</section>`;
+}
+
+/* ----- C: A's steps, with B's side-by-side layout for filling ----- */
+function viewC() {
+  if (S.step === 1) return sizeStep();
+  if (S.step === 3) return doneStep();
+  return `<section class="c-fill"><div class="stephead"><h2>Fill your box</h2>${rail()}</div>
+    <div class="b-grid"><div class="stage">${boxView()}${tallyView()}${noteView()}</div>
+    <div class="panel">${hintView()}${flavourList()}${noteView()}${shortcutsView()}${nextBar()}</div></div></section>`;
+}
+
+/* Phones: once the big box scrolls up out of view, a slim strip with the box and the price pins to the top */
+function stripView() {
+  const b = S.box; const [cols, rows] = LAND[b.size]; const mp = Math.min(30, Math.floor(92 / rows));
+  const slots = b.slots.map(f => `<span class="slot">${f ? `<span class="pop">${img(f)}</span>` : ''}</span>`).join('');
+  const full = !BoxModel.free(b);
+  return `<button type="button" class="strip__in" data-p="top" aria-label="Back up to the box"><span class="box box--mini box--strip" style="--cols:${cols};--rows:${rows};--mp:${mp}px">${slots}</span>
+    <span class="strip__t"><span class="tally__count">${BoxModel.filled(b)} of ${b.size}</span><span class="tally__price">${money(totalNow())}${S.delta != null ? `<span class="delta${S.delta < 0 ? ' neg' : ''}" aria-hidden="true">${signed(S.delta)}</span>` : ''}</span><span class="tally__lab">${full ? 'box price' : 'so far'}</span></span></button>${noteView()}`;
+}
+let stripIO;
+function watchStrip() {
+  const strip = document.getElementById('strip'); if (stripIO) stripIO.disconnect();
+  const box = document.querySelector('#app .stage .box');
+  if (!isFill() || !box || !box.matches('.stage .box:not(.box--mini)')) { strip.classList.remove('on'); strip.innerHTML = ''; return; }
+  strip.innerHTML = stripView();
+  stripIO = new IntersectionObserver(([e]) => { strip.classList.toggle('on', e.boundingClientRect.top < 0 && e.intersectionRatio < 0.45); }, { threshold: [0, 0.2, 0.45, 0.7, 1] });
+  stripIO.observe(box);
 }
 
 /* ----- B: one screen ----- */
@@ -520,9 +578,9 @@ function viewB() {
   const stage = b
     ? `${seg}${boxView()}${tallyView()}${full ? '<p class="ready">Your box is ready.</p>' : ''}`
     : `${seg}<div class="box-empty">Choose a size above.<br>Every box takes any mix of the six flavours.</div>`;
-  const list = `<ul class="flist">${FLAVOURS.map(f => `<li class="${S.add === 'brush' && S.brush === f.id ? 'on' : ''}"><button type="button" class="tap" data-act="tapFlavour" data-arg="${f.id}" data-k="t${f.id}"${S.add === 'brush' ? ` aria-pressed="${S.brush === f.id}"` : ` aria-label="Add a ${f.name}"`}>${disc(f.id)}<span><span class="name">${f.name}</span><span class="each">${money(f.price)} each</span></span></button>${stepper(f.id)}</li>`).join('')}</ul>`;
+  const list = flavourList();
   const finish = full
-    ? `<p class="summary">${summary()}</p><div class="finish send">${sendButtons()}</div>`
+    ? `${summaryView()}<div class="finish send">${sendButtons()}</div>`
     : `<div class="finish"><button type="button" class="btn" data-act="next" data-k="finish" aria-disabled="true">${b ? `${plural(BoxModel.free(b), 'more pop')} to go` : 'Choose a size'}</button></div>`;
   return `<section class="b"><div class="b-head"><h2>Create your box</h2><p class="lede">Choose a size, then fill it with any mix of the six.</p></div>
     <div class="b-grid"><div class="stage">${stage}</div>
@@ -533,13 +591,13 @@ function viewB() {
 function panelView() {
   const r = (name, val, label) => `<label><input type="radio" name="${name}" value="${val}"${S[name] === val ? ' checked' : ''}> <span>${label}</span></label>`;
   const b = S.box; const c = b ? BoxModel.counts(b) : {};
-  return `<h4>Flow</h4>${r('v', 'A', 'A: step by step (size, fill, your box)')}${r('v', 'B', 'B: one screen (size and flavours side by side)')}
+  return `<h4>Flow</h4>${r('v', 'C', 'C: A\u2019s three steps, filled side by side like B')}${r('v', 'A', 'A: step by step (size, fill, your box)')}${r('v', 'B', 'B: one screen (size and flavours side by side)')}
     <h4>Adding and taking out</h4>${r('add', 'count', 'Tap a flavour adds one; tap a pop in the box takes it out')}${r('add', 'brush', 'Choose a flavour, then tap slots to place or swap it')}
     <h4>Box full, another flavour tapped</h4>${r('full', 'block', 'Say so, offer the next size up')}${r('full', 'swap', 'Swap out the newest pop')}
     <h4>Smaller size than the pops in it</h4>${r('down', 'undo', 'Take out the newest, offer Undo')}${r('down', 'ask', 'Ask first')}
     <h4>Box on a phone (≤700px)</h4>${r('phone', 'land', 'Landscape: 3×2, 4×3, 6×4')}${r('phone', 'port', 'Portrait: 2×3, 3×4, 4×6')}
     <h4>B opens with</h4>${r('bstart', '12', 'A box of 12 already chosen')}${r('bstart', 'none', 'No size yet')}
-    <h4>State</h4><dl class="state"><dt>Flow</dt><dd>${S.v}${S.v === 'A' ? `, step ${S.step}` : ''}</dd><dt>Size</dt><dd>${b ? b.size : 'none'}</dd>
+    <h4>State</h4><dl class="state"><dt>Flow</dt><dd>${S.v}${S.v !== 'B' ? `, step ${S.step}` : ''}</dd><dt>Size</dt><dd>${b ? b.size : 'none'}</dd>
     <dt>Filled</dt><dd>${b ? `${BoxModel.filled(b)} of ${b.size}` : '–'}</dd><dt>Pops</dt><dd>${b && BoxModel.filled(b) ? IDS.filter(f => c[f]).map(f => `${c[f]} ${BY[f].name}`).join(', ') : '–'}</dd>
     <dt>Total</dt><dd>${money(totalNow())}</dd><dt>Brush</dt><dd>${S.add === 'brush' ? BY[S.brush].name : 'off'}</dd>
     <dt>Last</dt><dd><ol>${S.log.map(l => `<li>${l}</li>`).join('') || '<li>nothing yet</li>'}</ol></dd></dl>
@@ -554,8 +612,9 @@ function syncURL() {
 function render() {
   const k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
   const app = document.getElementById('app');
-  app.innerHTML = S.v === 'A' ? viewA() : viewB();
-  document.getElementById('pcur').textContent = S.v === 'A' ? 'A: step by step' : 'B: one screen';
+  app.innerHTML = S.v === 'A' ? viewA() : S.v === 'B' ? viewB() : viewC();
+  document.getElementById('pcur').textContent = FLOWS[S.v];
+  watchStrip();
   const pp = document.getElementById('ppanel'); pp.hidden = !S.panel; if (S.panel) pp.innerHTML = panelView();
   document.querySelector('[data-p=panel]').setAttribute('aria-expanded', S.panel);
   if (k) { const el = app.querySelector(`[data-k="${k}"]`); if (el) el.focus({ preventScroll: true }); }
@@ -567,7 +626,9 @@ function copySummary() { try { navigator.clipboard.writeText(summary()); } catch
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (a) { act(a.dataset.act, a.dataset.arg); return; }
   const p = e.target.closest('[data-p]'); if (!p) return;
-  if (p.dataset.p === 'prev' || p.dataset.p === 'next') switchFlow();
+  if (p.dataset.p === 'prev') switchFlow(-1);
+  if (p.dataset.p === 'next') switchFlow(1);
+  if (p.dataset.p === 'top') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   if (p.dataset.p === 'panel') { S.panel = !S.panel; render(); }
   if (p.dataset.p === 'reset') { initBox(); render(); }
 });
@@ -578,10 +639,10 @@ document.addEventListener('change', e => {
   if (t.name === 'bstart' && S.v === 'B') initBox();
   render();
 });
-function switchFlow() { S.v = S.v === 'A' ? 'B' : 'A'; initBox(); render(); }
+function switchFlow(dir) { S.v = FLOW_ORDER[(FLOW_ORDER.indexOf(S.v) + dir + 3) % 3]; initBox(); render(); window.scrollTo(0, 0); }
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,[contenteditable]')) return;
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (e.target.closest('main')) return; switchFlow(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (e.target.closest('main')) return; switchFlow(e.key === 'ArrowLeft' ? -1 : 1); }
 });
 phoneMQ.addEventListener('change', render);
 render();
