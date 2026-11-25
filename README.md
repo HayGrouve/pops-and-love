@@ -56,14 +56,15 @@ lib/
   flavours.ts             each pop's resting pose and colour in the flavour guide
   craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
                           stretches of its opening
-  box-art.ts              "Create your box": the box pictures' files, slot centres and pop radius, the pop files, the per-slot
+  box-art.ts              "Create your box": the box pictures' files, slot centres and pop radii, the pop files, the per-slot
                           size table and the speckle-variant rule (written by scripts/box-pops.mjs)
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
 assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
 public/fonts, public/img  webfonts, photographs and the logo (served with a one-year immutable cache)
 scripts/                  image scripts: logo.mjs (every logo and icon file, from the owner's SVG), order-row-flavours.mjs
 design/                   the design prototypes and their assets; the reference, not used by the build
-scripts/box-pops.mjs      builds the box pictures and pops of "Create your box" (public/img/box-*, lib/box-art.ts); with box-plate.py
+scripts/box-pops.mjs      builds the box pictures and pops of "Create your box" (public/img/box-*, lib/box-art.ts), with
+                          box-picture.py (the Blender scene)
 scripts/craft-cutaway.mjs builds the craft section's four pictures (public/img/pop-09-craft-*) from two sources in design/assets/img
 docs/domain-day.md        the checklist for when the real domain goes live
 next.config.ts            security headers (CSP and friends), cache headers, the build directory (NEXT_DIST_DIR)
@@ -126,14 +127,17 @@ give the files new names (in the script and in `components/Home.tsx` and `compon
 year. `--preview <dir>` writes only a quick look at the wide crop and the pops' outlines.
 
 The pictures of "Create your box" are generated too: `node scripts/box-pops.mjs` writes the three empty boxes (6, 12 and 24,
-seen straight down), a shadow and a rim image per box, the 18 pops (six flavours, three speckle variants each) as
-`public/img/box-*`, and `lib/box-art.ts`, which tells the page where every slot is in each picture and how to layer them (box,
-shadows, pops, rims). The boxes are rendered in Blender 4.2 LTS (`scripts/box-plate.py`; the portable Linux tarball unpacked into
-`~/.local/opt`, or `BLENDER=/path/to/blender`) with the CC0 card texture ambientCG Paper001, which the script downloads and
-checks on its first run; the pops are drawn by a copy of the hero's renderer. The renders are cached in `$TMPDIR/box-pops-work`,
-so a re-run without scene changes takes about two minutes and writes the same bytes; from scratch about fifteen, and then the rim
-and shadow images may come out a level different in a few pixels (Blender's renders aren't bit-exact run to run), with new names. Every file name carries a hash of the file,
-so `/img`'s one-year cache never serves an old picture; the script removes the old `box-*` files itself.
+seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 18 pops (six flavours, three
+speckle variants each) as `public/img/box-*`, and `lib/box-art.ts`, which tells the page where every slot is in each picture and
+how to layer them (the box, then all the shadows, all the pops, all the rims). The boxes are rendered in Blender 4.2 LTS
+(`scripts/box-picture.py`; the portable Linux tarball unpacked into `~/.local/opt`, or `BLENDER=/path/to/blender`) with the CC0
+card texture ambientCG Paper001, which the script downloads (with `unzip`) and checks on its first run; the pops are drawn by a
+copy of the hero's renderer. The renders are cached in `$TMPDIR/box-pops-work`, so a re-run without scene changes takes about two
+minutes; from scratch about fifteen. Blender's denoiser isn't bit-exact from run to run, so a fresh render can differ by a level in
+a few pixels of any picture: a file within 2 levels of the committed one for its role keeps the committed file and its name, and
+only real changes get new files. Every file name carries a hash of the file, so `/img`'s one-year cache never serves an old
+picture; the script removes the files it replaced at the end. `design/prototypes/box-final.html` (serve the repo root over http)
+shows the three boxes layered as the section will layer them, beside the hero and a guide pop.
 
 ## Search engines and link previews
 

@@ -2,14 +2,12 @@
 # card tray with a thick insert of die-cut holes, seen straight down with an orthographic camera, on a transparent background
 # with its own soft shadow on the table (a shadow catcher under it). scripts/box-pops.mjs calls it once per picture:
 #
-#   blender --background --factory-startup --python scripts/box-plate.py -- '<json>'
+#   blender --background --factory-startup --python scripts/box-picture.py -- '<json>'
 #
 # json: { cols, rows, width: px, samples, out: file.png, tex: folder holding Paper001/, pass, probe: slot index }
-#   pass  'plate'   the empty box, whole picture
+#   pass  'picture' the empty box, whole picture
 #         'shadow'  a ball in slot `probe` that the camera can't see but that casts shadow and blocks bounced light; only a
-#                   square around it is rendered. Divided by 'plate', that is the shadow one pop casts into and around its hole.
-#         'holdout' the same ball as a holdout: the picture is transparent where the ball shows, so what is left around it is the
-#                   hole's rim as it looks with a pop in it (lip, shadow and all). That becomes the rim image, laid over the pop.
+#                   square around it is rendered. Divided by 'picture', that is the shadow one pop casts into and around its hole.
 #         'contact' the same ball, visible, plain white;
 #         'alone'   that ball with nothing else in the scene. 'contact' over 'alone' is how much the insert around it darkens
 #                   the ball where it goes into the hole (the contact shadow, added to the rim image).
@@ -23,7 +21,7 @@ from mathutils import Vector, Matrix
 
 cfg = json.loads(sys.argv[sys.argv.index('--') + 1])
 cols, rows = cfg['cols'], cfg['rows']
-PASS = cfg.get('pass', 'plate')
+PASS = cfg.get('pass', 'picture')
 
 # ---- geometry, in cm. A pop is 4 cm across; it fills 90% of its cell (as in the #25 flow), cells are 0.26 cm apart.
 R = 2.0
@@ -31,7 +29,7 @@ CELL = 2 * R / 0.9
 GAP = 0.26
 MARGIN = 0.14      # insert edge to the first cell
 T = 0.25           # the insert: a board this thick
-HOLE = 0.93 * R    # the die-cut hole, narrower than the ball: the lip overlaps the ball's edge
+HOLE = 0.90 * R    # the die-cut hole, narrower than the ball: the lip overlaps the ball's edge
 DISH, DISH_W = 0.12, 0.45   # round each hole the board is pressed down this deep, over this width
 ZB = -math.sqrt(R * R - HOLE * HOLE)   # so the ball's centre sits this far below the insert's top
 WALL = 0.6         # the tray's wall at the insert, folded double
@@ -98,6 +96,14 @@ def joined(objs):
 
 # the tray: straight walls below the insert, leaning out above it, the top folded over (a round bevel)
 tray = cube('tray', W, H, DEPTH + RIM, (0, 0, (RIM - DEPTH) / 2))
+# its four upright corners a little rounded (a folded box's corners are never sharp)
+wt = tray.data.attributes.new('bevel_weight_edge', 'FLOAT', 'EDGE')
+for e in tray.data.edges:
+    a, b = (tray.data.vertices[i].co for i in e.vertices)
+    wt.data[e.index].value = 1.0 if abs(a.x - b.x) < 1e-6 and abs(a.y - b.y) < 1e-6 else 0.0
+m = tray.modifiers.new('round', 'BEVEL')
+m.width, m.segments, m.limit_method = 0.3, 8, 'WEIGHT'
+apply(tray, m)
 lean = math.tan(DRAFT)
 boolean(tray, loft('hollow', [(IW, IH, -DEPTH + 0.3), (IW, IH, 0),
                               (IW + 2 * RIM * lean, IH + 2 * RIM * lean, RIM),
@@ -122,7 +128,7 @@ for (x, y) in slots:
     holes.append(bpy.context.object)
 boolean(ins, joined(holes))
 bevel(ins, 0.09, 4)
-# under each hole a card sleeve, open at both ends, and below them a dark board: an empty slot reads as a deep, round well
+# under each hole a card sleeve, open at both ends, and below them a dark board: an empty slot reads as a deep, round hole
 SLEEVE = 3.0
 sl = []
 for (x, y) in slots:
@@ -134,10 +140,7 @@ for p in sleeves.data.polygons:   # only the round sleeves are smooth; the flat 
     p.use_smooth = True
 board = cube('board', IW - 0.04, IH - 0.04, 0.1, (0, 0, -T - SLEEVE - 0.05))
 
-# the table it stands on: only its shadow shows (shadow catcher), the rest is transparent
-bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, -DEPTH))
-ground = bpy.context.object
-ground.is_shadow_catcher = True
+# no table: the box's shadow on the page is drawn by box-pops.mjs (soft, on all sides), so the picture is the box alone
 
 # ---- the card: ambientCG Paper001 tinted to a soft-touch black, a faint velvet sheen, almost no gloss; and the wear that keeps
 # it from looking computer-perfect: uneven tone across the board, a few faint scuffs (paler, a touch glossier), the folded edges
@@ -210,8 +213,8 @@ def card(name, core=False, corners=False):
                          ramp(math_node('ABSOLUTE', xyz0.outputs['Y']), H / 2 - 3, H / 2))
         edge = math_node('MINIMUM', math_node('ADD', edge, math_node('MULTIPLY', near, 0.8)), 1)
         edge = math_node('MULTIPLY', edge, ramp(math_node('SUBTRACT', 1, dot.outputs['Value']), 0.002, 0.03))
-    wear = math_node('MAXIMUM', math_node('MULTIPLY', scuff, 0.8), edge)
-    lift = math_node('ADD', math_node('MULTIPLY', wear, 3.0), 1)   # up to 4x paler where worn (still a dark grey)
+    wear = math_node('MAXIMUM', math_node('MULTIPLY', scuff, 0.45), edge)
+    lift = math_node('ADD', math_node('MULTIPLY', wear, 5.0), 1)   # up to 6x paler where worn (still a dark grey)
     k = math_node('MULTIPLY', drift, lift)
     tint = N.new('ShaderNodeMix')
     tint.data_type, tint.blend_type = 'RGBA', 'MULTIPLY'
@@ -271,7 +274,7 @@ dark.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.9
 board.data.materials.append(dark)
 
 # ---- the probe ball, for the passes that need one
-if PASS != 'plate':
+if PASS != 'picture':
     x, y = slots[cfg['probe']]
     bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=R, location=(x, y, ZB))
     ball = bpy.context.object
@@ -291,14 +294,12 @@ if PASS != 'plate':
         ball.visible_camera = False
         ball.visible_glossy = False
         ball.visible_transmission = False
-    elif PASS == 'holdout':
-        ball.is_holdout = True
     elif PASS == 'alone':
-        for o in (tray, ins, sleeves, board, ground):
+        for o in (tray, ins, sleeves, board):
             o.hide_render = True
 
 # ---- light: a soft key from the upper left, high (as the guide's pops are lit), and an even, dim fill from the room
-el, az = math.radians(cfg.get('el', 50)), math.radians(125)   # az measured from +x (right) towards +y (the box's back, up the picture)
+el, az = math.radians(cfg.get('el', 50)), math.radians(cfg.get('az', 125))   # az measured from +x (right) towards +y (the box's back, up the picture)
 to_light = Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
 bpy.ops.object.light_add(type='SUN')
 sun = bpy.context.object
@@ -320,7 +321,7 @@ cam.data.sensor_fit = 'HORIZONTAL'
 cam.rotation_euler = (0, 0, 0)
 right, up = Vector((1, 0, 0)), Vector((0, 1, 0))
 PAD = 0.07 * W
-x0, x1, y0, y1 = -W / 2 - PAD, W / 2 + PAD * 1.25, -H / 2 - PAD * 1.4, H / 2 + PAD   # more room right and below: the shadow
+x0, x1, y0, y1 = -W / 2 - PAD, W / 2 + PAD * 1.15, -H / 2 - PAD * 1.25, H / 2 + PAD   # room for its shadow, a little more right and below
 cam.location = Vector(((x0 + x1) / 2, (y0 + y1) / 2, 100))
 cam.data.ortho_scale = x1 - x0
 cam.data.clip_end = 400
@@ -349,7 +350,7 @@ rpx = R / (x1 - x0) * Wp
 meta = {'width': Wp, 'height': Hp, 'ballR': rpx, 'holeR': HOLE / (x1 - x0) * Wp, 'balls': balls,
         'box': [*px(-W / 2, H / 2), *px(W / 2, -H / 2)], 'cmPerPx': (x1 - x0) / Wp}
 
-if PASS != 'plate':   # only the square around the probe ball
+if PASS != 'picture':   # only the square around the probe ball
     bx, by = balls[cfg['probe']]
     S = cfg['half'] * rpx
     r.use_border, r.use_crop_to_border = True, False

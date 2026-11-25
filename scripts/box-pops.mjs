@@ -3,38 +3,45 @@
 //   node scripts/box-pops.mjs        writes public/img/box-* and lib/box-art.ts
 //
 // What it writes (public/img; every name carries a hash of the file, since /img is cached for a year):
-//   box-<n>-<hash>.webp          the empty box of 6 (3x2), 12 (4x3) or 24 (6x4) seen straight down, with room for its soft
-//                                shadow on the table, transparent elsewhere. A Blender render (scripts/box-plate.py).
+//   box-<n>-<hash>.webp          the empty box of 6 (3x2), 12 (4x3) or 24 (6x4) seen straight down, with its soft shadow on the
+//                                page, transparent elsewhere. A Blender render (scripts/box-picture.py); the shadow is drawn here.
 //   box-<n>-shadow-<hash>.webp   the shadow one pop casts into and around its hole: black with alpha, half size (it is soft).
 //                                Measured as the box rendered with an invisible ball in one slot, divided by the empty box.
 //   box-<n>-rim-<hash>.webp      the hole's lip as it looks with a pop in it, laid OVER the pop: the insert's edge hides the rim of
-//                                the ball all round, with the contact shadow where the ball goes in. From the same scene with the
-//                                ball as a holdout (transparent where it shows), and a white ball with and without the box.
+//                                the ball all round, its cut edge catching the light as on an empty hole, with the contact shadow
+//                                where the ball goes in. From the same scene: the empty box's lip, the board with the unseen
+//                                ball's shadow, and a white ball with and without the box.
 //   box-pop-<flavour>-<0|1|2>-<hash>.webp   one top-down pop per flavour and speckle variant, drawn by the hero's renderer.
-// and lib/box-art.ts: per box the picture's size, where the box is in it, the pop radius, every slot centre and the files; the
-// pop files; the per-slot size table (+-2%) and the speckle-variant rule.
+// and lib/box-art.ts: per box the picture's size, where the box is in it, the pop and hole radii, every slot centre and the
+// files; the pop files; the per-slot size table (+-2%) and the speckle-variant rule.
 //
 // How the page lays a box out (all in percentages of the picture, so it scales smoothly): a wrapper the size of the box itself
-// (box: [x0, y0, x1, y1] in the picture), the picture hung over it; then for every filled slot, in this order: its shadow
-// (shadowSide square, centred on the slot), its pop (2 * ballR * POP_SIDE / POP_BALL wide, centred, CSS `scale` from slotScale)
-// and its rim (rimSide square, centred). Empty slots get none of the three, and show the empty hole.
+// (box: [x0, y0, x1, y1] in the picture), the picture hung over it; then three layers, each centred on the filled slots' centres:
+// ALL the shadows (shadowSide squares), then ALL the pops (2 * ballR * popSide / popBall wide, CSS `scale` from slotScale), then
+// ALL the rims (rimSide squares). Not slot by slot: a pop's shadow reaches its neighbours, so every shadow goes under every pop.
+// Empty slots get none of the three, and show the empty hole.
 //
 // The pops: the hero's renderer, copied (the block marked COPIED below, unchanged) from scripts/hero-bouquet.mjs on
 // feat/hero-smooth (PR #19, commit c539b09), so this script does not depend on that branch. Each flavour's colour and light are
 // fitted from its pop in the guide (public/img/pop-flavour-*-cut.webp), and its speckles are real ones cut out of the guide's
-// source photo (design/assets/img/pop-flavour-source-crop.jpg) and scattered afresh. Per variant the speckles are a new scatter,
-// turned by SPECKLE_TURN (drawn turned, so the light stays put), and the coating a shade lighter or darker (TONE).
+// source photo (design/assets/img/pop-flavour-source-crop.jpg) and scattered afresh. The guide's pops are lit from the right, as
+// seen from the front; here the fitted light is turned about the view axis so it comes from the upper left, where the box's sun
+// is (LIGHT, the same as box-picture.py's), and a faint satin sheen and a little darkening towards the edge are added. Per variant
+// the speckles are a new scatter, turned by SPECKLE_TURN (drawn turned, so the light stays put), and the coating a shade lighter
+// or darker (TONE).
 //
 // Needs:
 //   - Blender 4.2 LTS: the portable Linux tarball (download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz)
 //     unpacked into ~/.local/opt (no sudo). BLENDER=/path/to/blender if it is elsewhere. Cycles on the CPU.
-//   - The card texture, ambientCG Paper001 (2K JPG, CC0 1.0: https://ambientcg.com/view?id=Paper001,
+//   - unzip, and the card texture, ambientCG Paper001 (2K JPG, CC0 1.0: https://ambientcg.com/view?id=Paper001,
 //     https://docs.ambientcg.com/license/), downloaded on the first run into $TMPDIR/box-pops-tex and checked against its hash.
-// Blender's renders are kept in $TMPDIR/box-pops-work, named by a hash of their settings and of scripts/box-plate.py, so they are
-// redone only when either changes (RERENDER=1 redoes them anyway). From scratch it takes about 15 minutes on 4 cores.
-// Reproducing: with the renders cached, a re-run writes the same bytes every time. Rendered afresh, the box pictures and pops
-// come out the same, but Blender's renders are not bit-exact from run to run, so the rim and shadow images can differ by one
-// level in a few pixels, which gives them new hashed names (and lib/box-art.ts new file names). Nothing visible changes.
+// Blender's renders are kept in $TMPDIR/box-pops-work, named by a hash of their settings, of scripts/box-picture.py and of the
+// Blender version, so they are redone only when one of those changes (RERENDER=1 redoes them anyway). From scratch it takes about
+// 15 minutes on 4 cores.
+// Reproducing: Blender's denoiser isn't bit-exact from run to run (a value here and there is 1/65535 off), so a fresh render can
+// come out a level different in a few pixels of any picture. A new file whose pixels are all within 2 levels of the one already
+// committed for its role keeps the committed file and its name; only real changes get new files. The old files of a role are
+// removed at the end, after everything is written.
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -46,7 +53,7 @@ const SRC = 'design/assets/img';
 const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 const OUT = 'public/img';
 const LIB = 'lib/box-art.ts';
-const PLATE_PY = 'scripts/box-plate.py';
+const SCENE = 'scripts/box-picture.py';
 const WORK = join(tmpdir(), 'box-pops-work');
 const TEX = join(tmpdir(), 'box-pops-tex');
 const BLENDER = process.env.BLENDER || join(homedir(), '.local/opt/blender-4.2.23-linux-x64/blender');
@@ -58,11 +65,14 @@ const SPECKLE_TURN = [0, 120, 240]; // degrees, per variant
 const TONE = [1, 0.97, 1.03];       // the coating's brightness, per variant
 const POP_D = 280;                  // px across: 2x the biggest slot's pop (#25: about 133 css px x 0.9 at most)
 const POP_PAD = 2;                  // transparent margin round the ball
+const LIGHT = { el: 50, az: 125 };  // the sun, degrees: elevation, and azimuth from right towards the top of the picture
+const SHEEN = { k: 0.06, p: 10 };   // the pops' satin sheen: strength (linear) and spread
 const SIZES = { 6: [3, 2], 12: [4, 3], 24: [6, 4] };
 const WIDTH = { 6: 1100, 12: 1400, 24: 1900 }; // the box picture (box + room for its shadow): 2x #25's largest boxes
 const PROBE = { 6: 1, 12: 5, 24: 8 };          // the slot the shadow and rim are measured in: inside the grid where there is one
 const SHADOW_HALF = 2.6;                       // the shadow image reaches 2.6 pop radii each way
-const RIM_HALF = 1.2;                          // the rim image 1.2
+const RIM_HALF = 1.1;                          // the rim image 1.1
+const LIP_BEVEL = 0.09;                        // cm: the rounded lip of each hole (bevel(ins, ...) in box-picture.py)
 
 // ---------------------------------------------------------------- COPIED from scripts/hero-bouquet.mjs (PR #19), unchanged
 const LUT = Float32Array.from({ length: 256 }, (_, i) => {
@@ -343,19 +353,60 @@ async function guideShade(id, { cx, cy, R }) {
 // ---------------------------------------------------------------- end of COPIED
 
 const sha = (buf, n = 8) => createHash('sha256').update(buf).digest('hex').slice(0, n);
-const kb = (b) => `${(b.length / 1024).toFixed(1)} KB`;
-const written = [];
-function emit(name, buf) {
+const rad = (d) => (d * Math.PI) / 180;
+// the sun's direction in the picture's frame: x right, y down, z towards the camera
+const SUN = [Math.cos(rad(LIGHT.el)) * Math.cos(rad(LIGHT.az)), -Math.cos(rad(LIGHT.el)) * Math.sin(rad(LIGHT.az)), Math.sin(rad(LIGHT.el))];
+
+// ---- Writing files. Each role (box-12-rim-, box-pop-lemon-2-, ...) has one file. A new one within 2 levels of the committed one
+// keeps the committed file (see Reproducing above); anything of a role not written this run is removed at the end.
+const MINE = new RegExp(`^box-(?:(?:6|12|24)(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-2])-[0-9a-f]{8}\\.webp$`);
+const before = readdirSync(OUT).filter((f) => MINE.test(f));
+const keep = new Set();
+let sameAsBefore = 0;
+async function close(file, buf) {
+  const a = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const b = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (a.info.width !== b.info.width || a.info.height !== b.info.height) return false;
+  for (let i = 0; i < a.data.length; i++) if (Math.abs(a.data[i] - b.data[i]) > 2) return false;
+  return true;
+}
+async function emit(role, buf) {
+  const old = before.find((f) => f.startsWith(role) && /^[0-9a-f]{8}\.webp$/.test(f.slice(role.length)));
+  if (old && (await close(`${OUT}/${old}`, buf))) {
+    keep.add(old);
+    sameAsBefore++;
+    return { src: `/img/${old}`, bytes: readFileSync(`${OUT}/${old}`).length };
+  }
+  const name = `${role}${sha(buf)}.webp`;
   writeFileSync(`${OUT}/${name}`, buf);
-  written.push(name);
-  return `/img/${name}`;
+  keep.add(name);
+  return { src: `/img/${name}`, bytes: buf.length };
 }
 
-// ---- 1. The pops: a ball drawn as the hero draws one (render()'s ball loop), alone on a transparent square, its speckles turned.
-function pop(SPK, shade, n, turn, tone) {
+// ---- 1. The pops: a ball drawn as the hero draws one (render()'s ball loop), alone on a transparent square, with the guide's light
+// turned to the upper left, a satin sheen, and its speckles turned.
+// Where a guide pop's light comes from, as an angle in the picture: the brightness-weighted mean direction over its face
+function lightAngle(shade) {
+  let mean = 0, n = 0;
+  const pts = [];
+  for (let v = -0.95; v <= 0.95; v += 0.05) for (let u = -0.95; u <= 0.95; u += 0.05) {
+    if (u * u + v * v > 0.9) continue;
+    const L = lum(shade(u, v));
+    pts.push([u, v, L]);
+    mean += L;
+    n++;
+  }
+  mean /= n;
+  let x = 0, y = 0;
+  for (const [u, v, L] of pts) { x += (L - mean) * u; y += (L - mean) * v; }
+  return Math.atan2(y, x);
+}
+
+function pop(SPK, shade, guide, turnLight, n, turn, tone) {
   const S = POP_D + 2 * POP_PAD, r = POP_D / 2, c0 = S / 2;
   const spk = speckles(SPK, { x: c0, y: c0, r }, n, 1, 0, 0, S, S);
-  const cs = Math.cos((turn * Math.PI) / 180), sn = Math.sin((turn * Math.PI) / 180);
+  const cs = Math.cos(rad(turn)), sn = Math.sin(rad(turn)), cl = Math.cos(turnLight), sl = Math.sin(turnLight);
+  const hl = Math.hypot(SUN[0], SUN[1], SUN[2] + 1), H = [SUN[0] / hl, SUN[1] / hl, (SUN[2] + 1) / hl]; // halfway to the camera
   // the speckle layer, read turned about the ball's centre (bilinear; 1, no speckle, off the edge)
   const at = (ch, fx, fy) => {
     const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
@@ -368,8 +419,17 @@ function pop(SPK, shade, n, turn, tone) {
     if (cov <= 0) continue;
     const u = (x + 0.5 - c0) / r, v = (y + 0.5 - c0) / r, rho = Math.min(0.999, Math.hypot(u, v)), k = rho > 0.96 ? 0.96 / rho : 1;
     const dx = x + 0.5 - c0, dy = y + 0.5 - c0, sx = c0 + cs * dx + sn * dy - 0.5, sy = c0 - sn * dx + cs * dy - 0.5;
-    const c = shade(u * k, v * k), j = y * S + x, f = tone * (1 - 0.25 * ss(rho, 0.96, 1));
-    for (let ch = 0; ch < 3; ch++) out[j * 4 + ch] = toS(c[ch] * at(ch, sx, sy) * f);
+    // the guide's colour for this surface direction once the light is turned: read the fit at the direction turned the other way
+    let gu = u * k * cl - v * k * sl, gv = u * k * sl + v * k * cl;
+    // the fit is good over the guide pop's upper half; its lower half has the neck and stick (left out of the fit), so there the
+    // colour is read at the mirror image across the light's axis (a ball's shading is symmetric about it)
+    const ax = Math.cos(guide), ay = Math.sin(guide), dot = gu * ax + gv * ay, mu = 2 * dot * ax - gu, mv = 2 * dot * ay - gv;
+    if (mv < gv) [gu, gv] = [mu, mv];
+    const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
+    const spec = SHEEN.k * Math.max(0, u * H[0] + v * H[1] + nz * H[2]) ** SHEEN.p;
+    const c = shade(gu, gv), j = y * S + x;
+    const f = tone * (1 - 0.25 * ss(rho, 0.96, 1)) * (1 - 0.14 * ss(rho, 0.5, 1));
+    for (let ch = 0; ch < 3; ch++) out[j * 4 + ch] = toS(c[ch] * at(ch, sx, sy) * f + spec);
     out[j * 4 + 3] = Math.round(cov * 255);
   }
   return sharp(out, { raw: { width: S, height: S, channels: 4 } });
@@ -378,19 +438,28 @@ function pop(SPK, shade, n, turn, tone) {
 async function makePops() {
   const SPK = await speckleStamps();
   const outline = await guideOutline();
-  const files = {}, sizes = [];
+  const shades = {};
+  for (const f of FLAVOURS) shades[f] = await guideShade(f, outline);
+  // all six guide pops are one photo under one light: turn them all by the same angle (the mean over the six)
+  const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
+  const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
+  const turnLight = guide - Math.atan2(SUN[1], SUN[0]);
+  console.log(`guide light from ${((guide * 180) / Math.PI).toFixed(0)} deg in the picture, the box's from ` +
+    `${((Math.atan2(SUN[1], SUN[0]) * 180) / Math.PI).toFixed(0)} deg: turned by ${((turnLight * 180) / Math.PI).toFixed(0)} deg`);
+  const files = {};
+  let bytes = 0;
   for (const f of FLAVOURS) {
-    const shade = await guideShade(f, outline);
     files[f] = [];
     for (let v = 0; v < VARIANTS; v++) {
-      const buf = await pop(SPK, shade, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v])
+      const buf = await pop(SPK, shades[f], guide, turnLight, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v])
         .webp({ quality: 82, alphaQuality: 90, effort: 6 }).toBuffer();
-      files[f].push(emit(`box-pop-${f}-${v}-${sha(buf)}.webp`, buf));
-      sizes.push(buf.length);
-      console.log(`pop ${f} ${v}: ${POP_D + 2 * POP_PAD} px, ${kb(buf)}`);
+      const e = await emit(`box-pop-${f}-${v}-`, buf);
+      files[f].push(e.src);
+      bytes += e.bytes;
+      console.log(`pop ${f} ${v}: ${POP_D + 2 * POP_PAD} px, ${(e.bytes / 1024).toFixed(1)} KB`);
     }
   }
-  return { files, bytes: sizes.reduce((a, b) => a + b, 0) };
+  return { files, bytes };
 }
 
 // ---- 2. The boxes.
@@ -405,12 +474,14 @@ async function textures() {
   execFileSync('unzip', ['-oq', `${TEX}/Paper001.zip`, '-d', `${TEX}/Paper001`]);
 }
 
-// One Blender picture, cached under a hash of its settings and of the scene script
+// One Blender picture, cached under a hash of its settings, the scene script and the Blender version
+let blenderVersion;
 function blender(cfg) {
-  const key = sha(JSON.stringify(cfg) + readFileSync(PLATE_PY, 'utf8') + TEX_ZIP.sha256, 16);
+  blenderVersion ??= execFileSync(BLENDER, ['--version']).toString().split('\n')[0];
+  const key = sha(JSON.stringify(cfg) + readFileSync(SCENE, 'utf8') + TEX_ZIP.sha256 + blenderVersion, 16);
   const out = resolve(`${WORK}/${key}.png`), json = out.replace(/\.png$/, '.json');
   if (process.env.RERENDER || !existsSync(out) || !existsSync(json)) {
-    execFileSync(BLENDER, ['--background', '--factory-startup', '--python', PLATE_PY, '--', JSON.stringify({ ...cfg, out, tex: TEX })], {
+    execFileSync(BLENDER, ['--background', '--factory-startup', '--python', SCENE, '--', JSON.stringify({ ...cfg, out, tex: TEX })], {
       stdio: ['ignore', 'ignore', 'inherit'],
     });
   }
@@ -430,25 +501,55 @@ async function linear16(file) {
   }
   return { C, Y, A, W: info.width, H: info.height };
 }
+// bilinear read of a linear16 picture's channel
+const sample = (P, arr, x, y) => {
+  const ix = Math.floor(x - 0.5), iy = Math.floor(y - 0.5), tx = x - 0.5 - ix, ty = y - 0.5 - iy;
+  const g = (X, Y) => arr[Math.min(P.H - 1, Math.max(0, Y)) * P.W + Math.min(P.W - 1, Math.max(0, X))];
+  return (1 - ty) * ((1 - tx) * g(ix, iy) + tx * g(ix + 1, iy)) + ty * ((1 - tx) * g(ix, iy + 1) + tx * g(ix + 1, iy + 1));
+};
+
+// The box's shadow on the page: the box's outline blurred wide and a little low and to the right, plus a tight contact shadow
+// all round. Drawn rather than rendered: a sun's shadow of a deep box read as a hard slab.
+async function tableShadow(alpha, W, H) {
+  const mask = Buffer.alloc(W * H);
+  for (let i = 0; i < W * H; i++) mask[i] = Math.round(255 * alpha[i]);
+  const layer = async (dx, dy, sigma, opacity) => {
+    const pad = Math.ceil(3 * sigma) + Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+    const big = await sharp(mask, { raw: { width: W, height: H, channels: 1 } })
+      .extend({ top: pad, bottom: pad, left: pad, right: pad, background: '#000000' })
+      .blur(sigma).raw().toBuffer();
+    const BW = W + 2 * pad, o = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const X = Math.round(x - dx) + pad, Y = Math.round(y - dy) + pad;
+      o[y * W + x] = X < 0 || Y < 0 || X >= BW || Y >= H + 2 * pad ? 0 : (opacity * big[Y * BW + X]) / 255;
+    }
+    return o;
+  };
+  const wide = await layer(0.007 * W, 0.012 * W, 0.022 * W, 0.62), near = await layer(0.0015 * W, 0.003 * W, 0.005 * W, 0.45);
+  return wide.map((a, i) => 1 - (1 - a) * (1 - near[i]));
+}
 
 async function makeBox(n) {
   const [cols, rows] = SIZES[n], t0 = Date.now();
-  const base = { cols, rows, width: WIDTH[n] };
+  const base = { cols, rows, width: WIDTH[n], el: LIGHT.el, az: LIGHT.az };
   const probe = (pass, half) => blender({ ...base, pass, probe: PROBE[n], half, samples: 128 });
-  const plate = blender({ ...base, pass: 'plate', samples: 64 });
-  const shadowR = probe('shadow', SHADOW_HALF), holdR = probe('holdout', RIM_HALF), contR = probe('contact', RIM_HALF), aloneR = probe('alone', RIM_HALF);
-  const meta = plate.meta;
+  const pic = blender({ ...base, pass: 'picture', samples: 64 });
+  const shadowR = probe('shadow', SHADOW_HALF), contR = probe('contact', RIM_HALF), aloneR = probe('alone', RIM_HALF);
+  const meta = pic.meta;
+  const E = await linear16(pic.file);
 
-  // the box picture: the table shadow is cut off where the picture ends, so its alpha fades out over the outer 5%
-  const { data: raw, info: ri } = await sharp(plate.file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const fade = 0.05 * ri.width;
-  for (let y = 0; y < ri.height; y++) for (let x = 0; x < ri.width; x++) {
-    const d = Math.min(x, y, ri.width - 1 - x, ri.height - 1 - y);
-    if (d < fade) raw[(y * ri.width + x) * 4 + 3] = Math.round(raw[(y * ri.width + x) * 4 + 3] * ss(d, 0, fade));
+  // the box picture: the render (the box alone) over its drawn shadow; then, as the shadow is cut off where the picture ends,
+  // everything fades out over the outer 5%
+  const sh = await tableShadow(E.A, E.W, E.H);
+  const raw = Buffer.alloc(E.W * E.H * 4), fade = 0.05 * E.W;
+  for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) {
+    const i = y * E.W + x, a = E.A[i] + (1 - E.A[i]) * sh[i];
+    const d = Math.min(x, y, E.W - 1 - x, E.H - 1 - y);
+    for (let c = 0; c < 3; c++) raw[i * 4 + c] = a > 0 ? toS((E.C[c][i] * E.A[i]) / a) : 0;
+    raw[i * 4 + 3] = Math.round(255 * a * (d < fade ? ss(d, 0, fade) : 1));
   }
-  const plateBuf = await sharp(raw, { raw: { width: ri.width, height: ri.height, channels: 4 } }).webp({ quality: 80, alphaQuality: 80, effort: 6 }).toBuffer();
+  const picBuf = await sharp(raw, { raw: { width: E.W, height: E.H, channels: 4 } }).webp({ quality: 80, alphaQuality: 80, effort: 6 }).toBuffer();
 
-  const E = await linear16(plate.file);
   const [bx, by] = meta.balls[PROBE[n]], cx = Math.round(bx), cy = Math.round(by), R = meta.ballR;
 
   // the shadow: probe over empty, around the probe ball, as black with alpha (in sRGB: what darkens by that ratio in linear)
@@ -460,7 +561,7 @@ async function makeBox(n) {
     const i = Y * E.W + X;
     let ratio = 1;
     if (E.A[i] > 0.99 && P.A[i] > 0.99 && E.Y[i] > 0.004) ratio = Math.min(1, P.Y[i] / E.Y[i]);
-    // only the probe's own shadow: faded out well before the neighbouring holes (whose dark wells are mostly render noise here)
+    // only the probe's own shadow: faded out well before the neighbouring holes (whose dark depths are mostly render noise here)
     const far = 1 - ss(Math.hypot(X + 0.5 - bx, Y + 0.5 - by) / R, 1.7, 2.3);
     alpha[y * side + x] = (1 - ratio ** (1 / 2.2)) * far;
   }
@@ -469,11 +570,16 @@ async function makeBox(n) {
   const shadowBuf = await sharp(a8, { raw: { width: side, height: side, channels: 2 } }).blur(0.8).resize(side / 2, side / 2)
     .webp({ quality: 85, alphaQuality: 85, effort: 6 }).toBuffer();
 
-  // the rim: the holdout render around the ball (the insert and its lip, with the pop's shadow on them), opaque out to just past
-  // the biggest pop's edge and fading after; inside, where the ball shows, black with the contact shadow's alpha: the white ball
-  // in the box over the same ball alone, divided by its value in the middle of the ball (so only the darkening near the lip is
-  // kept, not a shift in the whole pop's brightness)
-  const Hd = await linear16(holdR.file), Ct = await linear16(contR.file), Al = await linear16(aloneR.file);
+  // the rim, laid over the pop, in three bands outwards from the ball's centre:
+  // - where the ball shows: black with the contact shadow's alpha (the white ball in the box over the same ball alone, divided by
+  //   its value in the middle of the ball, so only the darkening near the lip is kept), softened so it doesn't draw an outline;
+  // - the lip, from LIP_IN inside the hole's edge out over its rounded bevel: the empty box's lip at the same angle (its grey cut
+  //   edge catching the light, so filled and empty holes match), stretched inwards over the ball's edge, and darkened a third as
+  //   much as the pop's shadow darkens the board just outside it;
+  // - beyond: the shadow render (the board with the pop's shadow on it, the ball itself unseen), opaque to just past the biggest
+  //   pop's edge and fading after, so it never hides a neighbour's shadow.
+  const Ct = await linear16(contR.file), Al = await linear16(aloneR.file);
+  const hole = meta.holeR, bev = LIP_BEVEL / meta.cmPerPx, LIP_IN = 0.035 * R, lipIn = hole - LIP_IN, lipOut = hole + bev;
   const Q = Math.round(RIM_HALF * R), rs = 2 * Q, rim = Buffer.alloc(rs * rs * 4);
   const mid = [];
   for (let y = -Q; y < Q; y++) for (let x = -Q; x < Q; x++) {
@@ -484,29 +590,49 @@ async function makeBox(n) {
   const m0 = quantile(mid, 0.5);
   for (let y = 0; y < rs; y++) for (let x = 0; x < rs; x++) {
     const X = cx - Q + x, Y = cy - Q + y, i = Y * E.W + X, o = (y * rs + x) * 4;
-    const d = Math.hypot(X + 0.5 - bx, Y + 0.5 - by) / R;
-    const keep = 1 - ss(d, 1.05, 1.17);                 // where the rim image covers the picture
-    const aH = Hd.A[i] * keep;
-    const q = Al.Y[i] > 1e-4 && Al.A[i] > 0.5 ? Math.min(1, Ct.Y[i] / Al.Y[i] / m0) : 1;
-    const aC = (1 - q ** (1 / 2.2)) * (1 - Hd.A[i]);  // the contact shadow, where the ball shows
-    const a = aH + (1 - aH) * aC;
-    for (let c = 0; c < 3; c++) rim[o + c] = a > 0 ? toS((Hd.C[c][i] * aH) / a) : 0;
+    const ddx = X + 0.5 - bx, ddy = Y + 0.5 - by, d = Math.hypot(ddx, ddy), ex = ddx / (d || 1), ey = ddy / (d || 1);
+    let col = [0, 0, 0], a = 0;
+    if (d > lipOut - 0.5) {
+      a = 1 - ss(d / R, 1.03, 1.08);
+      col = [P.C[0][i], P.C[1][i], P.C[2][i]];
+    }
+    // the lip, antialiased at both edges
+    const lipA = Math.min(1, Math.max(0, d - lipIn + 0.5)) * Math.min(1, Math.max(0, lipOut - d + 0.5));
+    if (lipA > 0) {
+      const rS = hole + (Math.min(d, lipOut) - lipIn) * (bev / (lipOut - lipIn)), sxp = bx + ex * rS, syp = by + ey * rS;
+      const ox = bx + ex * (lipOut + 3), oy = by + ey * (lipOut + 3);
+      const shade = 0.7 + 0.3 * Math.min(1, sample(P, P.Y, ox, oy) / Math.max(1e-5, sample(E, E.Y, ox, oy)));
+      const lc = [0, 1, 2].map((c) => sample(E, E.C[c], sxp, syp) * shade);
+      col = col.map((v, c) => (v * a * (1 - lipA) + lc[c] * lipA) / Math.max(1e-6, a * (1 - lipA) + lipA));
+      a = a + (1 - a) * lipA;
+    }
+    if (d < lipIn + 0.5) {   // the contact shadow on the ball, under the lip's antialiased edge
+      const q = Al.Y[i] > 1e-4 && Al.A[i] > 0.5 ? Math.min(1, Ct.Y[i] / Al.Y[i] / m0) : 1;
+      const aC = 0.6 * (1 - q ** (1 / 2.2));
+      col = col.map((v) => (v * a) / Math.max(1e-6, a + (1 - a) * aC));
+      a = a + (1 - a) * aC;
+    }
+    for (let c = 0; c < 3; c++) rim[o + c] = a > 0 ? toS(col[c]) : 0;
     rim[o + 3] = Math.round(255 * Math.min(1, a));
   }
   const rimBuf = await sharp(rim, { raw: { width: rs, height: rs, channels: 4 } }).webp({ quality: 85, alphaQuality: 95, effort: 6 }).toBuffer();
 
   const r1 = (v) => Math.round(v * 10) / 10;
+  const files = {
+    picture: await emit(`box-${n}-`, picBuf),
+    shadow: await emit(`box-${n}-shadow-`, shadowBuf),
+    rim: await emit(`box-${n}-rim-`, rimBuf),
+  };
   const art = {
-    width: meta.width, height: meta.height, box: meta.box.map(r1), ballR: r1(R), holeR: r1(meta.holeR),
+    width: meta.width, height: meta.height, cols, rows, box: meta.box.map(r1), ballR: r1(R), holeR: r1(lipIn),
     balls: meta.balls.map(([x, y]) => [r1(x), r1(y)]), shadowSide: side, rimSide: rs,
-    plate: emit(`box-${n}-${sha(plateBuf)}.webp`, plateBuf),
-    shadow: emit(`box-${n}-shadow-${sha(shadowBuf)}.webp`, shadowBuf),
-    rim: emit(`box-${n}-rim-${sha(rimBuf)}.webp`, rimBuf),
+    picture: files.picture.src, shadow: files.shadow.src, rim: files.rim.src,
   };
   const [x0, y0, x1, y1] = art.box;
-  console.log(`box of ${n}: picture ${art.width}x${art.height} ${kb(plateBuf)}, box ratio ${((x1 - x0) / (y1 - y0)).toFixed(3)}, ` +
-    `shadow ${side / 2}px ${kb(shadowBuf)}, rim ${rs}px ${kb(rimBuf)}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  return { art, bytes: plateBuf.length + shadowBuf.length + rimBuf.length };
+  console.log(`box of ${n}: picture ${art.width}x${art.height} ${(files.picture.bytes / 1024).toFixed(1)} KB, box ratio ` +
+    `${((x1 - x0) / (y1 - y0)).toFixed(3)}, shadow ${side / 2}px ${(files.shadow.bytes / 1024).toFixed(1)} KB, ` +
+    `rim ${rs}px ${(files.rim.bytes / 1024).toFixed(1)} KB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  return { art, bytes: files.picture.bytes + files.shadow.bytes + files.rim.bytes };
 }
 
 // ---- 3. Per-slot size, +-2%: a fixed table (server and client agree), drawn once from a seeded random
@@ -516,9 +642,9 @@ function slotScales(n) {
 }
 
 // ---- run
+if (!existsSync(BLENDER)) throw new Error(`Blender not found at ${BLENDER}: set BLENDER=/path/to/blender (4.2 LTS)`);
 mkdirSync(WORK, { recursive: true });
 await textures();
-for (const f of readdirSync(OUT)) if (/^box-.*\.webp$/.test(f)) rmSync(`${OUT}/${f}`);
 const pops = await makePops();
 const boxes = {};
 for (const n of Object.keys(SIZES).map(Number)) {
@@ -541,21 +667,24 @@ writeFileSync(
    Laying out a box, all in percentages so it scales smoothly:
    - a wrapper the size of the box itself, ratio (x1 - x0) / (y1 - y0) of \`box\`;
    - the box picture hung over it: left -x0 / (x1 - x0), top -y0 / (y1 - y0), width width / (x1 - x0), height height / (y1 - y0);
-     the box's soft shadow on the table hangs outside the wrapper (its section needs overflow-x: clip);
-   - for each filled slot, in this order, each centred on its slot centre in \`balls\` (px of the picture): the shadow image
-     (shadowSide wide), the pop image (2 * ballR * popSide / popBall wide, with CSS \`scale\` from slotScale, never \`transform\`),
-     then the rim image (rimSide wide), which lays the hole's lip over the pop's edge. Empty slots get none of them. */
+     the box's soft shadow on the page hangs outside the wrapper (its section needs overflow-x: clip);
+   - then three layers, each image centred on a filled slot's centre in \`balls\` (px of the picture), empty slots getting none:
+     ALL the shadows (shadowSide wide), then ALL the pops (2 * ballR * popSide / popBall wide, CSS \`scale\` from slotScale, never
+     \`transform\`), then ALL the rims (rimSide wide), which lay each hole's lip over its pop's edge. Layer by layer, not slot by
+     slot: a pop's shadow reaches its neighbours, so every shadow must be under every pop. */
 import { flavourIds, type FlavourId } from '@/dictionaries';
-
-export type BoxSize = 6 | 12 | 24;
+import type { BoxSize } from '@/lib/box';
 
 export interface BoxArt {
   /** The box picture's size, px */
   width: number;
   height: number;
-  /** The box itself inside the picture (x0, y0, x1, y1), px; the rest is room for its shadow on the table */
+  /** Slots across and down */
+  cols: number;
+  rows: number;
+  /** The box itself inside the picture (x0, y0, x1, y1), px; the rest is room for its shadow on the page */
   box: readonly [number, number, number, number];
-  /** A pop's radius and its hole's radius (the lip overlaps the pop by the difference), px of the picture */
+  /** A pop's radius, and the radius the lip leaves of it showing, px of the picture */
   ballR: number;
   holeR: number;
   /** Slot centres, px of the picture, row by row from the top left */
@@ -564,24 +693,37 @@ export interface BoxArt {
   shadowSide: number;
   rimSide: number;
   /** The files */
-  plate: string;
+  picture: string;
   shadow: string;
   rim: string;
 }
 
-const data = /* data */ ${JSON.stringify(data)} /* end data */;
+const data = /* data */ ${JSON.stringify(data)} /* end data */ as const satisfies {
+  boxes: Record<BoxSize, BoxArt>;
+  pops: Record<FlavourId, readonly [string, string, string]>;
+  popSide: number;
+  popBall: number;
+  slotScale: Record<BoxSize, readonly number[]>;
+};
 
 /** The three boxes' pictures */
-export const boxArt = data.boxes as unknown as Record<BoxSize, BoxArt>;
+export const boxArt: Readonly<Record<BoxSize, BoxArt>> = data.boxes;
 /** Each flavour's pop, in three speckle variants */
-export const popSrc = data.pops as unknown as Record<FlavourId, readonly [string, string, string]>;
+export const popSrc: Readonly<Record<FlavourId, readonly [string, string, string]>> = data.pops;
 /** A pop image's side over its ball's diameter (the image has a little transparent margin) */
 export const POP_SIDE_PER_BALL = data.popSide / data.popBall;
 /** Per box size, each slot's pop size (about +-2%), by slot index: apply with CSS \`scale\` */
-export const slotScale = data.slotScale as unknown as Record<BoxSize, readonly number[]>;
-/** Which speckle variant a slot's pop uses: stable, and neighbouring pops of one flavour differ */
-export const popVariant = (slot: number, flavour: FlavourId): 0 | 1 | 2 =>
-  ((slot + flavourIds.indexOf(flavour)) % 3) as 0 | 1 | 2;
+export const slotScale: Readonly<Record<BoxSize, readonly number[]>> = data.slotScale;
+/**
+ * Which speckle variant a slot's pop uses: (row + column + the flavour's place in the guide) mod 3. Stable, and two pops of one
+ * flavour side by side or one above the other never share a picture.
+ */
+export function popVariant(size: BoxSize, slot: number, flavour: FlavourId): 0 | 1 | 2 {
+  const { cols } = boxArt[size];
+  return ((Math.floor(slot / cols) + (slot % cols) + flavourIds.indexOf(flavour)) % 3) as 0 | 1 | 2;
+}
 `,
 );
-console.log(`wrote ${written.length} files to ${OUT} and ${LIB}`);
+for (const f of before) if (!keep.has(f)) rmSync(`${OUT}/${f}`);
+console.log(`wrote ${keep.size - sameAsBefore} new files (${sameAsBefore} kept as they were within 2 levels), removed ` +
+  `${before.filter((f) => !keep.has(f)).length} old ones; wrote ${LIB}`);
