@@ -6,6 +6,8 @@
  * Headings that break onto set lines are arrays of lines; the last line of a heading is the italic phrase that lands it.
  */
 
+import type { OrderChannelId } from '@/lib/site';
+
 export const flavourIds = ['raspberry', 'blueberry', 'caramel', 'strawberry', 'vanilla', 'lemon'] as const;
 export type FlavourId = (typeof flavourIds)[number];
 
@@ -91,6 +93,8 @@ export interface Dictionary {
     /** The order button's spoken label before the phone number, e.g. "Call" (the button shows only the icon and the number) */
     cta: string;
   };
+  /** Create your box (lib/box-text.ts fills the {placeholders}) */
+  box: BoxCopy;
   /* -- Edge pages: 404, error, offline, and the connection banner (components/StatusPage.tsx, ConnectionStatus.tsx) -- */
   status: {
     /** The link back to the home page */
@@ -142,4 +146,129 @@ export interface StatusCopy {
   heading: [string, string];
   body: string;
   say?: string;
+}
+
+/**
+ * Create your box: the section's words (#25, #27, #23, #24, #29 and the build spec #33). Strings with {placeholders} are templates
+ * that lib/box-text.ts fills: {size} a box size, {count} and {n} numbers, {price} money from Intl.NumberFormat, {flavour} a flavour
+ * name from `flavours.items`. Each placeholder appears in the string where the sentence needs it.
+ */
+export interface BoxCopy {
+  /** The size card's name, and the box picture's label before the colon: "Box of {size}" */
+  sizeName: string;
+  /** The size card's from-price: "from {price}" (the exact price alone when every flavour costs the same) */
+  from: string;
+  /** The label of the group of size cards */
+  sizeGroup: string;
+  /** The tag on the current size's card when coming back to step 1 */
+  yourBoxTag: string;
+  /** Without scripts, under the plain list of sizes */
+  noScript: string;
+  /** In sample price mode, in place of the price note (rose) */
+  sample: string;
+  /** The price note in live price mode: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
+  priceNote: { vat: string; noVat: string };
+  steps: {
+    /** The step bar's nav label */
+    aria: string;
+    /** The step bar's visible labels */
+    labels: [string, string, string];
+    /** A step bar button's name: "Step {n}: {label}", then its detail once there is one */
+    name: string;
+    /** The hidden detail after each label: the size, the count, the box price */
+    detail: [string, string, string];
+    /** Each step's <h2> */
+    headings: [string, string, string];
+  };
+  /** A flavour row's price: "{price} each" */
+  each: string;
+  /** The flavour row's + and − buttons */
+  add: string;
+  takeOut: string;
+  /** The box picture's label: "{name}: {parts}", the parts "3 Raspberry, 2 Lemon, 7 empty" */
+  label: { pops: string; empty: string; emptyOne: string };
+  /** The visible tally under the box on step 2 */
+  tally: {
+    /** While the box is empty (spec ruling 7): the size card's text */
+    empty: string;
+    soFar: string;
+    full: string;
+  };
+  /** The bottom button: not full ("{n} more pops to go"), and full */
+  toGo: string;
+  toGoOne: string;
+  seeYourBox: string;
+  shortcuts: {
+    fillRest: string;
+    mixRest: string;
+    clear: string;
+    /** The disc chooser's visible line, which labels its group */
+    fillLast: string;
+    fillLastOne: string;
+  };
+  undo: string;
+  /** What #box-live says, and the undo notes' text */
+  live: {
+    inBox: string;
+    noneInBox: string;
+    /** The state after a sentence: count, size and price so far, or the box price */
+    soFar: string;
+    full: string;
+    nowFull: string;
+    nowEmpty: string;
+    nowSize: string;
+    filled: string;
+    filledOne: string;
+    mixed: string;
+    cleared: string;
+    clearedOne: string;
+    backAsItWas: string;
+    backToSize: string;
+    sizeDown: string;
+    sizeDownOne: string;
+    /** One flavour in the size-down list: "{count} {flavour}" */
+    sizeDownPops: string;
+    /** "Start over"'s undo note (spec ruling 11) */
+    startedOver: string;
+  };
+  /** The box-full note: with the next size up offered, on a 24, and its button */
+  boxFull: { offer: string; last: string; button: string };
+  /** The saved box (#29): the restored line and its link */
+  restored: string;
+  startOver: string;
+  /**
+   * The line when a saved box held flavours no longer on the menu (#29 item 6). `names` keeps every flavour's name as these
+   * sentences need it (bg with its article: „Лимонът“), and its grammatical gender for „го“/„я“; keep a flavour's entry here when it
+   * leaves the menu, so the line can still name it.
+   */
+  offMenu: { one: { m: string; f: string }; many: string; names: Record<string, { name: string; gender: 'm' | 'f' }> };
+  finish: {
+    send: string;
+    whatsapp: string;
+    call: string;
+    copy: string;
+    orderAhead: string;
+    copiedSend: string;
+    copied: string;
+    copyFailed: string;
+    /** 2 s after Send on Viber, still on the page: with the other order channels named, and with none left */
+    didntOpen: { others: string; alone: string };
+    changeFlavours: string;
+    changeSize: string;
+  };
+  /** The box summary (#24), line by line; `date` and `delivery` end with a space, left blank to fill in */
+  summary: {
+    greeting: string;
+    size: string;
+    line: string;
+    price: string;
+    priceNoVat: string;
+    date: string;
+    delivery: string;
+  };
+  /** Order channels in a sentence: "on Viber", „във Viber“; and the privacy paragraph that names them (#24) */
+  channels: {
+    on: Record<OrderChannelId, string>;
+    privacy: { many: string; one: string };
+  };
 }
