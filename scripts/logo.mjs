@@ -11,7 +11,8 @@
 //
 // Writes:
 //   design/assets/img/logo.svg         the master: seven flat colours, one path each, nothing of the paper
-//   public/img/logo-*.webp             the logo for the nav and the footer
+//   public/img/logo-<hash>-*.webp      the logo for the nav and the footer: /img is cached for a year (next.config.ts), so the names
+//                                      carry a hash of the logo, and lib/logo.ts (also written here) tells the pages that name
 //   assets/og/logo.png                 the logo for the link preview (app/[locale]/og-image.jpg)
 //   assets/og/logo-mascot.png          the mascot alone, square, for the favicon and the app icons (lib/mark.tsx)
 //   app/favicon.ico                    the same mark as lib/mark.tsx draws, at 16, 32 and 48 px, for browsers that ask for /favicon.ico
@@ -31,7 +32,8 @@
 // to the nearest filled (non-outline) area; the mascot keeps the areas inside its box (the letters run outside it), which cuts
 // the shared outline down the middle, and a uniform outline drawn around the result gives that side back its full stroke.
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import sharp from 'sharp';
 
@@ -341,9 +343,26 @@ async function derive() {
   if (DEBUG) await mkdir(DEBUG, { recursive: true });
 
   // The whole logo: nav (about 56 px tall: 1x-3x) and footer (up to about 600 px wide: 1x-2x)
-  for (const w of [140, 280, 420, 600, 900, 1200]) {
-    await sharp(MASTER).resize(w).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(`public/img/logo-${w}.webp`);
+  const WIDTHS = [140, 280, 420, 600, 900, 1200];
+  const name = `logo-${createHash('sha256').update(MASTER).digest('hex').slice(0, 8)}`;
+  for (const f of await readdir('public/img')) if (/^logo-.*\.webp$/.test(f)) await rm(`public/img/${f}`);
+  for (const w of WIDTHS) {
+    await sharp(MASTER).resize(w).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(`public/img/${name}-${w}.webp`);
   }
+  await writeFile(
+    'lib/logo.ts',
+    `/* Written by scripts/logo.mjs. /img is cached for a year (next.config.ts), so the logo's files carry a hash of the logo in their
+   names: a new logo gets new names, and no browser keeps showing the old one. */
+
+/** The widths the logo comes in, in px (2718×1136 at full size) */
+export type LogoWidth = ${WIDTHS.join(' | ')};
+export const LOGO_RATIO = 2718 / 1136;
+/** The logo at one width */
+export const logoSrc = (w: LogoWidth) => \`/img/${name}-\${w}.webp\`;
+/** A srcset of the logo at these widths */
+export const logoSrcSet = (widths: LogoWidth[]) => widths.map((w) => \`\${logoSrc(w)} \${w}w\`).join(', ');
+`,
+  );
   await sharp(MASTER).resize(720).png({ compressionLevel: 9 }).toFile('assets/og/logo.png');
 
   const mascot = await mascotOnly(MASTER, MW, MH);
