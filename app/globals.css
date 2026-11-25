@@ -86,9 +86,9 @@ html[lang=bg]{--fit-card:8.27;--fit-craft:6.3;--hero-x:5.21;--hero-fit-tab:6;--h
 html[lang=bg] body{font-language-override:"RUS"}
 html[lang=bg] :is(h1,h2,.say__hi){font-feature-settings:"locl" 0}
 html[lang=bg] .close h2{padding-bottom:.1em} /* Vollkorn's descenders hang about .19em deeper than Fraunces's: "празникът?" needs the air above its sentence */
-h1,h2,.nav__brand,.steps span,.footer__mark{font-family:var(--display);font-weight:900;font-synthesis:none}
+h1,h2,.steps span{font-family:var(--display);font-weight:900;font-synthesis:none}
 h1,h2,h3{text-wrap:balance;overflow-wrap:break-word}
-h1,h2,.footer__mark{margin-left:calc(var(--inset,0px) + var(--ink,0em));letter-spacing:-.01em}
+h1,h2{margin-left:calc(var(--inset,0px) + var(--ink,0em));letter-spacing:-.01em}
 h1{--ink:-.025em;font-size:var(--f);line-height:.95}
 h2{--h2:clamp(44px,max(8.05 * var(--u),min(14vw,89.6px - (100vw - 640px) * .217)),140px);font-size:var(--h2);line-height:.95}
 h3{font-family:var(--label);font-weight:700;line-height:1}
@@ -112,8 +112,8 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:clamp(20px,2.6 * var(--u),40px);min-height:var(--nav-h);padding-inline:var(--gutter);margin-top:env(safe-area-inset-top)}
 .nav__actions{display:flex;align-items:center;column-gap:inherit}
 .nav .lang{grid-column:3;justify-self:end}
-.nav__brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px;font-size:26px;line-height:1;text-decoration:none;white-space:nowrap} /* its words sit in one span: as separate flex items they would lose their spaces */
-.nav__brand:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.nav__brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px}
+.nav__brand img{display:block;width:auto;height:56px}
 .nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
 .nav__link:hover{color:var(--text)}
 /* Language switcher: one link to the page in the other language (its flag and code), a plain link that works without scripts. Square flags like every corner
@@ -257,14 +257,14 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
 .close .close__cta{margin-top:clamp(28px,2.8 * var(--u),44px)}
 .close .close__links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 36px;margin-top:16px;color:var(--text)}
 
-/* Footer: the surface runs to both screen edges; the wordmark's ink fills the measure from gutter to gutter.
-   The wordmark is clipped to its own box, so its tall glyph area cannot lie over the links above it. */
+/* Footer: the surface runs to both screen edges; the logo sits large and centred below the links. */
 .footer{container-type:inline-size;padding:clamp(16px,2 * var(--u),32px) var(--gutter) env(safe-area-inset-bottom);background:var(--surface-1);box-shadow:0 0 0 100vmax var(--surface-1);-webkit-clip-path:inset(0 -100vmax);clip-path:inset(0 -100vmax)}
 .footer__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px}
 .footer__row nav{display:flex;gap:28px}
 .footer__row a{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;text-decoration:none}
 .footer__row a:hover{color:var(--text)}
-.footer__mark{--ink:-.025em;--fit:6.164;overflow:hidden;margin:clamp(8px,1.6 * var(--u),28px) -.06em 0 var(--ink);white-space:nowrap;padding-bottom:.2em;font-size:calc((100 * var(--u) - 2 * var(--gutter)) / var(--fit));font-size:calc(100cqw / var(--fit));line-height:.84}
+.footer__mark{display:flex;justify-content:center;padding-block:clamp(32px,5 * var(--u),80px) clamp(40px,6 * var(--u),96px)}
+.footer__mark img{display:block;width:min(100%,600px);height:auto}
 
 /* Motion. On load the headline and the bouquet are there from the first frame and only settle into place (no fade:
    they are the largest paint); the subline and buttons follow. Everything is still by 600ms.
@@ -438,7 +438,7 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .card h2{font-size:var(--h2)} /* "The flavour / guide" on two lines, as big as the other headings */
   :root{--stagger:0ms;--nav-h:64px}
   body{font-size:17px}
-  .nav__brand{font-size:22px}
+  .nav__brand img{height:48px}
   .nav__actions{display:none} /* the hero's two buttons, right below the bar, lead to the same places */
   .lang{gap:6px}
   .btn{min-height:52px;padding-inline:28px}
