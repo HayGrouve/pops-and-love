@@ -29,6 +29,12 @@ export interface Step {
   body: string;
 }
 
+/** One callout on the craft section's cut-open pop: a step of the work, as the heading names it, and the line under it */
+export interface CraftPart {
+  name: string;
+  note: string;
+}
+
 export interface Dictionary {
   meta: {
     title: string;
@@ -66,8 +72,11 @@ export interface Dictionary {
   craft: {
     /** Set lines; the last is italic */
     title: string[];
-    body: string;
+    /** The three steps the heading names, each pointing at its part of the pop, in the order the work is done: the centre,
+        the shell, the drizzle (components/Home.tsx Craft) */
+    parts: [CraftPart, CraftPart, CraftPart];
     note: string;
+    /** The pop cut open (the whole pop over it is decoration) */
     alt: string;
   };
   how: {

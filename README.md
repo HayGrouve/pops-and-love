@@ -30,7 +30,8 @@ app/
     page.tsx              the page and its metadata (lib/seo.ts)
     privacy/page.tsx      the privacy notice, with the home page's nav and footer
     og-image.jpg/route.tsx   1200×630 JPEG link preview per language, drawn at build (Open Graph and Twitter)
-  globals.css             the prototype's stylesheet, ported verbatim, plus a scoped block for text pages (.legal) at the end
+  globals.css             the prototype's stylesheet, ported verbatim, plus what was added since: the craft section ("3. Craft"),
+                          a scoped block for text pages (.legal), the edge pages and the icons
   fonts.css               @font-face rules for the webfonts in public/fonts
   icon.tsx, apple-icon.tsx   favicon and home-screen icon (drawn by lib/mark.tsx)
   favicon.ico             16, 32 and 48 px of the same mark, for browsers and tools that ask for /favicon.ico
@@ -39,8 +40,9 @@ app/
   global-not-found.tsx    404 for unmatched URLs
 components/
   Home.tsx                the page's markup (server component)
-  PageEffects.tsx         all client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, parallax,
-                          the language switcher's cookie
+  PageEffects.tsx         all client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, the craft
+                          pop opening as it is scrolled into view (and closing on the way back up), parallax, the language
+                          switcher's cookie
   JsonLd.tsx              structured data (Bakery with its flavours as a Menu, WebSite, WebPage)
   Flag.tsx                the switcher's flags
 dictionaries/
@@ -51,10 +53,13 @@ lib/
   mark.tsx                the brand mark ("P") for the favicon and the app icons
   i18n.ts                 locales, cookie name, <html lang> and Open Graph locale per language
   flavours.ts             each pop's resting pose and colour in the flavour guide
+  craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
+                          stretches of its opening
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
 assets/og/                TrueType fonts and the baked bouquet for the generated images (Satori cannot read WOFF2)
 public/fonts, public/img  webfonts and photographs (served with a one-year immutable cache)
 design/                   the design prototypes and their assets; the reference, not used by the build
+scripts/craft-cutaway.mjs builds the craft section's four pictures (public/img/pop-09-craft-*) from two sources in design/assets/img
 docs/domain-day.md        the checklist for when the real domain goes live
 next.config.ts            security headers (CSP and friends) and cache headers
 tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
@@ -98,6 +103,12 @@ open speech bubbles. The prototype in `design/07-midnight-pop.html` (`?lang=bg|e
 
 Images are plain `<img>`/`<picture>` with hand-tuned `srcset`/`sizes` rather than `next/image`; files in `public/img` keep stable
 names, so a replaced photograph needs a new file name (they are cached for a year).
+
+The craft section's pop, whole and cut open, is generated: `node scripts/craft-cutaway.mjs` rebuilds the four `pop-09-craft-*`
+files (the same bytes every run) and prints where the ball, the seam and the neck are in them. Those numbers, the three points
+the callouts name and where each callout's line crosses the pop's outline live in `lib/craft.ts`, the only place the layout
+learns them. `/img` is served with a one-year immutable cache, so pictures changed
+after a deploy need new file names (in the script, and in `components/Home.tsx` where the section names them).
 
 The hero bouquet is the page's largest paint (LCP), so it gets extra care in `components/Home.tsx`: each of its five WebP files
 has an AVIF twin at about half the size, the `<picture>` offers the AVIF first, and both art-directed crops are preloaded from the
