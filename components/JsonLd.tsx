@@ -36,7 +36,7 @@ export function JsonLd({ locale }: { locale: Locale }) {
         email: CONTACT.email,
         telephone: CONTACT.telephone,
         sameAs: [CONTACT.instagram, CONTACT.tiktok],
-        image: `${SITE_URL}/img/pop-06-hero-vase-cut-1200.webp`,
+        image: `${SITE_URL}/img/pop-10-hero-flavours-1200.webp`,
         logo: `${SITE_URL}${iconUrl('icon-512.png')}`,
         areaServed: { '@type': 'Country', name: 'Bulgaria' },
         // Organization has no inLanguage (that belongs to the pages below); knowsLanguage is its counterpart

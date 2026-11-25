@@ -21,7 +21,7 @@ export const en: Dictionary = {
     sub: 'Baked fresh for the day you choose, in 6\u00a0flavours.',
     cta: 'Order a box',
     link: 'See the flavours',
-    alt: '8 milk chocolate cake pops dusted with gold sugar, standing on sticks in a dark fluted vase',
+    alt: '8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), dusted with sugar, standing on sticks in a dark fluted vase',
   },
   flavours: {
     title: 'The flavour guide',
