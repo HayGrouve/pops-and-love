@@ -41,15 +41,31 @@ jobs:
       - name: Type-check
         run: pnpm exec next typegen && pnpm exec tsc --noEmit
 
+      # tests/logic/: plain functions, no browser and no build, so a wrong sum fails in seconds
+      - name: Logic tests
+        run: pnpm exec playwright test -c playwright.logic.config.ts
+
+      # Both builds' caches: .next (sample) and .next-hidden (hidden)
       - name: Restore the Next.js build cache
         uses: actions/cache@v6
         with:
-          path: .next/cache
+          path: |
+            .next/cache
+            .next-hidden/cache
           key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'dictionaries/**', 'lib/**', 'public/**', 'assets/**', '*.ts') }}
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      - run: pnpm build
+      # The sample build: the site as previews see it
+      - name: Build (sample)
+        run: pnpm build
+
+      # The hidden build: the site as production sees it, into its own distDir (NEXT_DIST_DIR in next.config.ts)
+      - name: Build (hidden, as production)
+        run: pnpm build
+        env:
+          NEXT_DIST_DIR: .next-hidden
+          VERCEL_ENV: production
 
       # The browsers are cached by Playwright's version; the system libraries they need are installed on every run
       - name: Playwright version
@@ -71,8 +87,9 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium firefox webkit
 
-      # playwright.config.ts starts `pnpm start` on the build above
-      - run: pnpm exec playwright test
+      # playwright.config.ts starts `pnpm start` on each build: 3100 sample, 3101 hidden
+      - name: Browser tests
+        run: pnpm exec playwright test
 
       - name: Keep the traces of failed tests
         if: failure()

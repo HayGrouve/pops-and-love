@@ -1,0 +1,28 @@
+html lang: bg
+title: Поверителност и бисквитки | Pops and Love, кейк попс
+meta description: Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и имейли само за поръчката ти.
+meta robots: index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1
+link canonical: http://localhost:3000/bg/privacy
+link alternate bg: http://localhost:3000/bg/privacy
+link alternate en: http://localhost:3000/en/privacy
+link alternate x-default: http://localhost:3000/privacy
+meta og:title: Поверителност и бисквитки | Pops and Love, кейк попс
+meta og:description: Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и имейли само за поръчката ти.
+meta og:url: http://localhost:3000/bg/privacy
+meta og:site_name: Pops and Love
+meta og:locale: bg_BG
+meta og:image: http://localhost:3000/bg/og-image.jpg
+meta og:image:type: image/jpeg
+meta og:image:width: 1200
+meta og:image:height: 630
+meta og:image:alt: 8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), поръсени със захар, на клечки в тъмна оребрена ваза
+meta og:locale:alternate: en_GB
+meta og:type: website
+meta twitter:card: summary_large_image
+meta twitter:title: Поверителност и бисквитки | Pops and Love, кейк попс
+meta twitter:description: Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и имейли само за поръчката ти.
+meta twitter:image: http://localhost:3000/bg/og-image.jpg
+meta twitter:image:alt: 8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), поръсени със захар, на клечки в тъмна оребрена ваза
+meta twitter:image:type: image/jpeg
+meta twitter:image:width: 1200
+meta twitter:image:height: 630

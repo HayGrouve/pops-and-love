@@ -1,0 +1,28 @@
+html lang: en-GB
+title: Privacy and cookies | Pops and Love, handmade cake pops
+meta description: How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and email orders used only to make yours.
+meta robots: index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1
+link canonical: http://localhost:3000/en/privacy
+link alternate bg: http://localhost:3000/bg/privacy
+link alternate en: http://localhost:3000/en/privacy
+link alternate x-default: http://localhost:3000/privacy
+meta og:title: Privacy and cookies | Pops and Love, handmade cake pops
+meta og:description: How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and email orders used only to make yours.
+meta og:url: http://localhost:3000/en/privacy
+meta og:site_name: Pops and Love
+meta og:locale: en_GB
+meta og:image: http://localhost:3000/en/og-image.jpg
+meta og:image:type: image/jpeg
+meta og:image:width: 1200
+meta og:image:height: 630
+meta og:image:alt: 8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), dusted with sugar, standing on sticks in a dark fluted vase
+meta og:locale:alternate: bg_BG
+meta og:type: website
+meta twitter:card: summary_large_image
+meta twitter:title: Privacy and cookies | Pops and Love, handmade cake pops
+meta twitter:description: How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and email orders used only to make yours.
+meta twitter:image: http://localhost:3000/en/og-image.jpg
+meta twitter:image:alt: 8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), dusted with sugar, standing on sticks in a dark fluted vase
+meta twitter:image:type: image/jpeg
+meta twitter:image:width: 1200
+meta twitter:image:height: 630

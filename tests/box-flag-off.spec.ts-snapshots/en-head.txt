@@ -1,0 +1,28 @@
+html lang: en-GB
+title: Pops and Love | Handmade cake pops to order in Bulgaria
+meta description: Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.
+meta robots: index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1
+link canonical: http://localhost:3000/en
+link alternate bg: http://localhost:3000/bg
+link alternate en: http://localhost:3000/en
+link alternate x-default: http://localhost:3000
+meta og:title: Pops and Love | Handmade cake pops to order in Bulgaria
+meta og:description: Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.
+meta og:url: http://localhost:3000/en
+meta og:site_name: Pops and Love
+meta og:locale: en_GB
+meta og:image: http://localhost:3000/en/og-image.jpg
+meta og:image:type: image/jpeg
+meta og:image:width: 1200
+meta og:image:height: 630
+meta og:image:alt: 8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), dusted with sugar, standing on sticks in a dark fluted vase
+meta og:locale:alternate: bg_BG
+meta og:type: website
+meta twitter:card: summary_large_image
+meta twitter:title: Pops and Love | Handmade cake pops to order in Bulgaria
+meta twitter:description: Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.
+meta twitter:image: http://localhost:3000/en/og-image.jpg
+meta twitter:image:alt: 8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), dusted with sugar, standing on sticks in a dark fluted vase
+meta twitter:image:type: image/jpeg
+meta twitter:image:width: 1200
+meta twitter:image:height: 630

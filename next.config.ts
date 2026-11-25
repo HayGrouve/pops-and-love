@@ -105,6 +105,10 @@ const security = [
 ];
 
 const nextConfig: NextConfig = {
+  /* NEXT_DIST_DIR lets CI build the site twice side by side: `pnpm build` into .next (the sample build, as previews see it) and
+     `NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build` (the hidden build, as production sees it), each served by its
+     own `next start` (playwright.config.ts). Unset everywhere else, Vercel included: the default .next. */
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   pageExtensions: dev ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'],
   env: { NEXT_PUBLIC_BUILD_ID: buildId() },

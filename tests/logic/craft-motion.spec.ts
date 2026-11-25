@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { craftMotion, craftPop } from '../lib/craft';
+import { craftMotion, craftPop } from '../../lib/craft';
 
 /*
  * The craft pop's opening as numbers (lib/craft.ts), held against its geometry: nothing of a callout, ring, line or words, is
  * ever drawn on the lid. No browser needed; the formulas below are the ones "Craft" under Motion in app/globals.css draws with.
  * Everything is in the picture's width: x across, y down (the canvas is 1.6 widths tall).
  */
-test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'pure arithmetic: once is enough');
-
 const TALL = 8 / 5;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const { ball, cut, core, shell, drizzle } = craftPop;
