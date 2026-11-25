@@ -394,12 +394,17 @@ test('the craft pop follows a jump of the page softly: no overshoot, and settled
   const trace = await page.locator(craft.figure).evaluate(
     (el) =>
       new Promise<[number, number][]>((resolve) => {
+        // Time is counted as the script counts it, no frame longer than 50ms, so a busy machine that drops frames (a CI runner
+        // can) slows this clock as it slows the pop, and the test still asks for a third of a second of the pop's own time
         const seen: [number, number][] = [];
-        const start = performance.now();
+        let clock = 0;
+        let last = performance.now();
         scrollBy(0, 100); // as a wheel's notch, a key or a flick would move it
         const tick = (now: number) => {
-          seen.push([now - start, Number(el.style.getPropertyValue('--p'))]);
-          if (now - start < 700) requestAnimationFrame(tick);
+          clock += Math.min(Math.max(now - last, 0), 50);
+          last = now;
+          seen.push([clock, Number(el.style.getPropertyValue('--p'))]);
+          if (clock < 700) requestAnimationFrame(tick);
           else resolve(seen);
         };
         requestAnimationFrame(tick);
