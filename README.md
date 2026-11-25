@@ -113,13 +113,12 @@ after a deploy need new file names (in the script, and in `components/Home.tsx` 
 
 The hero bouquet is the page's largest paint (LCP), so it gets extra care in `components/Home.tsx`: each of its five WebP files
 has an AVIF twin at about half the size, the `<picture>` offers the AVIF first, and both art-directed crops are preloaded from the
-head with the same `srcset`/`sizes` and a media query each. The AVIFs were made from the WebPs with sharp; if the bouquet changes,
-regenerate them (with new names) the same way and check them against the WebP side by side:
-
-```sh
-node -e "const s=require('sharp');for(const f of process.argv.slice(1))s('public/img/'+f+'.webp').avif({quality:60,effort:9,chromaSubsampling:'4:4:4'}).toFile('public/img/'+f+'.avif')" \
-  pop-06-hero-vase-cut-lit-800 pop-06-hero-vase-cut-lit-1200 pop-06-hero-vase-cut-880 pop-06-hero-vase-cut-1200 pop-06-hero-vase-cut
-```
+head with the same `srcset`/`sizes` and a media query each. The bouquet is generated: `node scripts/hero-flavours.mjs` recolours
+the chocolate bouquet of the prototype (`design/assets/img/pop-06-hero-vase-cut*.webp`) pop by pop into the flavour guide's
+colours, measured from the guide's own pops, and writes the ten `pop-10-hero-flavours*` files (WebP and AVIF) and the link
+preview's `assets/og/hero-bouquet.jpg`. Which pop gets which flavour is `FLAVOURS` at the top of the script; after changing it,
+give the files new names (in the script and in `components/Home.tsx` and `components/JsonLd.tsx`), since `/img` is cached for a
+year. `--preview <dir>` writes only a quick look at the wide crop and the pops' outlines.
 
 ## Search engines and link previews
 
