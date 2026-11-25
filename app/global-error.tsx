@@ -31,7 +31,7 @@ const s = {
     margin: '0 auto',
     padding: 'clamp(40px, 8vw, 96px) clamp(20px, 5vw, 72px)',
   },
-  brand: { margin: '0 0 clamp(16px, 4vw, 40px)', font: `900 24px/1 ${display}` },
+  brand: { display: 'block', margin: '0 0 clamp(16px, 4vw, 40px)' },
   h1: { margin: 0, font: `900 clamp(48px, 9vw, 112px)/.95 ${display}`, letterSpacing: '-.01em' },
   bg: { margin: 0, font: `italic 900 clamp(26px, 4vw, 40px)/1.1 ${display}`, color: muted },
   p: { margin: 0, maxWidth: '42ch', color: muted },
@@ -63,9 +63,9 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
         <title>Something went wrong | Pops and Love</title>
         <meta name="robots" content="noindex, follow" />
         <main style={s.main}>
-          <p style={s.brand} translate="no">
-            Pops <em>and</em> Love
-          </p>
+          {/* The logo (scripts/logo.mjs), a static file: this page stands in for the whole layout, so it loads nothing else */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- no next/image outside the layout's tree */}
+          <img src="/img/logo-280.webp" width={134} height={56} alt="Pops and Love" style={s.brand} />
           <h1 style={s.h1}>
             Something
             <br />

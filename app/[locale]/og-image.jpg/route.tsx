@@ -7,7 +7,7 @@ import { isLocale, locales } from '@/lib/i18n';
 import { OG_IMAGE } from '@/lib/seo';
 import { BRAND_BG, BRAND_TEXT } from '@/lib/site';
 
-/* The link preview (1200×630), one per language, at /bg/og-image.jpg and /en/og-image.jpg: the hero's headline in Fraunces
+/* The link preview (1200×630), one per language, at /bg/og-image.jpg and /en/og-image.jpg: the logo (scripts/logo.mjs) above the hero's headline in Fraunces
    (Vollkorn for the Cyrillic letters, as on the page) beside the bouquet. assets/og holds TrueType copies of the page's font
    subsets (Satori reads no WOFF2) and the bouquet, baked onto the page colour with the hero's fade at its foot. Satori draws a PNG;
    it goes out as a JPEG (about a quarter of the size), since some messengers drop previews over ~300 KB.
@@ -26,14 +26,16 @@ const asset = (file: string) => readFile(join(process.cwd(), 'assets/og', file))
 export async function GET(_request: Request, { params }: RouteContext<'/[locale]/og-image.jpg'>) {
   const { locale } = await params;
   const t = getDictionary(isLocale(locale) ? locale : 'en');
-  const [frauncesNormal, frauncesItalic, vollkornNormal, vollkornItalic, bouquet] = await Promise.all([
+  const [frauncesNormal, frauncesItalic, vollkornNormal, vollkornItalic, bouquet, logoFile] = await Promise.all([
     asset('fraunces-normal-latin.ttf'),
     asset('fraunces-italic-latin.ttf'),
     asset('vollkorn-normal-cyrillic.ttf'),
     asset('vollkorn-italic-cyrillic.ttf'),
     asset('hero-bouquet.jpg'),
+    asset('logo.png'),
   ]);
   const photo = `data:image/jpeg;base64,${bouquet.toString('base64')}`;
+  const logo = `data:image/png;base64,${logoFile.toString('base64')}`;
   const display = 'Fraunces, Vollkorn';
 
   const png = new ImageResponse(
@@ -53,9 +55,8 @@ export async function GET(_request: Request, { params }: RouteContext<'/[locale]
             fontWeight: 900,
           }}
         >
-          <div style={{ display: 'flex', fontSize: 34, letterSpacing: '-0.01em' }}>
-            Pops&nbsp;<span style={{ fontStyle: 'italic' }}>and</span>&nbsp;Love
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori's markup, drawn into the image, not a page */}
+          <img src={logo} width={260} height={109} alt="" style={{ marginTop: -24, marginLeft: -6 }} />
           <div style={{ display: 'flex', flexDirection: 'column', fontSize: 96, lineHeight: 0.95, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
             <span>{t.hero.line1}</span>
             <span style={{ fontStyle: 'italic' }}>{t.hero.line2}</span>

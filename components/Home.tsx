@@ -11,6 +11,10 @@ import { CONTACT } from '@/lib/site';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 
+/** The logo (scripts/logo.mjs): "Pops", the mascot and "Love", cut out of the owner's artwork, 2718×1136 at full size */
+const LOGO_RATIO = 2718 / 1136;
+const logoSrcSet = (widths: number[]) => widths.map((w) => `/img/logo-${w}.webp ${w}w`).join(', ');
+
 /** The copyright year: the year of the build (the pages are static) */
 const YEAR = new Date().getFullYear();
 
@@ -47,9 +51,15 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
     <header id="top">
       <nav className="nav" aria-label={t.nav.aria}>
         <a className="nav__brand" href={home || '#top'} translate="no" lang="en">
-          <span>
-            Pops <em>and</em> Love
-          </span>
+          {/* 56px tall (48 on phones): its srcset covers 1x to 3x screens */}
+          <img
+            src="/img/logo-280.webp"
+            srcSet={logoSrcSet([140, 280, 420])}
+            sizes="(max-width: 640px) 115px, 134px"
+            width={Math.round(56 * LOGO_RATIO)}
+            height={56}
+            alt="Pops and Love"
+          />
         </a>
         {/* The two ways into the page, in the middle of the bar (hidden on phones, where the hero's buttons right below do the same) */}
         <div className="nav__actions">
@@ -371,9 +381,18 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
           </a>
         </nav>
       </div>
-      <p className="footer__mark" translate="no" lang="en" aria-hidden="true">
-        Pops <em>and</em> Love
-      </p>
+      {/* The logo, large, where the page ends (the brand's name is in the copyright line above, so this one is decoration) */}
+      <div className="footer__mark">
+        <img
+          src="/img/logo-600.webp"
+          srcSet={logoSrcSet([420, 600, 900, 1200])}
+          sizes="(max-width: 700px) 90vw, 600px"
+          width={600}
+          height={Math.round(600 / LOGO_RATIO)}
+          alt=""
+          loading="lazy"
+        />
+      </div>
     </footer>
   );
 }
