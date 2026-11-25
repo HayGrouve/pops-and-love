@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import { useEffect } from 'react';
+import { logoSrc } from '@/lib/logo';
 import './fonts.css';
 
 /*
@@ -65,7 +66,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
         <main style={s.main}>
           {/* The logo (scripts/logo.mjs), a static file: this page stands in for the whole layout, so it loads nothing else */}
           {/* eslint-disable-next-line @next/next/no-img-element -- no next/image outside the layout's tree */}
-          <img src="/img/logo-280.webp" width={134} height={56} alt="Pops and Love" style={s.brand} />
+          <img src={logoSrc(280)} width={134} height={56} alt="Pops and Love" style={s.brand} />
           <h1 style={s.h1}>
             Something
             <br />

@@ -11,10 +11,9 @@ import type { PagePath } from '@/lib/seo';
 import { CONTACT } from '@/lib/site';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
+/* The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork */
+import { LOGO_RATIO, logoSrc, logoSrcSet } from '@/lib/logo';
 
-/** The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork, 2718×1136 at full size */
-const LOGO_RATIO = 2718 / 1136;
-const logoSrcSet = (widths: number[]) => widths.map((w) => `/img/logo-${w}.webp ${w}w`).join(', ');
 
 /** The copyright year: the year of the build (the pages are static) */
 const YEAR = new Date().getFullYear();
@@ -54,7 +53,7 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
         <a className="nav__brand" href={home || '#top'} translate="no" lang="en">
           {/* 56px tall (48 on phones): its srcset covers 1x to 3x screens */}
           <img
-            src="/img/logo-280.webp"
+            src={logoSrc(280)}
             srcSet={logoSrcSet([140, 280, 420])}
             sizes="(max-width: 640px) 115px, 134px"
             width={Math.round(56 * LOGO_RATIO)}
@@ -411,7 +410,7 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
       {/* The logo, large, where the page ends (the brand's name is in the copyright line above, so this one is decoration) */}
       <div className="footer__mark">
         <img
-          src="/img/logo-600.webp"
+          src={logoSrc(600)}
           srcSet={logoSrcSet([420, 600, 900, 1200])}
           sizes="(max-width: 700px) 90vw, 600px"
           width={600}
