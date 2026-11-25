@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Box flow prototype</title>
+<!--
+  PROTOTYPE for HayGrouve/pops-and-love#25 (map #20). Throwaway: not part of the site.
+  Question: how does choosing a size and filling the box flow, from first look to finished box?
+  Two flows, switchable with the bar at the bottom (or ?v=A / ?v=B, or the arrow keys):
+    A  step by step: size, then fill, then the finished box with its price
+    B  one screen: size and flavours side by side, the box finishes in place
+  The behaviour rules that are still open are switches in the "Switches" panel, so both answers can be felt.
+  Box pictures are stand-ins (a dark tray with wells, crops of the guide pops); #22/#26 decide the real look.
+  Prices are PLACEHOLDERS, not the bakery's.
+  Opens via file:// from this folder: images and fonts load from ../../public/.
+-->
+<style>
+@font-face{font-family:'Fraunces';font-weight:900;font-display:swap;src:url(../../public/fonts/fraunces-normal-latin.woff2) format('woff2')}
+@font-face{font-family:'Fraunces';font-style:italic;font-weight:900;font-display:swap;src:url(../../public/fonts/fraunces-italic-latin.woff2) format('woff2')}
+@font-face{font-family:'Sofia Sans';font-weight:400 700;font-display:swap;src:url(../../public/fonts/sofia-sans-normal-latin.woff2) format('woff2')}
+@font-face{font-family:'Sofia Sans Extra Condensed';font-weight:400 900;font-display:swap;src:url(../../public/fonts/sofia-sans-extra-condensed-normal-latin.woff2) format('woff2')}
+:root{
+  --bg:#1F0D17;--surface-1:#2A1420;--text:#F4E6DF;--muted:#BBA8B0;--hairline:rgba(244,230,223,.14);
+  --control-border:rgba(244,230,223,.45);--accent:#E1939C;--accent-hover:#EFA7AF;--on-accent:#1F0D17;
+  --display:'Fraunces',Georgia,serif;--label:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--body:'Sofia Sans',system-ui,sans-serif;
+  --radius:5px;--ease:cubic-bezier(.16,1,.3,1);--gutter:clamp(16px,4vw,64px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased;padding-bottom:96px}
+h1,h2,h3,p,ul,ol{margin:0}ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--radius)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h2{font-family:var(--display);font-weight:900;font-size:clamp(40px,6vw,88px);line-height:.95;letter-spacing:-.01em}
+.lede{color:var(--muted);margin-top:12px;max-width:40ch}
+.label{font-family:var(--label);font-weight:700;font-size:20px;line-height:1.05;letter-spacing:.01em}
+.muted{color:var(--muted)}
+main{padding:clamp(28px,5vw,72px) var(--gutter) 40px;max-width:1400px;margin:0 auto}
+.flag{font:500 13px/1.3 system-ui,sans-serif;background:#F7D774;color:#2a1a00;padding:6px var(--gutter);text-align:center}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:var(--radius);white-space:nowrap}
+.btn:hover{background:var(--accent-hover)}
+.btn[aria-disabled=true]{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--hairline);cursor:default}
+.ghostbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--control-border);font-size:15px}
+.ghostbtn:hover{background:rgba(244,230,223,.06)}
+.ghostbtn[disabled]{opacity:.35;cursor:default}
+.link{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--control-border);font-size:15px}
+.link:hover{text-decoration-color:var(--text)}
+
+/* ---------- the box (stand-in picture) ---------- */
+.box{position:relative;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:clamp(4px,1.3%,12px);padding:clamp(10px,3%,26px);
+  width:min(100%,calc(var(--cols) * var(--pmax,140px)),calc(var(--cols) / var(--rows) * var(--hmax,56vh)));margin-inline:auto;
+  background:linear-gradient(160deg,#3b2331,#26121d 60%,#1d0c15);border-radius:var(--radius);
+  box-shadow:0 34px 60px -20px rgba(0,0,0,.75),0 0 0 1px rgba(244,230,223,.07),inset 0 0 0 clamp(4px,1%,8px) rgba(0,0,0,.22)}
+.slot{position:relative;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,#0d050a 0 52%,#170a11 70%,#2c1622 100%);box-shadow:inset 0 3px 7px rgba(0,0,0,.75),0 1px 0 rgba(244,230,223,.06)}
+button.slot{cursor:pointer}
+.pop,.ghost{position:absolute;inset:5%;border-radius:50%;overflow:hidden;pointer-events:none}
+.pop{box-shadow:0 .35em .7em rgba(0,0,0,.6)}
+.pop img,.ghost img,.disc img{position:absolute;max-width:none;width:173.9%;left:-35.87%;top:-21.74%}
+.ghost{opacity:0;transition:opacity .15s}
+.mode-brush button.slot:hover .ghost{opacity:.4}
+.mode-count button.slot.is-full:hover .pop{filter:brightness(.55)}
+.mode-count button.slot.is-full:hover::after,.mode-brush button.slot.same:hover::after{content:"";position:absolute;left:32%;right:32%;top:calc(50% - 2px);height:4px;border-radius:2px;background:var(--text)}
+.slot.just .pop{animation:drop .38s var(--ease)}
+@keyframes drop{from{transform:translateY(-22%) scale(1.15);opacity:0}}
+.box--mini{--pmax:var(--mp,30px);width:calc(var(--cols) * var(--mp,30px));gap:3px;padding:6px;box-shadow:0 0 0 1px rgba(244,230,223,.08)}
+.box--mini .slot{box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}
+.box-empty{display:grid;place-items:center;aspect-ratio:4/3;width:min(100%,560px);margin-inline:auto;border:1px dashed var(--control-border);border-radius:var(--radius);color:var(--muted);text-align:center;padding:20px}
+
+/* flavour disc (thumbnail) */
+.disc{position:relative;display:block;flex:none;width:var(--d,44px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.45)}
+
+/* tally: count + running price */
+.tally{position:relative;display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 10px;margin-top:16px;text-align:center}
+.tally__dot{color:var(--muted)}
+.tally__lab{font-size:14px;color:var(--muted)}
+.tally__count{font-family:var(--label);font-weight:700;font-size:22px;color:var(--muted)}
+.tally__price{font-family:var(--display);font-weight:900;font-size:34px;line-height:1}
+.tally.is-full .tally__count{color:var(--accent)}
+.tally__range{flex-basis:100%;font-size:14px;color:var(--muted)}
+.sample{text-align:center;font-size:13px;color:var(--accent);margin-top:2px}
+.summary{user-select:text;-webkit-user-select:text;margin:20px auto 0;max-width:460px;padding:12px 14px;border-radius:var(--radius);background:var(--surface-1);font-size:16px;text-align:left}
+.alt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;margin-top:12px}
+.send{display:flex;flex-direction:column;align-items:stretch}
+.tally__lab{position:relative}
+.delta{position:absolute;left:100%;bottom:-2px;margin-left:8px;white-space:nowrap;font-family:var(--label);font-weight:700;font-size:20px;color:var(--accent);animation:delta 1.8s var(--ease) forwards}
+.delta.neg{color:var(--muted)}
+@keyframes delta{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+.hint{text-align:center;font-size:14px;color:var(--muted);margin-top:6px}
+.note{margin:12px auto 0;max-width:560px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:10px 14px;border-radius:var(--radius);background:var(--surface-1);box-shadow:inset 3px 0 0 var(--accent);font-size:15px;text-align:center}
+
+/* steppers */
+.stepper{display:inline-flex;align-items:center;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--control-border)}
+.stepper button{width:40px;height:40px;display:grid;place-items:center;font-size:22px;line-height:1}
+.stepper button:hover{background:rgba(244,230,223,.07)}
+.stepper button[aria-disabled=true]{opacity:.3;cursor:default}
+.stepper output{min-width:26px;text-align:center;font-family:var(--label);font-weight:700;font-size:21px}
+
+.shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chooser{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px;border-radius:var(--radius);background:var(--surface-1)}
+.chooser button{border-radius:50%}
+.chooser button:hover .disc{transform:scale(1.08)}
+
+/* receipt */
+.receipt{margin-top:20px;border-top:1px solid var(--hairline)}
+.receipt li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--hairline);font-size:16px}
+.receipt .tot{font-family:var(--display);font-weight:900;font-size:28px;border-bottom:0;padding-top:12px}
+.vat{font-size:13px;color:var(--muted);margin-top:6px}
+.ph{font:600 11px/1 system-ui,sans-serif;color:#2a1a00;background:#F7D774;padding:2px 5px;border-radius:3px;vertical-align:2px;margin-left:4px}
+
+/* ---------- A: step by step ---------- */
+.rail{display:flex;gap:6px;margin:22px 0 30px;flex-wrap:wrap}
+.rail button{display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--hairline);color:var(--muted)}
+.rail button b{font-family:var(--display);font-weight:900;font-size:18px}
+.rail button[aria-current=step]{box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
+.rail button:disabled{opacity:.4;cursor:default}
+.rail small{font-size:13px}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
+.sizecard{--mp:40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:28px 18px 22px;border-radius:var(--radius);background:var(--surface-1);box-shadow:inset 0 0 0 1px var(--hairline);text-align:center}
+.sizecard:hover{box-shadow:inset 0 0 0 1px var(--control-border)}
+.sizecard[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.sizecard h3{font-family:var(--display);font-weight:900;font-size:30px;line-height:1}
+.sizecard p{font-size:15px;color:var(--muted)}
+.a-fill .stage,.a-done .stage{--pmax:150px;--hmax:44vh}
+.tray{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:16px}
+.tcard{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--hairline);text-align:center}
+.tcard.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.tcard .tap{display:flex;flex-direction:column;align-items:center;gap:6px;--d:54px}
+.tcard .tap:hover .disc{transform:translateY(-2px)}
+.tcard .name{font-family:var(--label);font-weight:700;font-size:19px;line-height:1.05}
+.tcard .each{font-size:13px;color:var(--muted)}
+.a-fill .shortcuts{justify-content:center}
+.a-fill .chooser{justify-content:center}
+.nextbar{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:28px}
+.a-done{text-align:center}
+.stephead{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px;text-align:left}
+.stephead h2{font-size:clamp(34px,4vw,56px)}
+.stephead .rail{margin:0}
+.bigprice{font-family:var(--display);font-weight:900;font-size:clamp(56px,8vw,96px);line-height:1;margin-top:28px}
+.a-done .finish{max-width:460px;margin-inline:auto}
+.a-done .receipt{max-width:420px;margin:24px auto 0;text-align:left}
+.a-done .actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 22px;margin-top:28px}
+
+/* ---------- B: one screen ---------- */
+.b-head{margin-bottom:20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px}
+.b-head h2{font-size:clamp(34px,4vw,56px)}
+.b-head .lede{margin-top:0}
+.b-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:clamp(24px,4vw,64px);align-items:start}
+.b .stage{--pmax:150px;--hmax:50vh;position:sticky;top:16px}
+.seg{display:flex;justify-content:center;gap:6px;margin-bottom:18px}
+.seg button{display:flex;flex-direction:column;align-items:center;min-width:88px;padding:8px 14px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--hairline)}
+.seg button b{font-family:var(--display);font-weight:900;font-size:24px;line-height:1.1}
+.seg button small{font-size:12px;color:var(--muted)}
+.seg button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.seg.nudge button{animation:nudge .5s 2}
+@keyframes nudge{50%{box-shadow:inset 0 0 0 2px var(--accent)}}
+.ready{text-align:center;font-family:var(--display);font-weight:900;font-style:italic;font-size:22px;color:var(--accent);margin-top:6px}
+.flist li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--hairline)}
+.flist li:first-child{border-top:1px solid var(--hairline)}
+.flist .tap{flex:1;display:flex;align-items:center;gap:14px;text-align:left;min-height:56px;border-radius:var(--radius);padding:2px 6px 2px 2px}
+.flist .tap:hover .disc{transform:scale(1.06)}
+.flist li.on .tap{box-shadow:inset 0 0 0 2px var(--accent)}
+.flist .name{font-family:var(--label);font-weight:700;font-size:21px;line-height:1.05;display:block}
+.flist .each{font-size:13px;color:var(--muted)}
+.finish{margin-top:20px}
+.finish .btn{width:100%}
+
+/* ---------- phones ---------- */
+@media (max-width:700px){
+  body{font-size:16px;padding-bottom:24px}
+  main{padding-top:22px}
+  .sizes{grid-template-columns:1fr;gap:10px}
+  .sizecard{flex-direction:row;justify-content:flex-start;gap:18px;padding:16px;text-align:left;--mp:22px}
+  .sizecard .box--mini{margin:0}
+  .rail{margin:16px 0 18px}
+  .rail button{padding:6px 8px;gap:5px;font-size:15px}
+  .rail li:last-child small{display:none}
+  .delta{left:auto;right:0;top:auto;bottom:100%;margin:0}
+  .a-done .finish{max-width:none;margin-inline:calc(-1 * var(--gutter))}
+  /* the box stays in view while the flavours scroll under it */
+  .stage{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px;margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter);box-shadow:0 10px 16px -12px rgba(0,0,0,.8)}
+  .a-done .stage{position:static;box-shadow:none}
+  .b .stage{top:0}
+  .a-fill .stage,.b .stage,.a-done .stage{--hmax:200vh}
+  .tally{margin-top:10px;gap:2px 12px}
+  .tally__price{font-size:26px}.tally__count{font-size:19px}
+  .tally__range{font-size:12px}
+  .tray{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .tcard{padding:10px 4px}
+  .tcard .tap{--d:52px}
+  .tcard .name{font-size:17px}
+  .tray .stepper button{width:30px;height:38px}
+  .tray .stepper output{min-width:20px}
+  .tcard{min-width:0}
+  .b-grid{grid-template-columns:1fr;gap:12px}
+  .seg{margin-bottom:10px}
+  .seg button{min-width:0;flex:1;padding:6px}
+  .seg button b{font-size:20px}
+  .flist .tap{--d:40px;min-height:48px;gap:10px}
+  .flist .name{font-size:19px}
+  .nextbar,.finish{position:sticky;bottom:0;z-index:3;background:var(--bg);margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 16px -12px rgba(0,0,0,.8)}
+  .nextbar .btn,.finish .btn{flex:1;width:100%}
+  .nextbar{margin-top:18px}
+  .note{font-size:14px;padding:8px 10px;margin-top:8px}
+  .hint{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- prototype chrome (not part of the design) ---------- */
+.pbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:#fff;color:#111;font:500 14px/1 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.pbar button{color:#111;min-height:34px;padding:0 12px;border-radius:999px}
+.pbar button:hover{background:#eee}
+.pbar .cur{font-weight:700;min-width:170px;text-align:center}
+.pbar .sw{background:#111;color:#fff}.pbar .sw:hover{background:#333}
+.ppanel{color-scheme:light;position:fixed;right:16px;bottom:72px;z-index:51;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 100px);overflow:auto;padding:16px 18px;border-radius:12px;background:#fff;color:#111;font:400 14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.ppanel h4{margin:14px 0 6px;font-size:13px;font-weight:700}
+.ppanel h4:first-child{margin-top:0}
+.ppanel label{display:flex;gap:8px;align-items:flex-start;padding:3px 0;cursor:pointer}
+.ppanel input{margin-top:2px}
+.ppanel .state{margin-top:8px;padding:10px;background:#f3f3f3;border-radius:8px;font-size:13px}
+.ppanel .state dt{font-weight:700;float:left;clear:left;width:76px}
+.ppanel .state dd{margin:0 0 3px 80px}
+.ppanel ol{list-style:decimal;padding-left:18px;margin:4px 0 0;color:#444}
+.ppanel .reset{margin-top:12px;padding:6px 12px;border-radius:6px;background:#111;color:#fff}
+.toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:49;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:var(--radius);background:var(--text);color:var(--bg);font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast button{font-weight:700;text-decoration:underline;color:var(--bg)}
+dialog{max-width:520px;border:0;border-radius:var(--radius);background:var(--surface-1);color:var(--text);padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{font-family:var(--display);font-weight:900;font-size:28px;margin-bottom:10px}
+dialog p{margin-top:10px;font-size:15px}
+@media (max-width:700px){
+  .pbar{position:static;transform:none;margin:0;border-radius:0;justify-content:center;box-shadow:none}
+  .pbar .cur{min-width:0}
+  .ppanel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:70vh;border-radius:12px 12px 0 0}
+  .toast{bottom:88px}
+}
+</style>
+</head>
+<body>
+<nav class="pbar" aria-label="Prototype controls">
+  <button type="button" data-p="prev" aria-label="Previous flow">&larr;</button>
+  <span class="cur" id="pcur"></span>
+  <button type="button" data-p="next" aria-label="Next flow">&rarr;</button>
+  <button type="button" class="sw" data-p="panel" aria-expanded="false">Switches</button>
+</nav>
+<div class="flag">Prototype for ticket #25. Box pictures are stand-ins; every price is a placeholder, not the bakery's.</div>
+<main id="app"></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="toastHost"></div>
+<aside class="ppanel" id="ppanel" hidden></aside>
+
+<script>
+/* ================= the box model: pure, no DOM ================= */
+// A box is {size, slots, order}: slots[i] is a flavour id or null, order lists the filled slot indices oldest first.
+const BoxModel = (() => {
+  const empty = size => ({ size, slots: Array(size).fill(null), order: [] });
+  const filled = b => b.order.length;
+  const free = b => b.size - b.order.length;
+  const counts = b => { const c = {}; for (const i of b.order) c[b.slots[i]] = (c[b.slots[i]] || 0) + 1; return c; };
+  const total = (b, price) => Math.round(b.order.reduce((s, i) => s + price[b.slots[i]], 0) * 100) / 100;
+  const firstEmpty = b => b.slots.indexOf(null);
+  const place = (b, i, f) => { const slots = b.slots.slice(); slots[i] = f; return { size: b.size, slots, order: [...b.order.filter(x => x !== i), i] }; };
+  const removeAt = (b, i) => { if (b.slots[i] == null) return b; const slots = b.slots.slice(); slots[i] = null; return { size: b.size, slots, order: b.order.filter(x => x !== i) }; };
+  // Add one pop of f in the first empty slot. When full: 'block' refuses, 'swap' turns the newest pop of another flavour into f.
+  function add(b, f, whenFull) {
+    if (free(b) > 0) { const i = firstEmpty(b); return { box: place(b, i, f), event: { type: 'added', f, i } }; }
+    if (whenFull === 'swap') {
+      for (let k = b.order.length - 1; k >= 0; k--) { const i = b.order[k]; if (b.slots[i] !== f) return { box: place(b, i, f), event: { type: 'swapped', from: b.slots[i], f, i, auto: true } }; }
+      return { box: b, event: { type: 'full-same', f } };
+    }
+    return { box: b, event: { type: 'full', f } };
+  }
+  // Take out the newest pop of f.
+  function removeOne(b, f) {
+    for (let k = b.order.length - 1; k >= 0; k--) { const i = b.order[k]; if (b.slots[i] === f) return { box: removeAt(b, i), event: { type: 'removed', f, i } }; }
+    return { box: b, event: { type: 'nothing', f } };
+  }
+  const takeOut = (b, i) => ({ box: removeAt(b, i), event: { type: 'removed', f: b.slots[i], i } });
+  // Brush: tapping a slot with flavour f places it, swaps another flavour for it, or takes it out if it is already f.
+  function paint(b, i, f) {
+    const cur = b.slots[i];
+    if (cur === f) return takeOut(b, i);
+    if (cur) return { box: place(b, i, f), event: { type: 'swapped', from: cur, f, i } };
+    return { box: place(b, i, f), event: { type: 'added', f, i } };
+  }
+  function fillRest(b, f) { let box = b; while (free(box) > 0) box = place(box, firstEmpty(box), f); return { box, event: { type: 'filled', f, n: free(b) } }; }
+  // Top up the empty slots so the six flavours end as even as they can, keeping what is already in.
+  function evenMix(b, ids) {
+    let box = b;
+    while (free(box) > 0) { const c = counts(box); const f = ids.slice().sort((x, y) => (c[x] || 0) - (c[y] || 0))[0]; box = place(box, firstEmpty(box), f); }
+    return { box, event: { type: 'mixed', n: free(b) } };
+  }
+  const clear = b => ({ box: empty(b.size), event: { type: 'cleared', n: filled(b) } });
+  // New size: pops keep their order (oldest first) and are laid in from the first slot; the newest ones that no longer fit drop out.
+  function resize(b, size) {
+    const pops = b.order.map(i => b.slots[i]);
+    const kept = pops.slice(0, size), dropped = pops.slice(size);
+    const slots = Array(size).fill(null); kept.forEach((f, i) => { slots[i] = f; });
+    return { box: { size, slots, order: kept.map((_, i) => i) }, dropped };
+  }
+  return { empty, filled, free, counts, total, add, removeOne, takeOut, paint, fillRest, evenMix, clear, resize };
+})();
+
+/* ================= data ================= */
+const FLAVOURS = [
+  { id: 'raspberry', name: 'Raspberry', note: 'Tart berry, white chocolate', price: 2.90 },
+  { id: 'blueberry', name: 'Blueberry', note: 'Wild berries, vanilla cream', price: 2.50 },
+  { id: 'caramel', name: 'Salted caramel', note: 'Slow-cooked caramel, sea salt', price: 2.90 },
+  { id: 'strawberry', name: 'Strawberry & cream', note: 'Ripe berry, whipped cream', price: 2.50 },
+  { id: 'vanilla', name: 'Vanilla bean', note: 'Real vanilla, nothing else', price: 2.50 },
+  { id: 'lemon', name: 'Lemon', note: 'Sharp curd, soft sponge', price: 2.50 },
+]; // prices: PLACEHOLDERS from #23 (box price = sum of its pops)
+const IDS = FLAVOURS.map(f => f.id);
+const BY = Object.fromEntries(FLAVOURS.map(f => [f.id, f]));
+const PRICE = Object.fromEntries(FLAVOURS.map(f => [f.id, f.price]));
+const MINP = Math.min(...FLAVOURS.map(f => f.price)), MAXP = Math.max(...FLAVOURS.map(f => f.price));
+const SIZES = [6, 12, 24];
+const eur = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' });
+const money = v => eur.format(v);
+const signed = v => (v > 0 ? '+' : '−') + eur.format(Math.abs(v));
+const LAND = { 6: [3, 2], 12: [4, 3], 24: [6, 4] }, PORT = { 6: [2, 3], 12: [3, 4], 24: [4, 6] };
+const phoneMQ = matchMedia('(max-width:700px)');
+const img = f => `<img src="../../public/img/pop-06-flavour-${f}-400.webp" alt="" loading="lazy">`;
+const disc = (f, d) => `<span class="disc"${d ? ` style="--d:${d}px"` : ''}>${img(f)}</span>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const listOf = pops => { const c = {}; pops.forEach(f => { c[f] = (c[f] || 0) + 1; }); return IDS.filter(f => c[f]).map(f => `${c[f]} ${BY[f].name}`).join(', '); };
+
+/* ================= page state ================= */
+const q = new URLSearchParams(location.search);
+const S = {
+  v: q.get('v') === 'B' ? 'B' : 'A',
+  add: q.get('add') === 'brush' ? 'brush' : 'count',   // count: tap flavour adds, tap pop takes out | brush: pick a flavour, tap slots
+  full: q.get('full') === 'swap' ? 'swap' : 'block',   // block: say so + offer the next size | swap: newest pop becomes the new flavour
+  down: q.get('down') === 'ask' ? 'ask' : 'undo',      // undo: drop the newest, offer Undo | ask: confirm first
+  phone: q.get('phone') === 'port' ? 'port' : 'land',  // phone box orientation
+  bstart: q.get('bstart') === 'none' ? 'none' : '12',  // B opens with a box of 12, or with no size
+  box: null, step: 1, brush: 'raspberry', chooser: false, note: null, pending: null, just: -1, delta: null, nudge: false, log: [], panel: false,
+};
+function initBox() { S.box = (S.v === 'B' && S.bstart === '12') ? BoxModel.empty(12) : null; S.step = 1; S.note = S.pending = S.delta = null; S.just = -1; S.log = []; }
+initBox();
+
+const sizeLabel = n => `Box of ${n}`;
+const fromFor = n => `from ${money(n * MINP)}`;
+const summary = () => { const b = S.box; return `${sizeLabel(b.size)}: ${listOf(b.order.map(i => b.slots[i]))}. ${money(totalNow())}`; };
+const grid = n => (phoneMQ.matches && S.phone === 'port' ? PORT : LAND)[n];
+const totalNow = () => (S.box ? BoxModel.total(S.box, PRICE) : 0);
+function say(t) { const el = document.getElementById('live'); el.textContent = ''; setTimeout(() => { el.textContent = t; }, 30); }
+function log(t) { S.log.unshift(t); S.log = S.log.slice(0, 6); }
+
+/* ================= actions ================= */
+let toastTimer, undoSnap = null;
+function toast(text, snap) {
+  undoSnap = snap; clearTimeout(toastTimer);
+  document.getElementById('toastHost').innerHTML = `<div class="toast" role="status"><span>${text}</span>${snap ? '<button type="button" data-act="undo">Undo</button>' : ''}</div>`;
+  toastTimer = setTimeout(() => { document.getElementById('toastHost').innerHTML = ''; undoSnap = null; }, 6000);
+}
+function describe(ev) {
+  const n = BY[ev.f] && BY[ev.f].name;
+  switch (ev.type) {
+    case 'added': return `${n} in`;
+    case 'removed': return `${n} out`;
+    case 'swapped': return `${BY[ev.from].name} swapped for ${n}${ev.auto ? ' (box was full)' : ''}`;
+    case 'full': return `Box full: ${n} refused`;
+    case 'full-same': return `Box full of ${n} already`;
+    case 'filled': return `Filled the last ${ev.n} with ${n}`;
+    case 'mixed': return `Mixed the last ${ev.n} evenly`;
+    case 'cleared': return `Cleared ${ev.n}`;
+    default: return ev.type;
+  }
+}
+function apply(r) {
+  S.box = r.box; const ev = r.event; S.just = ev.i != null && ev.type !== 'removed' ? ev.i : -1;
+  log(describe(ev));
+  if (ev.type === 'full') {
+    const next = SIZES.find(n => n > S.box.size);
+    S.note = { text: `Your box is full. Take a pop out to add ${BY[ev.f].name}${next ? `, or make it a ${sizeLabel(next).toLowerCase()}` : ''}.`, act: next ? { label: `Make it a box of ${next}`, act: 'grow', arg: `${next}:${ev.f}` } : null };
+  }
+  if (ev.type === 'full-same') S.note = { text: `Your box is all ${BY[ev.f].name} already.` };
+  if (ev.type === 'swapped' && ev.auto) S.note = { text: `Your box was full, so your newest ${BY[ev.from].name} became ${BY[ev.f].name}.` };
+  if (ev.type === 'cleared' && ev.n) toast(`Took out all ${ev.n}.`, r.prev);
+  const b = S.box; say(`${describe(ev)}. ${BoxModel.filled(b)} of ${b.size}, ${money(totalNow())}.`);
+}
+function setSize(n, thenAdd) {
+  if (!S.box) { S.box = BoxModel.empty(n); log(`Chose ${sizeLabel(n).toLowerCase()}`); }
+  else if (S.box.size !== n) {
+    const r = BoxModel.resize(S.box, n);
+    if (r.dropped.length && S.down === 'ask' && !S.pending) { S.pending = { n, dropped: r.dropped }; return false; }
+    const prev = S.box; S.box = r.box; S.pending = null;
+    log(`Size ${prev.size} → ${n}${r.dropped.length ? `, dropped ${r.dropped.length}` : ''}`);
+    if (r.dropped.length) toast(`A box of ${n} holds ${n}, so ${r.dropped.length === 1 ? 'your newest pop' : `your newest ${r.dropped.length}`} came out: ${listOf(r.dropped)}.`, prev);
+  }
+  if (thenAdd) apply(BoxModel.add(S.box, thenAdd, 'block'));
+  return true;
+}
+function act(name, arg) {
+  const before = totalNow(); const keepNote = false;
+  S.note = null; S.nudge = false;
+  const needBox = () => { if (!S.box) { S.note = { text: 'Choose a box size first.' }; S.nudge = true; return false; } return true; };
+  switch (name) {
+    case 'size': S.pending = null; if (setSize(+arg) && S.v === 'A') S.step = 2; break;
+    case 'grow': { const [n, f] = arg.split(':'); setSize(+n, f); break; }
+    case 'confirmDown': { const n = S.pending.n; S.pending = { ...S.pending, ok: true }; const prev = S.box; const r = BoxModel.resize(S.box, n); S.box = r.box; S.pending = null; log(`Size ${prev.size} → ${n}, dropped ${r.dropped.length}`); if (S.v === 'A') S.step = 2; break; }
+    case 'cancelDown': S.pending = null; break;
+    case 'tapFlavour':
+      if (S.add === 'brush') { S.brush = arg; log(`Brush: ${BY[arg].name}`); break; }
+      if (needBox()) apply(BoxModel.add(S.box, arg, S.full)); break;
+    case 'plus': if (needBox()) apply(BoxModel.add(S.box, arg, S.full)); break;
+    case 'minus': if (needBox()) apply(BoxModel.removeOne(S.box, arg)); break;
+    case 'slot': {
+      const i = +arg;
+      if (S.add === 'brush') apply(BoxModel.paint(S.box, i, S.brush));
+      else if (S.box.slots[i]) apply(BoxModel.takeOut(S.box, i));
+      else { S.note = { text: 'Tap a flavour to add a pop.' }; }
+      break;
+    }
+    case 'chooser': S.chooser = !S.chooser; break;
+    case 'fill': if (needBox()) { apply(BoxModel.fillRest(S.box, arg)); S.chooser = false; } break;
+    case 'mix': if (needBox()) apply(BoxModel.evenMix(S.box, IDS)); break;
+    case 'clear': if (needBox()) { const prev = S.box; const r = BoxModel.clear(S.box); r.prev = prev; apply(r); } break;
+    case 'undo': if (undoSnap) { S.box = undoSnap; undoSnap = null; document.getElementById('toastHost').innerHTML = ''; log('Undo'); } break;
+    case 'step': S.step = +arg; break;
+    case 'next': if (S.box && !BoxModel.free(S.box)) S.step = 3; else if (S.box) S.note = { text: `${plural(BoxModel.free(S.box), 'slot')} still empty. Only a full box can be sent: fill them, or use a shortcut.` }; break;
+    case 'viber': copySummary(); toast('Copied, paste it in the chat. (Prototype: Viber would open the bakery\u2019s chat now.)'); break;
+    case 'whatsapp': copySummary(); toast('Copied, paste it in the chat. (Prototype: WhatsApp would open now.)'); break;
+    case 'call': toast('Prototype: this would dial the bakery. The box stays on screen to read out.'); break;
+    case 'copy': copySummary(); toast('Copied.'); break;
+  }
+  const after = totalNow();
+  S.delta = after !== before ? after - before : null;
+  render();
+  S.delta = null; S.just = -1;
+}
+
+/* ================= views ================= */
+function boxView(opts = {}) {
+  const b = S.box; const [cols, rows] = grid(b.size); const live = opts.live !== false;
+  const slots = b.slots.map((f, i) => {
+    const pop = f ? `<span class="pop">${img(f)}</span>` : '';
+    if (!live) return `<span class="slot">${pop}</span>`;
+    const ghost = S.add === 'brush' && f !== S.brush ? `<span class="ghost">${img(S.brush)}</span>` : '';
+    const label = f ? (S.add === 'brush' ? (f === S.brush ? `${BY[f].name}, take it out` : `${BY[f].name}, swap for ${BY[S.brush].name}`) : `${BY[f].name}, take it out`) : (S.add === 'brush' ? `Empty, add ${BY[S.brush].name}` : 'Empty slot');
+    return `<button type="button" class="slot${f ? ' is-full' : ''}${f && f === S.brush ? ' same' : ''}${i === S.just ? ' just' : ''}" data-act="slot" data-arg="${i}" data-k="slot${i}" aria-label="Slot ${i + 1}: ${label}">${pop}${ghost}</button>`;
+  }).join('');
+  return `<div class="box mode-${S.add}" style="--cols:${cols};--rows:${rows}" role="group" aria-label="${sizeLabel(b.size)}, ${BoxModel.filled(b)} filled">${slots}</div>`;
+}
+function miniBox(n) { const [c, r] = LAND[n]; return `<span class="box box--mini" style="--cols:${c};--rows:${r}" aria-hidden="true">${'<span class="slot"></span>'.repeat(n)}</span>`; }
+function tallyView() {
+  const b = S.box; const t = totalNow(); const full = !BoxModel.free(b);
+  const d = S.delta != null ? `<span class="delta${S.delta < 0 ? ' neg' : ''}" aria-hidden="true">${signed(S.delta)}</span>` : '';
+  return `<div class="tally${full ? ' is-full' : ''}">
+    <span class="tally__count">${BoxModel.filled(b)} of ${b.size}</span><span class="tally__dot" aria-hidden="true">\u00b7</span>
+    <span class="tally__price">${money(t)}</span><span class="tally__lab">${full ? 'box price' : 'so far'}${d}</span>
+  </div><p class="sample">Sample prices, not real</p>`;
+}
+function hintView() { return `<p class="hint">${S.add === 'brush' ? `Choose a flavour, then tap the slots. Tap a pop again to take it out.` : 'Tap a flavour to add a pop. Tap a pop in the box to take it out.'}</p>`; }
+function noteView() {
+  if (S.pending) return `<div class="note" role="alert"><span>A box of ${S.pending.n} holds ${S.pending.n}. You have ${BoxModel.filled(S.box)}: your newest ${S.pending.dropped.length} would come out (${listOf(S.pending.dropped)}).</span>
+    <button type="button" class="ghostbtn" data-act="confirmDown" data-k="cdown">Take them out</button><button type="button" class="link" data-act="cancelDown" data-k="cnodown">Keep the box of ${S.box.size}</button></div>`;
+  if (!S.note) return '';
+  return `<div class="note" role="status"><span>${S.note.text}</span>${S.note.act ? `<button type="button" class="ghostbtn" data-act="${S.note.act.act}" data-arg="${S.note.act.arg}" data-k="noteact">${S.note.act.label}</button>` : ''}</div>`;
+}
+function stepper(f) {
+  const c = (S.box && BoxModel.counts(S.box)[f]) || 0; const full = S.box && !BoxModel.free(S.box);
+  return `<span class="stepper"><button type="button" data-act="minus" data-arg="${f}" data-k="m${f}" aria-label="One less ${BY[f].name}"${c ? '' : ' aria-disabled="true"'}>−</button><output aria-label="${BY[f].name} in the box">${c}</output><button type="button" data-act="plus" data-arg="${f}" data-k="p${f}" aria-label="One more ${BY[f].name}"${full && S.full === 'block' ? ' aria-disabled="true"' : ''}>+</button></span>`;
+}
+function shortcutsView() {
+  const b = S.box; const free = b ? BoxModel.free(b) : 0; const any = b && BoxModel.filled(b);
+  const fillBtn = S.add === 'brush'
+    ? `<button type="button" class="ghostbtn" data-act="fill" data-arg="${S.brush}" data-k="fill"${free ? '' : ' disabled'}>Fill the rest with ${BY[S.brush].name}</button>`
+    : `<button type="button" class="ghostbtn" data-act="chooser" data-k="chooser" aria-expanded="${S.chooser}"${free ? '' : ' disabled'}>Fill the rest with…</button>`;
+  const chooser = S.chooser && free && S.add !== 'brush' ? `<div class="chooser"><span class="muted" style="font-size:14px">Fill the last ${free} with</span>${IDS.map(f => `<button type="button" data-act="fill" data-arg="${f}" data-k="fill${f}" aria-label="${BY[f].name}" title="${BY[f].name}">${disc(f, 38)}</button>`).join('')}</div>` : '';
+  return `<div class="shortcuts">${fillBtn}<button type="button" class="ghostbtn" data-act="mix" data-k="mix"${free ? '' : ' disabled'}>Mix the rest evenly</button><button type="button" class="ghostbtn" data-act="clear" data-k="clear"${any ? '' : ' disabled'}>Clear</button></div>${chooser}`;
+}
+const b0full = () => S.box && !BoxModel.free(S.box);
+function sendButtons() {
+  return `<button type="button" class="btn" data-act="viber" data-k="viber">Send on Viber</button><div class="alt"><button type="button" class="ghostbtn" data-act="whatsapp" data-k="wa">WhatsApp</button><button type="button" class="ghostbtn" data-act="call" data-k="call">Call</button><button type="button" class="link" data-act="copy" data-k="copy">Copy</button></div>`;
+}
+function receiptView() {
+  const c = BoxModel.counts(S.box);
+  const rows = IDS.filter(f => c[f]).map(f => `<li><span>${c[f]} × ${BY[f].name}</span><span>${money(c[f] * PRICE[f])}</span></li>`).join('');
+  return `<ul class="receipt">${rows || '<li class="muted"><span>Nothing in yet</span><span></span></li>'}<li class="tot"><span>${b0full() ? 'Box price' : 'So far'}</span><span>${money(totalNow())}</span></li></ul>`;
+}
+
+/* ----- A: step by step ----- */
+function rail() {
+  const b = S.box; const can2 = !!b, can3 = b && !BoxModel.free(b);
+  const s = (n, t, sub, ok) => `<button type="button" data-act="step" data-arg="${n}" data-k="rail${n}"${S.step === n ? ' aria-current="step"' : ''}${ok ? '' : ' disabled'}><b>${n}</b>${t}${sub ? ` <small>${sub}</small>` : ''}</button>`;
+  return `<ol class="rail" aria-label="Steps"><li>${s(1, 'Size', b ? b.size : '', true)}</li><li>${s(2, 'Fill it', b ? `${BoxModel.filled(b)}/${b.size}` : '', can2)}</li><li>${s(3, 'Your box', can3 ? money(totalNow()) : '', can3)}</li></ol>`;
+}
+function viewA() {
+  let body = '';
+  if (S.step === 1) {
+    body = `<section class="a-size"><h2>How many?</h2><p class="lede">Every box takes any mix of the six flavours.</p>${rail()}
+      <div class="sizes">${SIZES.map(n => `<button type="button" class="sizecard" data-act="size" data-arg="${n}" data-k="size${n}" aria-pressed="${!!S.box && S.box.size === n}">${miniBox(n)}<span><h3>${sizeLabel(n)}</h3><p>${fromFor(n)}</p></span></button>`).join('')}</div>${noteView()}</section>`;
+  } else if (S.step === 2) {
+    const full = !BoxModel.free(S.box);
+    body = `<section class="a-fill"><div class="stephead"><h2>Fill your box</h2>${rail()}</div>
+      <div class="stage">${boxView()}${tallyView()}</div>${noteView()}${hintView()}
+      <div class="tray">${FLAVOURS.map(f => `<div class="tcard${S.add === 'brush' && S.brush === f.id ? ' on' : ''}"><button type="button" class="tap" data-act="tapFlavour" data-arg="${f.id}" data-k="t${f.id}"${S.add === 'brush' ? ` aria-pressed="${S.brush === f.id}"` : ` aria-label="Add a ${f.name}"`}>${disc(f.id)}<span class="name">${f.name}</span><span class="each">${money(f.price)} each</span></button>${stepper(f.id)}</div>`).join('')}</div>
+      ${shortcutsView()}
+      <div class="nextbar"><button type="button" class="btn" data-act="next" data-k="next"${full ? '' : ' aria-disabled="true"'}>${full ? 'See your box' : `${plural(BoxModel.free(S.box), 'more pop')} to go`}</button></div></section>`;
+  } else {
+    body = `<section class="a-done"><div class="stephead"><h2>Your box of ${S.box.size}</h2>${rail()}</div><div class="stage">${boxView({ live: false })}</div>
+      <p class="bigprice">${money(totalNow())}</p><p class="sample">Sample prices, not real</p>
+      <p class="summary">${summary()}</p>
+      <div class="finish send">${sendButtons()}</div>
+      <div class="actions"><button type="button" class="link" data-act="step" data-arg="2" data-k="back2">Change flavours</button><button type="button" class="link" data-act="step" data-arg="1" data-k="back1">Change size</button></div></section>`;
+  }
+  return body;
+}
+
+/* ----- B: one screen ----- */
+function viewB() {
+  const b = S.box; const full = b && !BoxModel.free(b);
+  const seg = `<div class="seg${S.nudge ? ' nudge' : ''}" role="group" aria-label="Box size">${SIZES.map(n => `<button type="button" data-act="size" data-arg="${n}" data-k="seg${n}" aria-pressed="${!!b && b.size === n}"><b>${n}</b><small>from ${money(n * MINP)}</small></button>`).join('')}</div>`;
+  const stage = b
+    ? `${seg}${boxView()}${tallyView()}${full ? '<p class="ready">Your box is ready.</p>' : ''}`
+    : `${seg}<div class="box-empty">Choose a size above.<br>Every box takes any mix of the six flavours.</div>`;
+  const list = `<ul class="flist">${FLAVOURS.map(f => `<li class="${S.add === 'brush' && S.brush === f.id ? 'on' : ''}"><button type="button" class="tap" data-act="tapFlavour" data-arg="${f.id}" data-k="t${f.id}"${S.add === 'brush' ? ` aria-pressed="${S.brush === f.id}"` : ` aria-label="Add a ${f.name}"`}>${disc(f.id)}<span><span class="name">${f.name}</span><span class="each">${money(f.price)} each</span></span></button>${stepper(f.id)}</li>`).join('')}</ul>`;
+  const finish = full
+    ? `<p class="summary">${summary()}</p><div class="finish send">${sendButtons()}</div>`
+    : `<div class="finish"><button type="button" class="btn" data-act="next" data-k="finish" aria-disabled="true">${b ? `${plural(BoxModel.free(b), 'more pop')} to go` : 'Choose a size'}</button></div>`;
+  return `<section class="b"><div class="b-head"><h2>Create your box</h2><p class="lede">Choose a size, then fill it with any mix of the six.</p></div>
+    <div class="b-grid"><div class="stage">${stage}</div>
+    <div class="panel">${noteView()}${b ? hintView() : ''}${list}${shortcutsView()}${finish}</div></div></section>`;
+}
+
+/* ----- prototype chrome ----- */
+function panelView() {
+  const r = (name, val, label) => `<label><input type="radio" name="${name}" value="${val}"${S[name] === val ? ' checked' : ''}> <span>${label}</span></label>`;
+  const b = S.box; const c = b ? BoxModel.counts(b) : {};
+  return `<h4>Flow</h4>${r('v', 'A', 'A: step by step (size, fill, your box)')}${r('v', 'B', 'B: one screen (size and flavours side by side)')}
+    <h4>Adding and taking out</h4>${r('add', 'count', 'Tap a flavour adds one; tap a pop in the box takes it out')}${r('add', 'brush', 'Choose a flavour, then tap slots to place or swap it')}
+    <h4>Box full, another flavour tapped</h4>${r('full', 'block', 'Say so, offer the next size up')}${r('full', 'swap', 'Swap out the newest pop')}
+    <h4>Smaller size than the pops in it</h4>${r('down', 'undo', 'Take out the newest, offer Undo')}${r('down', 'ask', 'Ask first')}
+    <h4>Box on a phone (≤700px)</h4>${r('phone', 'land', 'Landscape: 3×2, 4×3, 6×4')}${r('phone', 'port', 'Portrait: 2×3, 3×4, 4×6')}
+    <h4>B opens with</h4>${r('bstart', '12', 'A box of 12 already chosen')}${r('bstart', 'none', 'No size yet')}
+    <h4>State</h4><dl class="state"><dt>Flow</dt><dd>${S.v}${S.v === 'A' ? `, step ${S.step}` : ''}</dd><dt>Size</dt><dd>${b ? b.size : 'none'}</dd>
+    <dt>Filled</dt><dd>${b ? `${BoxModel.filled(b)} of ${b.size}` : '–'}</dd><dt>Pops</dt><dd>${b && BoxModel.filled(b) ? IDS.filter(f => c[f]).map(f => `${c[f]} ${BY[f].name}`).join(', ') : '–'}</dd>
+    <dt>Total</dt><dd>${money(totalNow())}</dd><dt>Brush</dt><dd>${S.add === 'brush' ? BY[S.brush].name : 'off'}</dd>
+    <dt>Last</dt><dd><ol>${S.log.map(l => `<li>${l}</li>`).join('') || '<li>nothing yet</li>'}</ol></dd></dl>
+    <button type="button" class="reset" data-p="reset">Start over</button>`;
+}
+function syncURL() {
+  const p = new URLSearchParams();
+  p.set('v', S.v); if (S.add !== 'count') p.set('add', S.add); if (S.full !== 'block') p.set('full', S.full);
+  if (S.down !== 'undo') p.set('down', S.down); if (S.phone !== 'land') p.set('phone', S.phone); if (S.bstart !== '12') p.set('bstart', S.bstart);
+  history.replaceState(null, '', '?' + p.toString());
+}
+function render() {
+  const k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  const app = document.getElementById('app');
+  app.innerHTML = S.v === 'A' ? viewA() : viewB();
+  document.getElementById('pcur').textContent = S.v === 'A' ? 'A: step by step' : 'B: one screen';
+  const pp = document.getElementById('ppanel'); pp.hidden = !S.panel; if (S.panel) pp.innerHTML = panelView();
+  document.querySelector('[data-p=panel]').setAttribute('aria-expanded', S.panel);
+  if (k) { const el = app.querySelector(`[data-k="${k}"]`); if (el) el.focus({ preventScroll: true }); }
+  syncURL();
+}
+function copySummary() { try { navigator.clipboard.writeText(summary()); } catch (e) { /* file:// may refuse; it is a stub */ } }
+
+/* ================= wiring ================= */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (a) { act(a.dataset.act, a.dataset.arg); return; }
+  const p = e.target.closest('[data-p]'); if (!p) return;
+  if (p.dataset.p === 'prev' || p.dataset.p === 'next') switchFlow();
+  if (p.dataset.p === 'panel') { S.panel = !S.panel; render(); }
+  if (p.dataset.p === 'reset') { initBox(); render(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.name || !(t.name in S)) return;
+  S[t.name] = t.value;
+  if (t.name === 'v') { initBox(); }
+  if (t.name === 'bstart' && S.v === 'B') initBox();
+  render();
+});
+function switchFlow() { S.v = S.v === 'A' ? 'B' : 'A'; initBox(); render(); }
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (e.target.closest('main')) return; switchFlow(); }
+});
+phoneMQ.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>
