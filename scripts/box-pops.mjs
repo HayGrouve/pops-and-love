@@ -11,7 +11,7 @@
 //                                the ball all round, its cut edge catching the light as on an empty hole, with the contact shadow
 //                                where the ball goes in. From the same scene: the empty box's lip, the board with the unseen
 //                                ball's shadow, and a white ball with and without the box.
-//   box-pop-<flavour>-<0-3>-<hash>.webp     one top-down pop per flavour and speckle variant, drawn by the hero's renderer.
+//   box-pop-<flavour>-<0-4>-<hash>.webp     one top-down pop per flavour and speckle variant, drawn by the hero's renderer.
 // and lib/box-art.ts: per box the picture's size, where the box is in it, the pop and hole radii, every slot centre and the
 // files; the pop files; the per-slot size table (+-2%) and the speckle-variant rule.
 //
@@ -60,10 +60,10 @@ const BLENDER = process.env.BLENDER || join(homedir(), '.local/opt/blender-4.2.2
 const TEX_ZIP = { url: 'https://ambientcg.com/get?file=Paper001_2K-JPG.zip', sha256: '21b3b955d9cd8bd6c83ebac6a71f7dcbaea819d28b6a0f82a1a3805f67793dcb' };
 // the flavours in the guide's order, as dictionaries/types.ts lists them
 const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
-const VARIANTS = 4;                     // one per slot of a 2x2 tile, so no two neighbouring pops share a picture
-const SPECKLE_TURN = [0, 90, 180, 270]; // degrees, per variant
-const TONE = [1, 0.97, 1.03, 0.985];    // the coating's brightness, per variant
-const POP_D = 280;                  // px across: 2x the biggest slot's pop (#25: about 133 css px x 0.9 at most)
+const VARIANTS = 5;                         // see popVariant in lib/box-art.ts: no two pops near each other share a picture
+const SPECKLE_TURN = [0, 72, 144, 216, 288]; // degrees, per variant
+const TONE = [1, 0.97, 1.03, 0.985, 1.015];  // the coating's brightness, per variant
+const POP_D = 256;                  // px across: 2x the biggest slot's pop (#25: about 133 css px x 0.9 at most, so 240)
 const POP_PAD = 2;                  // transparent margin round the ball
 const LIGHT = { el: 50, az: 125 };  // the sun, degrees: elevation, and azimuth from right towards the top of the picture
 const SHEEN = { k: 0.06, p: 10 };   // the pops' satin sheen: strength (linear) and spread
@@ -359,7 +359,7 @@ const SUN = [Math.cos(rad(LIGHT.el)) * Math.cos(rad(LIGHT.az)), -Math.cos(rad(LI
 
 // ---- Writing files. Each role (box-12-rim-, box-pop-lemon-2-, ...) has one file. A new one within 2 levels of the committed one
 // keeps the committed file (see Reproducing above); anything of a role not written this run is removed at the end.
-const MINE = new RegExp(`^box-(?:(?:6|12|24)(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-3])-[0-9a-f]{8}\\.webp$`);
+const MINE = new RegExp(`^box-(?:(?:6|12|24)(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-4])-[0-9a-f]{8}\\.webp$`);
 const before = readdirSync(OUT).filter((f) => MINE.test(f));
 const keep = new Set();
 let sameAsBefore = 0;
@@ -650,7 +650,7 @@ const boxes = {};
 for (const n of Object.keys(SIZES).map(Number)) {
   const { art, bytes } = await makeBox(n);
   boxes[n] = art;
-  console.log(`  worst case on screen (box, shadow, rim and all 24 pops): ${((bytes + pops.bytes) / 1024).toFixed(0)} KB`);
+  console.log(`  worst case on screen (box, shadow, rim and all 30 pops): ${((bytes + pops.bytes) / 1024).toFixed(0)} KB`);
 }
 const data = {
   boxes,
@@ -700,7 +700,7 @@ export interface BoxArt {
 
 const data = /* data */ ${JSON.stringify(data)} /* end data */ as const satisfies {
   boxes: Record<BoxSize, BoxArt>;
-  pops: Record<FlavourId, readonly [string, string, string, string]>;
+  pops: Record<FlavourId, readonly [string, string, string, string, string]>;
   popSide: number;
   popBall: number;
   slotScale: Record<BoxSize, readonly number[]>;
@@ -708,20 +708,20 @@ const data = /* data */ ${JSON.stringify(data)} /* end data */ as const satisfie
 
 /** The three boxes' pictures */
 export const boxArt: Readonly<Record<BoxSize, BoxArt>> = data.boxes;
-/** Each flavour's pop, in four speckle variants */
-export const popSrc: Readonly<Record<FlavourId, readonly [string, string, string, string]>> = data.pops;
+/** Each flavour's pop, in five speckle variants */
+export const popSrc: Readonly<Record<FlavourId, readonly [string, string, string, string, string]>> = data.pops;
 /** A pop image's side over its ball's diameter (the image has a little transparent margin) */
 export const POP_SIDE_PER_BALL = data.popSide / data.popBall;
 /** Per box size, each slot's pop size (about +-2%), by slot index: apply with CSS \`scale\` */
 export const slotScale: Readonly<Record<BoxSize, readonly number[]>> = data.slotScale;
 /**
- * Which speckle variant a slot's pop uses: (row mod 2) * 2 + (column mod 2), a 2x2 tile over the box. Stable, and of a slot's
- * eight neighbours (side by side, above and below, and all four diagonals) none uses the same variant, so two pops of one
- * flavour never share a picture when they touch. It doesn't depend on the flavour.
+ * Which speckle variant a slot's pop uses: (column + 2 * row) mod 5. Stable, and no slot shares its variant with any slot one or
+ * two places away along its row, its column or either diagonal, so pops of one flavour near each other never share a picture.
+ * It doesn't depend on the flavour.
  */
-export function popVariant(size: BoxSize, slot: number): 0 | 1 | 2 | 3 {
+export function popVariant(size: BoxSize, slot: number): 0 | 1 | 2 | 3 | 4 {
   const { cols } = boxArt[size];
-  return (((Math.floor(slot / cols) % 2) * 2 + (slot % cols) % 2)) as 0 | 1 | 2 | 3;
+  return (((slot % cols) + 2 * Math.floor(slot / cols)) % 5) as 0 | 1 | 2 | 3 | 4;
 }
 `,
 );

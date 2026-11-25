@@ -211,6 +211,13 @@ def card(name, core=False, corners=False):
                          ramp(math_node('ABSOLUTE', xyz0.outputs['Y']), H / 2 - 3, H / 2))
         edge = math_node('MINIMUM', math_node('ADD', edge, math_node('MULTIPLY', near, 0.8)), 1)
         edge = math_node('MULTIPLY', edge, ramp(math_node('SUBTRACT', 1, dot.outputs['Value']), 0.002, 0.03))
+        # and the rolled top edge rubbed paler in broken lines along it, more so towards the corners
+        pos = N.new('ShaderNodeSeparateXYZ')
+        Lk.new(geo.outputs['Position'], pos.inputs['Vector'])
+        fold = ramp(pos.outputs['Z'], RIM - 0.16, RIM - 0.02)
+        streak = ramp(noise(0.9, 2, 0.5, geo.outputs['Position']), 0.38, 0.62)
+        rub = math_node('MULTIPLY', fold, math_node('MAXIMUM', math_node('MULTIPLY', streak, 0.6), math_node('MULTIPLY', near, 0.9)))
+        edge = math_node('MAXIMUM', edge, rub)
     wear = edge
     lift = math_node('ADD', math_node('MULTIPLY', wear, 5.0), 1)   # up to 6x paler where worn (still a dark grey)
     k = math_node('MULTIPLY', drift, lift)
