@@ -127,7 +127,7 @@ give the files new names (in the script and in `components/Home.tsx` and `compon
 year. `--preview <dir>` writes only a quick look at the wide crop and the pops' outlines.
 
 The pictures of "Create your box" are generated too: `node scripts/box-pops.mjs` writes the three empty boxes (6, 12 and 24,
-seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 18 pops (six flavours, three
+seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 24 pops (six flavours, four
 speckle variants each) as `public/img/box-*`, and `lib/box-art.ts`, which tells the page where every slot is in each picture and
 how to layer them (the box, then all the shadows, all the pops, all the rims). The boxes are rendered in Blender 4.2 LTS
 (`scripts/box-picture.py`; the portable Linux tarball unpacked into `~/.local/opt`, or `BLENDER=/path/to/blender`) with the CC0

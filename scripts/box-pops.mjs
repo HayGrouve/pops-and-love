@@ -11,7 +11,7 @@
 //                                the ball all round, its cut edge catching the light as on an empty hole, with the contact shadow
 //                                where the ball goes in. From the same scene: the empty box's lip, the board with the unseen
 //                                ball's shadow, and a white ball with and without the box.
-//   box-pop-<flavour>-<0|1|2>-<hash>.webp   one top-down pop per flavour and speckle variant, drawn by the hero's renderer.
+//   box-pop-<flavour>-<0-3>-<hash>.webp     one top-down pop per flavour and speckle variant, drawn by the hero's renderer.
 // and lib/box-art.ts: per box the picture's size, where the box is in it, the pop and hole radii, every slot centre and the
 // files; the pop files; the per-slot size table (+-2%) and the speckle-variant rule.
 //
@@ -58,11 +58,11 @@ const WORK = join(tmpdir(), 'box-pops-work');
 const TEX = join(tmpdir(), 'box-pops-tex');
 const BLENDER = process.env.BLENDER || join(homedir(), '.local/opt/blender-4.2.23-linux-x64/blender');
 const TEX_ZIP = { url: 'https://ambientcg.com/get?file=Paper001_2K-JPG.zip', sha256: '21b3b955d9cd8bd6c83ebac6a71f7dcbaea819d28b6a0f82a1a3805f67793dcb' };
-// the flavours in the guide's order, as dictionaries/types.ts lists them (the variant rule counts in this order)
+// the flavours in the guide's order, as dictionaries/types.ts lists them
 const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
-const VARIANTS = 3;
-const SPECKLE_TURN = [0, 120, 240]; // degrees, per variant
-const TONE = [1, 0.97, 1.03];       // the coating's brightness, per variant
+const VARIANTS = 4;                     // one per slot of a 2x2 tile, so no two neighbouring pops share a picture
+const SPECKLE_TURN = [0, 90, 180, 270]; // degrees, per variant
+const TONE = [1, 0.97, 1.03, 0.985];    // the coating's brightness, per variant
 const POP_D = 280;                  // px across: 2x the biggest slot's pop (#25: about 133 css px x 0.9 at most)
 const POP_PAD = 2;                  // transparent margin round the ball
 const LIGHT = { el: 50, az: 125 };  // the sun, degrees: elevation, and azimuth from right towards the top of the picture
@@ -359,7 +359,7 @@ const SUN = [Math.cos(rad(LIGHT.el)) * Math.cos(rad(LIGHT.az)), -Math.cos(rad(LI
 
 // ---- Writing files. Each role (box-12-rim-, box-pop-lemon-2-, ...) has one file. A new one within 2 levels of the committed one
 // keeps the committed file (see Reproducing above); anything of a role not written this run is removed at the end.
-const MINE = new RegExp(`^box-(?:(?:6|12|24)(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-2])-[0-9a-f]{8}\\.webp$`);
+const MINE = new RegExp(`^box-(?:(?:6|12|24)(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-3])-[0-9a-f]{8}\\.webp$`);
 const before = readdirSync(OUT).filter((f) => MINE.test(f));
 const keep = new Set();
 let sameAsBefore = 0;
@@ -452,7 +452,7 @@ async function makePops() {
     files[f] = [];
     for (let v = 0; v < VARIANTS; v++) {
       const buf = await pop(SPK, shades[f], guide, turnLight, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v])
-        .webp({ quality: 82, alphaQuality: 90, effort: 6 }).toBuffer();
+        .webp({ quality: 78, alphaQuality: 90, effort: 6 }).toBuffer();
       const e = await emit(`box-pop-${f}-${v}-`, buf);
       files[f].push(e.src);
       bytes += e.bytes;
@@ -517,7 +517,7 @@ async function tableShadow(alpha, W, H) {
     const pad = Math.ceil(3 * sigma) + Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
     const big = await sharp(mask, { raw: { width: W, height: H, channels: 1 } })
       .extend({ top: pad, bottom: pad, left: pad, right: pad, background: '#000000' })
-      .blur(sigma).raw().toBuffer();
+      .blur(sigma).extractChannel(0).raw().toBuffer();
     const BW = W + 2 * pad, o = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const X = Math.round(x - dx) + pad, Y = Math.round(y - dy) + pad;
@@ -525,7 +525,7 @@ async function tableShadow(alpha, W, H) {
     }
     return o;
   };
-  const wide = await layer(0.007 * W, 0.012 * W, 0.022 * W, 0.62), near = await layer(0.0015 * W, 0.003 * W, 0.005 * W, 0.45);
+  const wide = await layer(0.007 * W, 0.012 * W, 0.018 * W, 0.78), near = await layer(0.0015 * W, 0.003 * W, 0.005 * W, 0.5);
   return wide.map((a, i) => 1 - (1 - a) * (1 - near[i]));
 }
 
@@ -573,13 +573,13 @@ async function makeBox(n) {
   // the rim, laid over the pop, in three bands outwards from the ball's centre:
   // - where the ball shows: black with the contact shadow's alpha (the white ball in the box over the same ball alone, divided by
   //   its value in the middle of the ball, so only the darkening near the lip is kept), softened so it doesn't draw an outline;
-  // - the lip, from LIP_IN inside the hole's edge out over its rounded bevel: the empty box's lip at the same angle (its grey cut
-  //   edge catching the light, so filled and empty holes match), stretched inwards over the ball's edge, and darkened a third as
-  //   much as the pop's shadow darkens the board just outside it;
+  // - the lip, from the hole's edge out over its rounded bevel: the empty box's lip at the same angle (its grey cut edge catching
+  //   the light; the opening the same size as an empty hole's, so filled and empty holes match), darkened a third as much as the
+  //   pop's shadow darkens the board just outside it;
   // - beyond: the shadow render (the board with the pop's shadow on it, the ball itself unseen), opaque to just past the biggest
   //   pop's edge and fading after, so it never hides a neighbour's shadow.
   const Ct = await linear16(contR.file), Al = await linear16(aloneR.file);
-  const hole = meta.holeR, bev = LIP_BEVEL / meta.cmPerPx, LIP_IN = 0.035 * R, lipIn = hole - LIP_IN, lipOut = hole + bev;
+  const hole = meta.holeR, bev = LIP_BEVEL / meta.cmPerPx, lipIn = hole, lipOut = hole + bev;
   const Q = Math.round(RIM_HALF * R), rs = 2 * Q, rim = Buffer.alloc(rs * rs * 4);
   const mid = [];
   for (let y = -Q; y < Q; y++) for (let x = -Q; x < Q; x++) {
@@ -599,7 +599,7 @@ async function makeBox(n) {
     // the lip, antialiased at both edges
     const lipA = Math.min(1, Math.max(0, d - lipIn + 0.5)) * Math.min(1, Math.max(0, lipOut - d + 0.5));
     if (lipA > 0) {
-      const rS = hole + (Math.min(d, lipOut) - lipIn) * (bev / (lipOut - lipIn)), sxp = bx + ex * rS, syp = by + ey * rS;
+      const rS = Math.min(d, lipOut), sxp = bx + ex * rS, syp = by + ey * rS;
       const ox = bx + ex * (lipOut + 3), oy = by + ey * (lipOut + 3);
       const shade = 0.7 + 0.3 * Math.min(1, sample(P, P.Y, ox, oy) / Math.max(1e-5, sample(E, E.Y, ox, oy)));
       const lc = [0, 1, 2].map((c) => sample(E, E.C[c], sxp, syp) * shade);
@@ -650,7 +650,7 @@ const boxes = {};
 for (const n of Object.keys(SIZES).map(Number)) {
   const { art, bytes } = await makeBox(n);
   boxes[n] = art;
-  console.log(`  worst case on screen (box, shadow, rim and all 18 pops): ${((bytes + pops.bytes) / 1024).toFixed(0)} KB`);
+  console.log(`  worst case on screen (box, shadow, rim and all 24 pops): ${((bytes + pops.bytes) / 1024).toFixed(0)} KB`);
 }
 const data = {
   boxes,
@@ -672,7 +672,7 @@ writeFileSync(
      ALL the shadows (shadowSide wide), then ALL the pops (2 * ballR * popSide / popBall wide, CSS \`scale\` from slotScale, never
      \`transform\`), then ALL the rims (rimSide wide), which lay each hole's lip over its pop's edge. Layer by layer, not slot by
      slot: a pop's shadow reaches its neighbours, so every shadow must be under every pop. */
-import { flavourIds, type FlavourId } from '@/dictionaries';
+import type { FlavourId } from '@/dictionaries';
 import type { BoxSize } from '@/lib/box';
 
 export interface BoxArt {
@@ -700,7 +700,7 @@ export interface BoxArt {
 
 const data = /* data */ ${JSON.stringify(data)} /* end data */ as const satisfies {
   boxes: Record<BoxSize, BoxArt>;
-  pops: Record<FlavourId, readonly [string, string, string]>;
+  pops: Record<FlavourId, readonly [string, string, string, string]>;
   popSide: number;
   popBall: number;
   slotScale: Record<BoxSize, readonly number[]>;
@@ -708,19 +708,20 @@ const data = /* data */ ${JSON.stringify(data)} /* end data */ as const satisfie
 
 /** The three boxes' pictures */
 export const boxArt: Readonly<Record<BoxSize, BoxArt>> = data.boxes;
-/** Each flavour's pop, in three speckle variants */
-export const popSrc: Readonly<Record<FlavourId, readonly [string, string, string]>> = data.pops;
+/** Each flavour's pop, in four speckle variants */
+export const popSrc: Readonly<Record<FlavourId, readonly [string, string, string, string]>> = data.pops;
 /** A pop image's side over its ball's diameter (the image has a little transparent margin) */
 export const POP_SIDE_PER_BALL = data.popSide / data.popBall;
 /** Per box size, each slot's pop size (about +-2%), by slot index: apply with CSS \`scale\` */
 export const slotScale: Readonly<Record<BoxSize, readonly number[]>> = data.slotScale;
 /**
- * Which speckle variant a slot's pop uses: (row + column + the flavour's place in the guide) mod 3. Stable, and two pops of one
- * flavour side by side or one above the other never share a picture.
+ * Which speckle variant a slot's pop uses: (row mod 2) * 2 + (column mod 2), a 2x2 tile over the box. Stable, and of a slot's
+ * eight neighbours (side by side, above and below, and all four diagonals) none uses the same variant, so two pops of one
+ * flavour never share a picture when they touch. It doesn't depend on the flavour.
  */
-export function popVariant(size: BoxSize, slot: number, flavour: FlavourId): 0 | 1 | 2 {
+export function popVariant(size: BoxSize, slot: number): 0 | 1 | 2 | 3 {
   const { cols } = boxArt[size];
-  return ((Math.floor(slot / cols) + (slot % cols) + flavourIds.indexOf(flavour)) % 3) as 0 | 1 | 2;
+  return (((Math.floor(slot / cols) % 2) * 2 + (slot % cols) % 2)) as 0 | 1 | 2 | 3;
 }
 `,
 );

@@ -143,8 +143,8 @@ board = cube('board', IW - 0.04, IH - 0.04, 0.1, (0, 0, -T - SLEEVE - 0.05))
 # no table: the box's shadow on the page is drawn by box-pops.mjs (soft, on all sides), so the picture is the box alone
 
 # ---- the card: ambientCG Paper001 tinted to a soft-touch black, a faint velvet sheen, almost no gloss; and the wear that keeps
-# it from looking computer-perfect: uneven tone across the board, a few faint scuffs (paler, a touch glossier), the folded edges
-# rubbed a little paler, and on the insert the board's grey core showing on the cut lip of each hole.
+# it from looking computer-perfect: uneven tone across the board, the folds, corners and hole lips burnished a little paler in
+# streaks along them (most at the box's corners), and on the insert the board's grey core showing on the cut lip of each hole.
 def card(name, core=False, corners=False):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -195,8 +195,6 @@ def card(name, core=False, corners=False):
 
     # tone: the paper's colour times black, times a slow +-7% drift across the board
     drift = math_node('ADD', math_node('MULTIPLY', noise(0.09, 2, 0.5), 1.1), 0.45)
-    # scuffs: a few soft patches where the coating is rubbed (paler, glossier)
-    scuff = ramp(noise(0.33, 8, 0.62), 0.63, 0.75)
     # rubbed edges: where the shading normal of a 0.04 cm round-over leaves the face normal, i.e. on folds and corners, broken up
     bev = N.new('ShaderNodeBevel')
     bev.inputs['Radius'].default_value = 0.04
@@ -205,7 +203,7 @@ def card(name, core=False, corners=False):
     dot.operation = 'DOT_PRODUCT'
     Lk.new(bev.outputs['Normal'], dot.inputs[0])
     Lk.new(geo.outputs['Normal'], dot.inputs[1])
-    edge = math_node('MULTIPLY', ramp(math_node('SUBTRACT', 1, dot.outputs['Value']), 0.002, 0.03), ramp(noise(0.7, 3, 0.5), 0.45, 0.7))
+    edge = math_node('MULTIPLY', ramp(math_node('SUBTRACT', 1, dot.outputs['Value']), 0.002, 0.03), ramp(noise(0.7, 3, 0.5), 0.4, 0.65))
     if corners:   # a box's corners take the most handling: its folds are rubbed palest there
         xyz0 = N.new('ShaderNodeSeparateXYZ')
         Lk.new(tc.outputs['Object'], xyz0.inputs['Vector'])
@@ -213,7 +211,7 @@ def card(name, core=False, corners=False):
                          ramp(math_node('ABSOLUTE', xyz0.outputs['Y']), H / 2 - 3, H / 2))
         edge = math_node('MINIMUM', math_node('ADD', edge, math_node('MULTIPLY', near, 0.8)), 1)
         edge = math_node('MULTIPLY', edge, ramp(math_node('SUBTRACT', 1, dot.outputs['Value']), 0.002, 0.03))
-    wear = math_node('MAXIMUM', math_node('MULTIPLY', scuff, 0.45), edge)
+    wear = edge
     lift = math_node('ADD', math_node('MULTIPLY', wear, 5.0), 1)   # up to 6x paler where worn (still a dark grey)
     k = math_node('MULTIPLY', drift, lift)
     tint = N.new('ShaderNodeMix')
