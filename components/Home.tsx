@@ -12,7 +12,7 @@ import { CONTACT } from '@/lib/site';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 
-/** The logo (scripts/logo.mjs): "Pops", the mascot and "Love", cut out of the owner's artwork, 2718×1136 at full size */
+/** The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork, 2718×1136 at full size */
 const LOGO_RATIO = 2718 / 1136;
 const logoSrcSet = (widths: number[]) => widths.map((w) => `/img/logo-${w}.webp ${w}w`).join(', ');
 
