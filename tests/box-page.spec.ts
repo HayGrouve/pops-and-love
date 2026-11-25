@@ -1,0 +1,234 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { flavourIds, getDictionary } from '../dictionaries';
+import { htmlLang } from '../lib/i18n';
+import { flavourPrices } from '../lib/prices';
+import { decimalPrice } from '../lib/seo';
+import { CONTACT, CONTENT_UPDATED } from '../lib/site';
+
+/*
+ * The page around Create your box, with the section showing (sample server, port 3100; #31 "box-page.spec.ts"): "Order a box",
+ * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Expected copy is written out here from
+ * #24, #28 and #29, not read from the dictionaries, so a wrong string in a dictionary fails.
+ *
+ * Still to come with the section itself (slice 4): the "Sample prices, not real" line, prices only inside the section, its data-rise
+ * reveal, and the console and CSP check with the builder driven to step 3 and Send pressed.
+ */
+
+const locales = ['en', 'bg'] as const;
+
+/** The page's text with its no-break spaces and word joiners as plain text, so the copy reads as the tickets wrote it */
+const plain = (text: string) => text.replace(/ /g, ' ').replace(/⁠/g, '').replace(/\s+/g, ' ').trim();
+
+async function texts(page: Page, selector: string) {
+  return (await page.locator(selector).allTextContents()).map(plain);
+}
+
+const copy = {
+  en: {
+    how: [
+      ['Fill your box', 'Pick 6, 12 or 24 and mix the flavours. You see the price as you go.'],
+      ['Send it to us', 'In one message, with your date. Order at least 5 days ahead.'],
+      ['Collect or have it delivered', 'Fresh on the day, boxed and ready to give. Delivery is extra, priced when you order.'],
+    ],
+    closeTitle: 'Something bigger in mind?',
+    closeBody: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
+    description:
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6, 12 or 24 and see the price as you go.',
+    privacyDescription:
+      'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
+    four: 'Four things may be saved in your browser',
+    allFour: 'You can delete all four at any time',
+    messages:
+      'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
+    popsBox:
+      'Your box while you put it together: its size and the flavours in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
+  },
+  bg: {
+    how: [
+      ['Напълни кутията', 'Избери 6, 12 или 24 и комбинирай вкусовете. Цената виждаш, докато избираш.'],
+      ['Изпрати ни я', 'С едно съобщение, заедно с датата. Поръчай поне 5 дни предварително.'],
+      ['Вземи на място или с доставка', 'Приготвяме ги в самия ден – в кутия и готови за подарък. Доставката се доплаща.'],
+    ],
+    closeTitle: 'Нещо по-голямо?',
+    closeBody: 'Събитие, макарони, торта или просто въпрос? Обади се или ни пиши и ще го измислим заедно.',
+    description:
+      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия с 6, 12 или 24 броя и виж цената, докато избираш.',
+    privacyDescription:
+      'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
+    four: 'само четири неща',
+    allFour: 'Можеш да изтриеш и четирите',
+    messages:
+      'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената, датата и как искаш да получиш поръчката. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
+    popsBox:
+      'Кутията ти, докато я подреждаш – размерът и вкусовете в нея. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
+  },
+} as const;
+
+/** Collects console errors, uncaught exceptions and CSP violations from the moment the page starts loading */
+async function watch(page: Page) {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console: ${message.text()} (${message.location().url})`);
+  });
+  page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`);
+    });
+  });
+  return problems;
+}
+
+async function head(page: Page, selector: string) {
+  return page.locator(`head ${selector}`).getAttribute('content');
+}
+
+async function jsonLd(page: Page) {
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(blocks).toHaveLength(1);
+  return JSON.parse(blocks[0]);
+}
+
+for (const locale of locales) {
+  const c = copy[locale];
+  const t = getDictionary(locale);
+
+  test.describe(`/${locale}`, () => {
+    test('nav and hero "Order a box" go to the section', async ({ page, isMobile }) => {
+      await page.goto(`/${locale}`);
+      const nav = page.locator('.nav__actions a', { hasText: t.nav.cta });
+      await expect(nav).toHaveAttribute('href', '#box');
+      // the phone hides the nav's two links (the hero's buttons right below do the same); the hero's is the one it shows
+      if (isMobile) await expect(nav).toBeHidden();
+      else await expect(nav).toBeVisible();
+      const hero = page.locator('.hero a.btn');
+      await expect(hero).toHaveText(t.hero.cta);
+      await expect(hero).toHaveAttribute('href', '#box');
+      await expect(hero).toBeVisible();
+      // nothing else changed its target: the flavours links and the footer's How to order
+      await expect(page.locator('.hero a.link')).toHaveAttribute('href', '#flavours');
+      await expect(page.locator('.footer a[href="#how"]')).toHaveCount(1);
+      await expect(page.locator('a[href="#how"]')).toHaveCount(1);
+    });
+
+    test('How to order carries the flag-on steps', async ({ page }) => {
+      await page.goto(`/${locale}`);
+      expect(await texts(page, '#how .steps h3')).toEqual(c.how.map(([title]) => title));
+      expect(await texts(page, '#how .steps p')).toEqual(c.how.map(([, body]) => body));
+    });
+
+    test('the call section: its new words, the phone button, then Viber, WhatsApp, email, Instagram, TikTok', async ({ page }) => {
+      await page.goto(`/${locale}`);
+      expect(plain(await page.locator('#order-title').innerText())).toBe(c.closeTitle);
+      expect(plain(await page.locator('#order > p').first().innerText())).toBe(c.closeBody);
+      await expect(page.locator('#order .close__cta a')).toHaveAttribute('href', `tel:${CONTACT.telephone}`);
+      const links = page.locator('#order .close__links a');
+      expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([
+        'viber://chat?number=%2B359878837052',
+        'https://wa.me/359878837052',
+        `mailto:${CONTACT.email}`,
+        CONTACT.instagram,
+        CONTACT.tiktok,
+      ]);
+      expect((await links.allInnerTexts()).map(plain)).toEqual([
+        'Viber',
+        'WhatsApp',
+        CONTACT.email,
+        `Instagram ${CONTACT.instagramHandle}`,
+        `TikTok ${CONTACT.tiktokHandle}`,
+      ]);
+      // every link carries its small line icon, decoration only
+      await expect(links.locator('svg.icon[aria-hidden="true"]')).toHaveCount(5);
+    });
+
+    test('meta: the flag-on description everywhere it goes; the title and the preview image unchanged', async ({ page }) => {
+      await page.goto(`/${locale}`);
+      await expect(page).toHaveTitle(t.meta.title);
+      expect(await head(page, 'meta[name="description"]')).toBe(c.description);
+      expect(await head(page, 'meta[property="og:description"]')).toBe(c.description);
+      expect(await head(page, 'meta[name="twitter:description"]')).toBe(c.description);
+      expect(await head(page, 'meta[property="og:image"]')).toMatch(new RegExp(`/${locale}/og-image\\.jpg$`));
+      const graph = (await jsonLd(page))['@graph'];
+      expect(graph.find((node: { '@type': string }) => node['@type'] === 'Bakery').description).toBe(c.description);
+      expect(graph.find((node: { '@type': string }) => node['@type'] === 'WebPage').description).toBe(c.description);
+    });
+
+    test('JSON-LD: one plain Offer per flavour MenuItem, and nothing else changed', async ({ page }) => {
+      await page.goto(`/${locale}`);
+      const data = await jsonLd(page);
+      const text = JSON.stringify(data);
+      for (const word of ['AggregateOffer', 'priceRange', 'Product', 'priceSpecification', 'valueAddedTaxIncluded']) {
+        expect(text).not.toContain(word);
+      }
+      const items = data['@graph'][0].hasMenu.hasMenuSection.hasMenuItem;
+      expect(items).toHaveLength(6);
+      expect(text.match(/"@type":"Offer"/g)).toHaveLength(6);
+      items.forEach((item: { '@id': string; offers: unknown }, i: number) => {
+        const id = flavourIds[i];
+        expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));
+        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(flavourPrices[id].cents), priceCurrency: 'EUR' });
+      });
+      // without the offers and the descriptions, it is exactly the golden flag-off JSON-LD: ids, names, images, the menu's url
+      const golden = JSON.parse(readFileSync(`${__dirname}/box-flag-off.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8'));
+      for (const item of items) delete item.offers;
+      for (const node of [...data['@graph'], ...golden['@graph']]) if ('description' in node) node.description = '(description)';
+      expect(data).toEqual(golden);
+    });
+
+    test('no console errors and no CSP violations', async ({ page }) => {
+      const problems = await watch(page);
+      await page.goto(`/${locale}`);
+      await expect(page.locator('.pops.live')).toHaveCount(1);
+      await page.locator('#order').scrollIntoViewIfNeeded();
+      await page.goto(`/${locale}/privacy`);
+      await expect(page.locator('main h1')).toBeVisible();
+      expect(problems).toEqual([]);
+    });
+  });
+
+  test.describe(`/${locale}/privacy`, () => {
+    test('the saved box, "four things", and the messages-and-calls paragraph after the email one', async ({ page }) => {
+      await page.goto(`/${locale}/privacy`);
+      const main = page.locator('main');
+      const body = plain(await main.innerText());
+      expect(body).toContain(c.four);
+      expect(body).toContain(c.allFour);
+      expect(body).not.toMatch(locale === 'en' ? /Three things|all three/ : /само три неща|и трите/);
+      // the items in order: the saved box after pops-talked
+      expect(await texts(page, 'main dl dt')).toEqual([
+        'NEXT_LOCALE',
+        'pops-talked',
+        'pops-box',
+        locale === 'en' ? 'Offline copies' : 'Офлайн копия',
+      ]);
+      await expect(page.locator('main dl dt').nth(2).locator('code')).toHaveText('pops-box');
+      expect(plain(await page.locator('main dl dd').nth(2).innerText())).toBe(c.popsBox);
+      // "Orders and messages": the email paragraph, then the new one
+      const ordersTitle = t.privacy.sections.find((section) => section.id === 'orders')!.title;
+      const orders = page.locator('main section').filter({ has: page.locator('h2', { hasText: ordersTitle }) });
+      const paragraphs = (await orders.locator('p').allTextContents()).map(plain);
+      expect(paragraphs).toHaveLength(4);
+      expect(paragraphs[0]).toMatch(locale === 'en' ? /^When you email us/ : /^Когато ни пишеш по имейл/);
+      expect(paragraphs[1]).toBe(c.messages);
+    });
+
+    test('"Last updated" follows CONTENT_UPDATED.privacy; the nav\'s "Order a box" goes to the section', async ({ page }) => {
+      await page.goto(`/${locale}/privacy`);
+      const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(`${CONTENT_UPDATED.privacy}T00:00:00Z`),
+      );
+      await expect(page.locator('.legal__updated time')).toHaveAttribute('datetime', CONTENT_UPDATED.privacy);
+      await expect(page.locator('.legal__updated time')).toHaveText(updated);
+      await expect(page.locator('.nav__actions a', { hasText: t.nav.cta })).toHaveAttribute('href', `/${locale}#box`);
+    });
+
+    test('meta: the flag-on description, the title unchanged', async ({ page }) => {
+      await page.goto(`/${locale}/privacy`);
+      await expect(page).toHaveTitle(t.privacy.meta.title);
+      expect(await head(page, 'meta[name="description"]')).toBe(c.privacyDescription);
+      expect(await head(page, 'meta[property="og:description"]')).toBe(c.privacyDescription);
+      expect(await head(page, 'meta[name="twitter:description"]')).toBe(c.privacyDescription);
+    });
+  });
+}

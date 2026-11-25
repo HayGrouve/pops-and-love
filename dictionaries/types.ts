@@ -41,6 +41,8 @@ export interface Dictionary {
   meta: {
     title: string;
     description: string;
+    /** `description` once Create your box shows (sample and live price modes, lib/page-copy.ts): only the last sentence differs (#28) */
+    descriptionBox: string;
   };
   skip: string;
   nav: {
@@ -84,12 +86,16 @@ export interface Dictionary {
   how: {
     title: string;
     steps: [Step, Step, Step];
+    /** `steps` once Create your box shows (#24): fill the box, send it, collect or have it delivered */
+    stepsBox: [Step, Step, Step];
     alt: string;
   };
   close: {
     /** Set lines; the last is italic */
     title: string[];
     body: string;
+    /** `title` and `body` once Create your box shows (#24): the call section becomes the place for anything the builder doesn't cover */
+    box: { title: string[]; body: string };
     /** The order button's spoken label before the phone number, e.g. "Call" (the button shows only the icon and the number) */
     cta: string;
   };
@@ -134,8 +140,22 @@ export interface PrivacyCopy {
   /** "Last updated", before the date (lib/site.ts CONTENT_UPDATED.privacy) */
   updated: string;
   intro: string;
-  /** Each section: a heading, then paragraphs and lists of cookie/storage entries in order */
-  sections: { title: string; body: (string | PrivacyItem[])[] }[];
+  /**
+   * Each section: a heading, then paragraphs and lists of cookie/storage entries in order. `id` names the two sections that change
+   * once Create your box shows (lib/page-copy.ts).
+   */
+  sections: { id?: 'storage' | 'orders'; title: string; body: (string | PrivacyItem[])[] }[];
+  /**
+   * What changes once Create your box shows (sample and live price modes, lib/page-copy.ts; #24, #28, #29):
+   * the meta description's last words; in "Cookies and storage", the sentences that count the items ("Four things", "all four")
+   * and the saved box's item after pops-talked; in "Orders and messages", after the email paragraph, the messages-and-calls
+   * paragraph, which names the order channels (lib/box-text.ts channelsPrivacyParagraph fills {channels} and {carriers}).
+   */
+  box: {
+    description: string;
+    storage: { intro: string; item: PrivacyItem; outro: string };
+    messages: { many: string; one: string };
+  };
 }
 
 /** One edge page: its <title>, the small label over the heading, the heading's two lines (the second italic), a sentence, and
@@ -267,9 +287,8 @@ export interface BoxCopy {
     date: string;
     delivery: string;
   };
-  /** Order channels in a sentence: "on Viber", „във Viber“; and the privacy paragraph that names them (#24) */
+  /** Order channels in a sentence: "on Viber", „във Viber“ (the privacy paragraph that names them is `privacy.box.messages`) */
   channels: {
     on: Record<OrderChannelId, string>;
-    privacy: { many: string; one: string };
   };
 }

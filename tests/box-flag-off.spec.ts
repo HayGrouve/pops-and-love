@@ -110,8 +110,16 @@ test.describe('golden snapshots from main', { tag: '@golden' }, () => {
   });
 });
 
-/* Targeted checks (issue #31, decision 3b) that Create your box's section makes true (slice 4 of #33). The links to it (nav, hero),
-   the JSON-LD offers and the privacy notice's count come with slice 6. */
+/* Targeted checks (issue #31, decision 3b), on desktop and the phone: the section and its pictures, scripts and storage (slice 4 of
+   #33); the links to it (nav, hero), the JSON-LD offers and the privacy notice's count (slice 6). */
+
+/** Every key in a parsed JSON value, at any depth */
+function keys(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(keys);
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([key, inner]) => [key, ...keys(inner)]);
+  return [];
+}
+
 test.describe('targeted checks', () => {
   test.use({ reducedMotion: 'reduce' });
 
@@ -171,5 +179,41 @@ test.describe('targeted checks', () => {
     await page.goto('/bg');
     await settled(page, '/bg');
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), SAVED_BOX_KEY)).toBeNull();
+  });
+
+  for (const locale of ['bg', 'en'] as const) {
+    test(`/${locale}: nothing links to the Create your box section; "Order a box" still goes to How to order`, async ({ page }) => {
+      await page.goto(`/${locale}`);
+      await expect(page.locator('a[href*="#box"], [aria-controls="box"]')).toHaveCount(0);
+      // the nav's link is in the page on the phone too, only not shown (the hero's buttons stand in for it)
+      await expect(page.locator('.nav__actions a[href="#how"]')).toHaveCount(1);
+      await expect(page.locator('.hero a.btn')).toHaveAttribute('href', '#how');
+    });
+
+    test(`/${locale}/privacy: the nav's "Order a box" goes to How to order`, async ({ page }) => {
+      await page.goto(`/${locale}/privacy`);
+      await expect(page.locator('a[href*="#box"]')).toHaveCount(0);
+      await expect(page.locator(`.nav__actions a[href="/${locale}#how"]`)).toHaveCount(1);
+    });
+
+    test(`/${locale}: no offers anywhere in the JSON-LD`, async ({ page }) => {
+      await page.goto(`/${locale}`);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(blocks.length).toBeGreaterThan(0);
+      for (const block of blocks) expect(keys(JSON.parse(block))).not.toContain('offers');
+    });
+  }
+
+  test('the privacy notice says "Three things may be saved", with no saved box and no messages paragraph', async ({ page }) => {
+    await page.goto('/en/privacy');
+    await expect(page.locator('main')).toContainText('Three things may be saved in your browser');
+    await expect(page.locator('main')).toContainText('You can delete all three');
+    await expect(page.locator('main')).not.toContainText('pops-box');
+    await expect(page.locator('main')).not.toContainText('Viber');
+    await page.goto('/bg/privacy');
+    await expect(page.locator('main')).toContainText('само три неща');
+    await expect(page.locator('main')).toContainText(/и\s+трите/);
+    await expect(page.locator('main')).not.toContainText('pops-box');
+    await expect(page.locator('main')).not.toContainText('Viber');
   });
 });
