@@ -7,6 +7,7 @@
  *   - in-page links that glide, with focus management
  *   - the flavour guide: pops that lift, talking speech bubbles (popovers), a live region, the first pop's greeting, the
  *     first-visit hint
+ *   - the craft pop opening with the scroll
  *   - hero parallax
  *   - the language switcher remembering a choice (the NEXT_LOCALE cookie)
  * Every listener, observer and timer is torn down on unmount (React runs effects twice in development).
@@ -575,6 +576,248 @@ function flavours(signal: AbortSignal): Cleanup | void {
   return cleanup;
 }
 
+/* Craft: the pop opens with the scroll (see the CSS). As served the figure shows the pop cut open with its three callouts; this
+   lays the whole pop's picture over it, clipped to the piece that comes away (decoration: no alt, hidden from screen readers),
+   and writes one number on the figure, --p, from which the stylesheet draws everything: how far the lid has swung, how much of
+   each callout is there.
+   - --p is where the page is scrolled to, nothing else. It leaves 0 once a good half of the ball has come up on to the
+     screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 once the visitor is in the
+     section: beside the heading, the figure in the middle of the screen; stacked over the heading, all the figure shows
+     (from the words over the ball down to the ball's foot or the last note beside it) in the middle of it. Never with the top
+     label nearer the screen's top edge than TOP of its height, and never later than where a link to #craft lands. Between the
+     two it follows the scroll, both ways, about half a screen's height of scrolling (no less than SHORT of it, no more than
+     LONG times the ball's own height); before and after it stays put. So a glide past the section leaves it open, and
+     scrolling back up closes the pop again. Nothing is pinned, nothing is timed. The screen's height is the small
+     viewport's (a probe 100svh tall), so a phone's toolbar sliding away moves nothing.
+   - It follows softly: --p is drawn towards its place like a weight on a spring that never overshoots, and has settled about
+     a quarter of a second after the page stops. One softness for a wheel's notches, a trackpad and a finger.
+   - It costs one read of the scroll position per frame while the page is moving, and only while the figure is within half a
+     screen of the screen: an observer puts the listeners on and takes them off. The figure's place on the page is measured
+     when they go on, and when the window or the page above it changes size.
+   - The pictures are asked for when the figure comes within a screen and a half: the whole pop only then, and the served one
+     is made eager, since when a lazy picture is fetched is up to the browser. A figure still below the fold when this runs
+     waits unseen until its own picture has decoded (.loading: pictures and callouts hidden, a disc holding the ball's place),
+     so no callout ever points at an empty space; then it fades in.
+   - --p is written once both pictures have decoded, and only where that changes nothing to see. A figure still waiting fades
+     in at its place. One that is already showing as served, open (it was on screen from the start: a page opened at #craft,
+     a reload part of the way in; or its own picture came well before the whole pop's) is left open until the scroll would
+     have it open too, or it has left the screen: an open pop never closes by itself.
+   - Once the figure has reached the screen the pictures have WAIT to be there, decoded. If they are not, or one fails, or
+     motion is switched off, the lid and --p are taken away again: the figure is as served for the rest of the page view.
+   With reduced motion none of this runs. */
+function craft(): Cleanup | void {
+  const fig = document.querySelector<HTMLElement>('.craft__fig');
+  const open = fig?.querySelector<HTMLImageElement>('.craft__open');
+  const parts = fig?.querySelector<HTMLElement>('.craft__parts');
+  const last = parts?.querySelector<HTMLElement>('li:nth-child(2)');
+  const section = fig?.closest<HTMLElement>('section');
+  const heading = section?.querySelector<HTMLElement>('h2');
+  const srcset = open?.parentElement?.dataset.whole;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!fig || !open || !parts || !last || !section || !heading || !srcset || still.matches) return;
+  if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
+  if (!CSS.supports('clip-path', 'inset(1px 2px 3px 4px round 5px 0 0 5px)') || !CSS.supports('opacity', 'clamp(0, 1 / 2, 1)')) return;
+
+  const VISIBLE = 0.55; // how much of the ball's height is on screen when --p leaves 0
+  const TOP = 0.12; // the least the top label is from the screen's top edge when --p reaches 1, in the screen's height
+  const SHORT = 0.3; // the way from 0 to 1 in the screen's height: no less than this (a short screen starts earlier),
+  const LONG = 2; // and no more than this many times the ball's height (a tall screen starts later)
+  const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
+  const WAIT = 3000; // how long the pictures have once the figure is on screen
+  const run = new AbortController(); // this run's listeners: over on unmount, or when the scrub is given up
+  const vars = getComputedStyle(fig);
+  const edge = parseFloat(vars.getPropertyValue('--edge'));
+  const middle = parseFloat(vars.getPropertyValue('--ball-y'));
+  const radius = parseFloat(vars.getPropertyValue('--ball')) / 2;
+  let from = 0; // the scroll positions at which --p is 0 and 1,
+  let to = 1;
+  let top = 0; // and where the figure is on the page: its top edge and its height
+  let height = 0;
+  let near = false; // within half a screen of the screen: listening
+  let ready = false; // both pictures are in, decoded
+  let live = false; // --p is being written
+  let p = 1; // --p as last written (unwritten, the stylesheet takes it for 1: the served state)
+  let speed = 0; // how fast it is changing, per millisecond
+  let then = 0; // when it was written
+  let frame = 0;
+  let clock = 0;
+
+  const lid = document.createElement('img'); // its file is asked for in load()
+  lid.className = 'craft__lid';
+  lid.alt = '';
+  lid.setAttribute('aria-hidden', 'true');
+  lid.setAttribute('width', open.getAttribute('width') ?? '');
+  lid.setAttribute('height', open.getAttribute('height') ?? '');
+  lid.decoding = 'async';
+  const probe = document.createElement('i'); // 100svh tall, to measure: the height a phone's toolbar does not change
+  probe.className = 'craft__screen';
+  const sized = new ResizeObserver(resized);
+
+  /** An element's top edge on the page (not its box on screen: the scroll reveal may be moving that) */
+  function down(el: HTMLElement) {
+    let y = 0;
+    for (let box: HTMLElement | null = el; box; box = box.offsetParent as HTMLElement | null) y += box.offsetTop;
+    return y;
+  }
+  /** Where --p starts and ends */
+  function measure() {
+    const tall = probe.getBoundingClientRect().height;
+    const box = fig!.getBoundingClientRect();
+    const picture = open!.getBoundingClientRect();
+    const width = picture.width / edge;
+    const ball = picture.top - box.top + width * (middle - radius); // the ball's top edge, from the figure's
+    const foot = ball + 2 * radius * width; // and its foot
+    const zone = Math.max(last!.getBoundingClientRect().bottom - box.top, foot); // all the figure shows
+    top = down(fig!);
+    height = fig!.offsetHeight;
+    const land = parseFloat(getComputedStyle(section!).scrollMarginTop) + top - down(section!); // where a link lands it
+    const beside = down(heading!) < top + height; // two columns: the heading stands next to the figure
+    // The figure's top edge on screen when --p leaves 0 (VISIBLE of the ball up over the fold) and when it reaches 1 (in the
+    // middle: the whole figure beside the heading, what it shows where the heading follows it)
+    const start = tall - ball - VISIBLE * 2 * radius * width;
+    const end = Math.max((tall - (beside ? height : zone)) / 2, TOP * tall, land);
+    to = top - end - 1; // a pixel early: places on the page are whole pixels here, and a link must land on 1, not .999
+    from = to - Math.max(Math.min(start - end, LONG * 2 * radius * width), SHORT * tall);
+  }
+  /** --p for where the page is */
+  function aim() {
+    return Math.min(1, Math.max(0, (scrollY - from) / (to - from)));
+  }
+  /** Is any of the figure on screen? (Only asked while it is near: `top` and `height` are measured then.) */
+  function showing() {
+    const y = top - scrollY;
+    return y < innerHeight && y + height > 0;
+  }
+  /** Writes --p. On a frame (`now` given) it is drawn towards where the page is like a weight on a spring that never
+      overshoots (the exact step of one, so any frame length is safe): it gathers speed, follows, and settles about a quarter
+      of a second after the page stops, whatever moved the page. Called outright it is exact at once.
+      A figure that is showing as served is not touched until that changes nothing to see (see the top of craft). */
+  function update(now?: number) {
+    const target = aim();
+    if (!live) {
+      if (near && target < 1 && showing()) {
+        frame = 0;
+        return;
+      }
+      live = true;
+      now = undefined;
+    }
+    const dt = now === undefined ? 0 : Math.max(0, Math.min(now - then, 50));
+    const off = p - target;
+    const drift = speed + PULL * off;
+    const fade = Math.exp(-PULL * dt);
+    p = target + (off + drift * dt) * fade;
+    speed = (speed - PULL * drift * dt) * fade;
+    const there = now === undefined || (Math.abs(p - target) < 0.002 && Math.abs(speed) < 0.0002);
+    if (there) {
+      p = target;
+      speed = 0;
+    }
+    then = now ?? 0;
+    frame = there ? 0 : requestAnimationFrame(update);
+    fig!.style.setProperty('--p', p.toFixed(4));
+  }
+  function moved() {
+    if (frame) return;
+    then = performance.now() - 16;
+    frame = requestAnimationFrame(update);
+  }
+  function resized() {
+    measure();
+    moved();
+  }
+  /** Listen while the figure is near the screen (the lid on its own layer meanwhile); either way, set what belongs to where
+      the page is now */
+  function watch() {
+    removeEventListener('scroll', moved);
+    removeEventListener('resize', resized);
+    sized.disconnect();
+    cancelAnimationFrame(frame);
+    lid.style.willChange = near ? 'transform, opacity' : '';
+    if (near) {
+      addEventListener('scroll', moved, { passive: true });
+      addEventListener('resize', resized, { passive: true });
+      sized.observe(section!.parentElement ?? section!); // main: it changes height when anything above the figure does
+    }
+    measure(); // near or not: --p is set from the real ends, never from where they started (0 and 1)
+    update();
+  }
+  /** As served, for the rest of the page view */
+  function stop() {
+    if (run.signal.aborted) return;
+    run.abort();
+    for (const observer of [ahead, seen, reached, sized]) observer.disconnect();
+    removeEventListener('scroll', moved);
+    removeEventListener('resize', resized);
+    cancelAnimationFrame(frame);
+    clearTimeout(clock);
+    ready = live = false;
+    lid.remove();
+    probe.remove();
+    fig!.style.removeProperty('--p');
+    show();
+  }
+  /** Out of .loading, if the figure was waiting: pictures and callouts fade in together */
+  function show() {
+    if (!fig!.classList.contains('loading')) return;
+    fig!.classList.remove('loading');
+    if (!still.matches) for (const el of [open!, lid, parts!]) el.animate({ opacity: 0, offset: 0 }, { duration: 250, easing: 'ease-out' });
+  }
+  /** Loaded and decoded; rejects for a picture that failed, before or after now */
+  function arrived(img: HTMLImageElement) {
+    return new Promise<void>((resolve, reject) => {
+      if (img.complete) return img.naturalWidth ? resolve() : reject();
+      img.addEventListener('load', () => resolve(), { once: true, signal: run.signal });
+      img.addEventListener('error', () => reject(), { once: true, signal: run.signal });
+    }).then(() => img.decode().catch(() => {})); // a decode the browser drops is no reason to hold anything back
+  }
+  /** The figure is a screen and a half away: both pictures are asked for now */
+  const ahead = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      ahead.disconnect();
+      open.loading = 'eager';
+      lid.sizes = open.sizes;
+      lid.srcset = srcset;
+      lid.src = srcset.split(' ')[0];
+      open.after(lid);
+      const pictured = arrived(open);
+      pictured.then(() => {
+        if (!lid.complete) show(); // the lid still on its way: as served meanwhile
+      }, stop);
+      Promise.all([pictured, arrived(lid)]).then(() => {
+        if (run.signal.aborted) return;
+        ready = true;
+        clearTimeout(clock);
+        live = fig.classList.contains('loading'); // never seen yet: taken over now; else when it changes nothing (update)
+        watch();
+        show();
+      }, stop);
+    },
+    { rootMargin: '150% 0px' },
+  );
+  /** Half a screen away: listening */
+  const seen = new IntersectionObserver(
+    (entries) => {
+      near = entries[entries.length - 1].isIntersecting;
+      if (ready) watch();
+    },
+    { rootMargin: '50% 0px' },
+  );
+  /** On screen: from now the pictures have WAIT */
+  const reached = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    reached.disconnect();
+    if (!ready) clock = window.setTimeout(stop, WAIT);
+  });
+
+  if (fig.getBoundingClientRect().top >= innerHeight) fig.classList.add('loading');
+  section.append(probe);
+  for (const observer of [ahead, seen, reached]) observer.observe(fig);
+  still.addEventListener('change', () => still.matches && stop(), { signal: run.signal });
+  return stop;
+}
+
 /* Hero: the bouquet drifts a few pixels against the pointer, eased a little each frame, and the loop stops once it has settled.
    It moves at most 3px towards the type, where the full stop sits just clear of the lit pop. */
 function parallax(signal: AbortSignal): Cleanup | void {
@@ -628,7 +871,7 @@ function languageSwitch(signal: AbortSignal) {
 export function PageEffects() {
   useEffect(() => {
     const ac = new AbortController();
-    const cleanups = [reveal(), flavours(ac.signal), parallax(ac.signal)];
+    const cleanups = [reveal(), flavours(ac.signal), craft(), parallax(ac.signal)];
     glide(ac.signal);
     languageSwitch(ac.signal);
     return () => {

@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { Fragment } from 'react';
 import { preload } from 'react-dom';
 import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
+import { craftPartVars, craftVars } from '@/lib/craft';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
 import type { PagePath } from '@/lib/seo';
@@ -232,32 +233,58 @@ function FlavourGuide({ t }: { t: Dictionary }) {
   );
 }
 
+/* The craft pop: one strawberry pop photographed whole and cut open, on one canvas (lib/craft.ts), 500 and 1000 wide. Its width
+   follows "3. Craft" in app/globals.css: .72 of the measure where the section stacks (the gutter is 20px up to 454px, 4.4vw
+   beyond), .72 of .74 of it on portrait tablets, .72 of the 43 u figure beside the heading up to 1009px and .78 of it beyond;
+   and on a short screen no more than the stylesheet's --cap (vh here, where the stylesheet has svh: a few pixels' difference
+   on a phone, and none in the file chosen). */
+const CRAFT_CAP = 'max(82vh - 205px, 200px)';
+const CRAFT_SIZES = [
+  `(max-width: 454px) min(72vw - 29px, ${CRAFT_CAP})`,
+  `(max-width: 699px) min(65.7vw, ${CRAFT_CAP})`,
+  `(max-width: 899px) and (orientation: portrait) min(48.6vw, ${CRAFT_CAP})`,
+  `(max-width: 1009px) min(31vw, ${CRAFT_CAP})`,
+  `min(33.6vw, 577px, ${CRAFT_CAP})`,
+].join(', ');
+const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-09-craft-${state}-500.webp 500w, /img/pop-09-craft-${state}-1000.webp 1000w`;
+
 function Craft({ t }: { t: Dictionary }) {
   return (
-    <section className="craft" id="craft" aria-labelledby="craft-title">
-      <div className="craft__frame" data-rise="">
-        <img
-          className="craft__photo"
-          src="/img/pop-07-craft-cakesicle-800.webp"
-          srcSet="/img/pop-07-craft-cakesicle-800.webp 800w, /img/pop-07-craft-cakesicle-1080.webp 1080w"
-          sizes="(max-width: 767px) calc(100vw - 40px), min(40vw, 620px)"
-          width={1080}
-          height={1458}
-          loading="lazy"
-          decoding="async"
-          alt={t.craft.alt}
-        />
-      </div>
-      <div className="craft__copy" data-rise="" style={{ '--i': 1 } as Vars}>
-        <h2 id="craft-title">
-          <Lines lines={t.craft.title} />
-        </h2>
-        <p>{t.craft.body}</p>
-        <p className="craft__note">
-          <Icon name="cake" />
-          <span>{t.craft.note}</span>
-        </p>
-      </div>
+    // In reading order: the heading, the figure that explains it, the aside. The stylesheet stands them where they belong.
+    <section className="craft" id="craft" aria-labelledby="craft-title" style={craftVars() as Vars}>
+      <h2 id="craft-title" data-rise="" style={{ '--i': 1 } as Vars}>
+        <Lines lines={t.craft.title} />
+      </h2>
+      {/* The pop cut open, each of the three steps pointing at its part. This is the whole of it: PageEffects only ties how
+          far it is open to the scroll (--p), so without scripts nothing is missing. */}
+      <figure className="craft__fig" data-rise="">
+        {/* data-whole: the same pop before the cut; PageEffects lays the piece of it that comes away over this one */}
+        <div className="craft__pop" data-whole={craftSrcSet('whole')}>
+          <img
+            className="craft__open"
+            src="/img/pop-09-craft-open-500.webp"
+            srcSet={craftSrcSet('open')}
+            sizes={CRAFT_SIZES}
+            width={1000}
+            height={1600}
+            loading="lazy"
+            decoding="async"
+            alt={t.craft.alt}
+          />
+        </div>
+        <ol className="craft__parts" role="list">
+          {t.craft.parts.map((part, i) => (
+            <li key={part.name} style={craftPartVars(i) as Vars}>
+              <p className="craft__name">{part.name}</p>
+              <p className="craft__says">{part.note}</p>
+            </li>
+          ))}
+        </ol>
+      </figure>
+      <p className="craft__note" data-rise="" style={{ '--i': 2 } as Vars}>
+        <Icon name="cake" />
+        <span>{t.craft.note}</span>
+      </p>
     </section>
   );
 }

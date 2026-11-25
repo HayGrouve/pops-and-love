@@ -237,6 +237,360 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
   await expect(ball).toBeFocused();
 });
 
+/* -- The craft section: the pop that opens with the scroll (components/PageEffects.tsx craft, "3. Craft" in app/globals.css) -- */
+
+for (const { path, t } of pages) {
+  test(`${path} names the three parts of the cut-open pop, in reading order`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('.craft__open')).toHaveAttribute('alt', t.craft.alt);
+    const parts = page.locator('.craft__parts > li');
+    await expect(parts).toHaveCount(3);
+    for (const [i, part] of t.craft.parts.entries()) {
+      await expect(parts.nth(i).locator('.craft__name')).toHaveText(part.name);
+      await expect(parts.nth(i).locator('.craft__says')).toHaveText(part.note);
+    }
+    // the heading, then the list that explains it, then the aside, whatever stands where on screen
+    const order = await page.locator('.craft').evaluate((section) => {
+      const follows = (a: string, b: string) => !!(section.querySelector(a)!.compareDocumentPosition(section.querySelector(b)!) & 4);
+      return follows('h2', '.craft__parts') && follows('.craft__parts', '.craft__note');
+    });
+    expect(order).toBe(true);
+  });
+}
+
+const craft = {
+  figure: '.craft__fig',
+  lid: '.craft__lid',
+  words: '.craft__parts p',
+};
+
+/** --p as the script last wrote it on the craft figure, a frame from now ('' while it has not taken over) */
+async function craftP(page: Page) {
+  return page.locator(craft.figure).evaluate(
+    (el) => new Promise<string>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.style.getPropertyValue('--p'))))),
+  );
+}
+
+/** Scrolls so the craft figure's top edge is `below` screens down from the top of the screen: 1 is just under the fold */
+async function craftAt(page: Page, below: number) {
+  await page.locator(craft.figure).evaluate((el, below) => {
+    let top = 0; // its place on the page, whatever the scroll reveal is doing to its box
+    for (let box: HTMLElement | null = el as HTMLElement; box; box = box.offsetParent as HTMLElement | null) top += box.offsetTop;
+    scrollTo(0, top - below * innerHeight);
+  }, below);
+}
+
+/** Scrolls the craft figure up from the fold, a hundredth of the screen at a time, until --p has reached `target`; returns --p */
+async function craftUntil(page: Page, target: number) {
+  let p = 0;
+  for (let below = 1; p < target && below > -1; below -= 0.01) {
+    await craftAt(page, below);
+    p = Number(await craftP(page));
+  }
+  return p;
+}
+
+/** --p once it has stopped changing (it eases to its place over a few frames) */
+async function craftRest(page: Page) {
+  let last = NaN;
+  await expect
+    .poll(async () => {
+      const p = Number(await craftP(page));
+      const still = p === last;
+      last = p;
+      return still;
+    })
+    .toBe(true);
+  return last;
+}
+
+/** The craft section where a link to it lands: the visitor is fully scrolled into it */
+async function toCraft(page: Page) {
+  await page.locator('#craft').evaluate((el) => el.scrollIntoView());
+}
+
+/** The open pop with its three callouts, all there to read, and nothing of the whole pop over it */
+async function craftIsOpen(page: Page) {
+  for (const box of ['.craft__pop', '.craft__parts', '.craft__open']) await expect(page.locator(box)).toHaveCSS('opacity', '1');
+  for (const words of await page.locator(craft.words).all()) {
+    await expect(words).toBeVisible();
+    await expect(words).toHaveCSS('opacity', '1');
+  }
+  if (await page.locator(craft.lid).count()) await expect(page.locator(craft.lid)).toHaveCSS('opacity', '0');
+}
+
+/** Exactly as served: open, and the script has left nothing of its own on the figure */
+async function craftIsServed(page: Page) {
+  await expect(page.locator(craft.lid)).toHaveCount(0);
+  await expect(page.locator(craft.figure)).not.toHaveClass(/loading/);
+  expect(await craftP(page)).toBe('');
+  await craftIsOpen(page);
+}
+
+test('the craft pop follows the scroll: closed as it comes on screen, open once the visitor is in the section, and back', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  const lid = page.locator(craft.lid);
+  const closed = async () => {
+    await expect.poll(() => craftP(page)).toBe('0.0000');
+    await expect(lid).toHaveCSS('opacity', '1'); // the whole pop: the lid in place over the cut face
+    await expect(lid).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    for (const words of await page.locator(craft.words).all()) await expect(words).toHaveCSS('opacity', '0');
+  };
+  await craftAt(page, 1); // its top edge at the fold
+  await closed();
+  await craftAt(page, 0.8); // coming up the screen, only the top of the ball on it yet: nothing moves
+  await closed();
+
+  // a little way in: the lid has begun to swing and is still solid, no callout has its words yet, and it did not start with
+  // only a sliver of the ball on screen
+  await craftUntil(page, 0.08);
+  expect(await craftRest(page)).toBeLessThan(0.3);
+  await expect(lid).toHaveCSS('opacity', '1');
+  await expect(lid).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await expect(page.locator(craft.words).first()).toHaveCSS('opacity', '0');
+  const onScreen = await page.locator(craft.figure).evaluate((el) => {
+    const vars = getComputedStyle(el);
+    const picture = el.querySelector('.craft__open')!.getBoundingClientRect();
+    const width = picture.width / parseFloat(vars.getPropertyValue('--edge'));
+    const ball = width * parseFloat(vars.getPropertyValue('--ball'));
+    const top = picture.top + width * parseFloat(vars.getPropertyValue('--ball-y')) - ball / 2;
+    return (innerHeight - top) / ball;
+  });
+  expect(onScreen).toBeGreaterThan(0.5);
+
+  await toCraft(page); // where a link to the section lands
+  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await craftIsOpen(page);
+
+  await craftAt(page, 1); // and back up: it closes again
+  await closed();
+});
+
+test.describe('on a 1440 by 900 screen', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the craft figure is complete in the middle of the screen, its top label clear of the edge', async ({ page }) => {
+    await page.goto('/en');
+    await hydrated(page);
+    await page.locator(craft.figure).evaluate((el) => {
+      let top = 0; // its place on the page, whatever the scroll reveal is doing to its box
+      for (let box: HTMLElement | null = el as HTMLElement; box; box = box.offsetParent as HTMLElement | null) top += box.offsetTop;
+      scrollTo(0, top - (innerHeight - (el as HTMLElement).offsetHeight) / 2);
+    });
+    await expect.poll(() => craftP(page)).toBe('1.0000');
+    await craftIsOpen(page);
+    await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 1 }); // all of it on screen, labels and stick
+    const label = page.locator('.craft__parts li').nth(2);
+    await expect.poll(async () => (await label.boundingBox())!.y).toBeGreaterThan(0.12 * 900 - 8); // an eighth of the screen down
+  });
+});
+
+test('the craft pop follows a jump of the page softly: no overshoot, and settled within a third of a second', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await craftUntil(page, 0.08);
+  const before = await craftRest(page);
+  const trace = await page.locator(craft.figure).evaluate(
+    (el) =>
+      new Promise<[number, number][]>((resolve) => {
+        // Time is counted as the script counts it, no frame longer than 50ms, so a busy machine that drops frames (a CI runner
+        // can) slows this clock as it slows the pop, and the test still asks for a third of a second of the pop's own time
+        const seen: [number, number][] = [];
+        let clock = 0;
+        let last = performance.now();
+        scrollBy(0, 100); // as a wheel's notch, a key or a flick would move it
+        const tick = (now: number) => {
+          clock += Math.min(Math.max(now - last, 0), 50);
+          last = now;
+          seen.push([clock, Number(el.style.getPropertyValue('--p'))]);
+          if (clock < 700) requestAnimationFrame(tick);
+          else resolve(seen);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  const after = trace[trace.length - 1][1];
+  const way = after - before;
+  expect(way).toBeGreaterThan(0.1);
+  expect((trace[0][1] - before) / way).toBeLessThan(0.5); // it gathers speed: not there in one frame
+  for (let i = 1; i < trace.length; i++) {
+    expect(trace[i][1]).toBeGreaterThanOrEqual(trace[i - 1][1] - 1e-4); // never back,
+    expect(trace[i][1]).toBeLessThanOrEqual(after + 1e-4); // never past
+  }
+  const settled = trace.find(([time]) => time >= 350)!;
+  expect((after - settled[1]) / way).toBeLessThan(0.03);
+});
+
+test('a page opened at #craft shows the open pop at once', async ({ page }) => {
+  // every value of --p the script writes, and whether the figure was ever made to wait
+  await page.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => {
+      const figure = document.querySelector<HTMLElement>('.craft__fig')!;
+      const seen = new Set<string>();
+      new MutationObserver(() => {
+        seen.add(figure.classList.contains('loading') ? 'loading' : figure.style.getPropertyValue('--p'));
+        document.documentElement.dataset.craftSeen = [...seen].join(' ');
+      }).observe(figure, { attributes: true });
+    });
+  });
+  await page.goto('/en#craft');
+  await hydrated(page);
+  await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
+  await expect.poll(() => craftP(page)).toBe('1.0000'); // taken over where it is: open
+  await craftIsOpen(page);
+  await expect(page.locator('html')).toHaveAttribute('data-craft-seen', /^(?: ?(?:1\.0000)?)+$/); // never closed, never hidden
+});
+
+test('a phone toolbar sliding away does not move the craft pop', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await craftUntil(page, 0.3);
+  const before = await craftRest(page);
+  // What a toolbar does: the window grows by its height (innerHeight, and a resize event), the small viewport (100svh), which
+  // the run is measured against, stays as it was. A real change of the window's height would change that too.
+  await page.evaluate(() => {
+    const height = innerHeight + 70;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => height });
+    dispatchEvent(new Event('resize'));
+  });
+  expect(Math.abs((await craftRest(page)) - before)).toBeLessThan(0.01);
+  await page.evaluate(() => scrollBy(0, 1)); // and it follows the scroll from there, without a jump
+  expect(Math.abs((await craftRest(page)) - before)).toBeLessThan(0.02);
+});
+
+test.describe('on a tall screen', () => {
+  test.use({ viewport: { width: 1080, height: 1800 } });
+
+  test('the craft pictures are fetched from a screen and more away, with no help from lazy loading', async ({ page }) => {
+    await page.goto('/en');
+    await hydrated(page);
+    const fetched = (selector: string) => () =>
+      page.evaluate((selector) => {
+        const img = document.querySelector<HTMLImageElement>(selector);
+        return !!img && img.complete && img.naturalWidth > 0;
+      }, selector);
+    await craftAt(page, 2.3); // 1.3 screens under the fold: 2340px, further than any browser fetches a lazy picture from
+    await expect.poll(fetched(craft.lid)).toBe(true);
+    await expect.poll(fetched('.craft__open')).toBe(true);
+    await craftAt(page, 1);
+    await expect.poll(() => craftP(page)).toBe('0.0000'); // and the scrub is on when the visitor gets there
+    await toCraft(page);
+    await expect.poll(() => craftP(page)).toBe('1.0000');
+    await craftIsOpen(page);
+  });
+});
+
+test('a glide past the craft section leaves it open', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await page.locator('.hero a.btn[href="#how"]').click(); // glides to "How to order", over the section
+  await expect(page.locator('#how-title')).toBeInViewport();
+  await expect(page.locator(craft.figure)).not.toBeInViewport();
+  await craftIsOpen(page); // open where it now is, above the screen, whether or not its pictures were in as it went by
+  await toCraft(page); // and when it is scrolled back to
+  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await craftIsOpen(page);
+});
+
+test.describe('the craft figure is as served', () => {
+  test.use({ serviceWorkers: 'block' }); // or the worker would answer for the pictures these tests hold back
+
+  for (const [name, files, how] of [
+    ['the whole pop fails', 'whole', 'abort'],
+    ['the whole pop never arrives', 'whole', 'stall'],
+    ['its own picture fails', 'open', 'abort'],
+    ['its own picture never arrives', 'open', 'stall'],
+  ] as const) {
+    test(`when ${name}`, async ({ page }) => {
+      await page.route(`**/img/pop-09-craft-${files}-*`, (route) => (how === 'abort' ? route.abort() : new Promise(() => {})));
+      await page.goto('/en');
+      await hydrated(page);
+      await toCraft(page);
+      await expect(page.locator(craft.lid)).toHaveCount(0, { timeout: 8000 }); // on screen, the pictures have 3s
+      await craftIsServed(page);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  }
+
+  test('when the whole pop is slow: open as served meanwhile, then the scrub takes over', async ({ page }) => {
+    await page.route('**/img/pop-09-craft-whole-*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000)); // inside the 3s the pictures are given
+      await route.continue();
+    });
+    await page.goto('/en');
+    await hydrated(page);
+    await toCraft(page);
+    await expect(page.locator(craft.figure)).not.toHaveClass(/loading/, { timeout: 1500 }); // its own picture is in: shown
+    expect(await craftP(page)).toBe('');
+    await craftIsOpen(page);
+    await expect.poll(() => craftP(page), { timeout: 8000 }).toBe('1.0000'); // the lid has arrived
+    await craftIsOpen(page);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('a pop that is already showing open is never closed by the script: the scroll takes it over where that shows nothing', async ({ page }) => {
+    // the whole pop late, as on a slow connection (or after a reload part of the way in, which takes the same path)
+    await page.route('**/img/pop-09-craft-whole-*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto('/en');
+    await hydrated(page);
+    await craftAt(page, 0.45); // part of the way in: the scroll alone would have the lid half off
+    const lid = page.locator(craft.lid);
+    // the whole pop has arrived and the script is listening (the lid is on its own layer while it does)
+    await expect.poll(() => lid.evaluate((el: HTMLElement) => el.style.willChange), { timeout: 8000 }).not.toBe('');
+    expect(await craftP(page)).toBe(''); // and still nothing is written: as served,
+    await craftIsOpen(page); // open, the lid nowhere to be seen
+    await toCraft(page); // on to where it is open anyway: taken over there,
+    await expect.poll(() => craftP(page)).toBe('1.0000');
+    await craftAt(page, 1); // and from then on it follows the scroll
+    await expect.poll(() => craftP(page)).toBe('0.0000');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('with reduced motion: static and open, nothing added, nothing hidden', async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await page.goto('/en');
+    await hydrated(page);
+    await craftIsServed(page); // while it is still below the fold
+    await craftAt(page, 0.7);
+    await craftIsServed(page); // and part of the way in
+    await context.close();
+  });
+
+  test('when reduced motion is switched on part of the way in', async ({ page }) => {
+    await page.goto('/en');
+    await hydrated(page);
+    await craftAt(page, 1);
+    await expect.poll(() => craftP(page)).toBe('0.0000');
+    await craftUntil(page, 0.15);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await craftIsServed(page);
+    // and nothing inside the figure is still moving (the figure's own rise belongs to the scroll reveal)
+    const moving = () =>
+      page.locator(craft.figure).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target !== el).length);
+    await expect.poll(moving).toBe(0);
+  });
+
+  test('without scripts: one picture, three callouts', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto('/bg');
+    await page.locator(craft.figure).scrollIntoViewIfNeeded();
+    await expect(page.locator('.craft__pop img')).toHaveCount(1); // the whole pop is the script's
+    await expect(page.locator(craft.figure)).not.toHaveClass(/loading/);
+    await expect(page.locator(craft.figure)).not.toHaveAttribute('style', /--p/);
+    for (const words of await page.locator(craft.words).all()) {
+      await expect(words).toBeVisible();
+      await expect(words).toHaveCSS('opacity', '1');
+    }
+    await context.close();
+  });
+});
+
 test('with reduced motion nothing is hidden for a scroll reveal and the hero does not move', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();

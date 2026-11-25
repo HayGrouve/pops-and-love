@@ -77,14 +77,15 @@ p{text-wrap:pretty}
    that fit a heading to its measure divide by the Bulgarian line's width instead (each in em, measured):
    the flavour guide 8.27 ("Нашите вкусове"); the hero's second line 5.92 instead of 6.24, so the bouquet moves .32 f closer to keep
    its shaded pop behind the full stop, and on stacked screens both lines fit at 6.0 (two lines on phones: "по поръчка." cannot break);
-   "празникът?" 6.36, which on phones sets the close below its usual size; the craft heading's widest line "и глазирани" 6.26.
+   "празникът?" 6.36, which on phones sets the close below its usual size; the craft heading's widest line "Оформени," 5.82
+   (it names all three steps there, on four lines).
    Letterforms: the whole page uses the standard Cyrillic shapes, not the Bulgarian ones (в as a small B, д as g, п т и as n m u),
    which read as Latin in big upright type and would otherwise mix with it. The fonts get there differently: Vollkorn draws Bulgarian
    shapes only through locl under lang="bg", which "locl" 0 turns off (every browser); Sofia Sans draws them by default and keeps
    its standard shapes behind a Russian locl, which font-language-override reaches without telling screen readers the page is
    Russian (Chrome, Firefox; elsewhere the body and labels keep Sofia's Bulgarian shapes). The override alone would also cover
    Vollkorn (it has no Russian locl, so it falls back to its standard shapes); the headings keep "locl" 0 for browsers without it. */
-html[lang=bg]{--fit-card:8.27;--fit-craft:6.3;--hero-x:5.21;--hero-fit-tab:6;--hero-fit-phone:6;--close-max:calc((100 * var(--u) - 2 * var(--gutter)) / 6.45)}
+html[lang=bg]{--fit-card:8.27;--fit-craft:5.85;--hero-x:5.21;--hero-fit-tab:6;--hero-fit-phone:6;--close-max:calc((100 * var(--u) - 2 * var(--gutter)) / 6.45)}
 html[lang=bg] body{font-language-override:"RUS"}
 html[lang=bg] :is(h1,h2,.say__hi){font-feature-settings:"locl" 0}
 html[lang=bg] .close h2{padding-bottom:.1em} /* Vollkorn's descenders hang about .19em deeper than Fraunces's: "празникът?" needs the air above its sentence */
@@ -222,22 +223,72 @@ h1 span{display:block}
 }
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* 3. Craft: the client's own photograph, a hand holding a finished cakesicle in low sun, as a framed 4:5 print: a window of warm
-   light in the dark page, with the flavour card's inset hairline, with the page's rounded corners. It stands on the gutter, so its
-   left edge lines up with the card above and the steps below; the statement is centred against it in the rest of the measure.
-   The frame has hard edges (nothing in it fades), so the section keeps the page's rhythm plainly: one --space from the card above
-   and one to "How to order" below. The source is 1080px wide, so the print stops growing at 620px (the 1080 file still covers it
-   at 1.75x); the statement takes whatever the layout gives beyond that. The photograph is 108% of the window's height, so it can
-   drift inside it (see Motion), and it is graded to sit in the page: highlights rolled off, edges and the sunlit cloth eased a
-   little towards the page colour. */
-main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
-.craft{display:grid;grid-template-columns:var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap);align-items:center;margin-top:var(--space);padding-inline:var(--gutter)}
-.craft__frame{position:relative;overflow:hidden;overflow:clip;aspect-ratio:4/5;background:var(--surface-1);view-timeline:--craft;border-radius:var(--radius)} /* clip, not hidden, where it can: a hidden box would be a scroll container and catch the drift's timeline */
-.craft__frame::after{content:"";position:absolute;inset:10px;border:1px solid rgba(244,230,223,.42);pointer-events:none;border-radius:var(--radius)} /* the card's hairline, a little stronger to hold over the light wallpaper */
-.craft__photo{position:absolute;top:-4%;left:0;width:100%;max-width:none;height:108%;object-fit:cover}
-.craft h2{--ink:-.025em;font-size:min(var(--h2),(100 * var(--u) - 2 * var(--gutter) - var(--craft-img) - var(--craft-gap)) / var(--fit-craft,6.2))} /* as big as "Rolled, dipped" fits its column */
-.craft p{max-width:23rem;margin-top:clamp(22px,2.6 * var(--u),44px);color:var(--muted)}
-.craft .craft__note{margin-top:clamp(22px,2 * var(--u),32px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);font-size:15px}
+/* 3. Craft: the anatomy of one pop. Not part of the prototype, which had a framed photograph here; like the other added blocks it
+   keeps to the page's tokens and --u. A strawberry pop, cut out of its photograph like the bouquet and the guide's pops, stands
+   on the dark page with the front of its left half taken away, and the three steps the heading names each point at their part
+   of it, in the order the work is done: Rolled at the middle of the centre, Dipped at the band of chocolate round the cut face,
+   Finished at a drizzle stroke on the half left whole. A callout is the flavour guide's tick again: a 1px line in the flavour's
+   colour (--t) from the part to its name in the condensed label face, one muted line with it, and a small ring where the line
+   lands: a ring, not a dot, so the part it names (the band is a few pixels wide) shows through it.
+   The figure stands on the gutter, so the two lines across start on the edge the card above and the steps below share, their
+   words on that edge too: Rolled's on its line, Dipped's under its line, so the pair opens away from the bare stretch between
+   them and either may wrap as the language needs. Finished is the guide's tick upside down: its words centred over a line that
+   drops onto the drizzle. The ball's right-hand edge is the figure's right edge; the heading and the note under it are centred
+   against the figure in the rest of the measure (the two outer rows take the spare height). The markup is in reading order,
+   heading, figure, note, and the grid stands them where they belong.
+   Everything is placed from the picture. lib/craft.ts holds where the ball, the cut and the three rings are in the photograph
+   and hands them over as plain numbers in units of the picture's width; here they are multiplied by --pop, that width, which is
+   --share of the figure's own (100cqw). The figure's width is 43 u (--col) unless the screen is short for that: --cap holds the
+   picture to what lets the whole figure stand on the screen with air above and below it; the figure then narrows and stays on
+   the gutter, and the heading takes the room it gives up. So the picture, the lines and the rings scale as one and every line
+   ends on its part at any width.
+   Over the pop a line is drawn in the page colour (--on-pop: the flavour's pale tint would vanish on the pale cake and the pink
+   shell): one gradient that changes where the line crosses the pop's own outline (--{part}-in, measured on the picture). The
+   ring is light with a dark rim, to show on sponge and drizzle alike.
+   The canvas is 5:8, mostly stick. --show is how much of it is kept, as a multiple of its width: the stick dissolves over the
+   last stretch (a mask on the pictures). A picture's box stops at the ball's right-hand edge (object-fit crops the clear margin
+   beyond it, which would reach past the gutter on a phone) and nothing clips it on the left, where the piece that comes away
+   goes (see Motion). Under the ball lies a disc in the card's tone, a fiftieth of the picture's width inside the ball's edge:
+   it holds the ball's place until the picture is there, and the picture then covers it. */
+.craft{--share:.78;--col:calc(43 * var(--u));--cap:max(82 * var(--vh) - 205px,200px);--craft-img:min(var(--col),var(--cap) / .7);--craft-gap:calc(5.5 * var(--u));display:grid;grid-template:1fr auto auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap);margin-top:var(--space);padding-inline:var(--gutter)} /* --share: the picture's width in the figure's; --cap: the widest the picture may be on this screen (205px: the words over the ball, their line, and air), the figure then being that over .7, which leaves the words beside the ball room for their lines */
+.craft__fig{--show:1.25;--on-pop:var(--bg);grid-area:1/1/-1/2;align-self:center;display:grid;margin:0;container-type:inline-size}
+.craft__fig > *{--pop:min(100cqw * var(--share),var(--cap));--x0:calc(100cqw - var(--pop) * var(--edge));grid-area:1/1;align-self:end} /* --x0: the picture's left edge, from the figure's */
+.craft__pop{position:relative;height:calc(var(--pop) * var(--show))}
+.craft__pop::before{content:"";position:absolute;top:calc(var(--pop) * (var(--ball-y) - var(--ball) / 2 + .02));left:calc(var(--x0) + var(--pop) * (var(--edge) - var(--ball) + .02));width:calc(var(--pop) * (var(--ball) - .04));aspect-ratio:1;border-radius:50%;background:var(--surface-1)}
+.craft__pop img{--stick:calc(var(--pop) * (var(--show) - .3));--fade:linear-gradient(#000 var(--stick),transparent calc(var(--pop) * var(--show)));position:absolute;top:0;left:var(--x0);width:calc(var(--pop) * var(--edge));max-width:none;height:calc(var(--pop) * 1.6);object-fit:cover;object-position:0 0;-webkit-mask-image:var(--fade);mask-image:var(--fade);pointer-events:none} /* --stick: where the stick starts to dissolve */
+.craft__parts{position:relative;display:grid;justify-items:start}
+.craft__name{font-family:var(--label);font-size:clamp(21px,2.1 * var(--u),34px);font-weight:700;line-height:1} /* the guide's names and notes */
+.craft__says{max-width:11em;margin-top:8px;color:var(--muted);font-size:clamp(15px,var(--u),17px);line-height:1.4} /* two lines of about the same length where there is room */
+/* A callout's marks: its line (li::before), which stops at the ring's rim, and its ring (li::after), 9px across with its rim,
+   5px clear inside, centred on the part. */
+.craft__parts li::before,.craft__parts li::after{content:"";position:absolute}
+.craft__parts li::after{width:7px;height:7px;border:1px solid var(--text);border-radius:50%;box-shadow:0 0 0 1px var(--on-pop)}
+/* Rolled and Dipped: boxes from the figure's left edge to the part, the line along the bottom (Rolled) or the top (Dipped). Rolled's
+   words stop 12px short of the ball at its widest; Dipped's hang below the widest, where the ball has drawn back, so they may run
+   to 12px short of their own ring, which sits on the ball's edge. */
+.craft__parts li:nth-child(-n+2){position:absolute;left:0;width:calc(var(--x0) + var(--pop) * var(--x))}
+.craft__parts li:nth-child(1){--x:var(--core-x);--in:var(--core-in);bottom:calc(var(--pop) * (var(--show) - var(--core-y)) - .5px);padding-bottom:12px} /* half a pixel: the line's middle, not its edge, on the part */
+.craft__parts li:nth-child(2){--x:var(--shell-x);--in:var(--shell-in);top:calc(100% - var(--pop) * (var(--show) - var(--shell-y)) - .5px);padding-top:15px}
+.craft__parts li:nth-child(1) p{max-width:min(11em,100cqw - var(--pop) * var(--ball) - 12px)}
+.craft__parts li:nth-child(2) p{max-width:min(11em,100% - 12px)}
+.craft__parts li:nth-child(-n+2)::before{right:4px;left:0;height:1px;background:linear-gradient(90deg,var(--t) calc(100% + 3px - var(--pop) * var(--in)),var(--on-pop) calc(100% + 5px - var(--pop) * var(--in)))} /* 4px: the line's end, short of the part; the colours change over 2px on the pop's edge */
+.craft__parts li:nth-child(1)::before{bottom:0}
+.craft__parts li:nth-child(2)::before{top:0}
+.craft__parts li:nth-child(-n+2)::after{right:-3.5px}
+.craft__parts li:nth-child(1)::after{bottom:-3px}
+.craft__parts li:nth-child(2)::after{top:-3px}
+/* Finished: in the flow, so the figure is as tall as its words need. Its box is centred on the part and reaches the figure's right
+   edge (--reach, half its width). It is never under 116px wide, what "one pop at a time" takes: on the narrowest phones it keeps
+   that width and its right edge stays on the figure's (--left), so the words sit up to 5px off their line's middle rather than
+   in the gutter. The line starts 14px under the words, runs --rise down to the ball and on over it to the ring. The margin under
+   the box is what stands the picture's top where the line expects it. */
+.craft__parts li:nth-child(3){--rise:clamp(20px,2.6 * var(--u),44px);--drop:calc(var(--rise) + var(--pop) * var(--drizzle-in));--reach:max(var(--pop) * (var(--edge) - var(--drizzle-x)),58px);--mark:calc(var(--x0) + var(--pop) * var(--drizzle-x));--left:min(var(--mark) - var(--reach),100cqw - 2 * var(--reach));position:relative;width:calc(2 * var(--reach));margin:0 0 calc(var(--pop) * (var(--show) - var(--drizzle-y)) + var(--drop) + 14px) var(--left);text-align:center} /* --mark: the part, from the figure's left edge */
+.craft__parts li:nth-child(3) .craft__says{margin-inline:auto;text-wrap:balance}
+.craft__parts li:nth-child(3)::before{top:calc(100% + 14px);left:calc(var(--mark) - var(--left) - .5px);width:1px;height:calc(var(--drop) - 4px);background:linear-gradient(var(--t) calc(var(--rise) - 1px),var(--on-pop) calc(var(--rise) + 1px))}
+.craft__parts li:nth-child(3)::after{top:calc(100% + 10.5px + var(--drop));left:calc(var(--mark) - var(--left) - 3.5px)}
+.craft h2{--ink:-.025em;grid-area:2/2;font-size:min(var(--h2),(100 * var(--u) - 2 * var(--gutter) - var(--craft-img) - var(--craft-gap)) / var(--fit-craft,6.2),var(--craft-cap,999px))} /* as big as "Rolled, dipped" fits its column: its right edge on the gutter, also where a short screen has narrowed the figure */
+html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4.1,44px)} /* the Bulgarian heading has four lines, 4.1 em from the top of its capitals to the foot of its last line: no taller than the ball beside it at its full size (a ball a short screen has made smaller does not shrink the heading with it) */
+.craft__note{grid-area:3/2;width:fit-content;max-width:100%;margin-top:clamp(28px,3.2 * var(--u),52px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);color:var(--muted);font-size:15px} /* the hairline is as long as the sentence, which takes one line wherever the column has room for it */
 
 /* 4. How to order: three steps, then three pops standing along the bottom edge, one each in lemon, raspberry and blueberry (the stock
    row of prototype 07 with its coatings recoloured, see scripts/order-row-flavours.mjs). The photograph fades itself out (sticks at the top,
@@ -376,15 +427,41 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .peep::before{left:14px;width:10px;height:11px}
   .peep i{width:5px;height:5px}
 }
-/* Craft: as the section scrolls past, the photograph drifts inside its window, slower than the page, as if it lay a little behind
-   the frame. The frame's own view timeline drives it (the frame rises in with the reveal; the photograph moves only inside it), and
-   ±3.5% of the photograph's 108% keeps every edge covered. Without scroll-driven animations it rests in the middle. */
-@supports (animation-timeline:view()){
-  @media (prefers-reduced-motion:no-preference){
-    .craft__photo{animation:drift linear both;animation-timeline:--craft}
-  }
+/* Craft: the pop opens with the scroll (components/PageEffects.tsx). The section is complete as served, the open pop and its
+   three callouts, and stays so without scripts, with reduced motion, in print, or if a picture fails. Otherwise the script lays
+   the whole pop's picture over the open one, clipped to the piece that comes away (.craft__lid, --piece: the ball left of the
+   seam and above the neck), and writes one number on the figure: --p. It is 0 until a good half of the ball has come up on to
+   the screen and 1 once the visitor is in the section, the figure in the middle of the screen with every label clear of its
+   edges; in between it follows the scroll, both ways, about half a screen's height of scrolling. Everything here is that
+   number, nothing is timed. The stretches themselves are in lib/craft.ts (craftMotion), which hands them over as custom
+   properties, so that a test can hold them against the pop's geometry:
+   - The lid swings off to the left on the neck over the first three fifths of the way (--lid, eased softly at both ends into
+     --swing), slowly: about a third of a screen's height of scrolling. It is solid for the first half of its swing and has
+     faded out before the end of it. At 0 it lies on the open pop and the two read as one whole pop: the seam in the picture
+     is a little left of the lid's edge, so what meets there is shell on shell.
+   - The callouts follow in the order of the work, each over its own stretch (--from for --span, as --q): the ring lands, the
+     line draws from it out to its words (a clip that opens from the ring, --d), and the words fade in. Rolled begins while
+     the lid is still leaving, once the lid's edge is well clear of the core, and its line and words keep behind the lid;
+     nothing is ever drawn on the lid. They are complete a little before 1.
+   Without --p every expression falls back to 1: the served state. .loading is the one other state: while its picture is still
+   on its way to a figure that has not been on screen yet, pictures and callouts wait unseen, so that no callout points at an
+   empty space, and only the disc shows.
+   All of it sits behind prefers-reduced-motion: no-preference, and the lid is not displayed outside it. */
+/* --piece: the ball's box left of the seam (and a pixel over it, so that the cut edge under the lid never shows as a line), its
+   two outer corners rounded by the ball's radius: a half disc, or a little more or less of one where the seam is off the ball's
+   middle. Its radius is a fiftieth of the picture's width more than the ball's, since the ball is not quite a circle and there
+   is nothing round it to take along. The lid ends above the neck, so it needs none of the stick's fade. */
+.craft__pop .craft__lid{--cx:calc(var(--pop) * var(--cut-x));--cy:calc(var(--pop) * var(--cut-y));--r:calc(var(--pop) * (var(--ball) / 2 + .02));--piece:inset(calc(var(--pop) * var(--ball-y) - var(--r)) calc(var(--pop) * var(--edge) - var(--cx) - 1px) calc(var(--pop) * 1.6 - var(--cy)) calc(var(--pop) * (var(--edge) - var(--ball) / 2) - var(--r)) round var(--r) 0 0 var(--r));--lid:clamp(0,var(--p,1) / var(--lid-until),1);--swing:calc(var(--lid) * var(--lid) * var(--lid) * (var(--lid) * (6 * var(--lid) - 15) + 10));display:none;-webkit-mask-image:none;mask-image:none;transform-origin:var(--cx) var(--cy)}
+.craft__parts li{--q:clamp(0,(var(--p,1) - var(--from)) / var(--span),1);--d:clamp(0,(var(--q) - var(--line-from)) / (1 - var(--line-from)),1)}
+.craft__screen{position:fixed;top:0;left:0;width:0;height:calc(100 * var(--vh));visibility:hidden;pointer-events:none} /* the script's measure of the screen: 100svh, which a phone's toolbar does not change */
+@media screen and (prefers-reduced-motion:no-preference){
+  .craft__fig.loading .craft__pop img,.craft__fig.loading .craft__parts{opacity:0}
+  .craft__pop .craft__lid{display:block;clip-path:var(--piece);opacity:clamp(0,(var(--lid-gone) - var(--lid)) / (var(--lid-gone) - var(--lid-solid)),1);transform:translate(calc(var(--pop) * var(--lid-x) * var(--swing)),calc(var(--pop) * var(--lid-y) * var(--swing))) rotate(calc(var(--lid-turn) * var(--swing)))}
+  .craft__parts li::after{opacity:clamp(0,var(--q) / var(--ring-by),1);transform:scale(clamp(0,var(--q) / var(--ring-by),1))}
+  .craft__parts li::before{clip-path:inset(-1px 0 -1px calc(100% - 100% * var(--d)))}
+  .craft__parts li:nth-child(3)::before{clip-path:inset(calc(100% - 100% * var(--d)) -1px 0)}
+  .craft__parts p{opacity:clamp(0,(var(--q) - var(--words-from)) / (1 - var(--words-from)),1)}
 }
-@keyframes drift{from{translate:0 -3.5%}to{translate:0 3.5%}}
 
 /* Short landscape screens (phones on their side): the headline is sized by height so the buttons stay above the fold,
    and the closing section is tightened so its headline, sentence, button and links share one screen */
@@ -427,12 +504,29 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
   .hero__in{--f:clamp(44px,min((100vw - 2 * var(--gutter)) / var(--hero-fit-phone,4.7),12.5 * var(--vh)),136px)}
 }
 
-/* Up to small tablets the craft statement stacks: the print across the measure (the card's width; at 390px it is 438px tall,
-   about half the screen), then the words */
-@media (max-width:767px){
-  .craft{display:block}
-  .craft__copy{margin-top:clamp(32px,8vw,48px)}
-  .craft h2{font-size:var(--h2)}
+/* Craft, narrower. Under 1010px the ball takes a little less of the figure (--share: .58 of its width, not .63), which leaves
+   the words on its left a column of about 105px at 320px wide and keeps Rolled's note on two lines from 900px.
+   Up to portrait tablets the section stacks: the figure first (by `order`) across the measure, the lines from one gutter and
+   the ball on the other, then the heading and the note. The names follow the screen here (2.1 u would hold them at 21px). A
+   screen on its side keeps the two columns down to 700px wide (below that the words beside the ball would have under 100px);
+   narrower than that it stacks, with the figure no wider than --cap allows.
+   Portrait tablets (700px and up): across the whole measure the leaders ran 400px to their words. The figure is .74 of the
+   measure and stays on the gutter, and the heading is fitted to that same width, so "Rolled, dipped" ends under the ball's
+   right-hand edge and the callouts and the heading share the left one: about 84px at 768, a third over the headings around
+   it, and figure and heading share one screen. The Bulgarian heading is held to the ball's height there too. */
+@media (max-width:1009px){
+  .craft{--share:.72}
+}
+@media (max-width:699px),(max-width:899px) and (orientation:portrait){
+  .craft{--col:calc(100 * var(--u) - 2 * var(--gutter));grid-template:none / minmax(0,1fr)}
+  .craft__fig{grid-area:auto;order:-1;width:min(100%,var(--craft-img))}
+  .craft__name{font-size:clamp(21px,3.4vw,28px)}
+  .craft h2{grid-area:auto;margin-top:clamp(32px,8vw,48px);font-size:var(--h2)}
+  .craft__note{grid-area:auto}
+}
+@media (min-width:700px) and (max-width:899px) and (orientation:portrait){
+  .craft{--col:calc((100 * var(--u) - 2 * var(--gutter)) * .74)} /* the figure's width here */
+  .craft h2{font-size:min(var(--craft-img) / var(--fit-craft,6.2),var(--craft-cap,999px))}
 }
 
 /* Phone */
@@ -466,7 +560,7 @@ main{--craft-img:min(40 * var(--u),620px);--craft-gap:calc(6.5 * var(--u))}
    on a plain page: a display headline fitted to the measure like the others (--fit-legal: the title's width in em, measured, wider in
    Bulgarian); section titles in the labels' condensed face, like the steps'; paragraphs in the body's muted text at a reading
    measure; the card's surface and hairlines. From 940px each section sets its title in a left column and its words on the right,
-   the way the craft section pairs its print and its statement. */
+   the way the craft section pairs its figure and its heading. */
 .legal{--cols:minmax(0,5fr) minmax(0,7fr);--col-gap:clamp(28px,4.4 * var(--u),72px);max-width:var(--max);margin-inline:auto;padding:calc(var(--space) * .5) var(--gutter) var(--space)}
 .legal h1{--h2:clamp(44px,max(8.05 * var(--u),min(14vw,89.6px - (100vw - 640px) * .217)),140px);--ink:-.025em;font-size:min(var(--h2),(100 * var(--u) - 2 * var(--gutter)) / var(--fit-legal,3.4))} /* the section headings' size (h2, above), unless the title is wider than the measure */
 html[lang=bg] .legal h1{--fit-legal:7.98}

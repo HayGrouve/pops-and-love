@@ -87,9 +87,13 @@ export const en: Dictionary = {
   },
   craft: {
     title: ['Rolled, dipped', 'and finished', 'by hand.'],
-    body: 'Sponge baked from scratch, crumbled with buttercream and dipped in real chocolate, one pop at a time.',
+    parts: [
+      { name: 'Rolled', note: 'Scratch-\u2060baked sponge and buttercream' },
+      { name: 'Dipped', note: 'A\u00a0coat of real chocolate' },
+      { name: 'Finished', note: 'Drizzled by hand, one pop at\u00a0a\u00a0time' },
+    ],
     note: 'Ask about macarons and celebration cakes too.',
-    alt: 'A hand holding a dark chocolate cakesicle with pink drizzle, pink sugar crystals and a little pink sugar bow',
+    alt: 'A pink strawberry cake pop cut open: a sponge and buttercream centre inside a thin chocolate shell, with a dark chocolate drizzle on top',
   },
   how: {
     title: 'How to order',
