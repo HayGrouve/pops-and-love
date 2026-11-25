@@ -7,19 +7,25 @@
 //
 // Each pop is drawn new, as a ball: nothing of the old coating is kept, so neighbouring pops meet in a clean edge. A perfect,
 // evenly lit sphere reads as an illustration, though, so each is drawn as the photographed object it stands for:
-// - Its colour and lighting are its flavour's pop in the guide (public/img/pop-flavour-*-cut.webp), fitted over the coating
-//   (the chocolate drizzle and speckles left out) as a smooth function of the surface's direction, so it fits a ball of any size,
-//   and its far side falls into shadow as the guide's does.
+// - Its colour is its flavour's pop in the guide (public/img/pop-flavour-*-cut.webp), fitted over the coating (the chocolate
+//   drizzle and speckles left out) as a smooth function of the surface's direction, so it fits a ball of any size. It is lit
+//   from the upper left, where the bouquet photo's light is (the guide's light, on its right, mirrored and turned), with each
+//   pop's mid-tones kept as light and as colourful as in the owner's favourite earlier version, and the side away from the
+//   light falling into a warm, less saturated shade.
 // - It is not quite round. A seeded height field over each ball (slow swells, a squash, a few soft dents and pinholes, a fine
 //   ripple) bends its outline and tilts its surface, and the guide's lighting is looked up at the tilted surface, so the lumps
 //   are lit as the guide's light would light them.
-// - Its coating is satin: it reflects the guide's key light as a soft window, a little to the right of each ball's middle, with
-//   a broad sheen round it, more at grazing angles (Fresnel), and a dim light behind catches its upper right edge.
-// - Its speckles are real ones, cut out of the guide's source photo (design/assets/img/pop-flavour-source-crop.jpg, sharper than
-//   the guide's own files) and scattered afresh over each ball, so no two pops share a pattern and none has the drizzle; some
-//   lie deeper, as soft, faint flecks. Over that, a faint mottle in the colour and a photograph's fine grain.
-// - Each casts a soft shadow on whatever is behind it, darkest close to its edge. Where its stick goes in, the coating curves in
-//   to a sleeve round the stick, in one smooth piece with the ball, and ends a little way down it, as on the guide's pops.
+// - Its coating is satin: the key light shows in it as one broad, feathered sheen above and left of its middle, broken up a
+//   little by the coating's grain; every edge darkens as the coating turns away (Fresnel), and a very faint light behind
+//   catches the upper right edges.
+// - Its texture is real: the fine grain of the coating in the guide's source photo (design/assets/img/pop-flavour-source-crop.jpg,
+//   sharper than the guide's own files), laid over each ball in overlapping windows from random places, so nothing repeats; and
+//   speckles cut out of the same photo, each only the speckle itself (no cloud of faint dots round it), scattered afresh over
+//   each ball at twice the photo's density and in several sizes, coloured as vanilla bean, with fruit flecks on the berry
+//   flavours. The back row's surface is very slightly out of focus; its outline is not.
+// - Each casts a soft shadow on whatever is behind it, down and right, darkest close to its edge. Where its stick goes in, the
+//   coating curves in to a sleeve round the stick, in one smooth piece with the ball, and ends a little way down it in an
+//   uneven, beaded edge, as on the guide's pops.
 // The sticks are the photograph's, below the old coating; above that each is carried on, straight, up into its ball. The vase and
 // everything from BOTTOM down are untouched. Which ball gets which flavour, and where each sits, is BALLS below. Everything
 // random is seeded, so a re-run makes the same picture.
@@ -31,18 +37,22 @@ const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.i
 const PREVIEW = arg('--preview');
 const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 
-// The bouquet, back to front: centre and radius in the pixels of the 1760x2328 file, and a brightness (the pops at the back are
-// a little darker). A, the top; B, back left; D, back right; C, the middle; E, far left (the headline's end lies over it on wide
-// screens, and the cut darkens it there as the chocolate one did); H, far right; G and F, the two big pops in front.
+// The bouquet, back to front: centre and radius in the pixels of the 1760x2328 file, a brightness (the pops at the back are a
+// little darker), its lift (where in its guide pop's lighting its middle is looked up, from the shaded side, negative, to the lit
+// one, see section 4; set so that each pop's mid-tones are as light and as colourful as in the owner's favourite earlier version:
+// the back pops show mostly their tops, which face the key, so they are lifted less), and for the back row how far its surface
+// is out of focus (a blur of its flecks and grain, in px; never of its outline, which stays crisp against its neighbours). A,
+// the top; B, back left; D, back right; C, the middle; E, far left (the headline's end lies over it on wide screens, and the cut
+// darkens it there as the chocolate one did); H, far right; G and F, the two big pops in front.
 const BALLS = [
-  { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, k: 0.9 },
-  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, k: 0.85 },
-  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, k: 0.88 },
-  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, k: 0.82 },
-  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, k: 0.97 },
-  { id: 'H', flavour: 'raspberry', x: 1478, y: 628, r: 225, k: 0.95 },
-  { id: 'G', flavour: 'blueberry', x: 1105, y: 672, r: 258, k: 1 },
-  { id: 'F', flavour: 'raspberry', x: 585, y: 628, r: 282, k: 1 },
+  { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, k: 0.9, lift: -0.55, focus: 1.2 },
+  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, k: 0.85, lift: -0.5, focus: 1.2 },
+  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, k: 0.88, lift: 0.12, focus: 1.2 },
+  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, k: 0.82, lift: -0.24, focus: 0.7 },
+  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, k: 0.97, lift: 0.25 },
+  { id: 'H', flavour: 'raspberry', x: 1478, y: 628, r: 225, k: 0.95, lift: 0.8 },
+  { id: 'G', flavour: 'blueberry', x: 1105, y: 672, r: 258, k: 1, lift: 0.62 },
+  { id: 'F', flavour: 'raspberry', x: 585, y: 628, r: 282, k: 1, lift: 0.62 },
 ];
 // The six sticks, measured: where each comes out of the old coating into the light (top), the two edges of its lit part
 // (x = k y + c), and the ball it holds.
@@ -113,8 +123,59 @@ const rng = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// ---- 1. The speckles, cut out of the guide's source photo (the white pop on the cup rim).
-async function speckleStamps() {
+// A Gaussian blur of a float image, as three box blurs (fast at any size; edges clamped).
+function gblur(a, W, H, sigma) {
+  const r = Math.max(1, Math.round(Math.sqrt(4 * sigma * sigma + 1) / 2)), n = 2 * r + 1;
+  const p = Float32Array.from(a), q = new Float32Array(a.length);
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < H; y++) {
+      const o = y * W;
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += p[o + Math.min(W - 1, Math.max(0, k))];
+      for (let x = 0; x < W; x++) {
+        q[o + x] = s / n;
+        s += p[o + Math.min(W - 1, x + r + 1)] - p[o + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += q[Math.min(H - 1, Math.max(0, k)) * W + x];
+      for (let y = 0; y < H; y++) {
+        p[y * W + x] = s / n;
+        s += q[Math.min(H - 1, y + r + 1) * W + x] - q[Math.max(0, y - r) * W + x];
+      }
+    }
+  }
+  return p;
+}
+// bilinear lookup in a float image (edges clamped)
+function bil(a, W, H, x, y) {
+  x = Math.min(W - 1.001, Math.max(0, x));
+  y = Math.min(H - 1.001, Math.max(0, y));
+  const ix = Math.floor(x), iy = Math.floor(y), tx = x - ix, ty = y - iy, i = iy * W + ix;
+  return (1 - ty) * ((1 - tx) * a[i] + tx * a[i + 1]) + ty * ((1 - tx) * a[i + W] + tx * a[i + W + 1]);
+}
+// A texture over a square of side n, made of overlapping windows of an exemplar (ex: W, H, a) taken from it at random places and
+// turned over left to right at random, so nothing repeats. The windows sit on a jittered grid and are blended so that the blend
+// keeps the exemplar's contrast: each window's departure from 1 is weighted by a smooth bump, and the sum divided by the root of
+// the sum of the squared weights. sc is texture pixels per exemplar pixel, P the grid's step.
+function quilt(ex, n, sc, P, seed) {
+  const rand = rng(seed), win = Math.ceil((2 * P) / sc), out = new Float32Array(n * n), wsq = new Float32Array(n * n).fill(1e-6);
+  for (let gy = -P; gy < n; gy += P) for (let gx = -P; gx < n; gx += P) {
+    const ox = rand() * Math.max(0, ex.W - win - 1), oy = rand() * Math.max(0, ex.H - win - 1);
+    const jx = gx + (rand() - 0.5) * 0.5 * P, jy = gy + (rand() - 0.5) * 0.5 * P, flip = rand() < 0.5;
+    for (let y = Math.max(0, Math.floor(jy)); y < Math.min(n, jy + 2 * P); y++) for (let x = Math.max(0, Math.floor(jx)); x < Math.min(n, jx + 2 * P); x++) {
+      const w = Math.sin((Math.PI * (x - jx)) / (2 * P)) ** 2 * Math.sin((Math.PI * (y - jy)) / (2 * P)) ** 2;
+      const sx = ox + (flip ? 2 * P - (x - jx) : x - jx) / sc, sy = oy + (y - jy) / sc;
+      out[y * n + x] += w * (bil(ex.a, ex.W, ex.H, sx, sy) - 1);
+      wsq[y * n + x] += w * w;
+    }
+  }
+  return out.map((v, i) => 1 + v / Math.sqrt(wsq[i]));
+}
+
+// ---- 1. The guide's source photo (the white pop on the cup rim): its speckles, and the fine grain of its real coating.
+async function sourcePhoto() {
   const { data: full, info } = await sharp(`${SRC}/pop-flavour-source-crop.jpg`).raw().toBuffer({ resolveWithObject: true });
   // the ball's outline: along rays from a rough centre, the first pixel of the blue-grey backdrop (not towards the stick)
   const FW = info.width, pts = [];
@@ -196,7 +257,9 @@ async function speckleStamps() {
     good[i] = 1;
     area += 1 / (R * R * Math.sqrt(1 - rho * rho));
   }
-  // stamps: every clear speckle wholly in the good part, with a 2 px margin, its colour over the coating (faint mottle let go)
+  // Stamps: every clear speckle wholly in the good part, as how much of each pixel it covers. Only the speckle itself is kept
+  // (the pixels joined to its dark core, edged by a pixel's blur), not the photo's faint mottle round it, which on a coloured
+  // coating showed as a dirty cloud of dots. Its colour is not kept either: each is given one when it is placed.
   const dl = (i) => 1 - lum([rr[0][i], rr[1][i], rr[2][i]]);
   const seen = new Uint8Array(N), stamps = [];
   for (let i0 = 0; i0 < N; i0++) {
@@ -223,28 +286,62 @@ async function speckleStamps() {
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Float32Array(w * h * 3);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = y * W + x, k = 0.85 * ss(dl(i), 0.03, 0.12), o = ((y - y0) * w + x - x0) * 3;
-      for (let ch = 0; ch < 3; ch++) px[o + ch] = 1 + (rr[ch][i] - 1) * k;
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, raw = new Float32Array(w * h);
+    for (const i of comp) raw[(((i / W) | 0) - y0) * w + (i % W) - x0] = Math.min(1, Math.max(0, (dl(i) - 0.06) / 0.75));
+    // smoothed (a binomial blur, twice) and thresholded, so a ragged cluster becomes one solid fleck with a soft edge, and a
+    // stray faint pixel near it goes
+    let sm = raw, sm1 = raw;
+    for (let pass = 0; pass < 2; pass++) {
+      const o = new Float32Array(w * h);
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        let v = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += sm[(y + dy) * w + x + dx] * (2 - Math.abs(dx)) * (2 - Math.abs(dy));
+        o[y * w + x] = v / 16;
+      }
+      sm = o;
+      if (!pass) sm1 = o;
     }
-    stamps.push({ w, h, px });
+    // its own shading kept inside that: darker at the core, lighter towards the edge, as a real fleck is
+    stamps.push({ w, h, a: sm.map((v, i) => ss(v, 0.1, 0.42) * (0.45 + 0.5 * Math.min(1, 1.5 * sm1[i]))) });
+  }
+  // The coating's own fine grain and mottle, as brightness over the clean coating around it (1 is plain coating), from the evenly
+  // lit part of the ball right of the drizzle and above the neck, where the photo's noise is lowest. Every mark darker than the
+  // coating by more than 8% is taken out with a margin and filled with the plain coating round it, so only the grain is left.
+  const blurS = (a, s) => gblur(a, W, H, s);
+  const marks = blurS(Float32Array.from({ length: N }, (_, i) => (dl(i) >= 0.08 ? 1 : 0)), 1.5);
+  const ok = Float32Array.from(good, (g, i) => (g && marks[i] < 0.02 ? 1 : 0)), okB = blurS(ok, 3);
+  const Yr = Float32Array.from({ length: N }, (_, i) => lum([rr[0][i], rr[1][i], rr[2][i]])), fill = blurS(mul(Yr, ok), 3);
+  const gx0 = Math.round(cx + 0.12 * R), gy0 = Math.round(cy - 0.54 * R), gW = Math.round(0.56 * R), gH = Math.round(0.58 * R);
+  const grain = new Float32Array(gW * gH);
+  for (let y = 0; y < gH; y++) for (let x = 0; x < gW; x++) {
+    const i = (y + gy0) * W + x + gx0;
+    grain[y * gW + x] = Math.min(1.1, Math.max(0.9, ok[i] ? Yr[i] : okB[i] > 0.05 ? fill[i] / okB[i] : 1));
   }
   console.log(`speckles: ${stamps.length} cut out of the source ball (r ${R.toFixed(0)} px), ${(stamps.length / area).toFixed(1)} per R^2 of surface`);
-  return { R, density: stamps.length / area, stamps };
+  return { R, density: stamps.length / area, stamps, grain: { W: gW, H: gH, a: grain } };
 }
 
-// A ball's speckles: stamps scattered evenly over its front half, at the source's density, each turned and flipped at random and
-// squeezed where the surface turns away. Then as many again, but fewer, lying deeper in the coating, as some of the guide's do:
-// each drawn two or so times larger and at a quarter of the strength, so it shows only as a soft, faint fleck under the surface.
-// The layer over the box (x0, y0, w, h); 1 is coating.
-function speckles(SPK, b, n, sc, x0, y0, w, h) {
-  const lay = [0, 1, 2].map(() => new Float32Array(w * h).fill(1));
-  const r = b.r * sc, cx = b.x * sc, cy = b.y * sc, count = Math.round(SPK.density * 2 * Math.PI);
-  const scatter = (rand, count, size, strength) => {
+// The flecks' own colours (linear, as lit by the guide's key light at its brightest): the vanilla bean of the guide's pops, from
+// dark to a lighter brown, on every flavour; and on the berry flavours a few fruit flecks and stains as well, as the guide's
+// raspberry and blueberry pops show (red-pink on raspberry and strawberry, deep violet on blueberry): how many, and their colour.
+const BEAN = [[0.075, 0.036, 0.02], [0.2, 0.105, 0.05]];
+const FLECK_MAX = [0.5, 0.36, 0.3], FLECK_DARK = [0.3, 0.24, 0.22];
+const FRUIT = {
+  raspberry: { n: 45, col: [0.42, 0.006, 0.045] },
+  strawberry: { n: 45, col: [0.62, 0.06, 0.1] },
+  blueberry: { n: 40, col: [0.09, 0.03, 0.2] },
+};
+// A ball's flecks: stamps scattered evenly over its front half, each turned and flipped at random, a little larger or smaller,
+// and squeezed where the surface turns away. Twice as many as the source has clear ones, which is about as many as the guide's
+// pops show. The layer over the box (x0, y0, w, h): how much of each pixel is fleck (a), its colour, and how much of it is fruit
+// rather than bean (its colour then taken as it is); focus blurs it (in px), for the back row.
+function speckles(SPK, b, n, sc, x0, y0, w, h, focus) {
+  const a0 = new Float32Array(w * h), col = [0, 1, 2, 3].map(() => new Float32Array(w * h));
+  const r = b.r * sc, cx = b.x * sc, cy = b.y * sc;
+  const scatter = (rand, count, size, colour, strength, fruit) => {
     for (let k = 0; k < count; k++) {
       const nz = rand(), az = rand() * 2 * Math.PI, st = SPK.stamps[Math.floor(rand() * SPK.stamps.length)];
-      const turn = Math.floor(rand() * 4), flip = rand() < 0.5, s = (r / SPK.R) * size(rand);
+      const turn = Math.floor(rand() * 4), flip = rand() < 0.5, s = (r / SPK.R) * size(rand), fc = colour(rand), op = strength(rand);
       if (nz < 0.08) continue; // too side-on to see
       const rho = Math.sqrt(1 - nz * nz), u = rho * Math.cos(az), v = rho * Math.sin(az);
       const px = cx + u * r, py = cy + v * r;
@@ -261,18 +358,27 @@ function speckles(SPK, b, n, sc, x0, y0, w, h) {
         const fx = sx + st.w / 2 - 0.5, fy = sy + st.h / 2 - 0.5;
         if (fx < 0 || fy < 0 || fx > st.w - 1 || fy > st.h - 1) continue;
         const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
-        const at = (X, Y, c) => st.px[(Math.min(st.h - 1, Y) * st.w + Math.min(st.w - 1, X)) * 3 + c];
-        const j = ly * w + lx, edge = ss(Math.min(fx, st.w - 1 - fx), 0, 2.5) * ss(Math.min(fy, st.h - 1 - fy), 0, 2.5); // no box edges
-        for (let c = 0; c < 3; c++) {
-          const val = (1 - ty) * ((1 - tx) * at(ix, iy, c) + tx * at(ix + 1, iy, c)) + ty * ((1 - tx) * at(ix, iy + 1, c) + tx * at(ix + 1, iy + 1, c));
-          lay[c][j] = Math.min(lay[c][j], 1 + (val - 1) * strength * edge);
-        }
+        const at = (X, Y) => st.a[Math.min(st.h - 1, Y) * st.w + Math.min(st.w - 1, X)];
+        const an = op * ((1 - ty) * ((1 - tx) * at(ix, iy) + tx * at(ix + 1, iy)) + ty * ((1 - tx) * at(ix, iy + 1) + tx * at(ix + 1, iy + 1)));
+        if (an <= 0.002) continue;
+        // over what is there already
+        const j = ly * w + lx, ao = a0[j], au = ao + an * (1 - ao);
+        for (let c = 0; c < 4; c++) col[c][j] = (col[c][j] * ao * (1 - an) + (c < 3 ? fc[c] : fruit) * an) / au;
+        a0[j] = au;
       }
     }
   };
-  scatter(rng(1000 + n * 7919), count, () => 1, 1);
-  scatter(rng(5000 + n * 7919), Math.round(0.6 * count), (rand) => 1.7 + 0.9 * rand(), 0.26);
-  return lay;
+  const vary = (lo, hi) => (rand) => lo * (hi / lo) ** rand(); // a size, spread evenly in its logarithm
+  scatter(rng(1000 + n * 7919), Math.round(2.2 * SPK.density * 2 * Math.PI), vary(0.4, 1.15), (rand) => {
+    const t = rand();
+    return BEAN[0].map((c, i) => c + (BEAN[1][i] - c) * t);
+  }, () => 1, 0);
+  const fr = FRUIT[b.flavour];
+  if (fr) scatter(rng(5000 + n * 7919), fr.n, vary(0.9, 2.4), () => fr.col, (rand) => 0.45 + 0.4 * rand(), 1);
+  if (!focus) return { a: a0, col };
+  // out of focus: blur the cover, and the colour weighted by it
+  const ab = gblur(a0, w, h, focus);
+  return { a: ab, col: col.map((c) => gblur(c.map((v, j) => v * a0[j]), w, h, focus).map((v, j) => (ab[j] > 1e-4 ? v / ab[j] : 0))) };
 }
 
 // ---- 2. Each flavour's colour and lighting, from its pop in the guide: linear RGB as a polynomial of degree 4 in the surface
@@ -419,9 +525,10 @@ function surface(b, n) {
     const gp = gx * x + gy * y + gz * z;
     return norm3(x - (gx - gp * x), y - (gy - gp * y), z - (gz - gp * z));
   };
-  // a faint mottle in the coating's colour, as the guide's photographs have: about 2% either way, at three scales
+  // a faint, slow mottle in the coating's colour, as the guide's photographs have: about 1.5% either way (the fine grain is the
+  // real coating's, laid on in render)
   const tone = (x, y, z) =>
-    1 + 0.08 * mot(5 * x + o[2], 5 * y + o[5], 5 * z + o[8]) + 0.05 * mot(13 * x + o[1], 13 * y + o[4], 13 * z + o[7]) + 0.03 * mot(31 * x, 31 * y, 31 * z);
+    1 + 0.06 * mot(5 * x + o[2], 5 * y + o[5], 5 * z + o[8]) + 0.04 * mot(13 * x + o[1], 13 * y + o[4], 13 * z + o[7]);
   return { rim, normal, tone, rand };
 }
 
@@ -455,8 +562,11 @@ function neckOf(b, S) {
   const rs = rimR(b, S, ax, ay), te = Math.sqrt(rs * rs - qc * qc); // the ball's radius down the stick; where the stick goes in
   const cw = st.half + 3; // the sleeve's radius: a little more than the stick's
   const k = (0.27 + 0.12 * S.rand()) * b.r, Lc = (0.24 + 0.1 * S.rand()) * b.r, ph = S.rand() * 2 * Math.PI, dq = S.rand() * 1.4 - 0.7;
-  // where the sleeve ends: not quite level, and longer where a drop ran a little further
-  const end = (q) => te + Lc * (1 + 0.06 * Math.sin((2.2 * q) / cw + ph) + 0.16 * Math.exp(-(((q / cw - dq) / 0.4) ** 2)));
+  // where the sleeve ends: not quite level, longer where a drop ran a little further, and beaded along its edge
+  const bq = [S.rand() * 1.6 - 0.8, S.rand() * 1.6 - 0.8];
+  const end = (q) =>
+    te + Lc * (1 + 0.06 * Math.sin((2.2 * q) / cw + ph) + 0.16 * Math.exp(-(((q / cw - dq) / 0.4) ** 2))) +
+    0.06 * cw * bq.reduce((s, c) => s + Math.exp(-(((q / cw - c) / 0.14) ** 2)), 0);
   // a smooth minimum whose curvature is continuous too (cubic), so the hollow shows no crease where it starts; and how much of
   // it is a's
   const smin = (a, c, k) => {
@@ -479,39 +589,68 @@ function neckOf(b, S) {
   };
 }
 
-// ---- 4. The light the coating reflects. The guide's pops are lit from their right, at about the height of their middle and a
-// little in front (the fitted shading is brightest where the surface faces about (0.65, 0)), so the key light is taken as a tall
-// softbox there, about 4000 px off in the file's pixels (z towards us), and each ball reflects it from where it sits, a little
-// differently. The coating is satin, not glass: the softbox shows as a soft-edged window with a broad sheen round it, both
-// stronger towards the edge, where any coating reflects more. A dim strip light behind, upper right, is caught only by edges
-// turned away from us, and keeps the balls apart from the dark page. Each strength is set by eye against the How to order
-// photo (design/assets/img/pop-06-row-rose.webp), whose pops are glossier than the guide's; this sits between the two.
-const LIGHT = [3680, 270, 2840];
+// ---- 4. The light. The bouquet photograph is lit from the upper left and a little in front (its vase's rim and the sticks are
+// brightest on that side), while the guide's pops are lit from their right, at the height of their middle (the fitted shading is
+// brightest where the surface faces about (0.65, 0)). So the guide's lighting is looked up mirrored and turned by TURN, which
+// puts its key light at the upper left, as KEY. Its far side falls away to near black, which made the balls darker than the
+// owner's favourite earlier version, and its lit side washes the colour out; so the look-up is squeezed to the middle of that
+// range (FILL of it, round each ball's lift in BALLS, the point its middle looks up), where each flavour is most colourful, and
+// the depth comes from FORM instead: the key wrapped round the ball, so the side away from it darkens, and in deeper shade turns
+// a little less saturated and a little warmer, as shade on a coloured coating does.
+const TURN = (42 * Math.PI) / 180, CT = Math.cos(TURN), ST = Math.sin(TURN);
+const KEY = norm3(-0.65 * CT, -0.65 * ST, 0.76);
+const FILL = 0.5, LIFT_V = -0.11;
+const FORM = 0.38; // how much darker the side away from the key is
+const WARM = [1.05, 1, 0.92]; // the grey that shade drifts towards, a warm one
+// The sheen and the grain take a little of each colour's saturation, so every flavour starts a touch (SAT) more saturated than
+// its fit, and its mid-tones keep the chroma of the favoured version.
+const SAT = 1.08;
+// The coating is satin: the key, a large softbox about 4000 px off (so each ball sees it from a slightly different angle), shows in
+// it as one broad, feathered sheen above and left of the middle, about 40% of the ball across and about 11% brighter at its peak
+// (the guide's pops show hardly any; the How to order photo's, glossier, a broad soft one). The real coating's grain breaks it up
+// a little. A coating reflects more as it turns away (Fresnel), which darkens every edge, and a very faint light behind, upper
+// right, catches the edges turned that way.
+const LIGHT = [880 + 4000 * KEY[0], 470 + 4000 * KEY[1], 4000 * KEY[2]];
 const BACK = norm3(0.78, -0.42, -0.46);
-const SPEC = [1, 0.965, 0.93]; // the light's colour
-// The guide's pop is lit by one light from its right, and its far side falls away to near black. The bouquet keeps more of each
-// colour there: the guide's lighting is looked up at the normal eased a little (1 - FILL) of the way towards the guide's
-// brightest one (0.65, 0), as if the light were larger and softer, or a white card filled in from the left.
-const FILL = 0.85;
-const F0 = 0.04; // the coating's reflectance, face on (as for any glossy food coating or plastic)
-function reflected(b) {
-  const L = norm3(LIGHT[0] - b.x, LIGHT[1] - b.y, LIGHT[2]);
-  const e1 = norm3(L[2], 0, -L[0]), e2 = [L[1] * e1[2] - L[2] * e1[1], L[2] * e1[0] - L[0] * e1[2], L[0] * e1[1] - L[1] * e1[0]];
-  // what the coating reflects at the surface normal n, as linear light; the viewer is straight ahead
-  return (nx, ny, nz) => {
+const SPEC = [1, 0.97, 0.94]; // the light's colour
+const F0 = 0.04; // the coating's reflectance, face on (as for any glossy food coating)
+// A ball's coating, lit: from the surface normal n, the coating's grain g (1 is plain), its flecks (a, how much of the pixel,
+// their colour, and how much of them is fruit: fc), its mottle, and how strongly it shows the gloss (gloss, 1 on the ball); linear RGB.
+function coating(b, shade) {
+  const K = norm3(LIGHT[0] - b.x, LIGHT[1] - b.y, LIGHT[2]), ref = lum(shade(0.65, 0)), out = [0, 0, 0];
+  const LU = b.lift;
+  return (nx, ny, nz, g, a, fc, tone, gloss) => {
     nz = Math.max(nz, 1e-3);
-    const rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1; // the direction the view reflects to
-    const c = rx * L[0] + ry * L[1] + rz * L[2];
-    let e = 0.9 * Math.exp((c - 1) / 0.09);
-    if (c > 0.3) {
-      const a = (rx * e1[0] + ry * e1[1] + rz * e1[2]) / c, v = (rx * e2[0] + ry * e2[1] + rz * e2[2]) / c;
-      e += 3.4 * (1 - ss(Math.abs(a), 0.04, 0.42)) * (1 - ss(Math.abs(v), 0.15, 0.85)) * (1 - 0.3 * v);
+    // the guide's colour and lighting there (trusted to about 0.96 of the way to edge-on, so the last part is eased in)
+    let gu = -(nx * CT + ny * ST), gv = -nx * ST + ny * CT;
+    gu = LU + FILL * (gu - LU);
+    gv = LIFT_V + FILL * (gv - LIFT_V);
+    const rn = Math.hypot(gu, gv), kk = rn > 0.88 ? (0.88 + 0.085 * (1 - Math.exp(-(rn - 0.88) / 0.085))) / rn : 1;
+    const c = shade(gu * kk, gv * kk), Y = lum(c);
+    const wrap = Math.max(0, (nx * K[0] + ny * K[1] + nz * K[2] + 0.4) / 1.4), form = 1 - FORM * (1 - wrap ** 0.9), sh = 1 - form;
+    const F = F0 + (1 - F0) * (1 - nz) ** 5, kd = (1 - F) / (1 - F0); // Schlick's Fresnel term, and what it leaves of the colour
+    const grain = 1 + Math.max(-0.035, Math.min(0.035, 1.6 * (g - 1))), f = form * kd * tone * grain;
+    const cmax = Math.max(...c), dark = (0.7 * (cmax - Math.min(...c))) / Math.max(cmax, 1e-5); // the more colourful, the more
+    for (let ch = 0; ch < 3; ch++) {
+      const cs = Math.max(0, Y + (c[ch] - Y) * SAT);
+      const v = cs + (Y * WARM[ch] - cs) * 0.5 * ss(sh, 0.1, 0.38); // deeper shade: less saturated, warmer
+      // the flecks, in the same light: their own brown, never lighter in any channel than a darkened coating (so it stays brown
+      // on a dark or saturated colour, not khaki), and on a colourful coating partly the coating's own, darkened warm
+      const own = Math.min(fc[ch] * (Y / ref), v * FLECK_MAX[ch]), bean = own + (v * FLECK_DARK[ch] - own) * dark;
+      out[ch] = (v * (1 - a) + (bean + (fc[ch] * (Y / ref) - bean) * fc[3]) * a) * f;
     }
-    e += 0.45 * ss(rx * BACK[0] + ry * BACK[1] + rz * BACK[2], 0.45, 0.95);
-    const F = F0 + (1 - F0) * (1 - nz) ** 5; // Schlick's Fresnel term: a coating reflects more as it turns away
-    return [e * F, (1 - F) / (1 - F0)]; // the reflection, and what is left of the diffuse colour
+    const rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1; // the direction the view reflects to
+    const ang = Math.acos(Math.max(-1, Math.min(1, rx * K[0] + ry * K[1] + rz * K[2])));
+    // the sheen: a satin coating scatters part of it back through its colour, so it is half the light's colour, half the
+    // coating's own (a white one alone washes a saturated colour out)
+    const sheen = 0.27 * Math.exp(-(ang * ang) / (2 * 0.6 * 0.6)) * Math.max(0.55, Math.min(1.45, 1 + 7 * (g - 1))) * gloss, Yo = lum(out);
+    const kick = 0.05 * F * ss(rx * BACK[0] + ry * BACK[1] + rz * BACK[2], 0.6, 0.95) * gloss;
+    for (let ch = 0; ch < 3; ch++) out[ch] += sheen * (0.3 * Yo * SPEC[ch] + 0.7 * out[ch]) + kick * SPEC[ch];
+    return out;
   };
 }
+// light over 0.8 rolls off under 1 instead of clipping (the pale flavours' sheen)
+const shoulder = (v) => (v <= 0.8 ? v : 0.8 + 0.2 * (1 - Math.exp(-(v - 0.8) / 0.2)));
 
 // ---- 5. The picture.
 async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
@@ -574,18 +713,18 @@ async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
   }
 
   BALLS.forEach((b, n) => {
-    const shade = shades[b.flavour], S = surfaces[b.id], nk = necks[b.id], refl = reflected(b);
+    const shade = shades[b.flavour], S = surfaces[b.id], nk = necks[b.id], coat = coating(b, shade), focus = (b.focus || 0) * sc;
     const dim = (x) => (shadeX && b.id === 'E' ? shadeX[x] : 1);
     const cx = b.x * sc, cy = b.y * sc, r = b.r * sc, soft = 0.14 * r;
     const yBot = nk ? Math.max(cy + r + 3 * soft, (b.y + nk.yEnd + 6) * sc) : cy + r + 3 * soft;
     const x0 = Math.max(0, Math.floor(cx - 1.08 * r - 3 * soft)), x1 = Math.min(W - 1, Math.ceil(cx + 1.08 * r + 3 * soft));
     const y0 = Math.max(0, Math.floor(cy - 1.08 * r - 3 * soft)), y1 = Math.min(H - 1, Math.ceil(yBot));
 
-    // Its shadow on whatever is behind it: a broad soft one, a little left and down (away from the light), and a tight, darker
+    // Its shadow on whatever is behind it: a broad soft one, a little right and down (away from the light), and a tight, darker
     // one hugging its outline, where little light gets in between.
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const dx = (x + 0.5) / sc - b.x, dy = (y + 0.5) / sc - b.y, e = Math.hypot(dx, dy) - rimR(b, S, dx, dy);
-      const sx = dx + 0.04 * b.r, sy = dy - 0.07 * b.r, es = (Math.hypot(sx, sy) - rimR(b, S, sx, sy)) * sc;
+      const sx = dx - 0.04 * b.r, sy = dy - 0.07 * b.r, es = (Math.hypot(sx, sy) - rimR(b, S, sx, sy)) * sc;
       const s = (1 - ss(es, -soft, 2 * soft)) * 0.68, t = (1 - ss(e * sc, 0, 0.07 * r)) * 0.55;
       if (s <= 0 && t <= 0) continue;
       const i = (y * W + x) * 4, k = (1 - s) * (1 - t);
@@ -595,10 +734,15 @@ async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
     // The ball, and its neck where there is one. Away from the stick a pixel's point on the ball is its offset over the outline's
     // radius there; near it, the surface of the ball-and-sleeve solid is found along the line of sight (bisection: the field
     // grows with z), and its normal is the field's gradient, with the ball's own lumps added in as far as it is the ball.
-    const sw = x1 - x0 + 1, spk = speckles(SPK, b, n, sc, x0, y0, sw, y1 - y0 + 1);
+    const sw = x1 - x0 + 1, spk = speckles(SPK, b, n, sc, x0, y0, sw, y1 - y0 + 1, focus), fc = [0, 0, 0, 0];
+    // the real coating's grain, laid on the ball's surface: a texture point at arc length s from the middle shows at sin s, so it
+    // narrows towards the rim
+    const half = Math.ceil((Math.PI / 2) * r + 2), tn = 2 * half;
+    let grain = quilt(SPK.grain, tn, r / SPK.R, 0.12 * r, 300 + n * 71);
+    if (focus) grain = gblur(grain, tn, tn, focus);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const dx = (x + 0.5) / sc - b.x, dy = (y + 0.5) / sc - b.y, R = rimR(b, S, dx, dy);
-      let cov, u, v, z, nx, ny, nz, occ = 1;
+      let cov, u, v, z, nx, ny, nz, occ = 1, gloss = 1;
       if (nk && nk.near(dx, dy)) {
         const [f0] = nk.field(dx, dy, 0, R);
         cov = Math.min(1, Math.max(0, 0.5 - f0 * sc));
@@ -620,6 +764,7 @@ async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
         const nb = S.normal(u, v, z);
         [nx, ny, nz] = norm3(g[0] + h * (nb[0] - u), g[1] + h * (nb[1] - v), Math.max(0, g[2]) + h * (nb[2] - z));
         occ = nk.occlusion(dx, dy, h);
+        gloss = 0.5 + 0.5 * h; // the sleeve, narrow and turned away, shows half the sheen
       } else {
         cov = Math.min(1, Math.max(0, 0.5 - (Math.hypot(dx, dy) - R) * sc));
         if (cov <= 0) continue;
@@ -629,12 +774,11 @@ async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
         z = Math.sqrt(Math.max(0, 1 - u * u - v * v));
         [nx, ny, nz] = S.normal(u, v, z);
       }
-      // the guide's colour and lighting at that normal (the fit is trusted to about 0.96 of the way to edge-on, so the last part
-      // is eased in, smoothly, towards that; then FILL), the speckles and mottle, and the light the coating reflects
-      const rn = Math.hypot(nx, ny), kk = rn > 0.88 ? (0.88 + 0.085 * (1 - Math.exp(-(rn - 0.88) / 0.085))) / rn : 1;
-      const c = shade(FILL * nx * kk + (1 - FILL) * 0.65, FILL * ny * kk), [sp, kd] = refl(nx, ny, nz);
-      const j = (y - y0) * sw + (x - x0), i = (y * W + x) * 4, f = b.k * dim(x) * occ, t = S.tone(u, v, z) * kd;
-      for (let ch = 0; ch < 3; ch++) L[i + ch] = L[i + ch] * (1 - cov) + (c[ch] * t * spk[ch][j] + sp * SPEC[ch]) * f * cov;
+      const rho = Math.min(0.9999, Math.hypot(u, v)), arc = rho > 1e-4 ? Math.asin(rho) / rho : 1;
+      const g = bil(grain, tn, tn, half + u * arc * r, half + v * arc * r), j = (y - y0) * sw + (x - x0), i = (y * W + x) * 4;
+      for (let ch = 0; ch < 4; ch++) fc[ch] = spk.col[ch][j];
+      const c = coat(nx, ny, nz, g, spk.a[j], fc, S.tone(u, v, z), gloss), f = b.k * dim(x) * occ;
+      for (let ch = 0; ch < 3; ch++) L[i + ch] = L[i + ch] * (1 - cov) + shoulder(c[ch] * f) * cov;
       L[i + 3] = L[i + 3] * (1 - cov) + cov;
       G[y * W + x] = G[y * W + x] * (1 - cov) + cov;
     }
@@ -659,7 +803,7 @@ async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
   }
   for (let i = 0; i < N; i++) {
     if (!G[i]) continue;
-    const k = 1 + (0.012 * grain[i] + 0.007 * white[i]) * G[i];
+    const k = 1 + (0.008 * grain[i] + 0.005 * white[i]) * G[i];
     L[i * 4] *= k; L[i * 4 + 1] *= k; L[i * 4 + 2] *= k;
   }
 
@@ -674,7 +818,7 @@ async function render(file, sc, headlineShade, SPK, shades, surfaces, necks) {
 }
 
 
-const SPK = await speckleStamps();
+const SPK = await sourcePhoto();
 const outline = await guideOutline();
 const shades = {};
 for (const f of new Set(BALLS.map((b) => b.flavour))) shades[f] = await guideShade(f, outline);
