@@ -11,7 +11,7 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import type { Locale } from '@/lib/i18n';
+import { htmlLang, type Locale } from '@/lib/i18n';
 import { flavourPrices, formatPrice, formatPriceChange, fromPrice, prices, type PriceMode } from '@/lib/prices';
 import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
@@ -28,11 +28,9 @@ function fill(template: string, values: Values): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
 }
 
-const intlLocale: Record<Locale, string> = { bg: 'bg', en: 'en-GB' };
-
 /** "A, B and C" / „А, Б и В“ ("or" with `disjunction`) */
 function list(items: string[], locale: Locale, type: 'conjunction' | 'disjunction' = 'conjunction'): string {
-  return new Intl.ListFormat(intlLocale[locale], { type }).format(items);
+  return new Intl.ListFormat(htmlLang[locale], { type }).format(items);
 }
 
 const flavourName = (flavour: FlavourId, t: Dictionary) => t.flavours.items[flavour].name;
@@ -155,16 +153,19 @@ function lastOne(flavour: FlavourId, t: Dictionary) {
   return fill(t.box.live.filledOne, { flavour: flavourName(flavour, t) });
 }
 
-/** After "Fill the rest with…": "The last 5 are Lemon. Your box is full: …" */
-export function fillRestMessage(before: Box, after: Box, flavour: FlavourId, t: Dictionary, locale: Locale): string {
+/** After "Fill the rest with…": "The last 5 are Lemon. Your box is full: …". Null when nothing was empty (Fill was inactive). */
+export function fillRestMessage(before: Box, after: Box, flavour: FlavourId, t: Dictionary, locale: Locale): string | null {
   const n = empties(before);
+  if (n === 0) return null;
   const first = n === 1 ? lastOne(flavour, t) : fill(t.box.live.filled, { n, flavour: flavourName(flavour, t) });
   return `${first} ${nowFull(after, t, locale)}`;
 }
 
-/** After "Mix the rest evenly": "The last 5 are mixed evenly. Your box is full: …" (one slot left: it names that flavour) */
-export function mixRestMessage(before: Box, after: Box, t: Dictionary, locale: Locale): string {
+/** After "Mix the rest evenly": "The last 5 are mixed evenly. Your box is full: …" (one slot left: it names that flavour). Null
+    when nothing was empty (Mix was inactive). */
+export function mixRestMessage(before: Box, after: Box, t: Dictionary, locale: Locale): string | null {
   const n = empties(before);
+  if (n === 0) return null;
   if (n === 1) {
     const slot = before.slots.indexOf(null);
     return `${lastOne(after.slots[slot] as FlavourId, t)} ${nowFull(after, t, locale)}`;
@@ -172,15 +173,19 @@ export function mixRestMessage(before: Box, after: Box, t: Dictionary, locale: L
   return `${fill(t.box.live.mixed, { n })} ${nowFull(after, t, locale)}`;
 }
 
-/** Clear's undo note (shown and announced), from the box before Clear: "Your box is empty: all 12 came out." */
-export function clearNote(before: Box, t: Dictionary): string {
+/** Clear's undo note (shown and announced), from the box before Clear: "Your box is empty: all 12 came out." Null for a box that
+    was already empty (Clear was inactive): no note. */
+export function clearNote(before: Box, t: Dictionary): string | null {
   const n = popCount(before);
+  if (n === 0) return null;
   return n === 1 ? t.box.live.clearedOne : fill(t.box.live.cleared, { n });
 }
 
 /** A size-down undo note: "A box of 6 holds 6, so your newest 3 came out: 2 Lemon, 1 Vanilla bean." Flavours in the order they came
-    out, newest first. `removed` is lib/box changeSize's list. */
-export function sizeDownNote(size: BoxSize, removed: readonly FlavourId[], t: Dictionary): string {
+    out, newest first. `removed` is lib/box changeSize's list. Null when nothing came out (a size up, or a smaller box that still
+    holds every pop): there is no undo note then. */
+export function sizeDownNote(size: BoxSize, removed: readonly FlavourId[], t: Dictionary): string | null {
+  if (removed.length === 0) return null;
   if (removed.length === 1) return fill(t.box.live.sizeDownOne, { size, flavour: flavourName(removed[0], t) });
   const counts = new Map<FlavourId, number>();
   for (const flavour of removed) counts.set(flavour, (counts.get(flavour) ?? 0) + 1);
@@ -194,17 +199,25 @@ export function undoMessage(kind: 'clear' | 'size' | 'start-over', box: Box, t: 
   return `${first} ${state(box, t, locale)}.`;
 }
 
+/** How the off-menu line names a flavour: `box.offMenu.names` first, else the menu's own name. Ids come from a saved record, so
+    only own keys count (never "constructor" or "__proto__"). */
+function offMenuName(id: string, t: Dictionary): { name: string; gender: 'm' | 'f' } | undefined {
+  if (Object.hasOwn(t.box.offMenu.names, id)) return t.box.offMenu.names[id];
+  if ((flavourIds as readonly string[]).includes(id)) return { name: flavourName(id as FlavourId, t), gender: 'm' };
+  return undefined;
+}
+
 /** The saved box's line when flavours it held are no longer on the menu (#29 item 6), names joined in flavour-guide order. Ids
-    with no name in `box.offMenu.names` are left out; null when none is left to name. */
+    that can't be named are left out; null when none is left to name (the UI then shows the plain restored line). */
 export function offMenuLine(removed: readonly string[], t: Dictionary, locale: Locale): string | null {
   const order = (id: string) => {
     const at = (flavourIds as readonly string[]).indexOf(id);
     return at === -1 ? flavourIds.length : at;
   };
   const named = [...new Set(removed)]
-    .filter((id) => t.box.offMenu.names[id])
     .sort((a, b) => order(a) - order(b))
-    .map((id) => t.box.offMenu.names[id]);
+    .map((id) => offMenuName(id, t))
+    .filter((entry) => entry !== undefined);
   if (named.length === 0) return null;
   if (named.length === 1) return fill(t.box.offMenu.one[named[0].gender], { flavour: named[0].name });
   return fill(t.box.offMenu.many, { flavours: list(named.map((entry) => entry.name), locale) });
@@ -212,7 +225,9 @@ export function offMenuLine(removed: readonly string[], t: Dictionary, locale: L
 
 /* -- Steps -- */
 
-/** A step's <h2>: "Choose your box", "Fill your box of 12", "Your box of 12" */
+/** A step's <h2>: "Choose your box", "Fill your box of 12", "Your box of 12". Steps 2 and 3 name the size, so they take a box. */
+export function stepHeading(step: 1, box: Box | null, t: Dictionary): string;
+export function stepHeading(step: 2 | 3, box: Box, t: Dictionary): string;
 export function stepHeading(step: Step, box: Box | null, t: Dictionary): string {
   return fill(t.box.steps.headings[step - 1], { size: box?.size ?? '' });
 }
@@ -236,14 +251,15 @@ export function stepBarName(step: Step, box: Box | null, t: Dictionary, locale: 
 /**
  * The box summary that Copy, Send on Viber and WhatsApp send, and that step 3 shows: greeting, size line, one "n × Flavour" line
  * per flavour in flavour-guide order, the price line, and blank date and collect-or-delivery lines. No-break spaces in flavour names
- * become plain spaces. Meant for a full box: the price is its box price.
+ * become plain spaces. Only a full box can be sent, so any other box has none (null); the price line is the box price.
  */
-export function boxSummary(box: Box, t: Dictionary, locale: Locale, vatIncluded: boolean = prices.vatIncluded): string {
+export function boxSummary(box: Box, t: Dictionary, locale: Locale, vatIncluded: boolean = prices.vatIncluded): string | null {
+  if (!isFull(box)) return null;
   const s = t.box.summary;
   const counts = flavourCounts(box);
   const lines = flavourIds
     .filter((id) => counts[id] > 0)
-    .map((id) => fill(s.line, { count: counts[id], flavour: flavourName(id, t).replace(/ /g, ' ') }));
+    .map((id) => fill(s.line, { count: counts[id], flavour: flavourName(id, t).replace(/\u00a0/g, ' ') }));
   const price = formatPrice(popsCents(box), locale);
   return [
     s.greeting,

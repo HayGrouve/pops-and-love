@@ -237,9 +237,10 @@ export interface BoxCopy {
   restored: string;
   startOver: string;
   /**
-   * The line when a saved box held flavours no longer on the menu (#29 item 6). `names` keeps every flavour's name as these
-   * sentences need it (bg with its article: „Лимонът“), and its grammatical gender for „го“/„я“; keep a flavour's entry here when it
-   * leaves the menu, so the line can still name it.
+   * The line when a saved box held flavours no longer on the menu (#29 item 6). `names` holds a flavour's name as these sentences
+   * need it and its grammatical gender for „го“/„я“, where the plain name from `flavours.items` won't do: bg lists all six with their
+   * article („Лимонът“); en lists none. When a flavour leaves the menu (and so `flavours.items`), add or keep its entry here in every
+   * language, so the line can still name it.
    */
   offMenu: { one: { m: string; f: string }; many: string; names: Record<string, { name: string; gender: 'm' | 'f' }> };
   finish: {

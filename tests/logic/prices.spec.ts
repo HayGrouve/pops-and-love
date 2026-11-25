@@ -56,8 +56,8 @@ test.describe('price so far', () => {
 
 test.describe('formatting', () => {
   test('bg puts a no-break space before €, with a decimal comma', () => {
-    expect(formatPrice(3160, 'bg')).toBe('31,60 €');
-    expect(formatPrice(1500, 'bg')).toBe('15,00 €');
+    expect(formatPrice(3160, 'bg')).toBe('31,60\u00a0€');
+    expect(formatPrice(1500, 'bg')).toBe('15,00\u00a0€');
   });
   test('en puts € first, with a decimal point', () => {
     expect(formatPrice(3160, 'en')).toBe('€31.60');

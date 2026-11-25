@@ -1,5 +1,5 @@
 import type { FlavourId } from '@/dictionaries';
-import type { Locale } from '@/lib/i18n';
+import { htmlLang, type Locale } from '@/lib/i18n';
 
 /**
  * Flavour prices for Create your box (#23, #21): euro only, final prices, in whole euro cents so every box price is an exact sum.
@@ -64,14 +64,13 @@ export function fromPrice(size: number, table: PriceTable = flavourPrices): { ce
   return { cents: size * cheapest, exact: all.every((cents) => cents === cheapest) };
 }
 
-const intlLocale: Record<Locale, string> = { bg: 'bg-BG', en: 'en-GB' };
 const formats = new Map<string, Intl.NumberFormat>();
 
 function format(locale: Locale, signed: boolean): Intl.NumberFormat {
   const key = `${locale}${signed ? '±' : ''}`;
   let nf = formats.get(key);
   if (!nf) {
-    nf = new Intl.NumberFormat(intlLocale[locale], {
+    nf = new Intl.NumberFormat(htmlLang[locale], {
       style: 'currency',
       currency: 'EUR',
       ...(signed ? { signDisplay: 'exceptZero' as const } : {}),
