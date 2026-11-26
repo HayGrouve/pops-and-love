@@ -5,8 +5,8 @@ import { htmlLang, type Locale } from './i18n';
 /**
  * Flavour prices for Create your box (#23, #21): euro only, final prices, in whole euro cents so every box price is an exact sum.
  *
- * PLACEHOLDERS. These are #23's stand-ins (€2.50, and €2.90 for Raspberry and Salted caramel), not the bakery's prices. The flip PR
- * replaces them with the owner's real prices, removes every `placeholder: true` and sets `confirmed: true` in the same change.
+ * The bakery's prices, confirmed by the owner on 2026-11-26: €2.90 for Raspberry and Salted caramel, €2.50 for the rest (#23's
+ * figures, kept as the real ones), VAT included. A price change is a change here, plus CONTENT_UPDATED.home (lib/site.ts).
  */
 export interface FlavourPrice {
   cents: number;
@@ -15,18 +15,18 @@ export interface FlavourPrice {
 }
 
 export const flavourPrices: Record<FlavourId, FlavourPrice> = {
-  raspberry: { cents: 290, placeholder: true },
-  blueberry: { cents: 250, placeholder: true },
-  caramel: { cents: 290, placeholder: true },
-  strawberry: { cents: 250, placeholder: true },
-  vanilla: { cents: 250, placeholder: true },
-  lemon: { cents: 250, placeholder: true },
+  raspberry: { cents: 290, placeholder: false },
+  blueberry: { cents: 250, placeholder: false },
+  caramel: { cents: 290, placeholder: false },
+  strawberry: { cents: 250, placeholder: false },
+  vanilla: { cents: 250, placeholder: false },
+  lemon: { cents: 250, placeholder: false },
 };
 
 export const prices = {
-  /** Prices confirmed: the owner has given the real flavour prices. Until then production renders nothing of the feature. */
-  confirmed: false,
-  /** Whether the prices include VAT (an owner fact, open): picks the price note and the box summary's price line (spec ruling 12) */
+  /** Prices confirmed: the owner has given the real flavour prices (2026-11-26), so Create your box is live everywhere */
+  confirmed: true,
+  /** The prices include VAT (the owner, 2026-11-26): picks the price note and the box summary's price line (spec ruling 12) */
   vatIncluded: true,
 } as const;
 

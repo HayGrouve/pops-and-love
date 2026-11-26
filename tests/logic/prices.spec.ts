@@ -89,8 +89,8 @@ test.describe('the data', () => {
     }
     expect(Object.keys(flavourPrices).sort()).toEqual([...flavourIds].sort());
   });
-  test('the placeholders are #23’s, marked as placeholders, and prices are not confirmed', () => {
-    expect(prices.confirmed).toBe(false);
+  test('the owner’s prices (#23’s figures), confirmed, VAT included', () => {
+    expect(prices.confirmed).toBe(true);
     expect(prices.vatIncluded).toBe(true);
     const expected: Record<FlavourId, number> = {
       raspberry: 290,
@@ -101,7 +101,7 @@ test.describe('the data', () => {
       lemon: 250,
     };
     for (const id of flavourIds) {
-      expect(flavourPrices[id], id).toEqual({ cents: expected[id], placeholder: true });
+      expect(flavourPrices[id], id).toEqual({ cents: expected[id], placeholder: false });
     }
   });
 });

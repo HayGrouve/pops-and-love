@@ -3,7 +3,20 @@ import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
 import { boxSizes, mixRest, takeOutFlavour, changeSize, type BoxSize } from '../lib/box';
 import { boxArt, popSrc } from '../lib/box-art';
-import { boxFullNote, boxLabel, boxSummary, didntOpenNote, popMessage, priceFlash, sizeCard, sizeDownNote, sizeUpButton, tally, toGoLabel } from '../lib/box-text';
+import {
+  boxFullNote,
+  boxLabel,
+  boxSummary,
+  didntOpenNote,
+  popMessage,
+  priceFlash,
+  priceNoteText,
+  sizeCard,
+  sizeDownNote,
+  sizeUpButton,
+  tally,
+  toGoLabel,
+} from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
 import { prices } from '../lib/prices';
 import { telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
@@ -48,9 +61,9 @@ test.describe('step 1', { tag: '@desktop' }, () => {
         await expect(sizeButton(page, locale, size)).toContainText(card.price);
         await expect(sizeButton(page, locale, size)).not.toHaveAttribute('aria-current');
       }
-      // the placeholders: from €15.00 / €30.00 / €60.00 (bg: от 15,00 € …)
+      // from €15.00 / €30.00 / €60.00 (bg: от 15,00 € …)
       expect(sizeCard(6, t, locale).price).toBe(locale === 'en' ? 'from €15.00' : 'от 15,00 €');
-      await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
+      await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(prices.confirmed ? 'live' : 'sample', t)!);
       await sizeButton(page, locale, 12).click();
       await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '12'));
     });
@@ -485,7 +498,6 @@ test('an add says what changed in #box-live', { tag: '@desktop' }, async ({ page
   await choose(page, 'bg', 12);
   await add(page, 'bg', 'raspberry');
   await expect(live(page)).toHaveText(popMessage(boxOf(12, 'raspberry'), 'raspberry', t, 'bg'));
-  expect(prices.confirmed).toBe(false);
 });
 
 /* -- helpers -- */

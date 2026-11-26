@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boxArt, popSrc } from '../lib/box-art';
 import { SAVED_BOX_KEY } from '../lib/box-storage';
+import { prices } from '../lib/prices';
 import { flavourIds } from '../dictionaries';
 
 /*
@@ -17,6 +18,9 @@ import { flavourIds } from '../dictionaries';
  * NEXT_PUBLIC_SITE_URL), the dates from CONTENT_UPDATED, and the one moving value, the footer's copyright year, is written as YYYY.
  * The pages carry no CSP nonce (next.config.ts); the content-hashed links in the head are normalised (headTags).
  */
+
+// Once the prices are confirmed there is no flag-off state left anywhere: the hidden build is live too (#31 decision 2)
+test.skip(prices.confirmed, 'prices confirmed: production shows Create your box, so the flag-off state no longer exists');
 
 const documents = ['/bg', '/en', '/bg/privacy', '/en/privacy'] as const;
 
