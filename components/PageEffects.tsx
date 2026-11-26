@@ -15,6 +15,7 @@
 
 import { useEffect } from 'react';
 import { LOCALE_COOKIE } from '@/lib/i18n';
+import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 
 type Cleanup = () => void;
 
@@ -576,6 +577,17 @@ function flavours(signal: AbortSignal): Cleanup | void {
   return cleanup;
 }
 
+/* The saved box (pops-box, #29 item 15): where the site renders without Create your box (the hidden price mode: production before
+   the prices are confirmed), any box left from when it had one is deleted, so the privacy notice's list of what is stored stays
+   true. The server decides (the forgetBox prop, on the home and privacy pages), never the page's contents: a page without the
+   section, like the privacy notice, must not delete the box the builder is keeping. Beside pops-talked (flavours, above), the
+   site's other stored item; only the key is imported, none of the builder. */
+function forgetBox() {
+  try {
+    localStorage.removeItem(SAVED_BOX_KEY);
+  } catch {}
+}
+
 /* Craft: the pop opens with the scroll (see the CSS). As served the figure shows the pop cut open with its three callouts; this
    lays the whole pop's picture over it, clipped to the piece that comes away (decoration: no alt, hidden from screen readers),
    and writes one number on the figure, --p, from which the stylesheet draws everything: how far the lid has swung, how much of
@@ -868,16 +880,18 @@ function languageSwitch(signal: AbortSignal) {
   );
 }
 
-export function PageEffects() {
+/** `forgetBox`: delete a leftover saved box (the hidden price mode; see forgetBox above) */
+export function PageEffects({ forgetBox: forget = false }: { forgetBox?: boolean }) {
   useEffect(() => {
     const ac = new AbortController();
     const cleanups = [reveal(), flavours(ac.signal), craft(), parallax(ac.signal)];
     glide(ac.signal);
     languageSwitch(ac.signal);
+    if (forget) forgetBox();
     return () => {
       ac.abort();
       cleanups.forEach((fn) => fn?.());
     };
-  }, []);
+  }, [forget]);
   return null;
 }

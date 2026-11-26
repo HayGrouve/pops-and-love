@@ -218,6 +218,21 @@ export function reachableSteps(box: Box | null, furthest: Step): Step[] {
   return steps;
 }
 
+/** Whether the builder may go to `step` now: a step already reached, or step 3 the first time for a full box ("See your box") */
+export function canGoTo(box: Box | null, furthest: Step, step: Step): boolean {
+  return reachableSteps(box, furthest).includes(step) || (step === 3 && !!box && isFull(box));
+}
+
+/**
+ * The step a builder can stay on once its box has changed under it (another tab, a restored record): step 1 without a box; step 3
+ * only while the box is full and step 3 was reached; otherwise the step it is on.
+ */
+export function stepForBox(box: Box | null, furthest: Step, step: Step): Step {
+  if (!box) return 1;
+  if (step === 3 && !(isFull(box) && furthest === 3)) return 2;
+  return step;
+}
+
 /* -- Stagger (#30 "Many pops at once") -- */
 
 const DROP = { gap: 28, spread: 360 };

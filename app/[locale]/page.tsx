@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Home } from '@/components/Home';
 import { JsonLd } from '@/components/JsonLd';
 import { PageEffects } from '@/components/PageEffects';
+import { buildPriceMode } from '@/lib/prices';
 import { getDictionary } from '@/dictionaries';
 import { isLocale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
@@ -22,7 +23,8 @@ export default async function Page({ params }: PageProps<'/[locale]'>) {
     <>
       <JsonLd locale={locale} />
       <Home locale={locale} />
-      <PageEffects />
+      {/* in hidden price mode, a box saved while the section existed is deleted (#29 item 15) */}
+      <PageEffects forgetBox={buildPriceMode() === 'hidden'} />
     </>
   );
 }

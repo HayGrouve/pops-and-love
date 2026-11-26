@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { boxArt, popSrc } from '../lib/box-art';
+import { SAVED_BOX_KEY } from '../lib/box-storage';
+import { flavourIds } from '../dictionaries';
 
 /*
  * Flag off: production is unchanged by Create your box until the prices are confirmed (issue #31, decision 3). Runs against the
@@ -104,5 +107,69 @@ test.describe('golden snapshots from main', { tag: '@golden' }, () => {
     const response = await request.get('/sitemap.xml');
     expect(response.status()).toBe(200);
     expect(await response.text()).toMatchSnapshot('sitemap.xml');
+  });
+});
+
+/* Targeted checks (issue #31, decision 3b) that Create your box's section makes true (slice 4 of #33). The links to it (nav, hero),
+   the JSON-LD offers and the privacy notice's count come with slice 6. */
+test.describe('targeted checks', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const path of ['/bg', '/en']) {
+    test(`${path}: no section, and no box, shadow, lip or pop picture is asked for`, async ({ page }) => {
+      const asked: string[] = [];
+      page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+      await page.goto(path);
+      await settled(page, path);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await expect(page.locator('footer')).toBeInViewport();
+      await expect(page.locator('#box, #box-live, #box-title')).toHaveCount(0);
+      const pictures = new Set<string>([
+        ...Object.values(boxArt).flatMap((art) => [art.picture, art.shadow, art.rim]),
+        ...flavourIds.flatMap((id) => popSrc[id]),
+      ]);
+      expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-'))).toEqual([]);
+    });
+
+    test(`${path}: no script or stylesheet the page loads carries the builder`, async ({ page, request }) => {
+      await page.goto(path);
+      await settled(page, path);
+      const files = await page
+        .locator('script[src], link[rel="stylesheet"]')
+        .evaluateAll((els) => els.map((el) => (el as HTMLScriptElement).src || (el as HTMLLinkElement).href));
+      expect(files.length).toBeGreaterThan(1);
+      for (const src of files) {
+        const body = await (await request.get(src)).text();
+        expect(body.includes('box__strip') || body.includes('viber://'), src).toBe(false);
+      }
+    });
+  }
+
+  test('storage after loading, scrolling to the end and opening a bubble: only pops-talked, nothing in session storage', async ({
+    page,
+  }, info) => {
+    await page.goto('/en');
+    await settled(page, '/en');
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const pop = page.locator('.pops > li').nth(1);
+    await pop.scrollIntoViewIfNeeded();
+    if (info.project.use.hasTouch) await pop.tap();
+    else await pop.click();
+    await expect(page.locator('#say-blueberry')).toBeVisible();
+    const stored = await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }));
+    expect(stored.local.filter((key) => key !== 'pops-talked')).toEqual([]);
+    expect(stored.session).toEqual([]);
+  });
+
+  test('a saved box left from before is deleted (#29 item 15)', async ({ page }) => {
+    await page.addInitScript((key) => {
+      if (!sessionStorage.getItem('planted')) {
+        sessionStorage.setItem('planted', '1');
+        localStorage.setItem(key, JSON.stringify({ v: 1, size: 6, slots: ['lemon', null, null, null, null, null], order: [0], step: 2, changed: Date.now() }));
+      }
+    }, SAVED_BOX_KEY);
+    await page.goto('/bg');
+    await settled(page, '/bg');
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), SAVED_BOX_KEY)).toBeNull();
   });
 });

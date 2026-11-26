@@ -153,7 +153,7 @@ export const bg: Dictionary = {
     toGoOne: 'Още 1 до пълна кутия',
     seeYourBox: 'Виж кутията си',
     shortcuts: {
-      fillRest: 'Напълни останалите с…',
+      fillRest: 'Напълни останалите\u00a0с…',
       mixRest: 'Смеси останалите поравно',
       clear: 'Изпразни',
       fillLast: 'Напълни последните {n} с',
