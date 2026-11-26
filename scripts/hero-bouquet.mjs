@@ -24,9 +24,10 @@
 //   brightness but next to none of its colour, so a pop's shade stays in the pop's own hue: no colour runs from one pop into
 //   the next. Along the edge of a pop in front, the one behind is a little darker still.
 // - Finish: the speckles, the sheen and the grain are set against the guide's pops by measurement (section 6): speckles as
-//   many, as large, as dark and of the colour of the guide's; the sheen a soft lobe as wide and as far above the ball's middle
-//   brightness as the guide's, in a lighter tone of the coating's own colour, never white; the grain as strong as the guide's
-//   in the light and fading into the shade as it does.
+//   many, as large, as dark and of the colour of the guide's, in the guide's mix of a few large flecks among many pin-points,
+//   some nearly black and some faint (each ball takes the photo's speckles in a mix of its own, section 1); the sheen a soft
+//   lobe as wide and as far above the ball's middle brightness as the guide's, in a lighter tone of the coating's own colour,
+//   never white; the grain as strong as the guide's in the light and fading into the shade as it does.
 // - Camera: each ball is a layer of its own. The back rows are a little out of focus, nothing is sharper than the photo's own
 //   sticks, and a faint grain lies over the pops.
 // - Shape: each ball is a little out of round (a seeded height field of slow swells, a squash and a few shallow dents; the back
@@ -34,12 +35,14 @@
 //   with the ball, with a few flecks and a thin line of sheen, and ends a little way down in a soft, uneven edge with a drip,
 //   which throws a thin shadow on the stick (section 3).
 // - The sticks are the photograph's, below the old coating; above that each is carried on, straight, up into its ball. Each is
-//   darkened and tinted as the new pops shade it, and darker still where it comes out from under them. The vase is untouched,
+//   darkened and tinted as the new pops shade it, and darker still right under a pop's edge. The vase is untouched,
 //   and so is everything from STICK_END down; the one retouch of the photo itself is the left edge of the front raspberry's
 //   stick, where the cut-out had left a jagged pale fringe (section 7).
 // - On the wide file the far-left pop, where the headline's end lies over it, is lit exactly as on the narrow file and then
 //   printed darker, all of it alike, so it stays round, in its own colour and lit from the same side as the others; its
 //   speckles are fainter where the headline's full stop lands.
+// - Files: WebP and AVIF smooth the finest grain away first, so before each file is encoded its pops' grain is strengthened by
+//   about what that file will lose; the written files, decoded, then measure as the previews do (section 8).
 // The pops are drawn once, at the wide file's size; the narrow file's are that drawing made smaller. Which ball gets which
 // flavour, and where each sits, is BALLS below. Everything random is seeded, so a re-run makes the same picture.
 import sharp from 'sharp';
@@ -54,17 +57,21 @@ const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 // (px; set so that pops that overlap in the picture just touch, the one drawn later in front); gain, its exposure (linear: how
 // much lighter or darker than its guide pop's lit side its own is printed, set against the owner's favourite earlier version);
 // soft, how far out of focus it is (a blur in px); round, for the back row, the most its outline may leave a circle (px: the
-// further pops are seen smaller and their lumps read as facets); sleeve, fillet and drip, a neck shorter or longer, tighter,
-// or with a smaller drip than the others'. A, the top; B, back left; D, back right; C, the middle; E, far left (the headline's
-// end lies over it on wide screens); H, far right; G and F, the two big pops in front.
+// further pops are seen smaller and their lumps read as facets); sleeve, fillet, drip and taper, a neck shorter or longer,
+// tighter, with a smaller drip or ending in a tongue; neck, how much of the sleeve's own soft light it gets (less in another
+// pop's shade); thin, cut, grow, pins and vary, its mix of the photo's speckles (section 1: the share of the large flecks drawn
+// smaller, the share taken out, how much larger the rest are drawn, the pin-points added, and how much more than the others'
+// its flecks differ in depth), each set until the ball's speckles measured as its guide pop's do; lobe, a wider sheen.
+// A, the top; B, back left; D, back right; C, the middle; E, far left (the headline's end lies over it on wide screens);
+// H, far right; G and F, the two big pops in front.
 const BALLS = [
-  { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, z: -860, gain: 0.64, soft: 0.7, round: 4 },
-  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, z: -642, gain: 0.54, soft: 0.6, round: 4 },
-  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, z: -669, gain: 0.68, soft: 0.6, round: 4 },
-  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, z: -410, gain: 0.6, soft: 0.45, round: 4 },
-  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, z: -282, gain: 1.0, soft: 0.4, sleeve: 0.3, fillet: 0.4 },
-  { id: 'H', flavour: 'raspberry', x: 1478, y: 628, r: 225, z: -303, gain: 1.4, soft: 0.4, sleeve: 1.1, fillet: 0.5, drip: 0.4 },
-  { id: 'G', flavour: 'blueberry', x: 1105, y: 672, r: 258, z: 0, gain: 1.46, soft: 0 },
+  { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, z: -860, gain: 0.64, soft: 0.7, round: 4, thin: 0.35, pins: 250, grow: 1.08, vary: 1.4 },
+  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, z: -642, gain: 0.54, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.15, vary: 2.3 },
+  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, z: -669, gain: 0.71, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.12, vary: 1.6 },
+  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, z: -410, gain: 0.6, soft: 0.45, round: 4, thin: 0.42, pins: 120, grow: 1.22, vary: 2.8 },
+  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, z: -282, gain: 1.0, soft: 0.4, sleeve: 0.3, fillet: 0.4, thin: 0.3 },
+  { id: 'H', flavour: 'raspberry', x: 1478, y: 628, r: 225, z: -303, gain: 1.4, soft: 0.4, sleeve: 0.8, fillet: 0.85, drip: 1, taper: 1, neck: 0.3, thin: 0.05, pins: 60 },
+  { id: 'G', flavour: 'blueberry', x: 1105, y: 672, r: 258, z: 0, gain: 1.46, soft: 0, thin: 0.5, cut: 0.1, grow: 1.12, lobe: 1.15 },
   { id: 'F', flavour: 'raspberry', x: 585, y: 628, r: 282, z: 140, gain: 1.17, soft: 0 },
 ];
 // The six sticks, measured: where each comes out of the old coating into the light (top), the two edges of its lit part
@@ -215,9 +222,138 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // the golden angle: k points turne
 // (dark cores, soft ones sunk in the coating, small sharp ones on it) and the coating's own fine grain. The chocolate drizzle,
 // the neck, the rim and three large tan flakes (each would be recognised if it turned up twice) are marked as holes.
 const SRC_RIM = 0.86; // the photo's ball is used out to here (of its radius): further out it is seen too edge-on
-const FLAKES = [[0.541, -0.173, 0.075], [0.319, 0.421, 0.09], [0.707, -0.34, 0.05]]; // the tan flakes: centre and radius, in radii
+const FLAKES = [[0.541, -0.173, 0.075], [0.319, 0.421, 0.12], [0.707, -0.34, 0.05]]; // the tan flakes (with the crumbs round them): centre and radius, in radii
 const LEVELS = [0.6, 1.8, 4.5]; // the detail is kept at three blurs (px of the photo), for where a ball shows it smaller
-const FIELD = [0.23, -0.5, 0.45, 0.3]; // a part of the photo's ball with no hole in it: left, top, right, bottom, in radii
+const FIELD = [0.23, -0.5, 0.45, 0.27]; // a part of the photo's ball with no hole in it: left, top, right, bottom, in radii
+// The speckles of the photo, one by one, so that a ball can have its own mix of them. On the guide's pops (the same photo, at
+// less than half its size) the speckles read as a few large flecks among many pin-points; a ball shows the photo larger and
+// more softly, where its large flecks carry more of the ink and its pin-points are lost. So each ball takes the photo's
+// detail in a variant of its own:
+// - cut and thin: of the large flecks (LARGE px across or more, where they are clearly dark), the loneliest first, that share
+//   is taken out (cut) and the next share drawn smaller (thin: SHRINK of their size, about their own middle), so those that
+//   stay large sit in loose groups, as the guide's do; where one was, or round a shrunk one, the coating is filled in from a
+//   little way off (one of OFFSETS, the same for all of one fleck), feathered, so the grain runs on unbroken;
+// - grow: the large flecks that stay are drawn that much larger (the guide's few large flecks carry most of its ink);
+// - pins: that many pin-points for each square of the photo ball's diameter are added, small dots of the speckles' own brown
+//   (PIN: what the darkest of them leave of the coating's red, green and blue), at random places clear of the speckles;
+// - vary: in the photo the flecks are all of one depth, on the guide some are nearly black and some faint. So each fleck's
+//   core (where it is darker than VARY_AT; its skirt is left, so it stays as large) is made deeper or shallower by a factor
+//   drawn by lot once for each (a bell of VARY in the logarithm, cut off at VARY_LOTS, times VARY_UP, which keeps the average
+//   depth where it was), and by vary times as much in the logarithm on a ball that asks for it: a pop out of focus evens its
+//   flecks out again.
+// In every variant faint stains without a dark core (larger than GHOST px, nowhere darker than the speckles' edge, or found as
+// a speckle but nowhere as dark as STAIN) are taken out: on a ball they read as smudges.
+const SPECK_SEED = 0.2, SPECK_EDGE = 0.07, LARGE = 12, SHRINK = 0.66, VARY = 0.5, VARY_LOTS = [-1.6, 1.2], VARY_UP = 1.2, VARY_AT = 0.25, GHOST = 150, STAIN = 0.3, PIN = [0.5, 0.32, 0.35];
+const OFFSETS = [[23, 9], [-19, 17], [11, -27], [-31, -12], [37, 21], [-9, 35], [29, -30], [-41, 6], [5, 44], [-27, -37], [48, -8], [-14, -49]];
+function speckleMix(D, valid, W, H, R) {
+  const N = W * H, dk = Float32Array.from({ length: N }, (_, i) => Math.max(0, 1 - lum([D[0][i], D[1][i], D[2][i]]))), M = gauss(dk, W, H, 0.7);
+  // every speckle: the pixels joined to a clearly dark one that are still a little dark
+  const flood = (seed, grow, ok) => {
+    const seen = new Uint8Array(N), out = [];
+    for (let i0 = 0; i0 < N; i0++) {
+      if (seen[i0] || !valid[i0] || !seed(i0)) continue;
+      const px = [i0];
+      seen[i0] = 1;
+      for (let q = 0; q < px.length; q++) for (const j of [px[q] - 1, px[q] + 1, px[q] - W, px[q] + W]) {
+        if (j < 0 || j >= N || seen[j] || !valid[j] || !grow(j)) continue;
+        seen[j] = 1;
+        px.push(j);
+      }
+      if (!ok || ok(px)) out.push(px);
+    }
+    return out;
+  };
+  // a channel's share a of a fleck made deeper or shallower by v: only its core (darker than VARY_AT), so it stays as large
+  const deepen = (a, v) => (1 - a <= VARY_AT ? a : Math.max(0.03, 1 - VARY_AT - (1 - a - VARY_AT) * v));
+  const rand = rng(9173), found = flood((i) => M[i] >= SPECK_SEED, (i) => M[i] >= SPECK_EDGE).map((px) => {
+    let n = 0, x = 0, y = 0, peak = 0;
+    for (const i of px) {
+      peak = Math.max(peak, M[i]);
+      if (M[i] >= 0.18) { n++; x += i % W; y += (i / W) | 0; }
+    }
+    // its lots: how much darker or lighter it is, and one for the order in which the large ones are taken out
+    const lots = [Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()), rand()];
+    return { px, peak, size: 2 * Math.sqrt(n / Math.PI), x: x / Math.max(n, 1), y: y / Math.max(n, 1), tone: Math.max(VARY_LOTS[0], Math.min(VARY_LOTS[1], lots[0])), lot: lots[1] };
+  });
+  // the stains: wide and faint, with no core
+  const S = gauss(dk, W, H, 3), ghosts = flood((i) => S[i] > 0.028 && M[i] < SPECK_EDGE, (i) => S[i] > 0.02, (px) => px.length > GHOST && px.every((i) => M[i] < SPECK_SEED));
+  // and what was found as a speckle but is one of them (wide, and nowhere as dark as STAIN), with its faint edge
+  const specks = found.filter((s) => s.px.length <= GHOST || s.peak >= STAIN), real = new Uint8Array(N);
+  for (const s of specks) for (const i of s.px) real[i] = 1;
+  for (const s of found) {
+    if (specks.includes(s)) continue;
+    const m = new Float32Array(N), px = [];
+    for (const i of s.px) m[i] = 1;
+    const wide = gauss(m, W, H, 3);
+    for (let i = 0; i < N; i++) if (wide[i] > 0.05 && valid[i] && !real[i]) px.push(i);
+    ghosts.push(px);
+  }
+  const all = new Float32Array(N);
+  for (const s of specks) for (const i of s.px) all[i] = 1;
+  for (const px of ghosts) for (const i of px) all[i] = 1;
+  const taken = gauss(all, W, H, 1.5), free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && valid[y * W + x] && taken[y * W + x] < 0.01;
+  // the large ones, the loneliest first (a little by lot too)
+  const large = specks.filter((s) => s.size >= LARGE);
+  for (const s of large) s.alone = large.reduce((d, t) => (t === s ? d : Math.min(d, Math.hypot(t.x - s.x, t.y - s.y))), 1e9) * (0.7 + 0.6 * s.lot);
+  large.sort((a, b) => b.alone - a.alone);
+  const made = new Map();
+  // the photo's detail (three channels) for a ball that wants this mix
+  const mix = (thin, pins, cut, grow, wide) => {
+    const key = [thin, pins, cut, grow, wide].join(' ');
+    if (made.has(key)) return made.get(key);
+    const out = D.map((a) => Float32Array.from(a)), gone = new Float32Array(N), from = new Int8Array(N).fill(-1), deep = new Float32Array(N).fill(1);
+    const out0 = Math.round(cut * large.length), small = large.slice(out0, out0 + Math.round(thin * large.length)), away = large.slice(0, out0);
+    // drawn again at another size: the thinned ones smaller, and the large ones that stay larger, if the ball wants that
+    const again = new Map([...small.map((s) => [s, SHRINK]), ...(grow === 1 ? [] : large.slice(out0 + small.length).map((s) => [s, grow]))]);
+    const depth = (s) => VARY_UP * Math.exp(VARY * wide * s.tone);
+    const drop = [...ghosts, ...away.map((s) => s.px), ...[...again.keys()].map((s) => s.px)];
+    for (const s of specks) if (!again.has(s) && !away.includes(s)) for (const i of s.px) deep[i] = depth(s);
+    // taken out, and filled in
+    for (const px of drop) {
+      let x0 = W, x1 = 0, y0 = H, y1 = 0;
+      for (const i of px) { gone[i] = 1; x0 = Math.min(x0, i % W); x1 = Math.max(x1, i % W); y0 = Math.min(y0, (i / W) | 0); y1 = Math.max(y1, (i / W) | 0); }
+      const pick = OFFSETS.findIndex(([ox, oy]) => px.every((i) => free((i % W) + ox, ((i / W) | 0) + oy)));
+      for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) from[y * W + x] = pick;
+    }
+    const soft = gauss(gone, W, H, 1.5), vary = gauss(deep, W, H, 1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (soft[i] < 0.01) { if (vary[i] !== 1) for (const a of out) a[i] = deepen(a[i], vary[i]); continue; }
+      let o = from[i] >= 0 && free(x + OFFSETS[from[i]][0], y + OFFSETS[from[i]][1]) ? OFFSETS[from[i]] : null;
+      for (let k = 0; k < OFFSETS.length && !o; k++) if (free(x + OFFSETS[k][0], y + OFFSETS[k][1])) o = OFFSETS[k];
+      const w = Math.min(1, 2.5 * soft[i]), j = o ? (y + o[1]) * W + x + o[0] : -1;
+      for (let ch = 0; ch < 3; ch++) out[ch][i] = out[ch][i] * (1 - w) + (j >= 0 ? D[ch][j] : 1) * w;
+    }
+    // those, drawn back in at their new size: each alone (its own pixels, feathered), about its own middle
+    for (const [s, k] of again) {
+      let x0 = W, x1 = 0, y0 = H, y1 = 0;
+      for (const i of s.px) { x0 = Math.min(x0, i % W); x1 = Math.max(x1, i % W); y0 = Math.min(y0, (i / W) | 0); y1 = Math.max(y1, (i / W) | 0); }
+      x0 -= 6; y0 -= 6; x1 += 6; y1 += 6;
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, own = new Float32Array(w * h), v = depth(s);
+      for (const i of s.px) own[(((i / W) | 0) - y0) * w + (i % W) - x0] = 1;
+      const edge = gauss(own, w, h, 1.5);
+      for (let y = Math.max(0, Math.floor(s.y + (y0 - s.y) * k)); y <= Math.min(H - 1, Math.ceil(s.y + (y1 - s.y) * k)); y++) for (let x = Math.max(0, Math.floor(s.x + (x0 - s.x) * k)); x <= Math.min(W - 1, Math.ceil(s.x + (x1 - s.x) * k)); x++) {
+        const sx = s.x + (x - s.x) / k, sy = s.y + (y - s.y) / k;
+        if (sx < x0 || sx > x1 || sy < y0 || sy > y1) continue;
+        const a = Math.min(1, 2.5 * bil(edge, w, h, sx - x0, sy - y0));
+        if (a > 0) for (let ch = 0; ch < 3; ch++) out[ch][y * W + x] *= 1 - a * (1 - Math.min(1, deepen(bil(D[ch], W, H, sx, sy), v)));
+      }
+    }
+    // the pin-points
+    const pr = rng(4421), count = Math.round((pins * N) / (4 * R * R));
+    for (let k = 0; k < count; k++) {
+      const x = pr() * W, y = pr() * H, sg = 1.2 + pr(), a = 0.85 + 0.15 * pr();
+      if (!free(Math.round(x), Math.round(y))) continue;
+      for (let yy = Math.max(0, Math.floor(y - 3 * sg)); yy <= Math.min(H - 1, Math.ceil(y + 3 * sg)); yy++) for (let xx = Math.max(0, Math.floor(x - 3 * sg)); xx <= Math.min(W - 1, Math.ceil(x + 3 * sg)); xx++) {
+        const g = a * Math.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * sg * sg));
+        for (let ch = 0; ch < 3; ch++) out[ch][yy * W + xx] *= 1 - g * (1 - PIN[ch]);
+      }
+    }
+    made.set(key, out);
+    return out;
+  };
+  return { mix, specks: specks.length, large: large.length, ghosts: ghosts.length };
+}
 async function sourcePhoto() {
   const { data: full, info } = await sharp(`${SRC}/pop-flavour-source-crop.jpg`).raw().toBuffer({ resolveWithObject: true });
   // the ball's outline: along rays from a rough centre, the first pixel of the blue-grey backdrop (not towards the stick)
@@ -302,12 +438,19 @@ async function sourcePhoto() {
   // a field with no hole in it (in radii from the middle), for the few places no patch covers
   for (let y = Math.floor(cy + FIELD[1] * R); y <= Math.ceil(cy + FIELD[3] * R); y++) for (let x = Math.floor(cx + FIELD[0] * R); x <= Math.ceil(cx + FIELD[2] * R); x++)
     if (!valid[y * W + x]) throw new Error('the clean field of the source photo has a hole in it');
-  console.log(`source ball r ${R.toFixed(0)} px: ${Math.round((100 * vn) / inN)}% of it used; grain ${(100 * Math.sqrt(g2 / gn)).toFixed(1)}% rms`);
+  const mixes = speckleMix(D, valid, W, H, R), levels = new Map();
+  console.log(`source ball r ${R.toFixed(0)} px: ${Math.round((100 * vn) / inN)}% of it used; grain ${(100 * Math.sqrt(g2 / gn)).toFixed(1)}% rms; ${mixes.specks} speckles, ${mixes.large} of them large, ${mixes.ghosts} faint stains taken out`);
   return {
     W, H, cx, cy, R,
-    levels: LEVELS.map((s) => D.map((a) => mgauss(a, valid, W, H, s))),
+    // the detail at its three blurs, for a ball's own mix of speckles
+    levels(...mix) {
+      const key = mix.join(' ');
+      if (!levels.has(key)) levels.set(key, LEVELS.map((s) => mixes.mix(...mix).map((a) => mgauss(a, valid, W, H, s))));
+      return levels.get(key);
+    },
     grain: mgauss(grain, valid, W, H, 0.5),
-    ok: blurS(valid, 2.5).map((v) => ss(v, 0.8, 0.99)), // 1 well inside what may be used, 0 from 3 px off a hole
+    // 1 well inside what may be used, 0 at a hole's edge, between them over about 10 px: a narrower seam drew the hole's outline
+    ok: blurS(valid, 6).map((v) => ss(v, 0.78, 0.985)),
     cover: blurS(valid, 0.12 * R), // how much round a point may be used: where a patch may be centred
     rich: blurS(mul(DY.map((v) => Math.min(1, Math.max(0, 1 - v))), valid), 0.1 * R), // how speckled it is round a point
   };
@@ -532,7 +675,8 @@ async function stickHalfWidths() {
 // found along each pixel's line of sight. All in the file's pixels, from the ball's centre. In BALLS a ball's sleeve can be made
 // longer or shorter (sleeve), its hollow tighter (fillet) and its drip smaller (drip): the far-left pop's neck is kept short and
 // tight, or it shows as a flat shelf and a sliver beside the pop in front of it; the far-right pop's, seen side-on next to the
-// front blueberry, is kept slim, with a small drip in its middle, or it reads as a hooked flap.
+// front blueberry, is kept slim and its end is a tongue (taper: the sleeve is that much shorter at the stick's sides than down
+// its middle), with a small drip in its middle, or it reads as a hooked flap or a square tab.
 function neckOf(b, S) {
   const st = STICKS.find((t) => t.ball === b.id);
   if (!st) return null;
@@ -543,7 +687,7 @@ function neckOf(b, S) {
   const k = (0.27 + 0.12 * S.rand()) * b.r * (b.fillet ?? 1), Lc = (0.16 + 0.08 * S.rand()) * b.r * (b.sleeve ?? 1);
   // where the sleeve ends, by how far across the stick: the edge's two waves and its drip
   const ph = [S.rand() * 2 * Math.PI, S.rand() * 2 * Math.PI], dq = b.drip ? 0 : S.rand() * 1.2 - 0.6, drip = (7 + 5 * S.rand()) * (b.drip ?? 1);
-  const end = (q) => te + Lc + 3.2 * Math.sin((1.9 * q) / cw + ph[0]) + 1.6 * Math.sin((4.7 * q) / cw + ph[1]) + drip * Math.exp(-(((q / cw - dq) / 0.35) ** 2));
+  const end = (q) => te + Lc * (1 - (b.taper ?? 0) * Math.min(1, (q / cw) ** 2)) + 3.2 * Math.sin((1.9 * q) / cw + ph[0]) + 1.6 * Math.sin((4.7 * q) / cw + ph[1]) + drip * Math.exp(-(((q / cw - dq) / 0.35) ** 2));
   // a smooth minimum whose curvature is continuous too (cubic), so the hollow shows no crease where it starts; and how much of
   // it is a's
   const smin = (a, c, k) => {
@@ -634,7 +778,7 @@ function detailOf(SPK, b, n) {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[i * 3 + j] = f1[i] * A[j] + f2[i] * B[j] + src[i] * c[j];
     cs.push(c); Ms.push(M); bias.push(nudge);
   }
-  const { W, H, cx, cy, R, levels, grain, ok } = SPK, ns = cs.length, near = [0, 0, 0], dist = [0, 0, 0];
+  const { W, H, cx, cy, R, grain, ok } = SPK, levels = SPK.levels(b.thin ?? 0, b.pins ?? 0, b.cut ?? 0, b.grow ?? 1, b.vary ?? 1), ns = cs.length, near = [0, 0, 0], dist = [0, 0, 0];
   // The detail at the point p of the ball (a unit vector), into out: the coating's colour as a ratio (three channels) and its
   // grain. foot is how many of the photo's pixels one of the picture's covers there, which picks the blur.
   return (px, py, pz, foot, out) => {
@@ -795,20 +939,33 @@ const MID = 0.88;
 const TEX = 0.2, TEX_FINE = 0.5, GRAIN_DIM = 0.6, GRAIN_SHADE = 0.5;
 // The speckles are the photo's own, where they lie in its patches: each a dark core in a soft skirt. As on the guide's pops
 // they darken the coating, each channel by the photo's own share, so on the pale pops they are a warm chocolate brown. Their
-// cores are given the guide's depth: darker by MARK (and MARK_SOFT more per px a ball is out of focus: the photo's and the
-// lens's softness take the darkest point off a small speckle), but never darker than MARK_CAP, which they near smoothly, so a
-// core is evenly dark, not a black pinhole; their soft skirts are left as they are. On the berries the coating's own
-// strongest channel is darkened less (MARK_OWN): a deep berry, not black. Round each core its soft skirt is a little darker
-// than in the photo too (to the power SKIRT): a faint halo, as the guide's speckles have. The coating's soft pitting, the
-// faint lights and darks 3 to 6 px across between the speckles, is the photo's own (to the power PIT).
-const MARK = 1.4, MARK_CAP = 0.93, MARK_SOFT = 0.4, MARK_OWN = { raspberry: 0.12, blueberry: 0.15, strawberry: 0.1 }, SKIRT = 1.35, PIT = 1.08;
+// cores are given the guide's depth: darker by MARK (and, in the core only, MARK_SOFT more per px a ball is out of focus: the
+// photo's and the lens's softness take the darkest point off a small speckle), but never darker than MARK_CAP, which they near
+// smoothly, so a core is evenly dark, not a black pinhole. Red is darkened a little less than green and blue (MARK_CH, and
+// MARK_CAP: the darkest cores keep a tenth of the coating's red and a twentieth of its green), which makes the cores the
+// maroon brown of the guide's, not a darker tone of the coating; on blueberry the blue is darkened more still, or they stay
+// blue. On raspberry and strawberry the coating's own strongest channel is darkened a little less (MARK_OWN): a deep berry,
+// not black. Round each core its soft skirt is a little darker than in the photo too (to the power SKIRT): a faint halo, as
+// the guide's speckles have. The coating's soft pitting, the faint lights and darks 3 to 6 px across between the speckles, is
+// the photo's own (to the power PIT).
+const MARK = 1.6, MARK_CAP = [0.9, 0.955, 0.945], MARK_SOFT = 0.65, MARK_OWN = { raspberry: 0.05, strawberry: 0.05 }, MARK_CH = { blueberry: [0.95, 1, 1.3], other: [0.93, 1.05, 1] }, SKIRT = 1.35, PIT = 1.08;
 // The softbox's reflection in the coating, which is satin, not glass: a sheen, one soft lobe (as tangents: SHEEN_W by SHEEN_H
 // across, turned by BOX_ROT; SHEEN_P shapes it, 2 a bell, more a flatter top) with no edge and no hot middle. It is light added
 // to the coating's own (SPEC at its brightest, times SHEEN for the flavour: the same reflection stands out more on a dark
 // coating), and only as far as the softbox is in view from there; the colour is then the guide's own for that brightness, so
-// the sheen is a lighter tone of the coating, never white. The grain breaks it into small glints (SPARK times the grain).
+// the sheen is a lighter tone of the coating, never white. The grain breaks it into small glints (SPARK times the grain). In
+// BALLS a ball's lobe can be made wider (lobe: the front blueberry's top measured narrower than its guide pop's).
+// Round the lobe the pale coatings have a wider, fainter one as well (BROAD of SPEC, WIDE times as wide): on the guide, and on
+// the owner's favourite earlier version, their lit side is light well beyond the sheen itself.
+// On the berries the top of the sheen is levelled: above KNEE of TOP times the lit side's brightness the light nears TOP
+// smoothly and never passes it, so the brightest part is a small plateau, as on the guide's pops, not a point.
+// Where the guide's colour at that brightness is more saturated than the guide's own sheen is (lemon, and a little the
+// raspberry), WHITEN of the sheen's share of the light is taken out of the colour (and a little put in on strawberry, whose
+// sheen went greyer than the guide's).
 const SPEC = 0.1, SHEEN_W = 0.3, SHEEN_H = 0.4, SHEEN_P = 2.6, BOX_ROT = 0.2, SPARK = 4;
-const SHEEN = { raspberry: 1, blueberry: 1.8, vanilla: 2.8, lemon: 2.4, strawberry: 2.3, caramel: 1.6 };
+const SHEEN = { raspberry: 1.3, blueberry: 2.9, vanilla: 0.95, lemon: 1.4, strawberry: 0.75, caramel: 0.7 };
+const BROAD = { vanilla: 2.15, lemon: 1.6, strawberry: 1.95, caramel: 1.2 }, WIDE = 2.7;
+const TOP = { raspberry: 1.33, blueberry: 1.64 }, KNEE = 0.78, WHITEN = { lemon: 0.25, raspberry: 0.15, strawberry: -0.3 };
 // The lens: nothing in the photograph is sharper than about LENS px (a blur), and the pops further back are softer (soft).
 const LENS = 0.5;
 // The coating's end on the stick throws a shadow LIP px long, LIP_SHADE dark where it starts.
@@ -825,7 +982,7 @@ const OVER = 0.28, OVER_W = 32;
 // alike (UNDER of its light), so its light still comes from the upper left; its speckles are fainter (UNDER_SPECK of their
 // darkness) where the headline's full stop lands (UNDER_BOX: left, top, right, bottom), so none sits beside it as a second
 // dot; and the shade along the front raspberry's edge is deeper (UNDER_OVER), which sets the two apart at that low light.
-const UNDER = 0.36, UNDER_SPECK = 0.45, UNDER_BOX = [17, 500, 300, 780], UNDER_OVER = 0.45;
+const UNDER = 0.36, UNDER_SPECK = 0.65, UNDER_BOX = [17, 500, 300, 780], UNDER_OVER = 0.45;
 // what a fleck on a sleeve leaves of the coating's red, green and blue: the photo's speckles' own brown
 const FLECK = [0.59, 0.45, 0.48];
 // light over 0.72 rolls off under 0.89 (level 242) instead of clipping: the saturated channels in the reflection, and the pale
@@ -881,14 +1038,16 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
   // The photo's detail there: the coating's colour as a ratio (DR, DG, DB: the speckles) and its grain (GG), which fades
   // towards the rim, where it is seen too edge-on to show, and in the hollow between ball and sleeve, where two lookups are mixed.
   const lit = b.gain * colour.lit, tint = colour.at(lit, [0, 0, 0]), tmax = Math.max(...tint), chroma = (tmax - Math.min(...tint)) / tmax;
-  const deep = tint.map((v) => MARK * (1 + MARK_SOFT * (b.soft || 0)) * (1 - ((MARK_OWN[b.flavour] ?? 0) * chroma * v) / tmax));
+  const deep = tint.map((v, ch) => MARK * (1 - ((MARK_OWN[b.flavour] ?? 0) * chroma * v) / tmax) * (MARK_CH[b.flavour] ?? MARK_CH.other)[ch]), blurred = MARK_SOFT * (b.soft || 0);
   // A channel's share (d, the photo's) as it is shown: plain coating's faint lights and darks to the power pit (its grain and
   // pitting, stronger or weaker), a speckle's skirt to the power SKIRT, its core darker by the gain deep, up to MARK_CAP;
   // faint: under the headline's full stop.
   const mark = (d, ch, pit, faint) => {
     const dk = 1 - d;
     if (dk < 0.04) return d ** pit;
-    const core = ss(dk, 0.1, 0.4), m = d ** (pit + (SKIRT - pit) * ss(dk, 0.04, 0.12)) * (1 - core) + (1 - MARK_CAP * Math.tanh((deep[ch] * dk) / MARK_CAP)) * core;
+    // (the gain grows from 1 where a speckle is faint to its full value in the core; what a ball out of focus adds, only in
+    // the core: a core is deepened, the speckle no wider)
+    const core = ss(dk, 0.1, 0.4), gain = (1 + (deep[ch] - 1) * core) * (1 + blurred * ss(dk, 0.3, 0.6)), m = d ** (pit + (SKIRT - pit) * ss(dk, 0.04, 0.12)) * (1 - core) + (1 - MARK_CAP[ch] * Math.tanh((gain * dk) / MARK_CAP[ch])) * core;
     return faint < 1 ? 1 - (1 - m) * (faint + (1 - faint) * (1 - ss(dk, 0.08, 0.2))) : m;
   };
   const [DR, DG, DB, GG, FT] = Array.from({ length: 5 }, () => new Float32Array(n2)), detail = detailOf(SPK, b, n), dt = [0, 0, 0, 0];
@@ -911,7 +1070,8 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
   const t1 = norm3(Lb[2], 0, -Lb[0]), t2 = cross(Lb, t1), ca = Math.cos(BOX_ROT + S.turn), sa = Math.sin(BOX_ROT + S.turn);
   const b1 = t1.map((v, i) => ca * v + sa * t2[i]), b2 = t1.map((v, i) => ca * t2[i] - sa * v);
   const px = new Float32Array(n2 * 4), fine = new Float32Array(n2), o = new Float64Array(7), sl = [0, 0, 0], col = [0, 0, 0], jitter = rng(555 + n * 131);
-  const sheen = SPEC * (SHEEN[b.flavour] ?? 1) * (b.sheen ?? 1), dark = under ? UNDER : 1;
+  const sheen = SPEC * (SHEEN[b.flavour] ?? 1) * (b.sheen ?? 1), broad = SPEC * (BROAD[b.flavour] ?? 0), dark = under ? UNDER : 1;
+  const top = TOP[b.flavour] ? TOP[b.flavour] * lit : 0, whiten = WHITEN[b.flavour] ?? 0, lobe = b.lobe ?? 1;
   for (let j = 0; j < n2; j++) {
     px[j * 4 + 3] = lip[j];
     if (!cov[j]) continue;
@@ -928,7 +1088,7 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
     }
     rig.sample(hb < 0.98 ? -1 : n, Px, Py, Pz, nx, ny, nz, o, hb < 0.98 ? n : -2, 2 * Math.PI * jitter());
     // the room's and the neighbours' light: all of its brightness, BLEED of its colour; and the sleeve's own soft light
-    const aY = 0.2126 * o[3] + 0.7152 * o[4] + 0.0722 * o[5], nf = hb < 1 ? NECK_FILL * (1 - hb) * Math.max(0, nx * NECK_FACE[0] + ny * NECK_FACE[1] + nz * NECK_FACE[2]) ** 1.5 : 0;
+    const aY = 0.2126 * o[3] + 0.7152 * o[4] + 0.0722 * o[5], nf = hb < 1 ? NECK_FILL * (b.neck ?? 1) * (1 - hb) * Math.max(0, nx * NECK_FACE[0] + ny * NECK_FACE[1] + nz * NECK_FACE[2]) ** 1.5 : 0;
     const Tr = o[0] + aY + BLEED * (o[3] - aY) + nf, Tg = o[0] + aY + BLEED * (o[4] - aY) + nf, Tb = o[0] + aY + BLEED * (o[5] - aY) + nf, e = 0.2126 * Tr + 0.7152 * Tg + 0.0722 * Tb;
     // the grain's strength here: all of it in the light, GRAIN_DIM of it in the half shade, a little more again in the deepest
     const gk = (GRAIN_DIM + (1 - GRAIN_DIM) * ss(e, 0.3, 0.95)) * (1 + GRAIN_SHADE * ss(1 - e, 0.65, 0.9));
@@ -941,12 +1101,19 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
     let sp = 0;
     if (cs > 0.1) {
       const a = (rx * b1[0] + ry * b1[1] + rz * b1[2]) / cs, c = (rx * b2[0] + ry * b2[1] + rz * b2[2]) / cs;
-      sp = sheen * Math.exp(-0.5 * ((a / SHEEN_W) ** 2 + (c / SHEEN_H) ** 2) ** (SHEEN_P / 2)) * o[2] * (0.4 + 0.6 * hb) * Math.max(0, 1 + SPARK * GG[j]);
+      const d2 = ((a / SHEEN_W) ** 2 + (c / SHEEN_H) ** 2) / lobe ** 2;
+      sp = (sheen * Math.exp(-0.5 * d2 ** (SHEEN_P / 2)) * Math.max(0, 1 + SPARK * GG[j]) + broad * Math.exp((-0.5 * d2) / (WIDE * WIDE))) * o[2] * (0.4 + 0.6 * hb);
     }
     // and the sleeve's thin sheen line
-    if (hb < 1) sp += NECK_LINE * (1 - hb) * Math.max(0, nx * NECK_HALF[0] + ny * NECK_HALF[1] + nz * NECK_HALF[2]) ** 60;
+    if (hb < 1) sp += NECK_LINE * (b.neck ?? 1) * (1 - hb) * Math.max(0, nx * NECK_HALF[0] + ny * NECK_HALF[1] + nz * NECK_HALF[2]) ** 60;
     // the guide's colour for that brightness, tinted by the colour of the light, with the photo's speckles and grain
-    colour.at(lit * (e < 1 ? e ** MID : e) * S.tone(u, v, z) + sp, col);
+    let Yt = lit * (e < 1 ? e ** MID : e) * S.tone(u, v, z) + sp;
+    if (top && Yt > KNEE * top) Yt = KNEE * top + (1 - KNEE) * top * Math.tanh((Yt - KNEE * top) / ((1 - KNEE) * top));
+    colour.at(Yt, col);
+    if (whiten && sp > 0) {
+      const wh = Math.max(-1, Math.min(1, (whiten * sp) / Yt)), Yc = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2];
+      col[0] += (Yc - col[0]) * wh; col[1] += (Yc - col[1]) * wh; col[2] += (Yc - col[2]) * wh;
+    }
     const tex = 1 + TEX * gk * GG[j], pit = PIT * gk, ft = FT[j];
     // beside a pop in front of it: a little darker, in its own hue
     let over = 0;
@@ -1006,9 +1173,11 @@ function shrink(a, W, H, ch, W2, H2) {
 }
 const STICK_FACE = norm3(-0.3, -0.2, 0.93); // a stick's lit side faces us and a little up and left
 // Where a stick comes out from under a pop it is in that pop's shade: CONTACT darker there, back to its own brightness over
-// CONTACT_LEN px down the stick (or by STICK_END), whatever the colour; less where the pops' worked-out shade is on it already.
+// CONTACT_LEN px down the stick (or by STICK_END), whatever the colour; less where the pops' worked-out shade is on it already,
+// but every stick is at least CONTACT_TOP darker right under a pop's edge, fading out over CONTACT_TOP_LEN px down its line
+// (pixel by pixel, so the shade follows the edge that throws it).
 // Below SHADE_END, where the vase's dark rim shows between the sticks, only the stick's own light pixels are shaded.
-const CONTACT = 0.68, CONTACT_LEN = 100;
+const CONTACT = 0.68, CONTACT_LEN = 100, CONTACT_TOP = 0.5, CONTACT_TOP_LEN = 40;
 // The stock photo's cut-out left a jagged fringe of grey-white pixels down the left edge of the front raspberry's stick (the
 // backdrop's light), from FRINGE[0] down to about FRINGE[1], where the stick stands in front of the vase and its edge is its
 // own again. There the edge is redrawn along a straight line fitted to it, in the stick's own colour, shaded towards the edge
@@ -1095,11 +1264,20 @@ async function assemble(file, sc, pops, rig) {
       const X = Math.round((kc * (Y0 / sc) + cc) * sc);
       if (X >= 0 && X < W && P[(Y0 * W + X) * 4 + 3] > 0.5) Ye = Y0;
     }
-    const reach = Math.min(CONTACT_LEN, STICK_END - 4 - Ye / sc);
+    const reach = Math.min(CONTACT_LEN, STICK_END - 4 - Ye / sc), contact = new Float32Array(H - Ya).fill(1);
     if (Ye >= 0 && reach > 8) for (let Y0 = Ye; Y0 < H; Y0++) {
-      const k = Y0 - Ya, own = ss(lum([shade[0][k], shade[1][k], shade[2][k]]), 0.5, 0.9), f = 1 - CONTACT * own * (1 - ss(Y0 / sc - Ye / sc, 0, reach));
-      for (let c = 0; c < 3; c++) shade[c][k] *= f;
+      const k = Y0 - Ya, d = Y0 / sc - Ye / sc, own = ss(lum([shade[0][k], shade[1][k], shade[2][k]]), 0.5, 0.9);
+      contact[k] = 1 - CONTACT * own * (1 - ss(d, 0, reach));
     }
+    // how far up the stick's line from a pixel the nearest pop covers it (in the big file's px; CONTACT_TOP_LEN if none does)
+    const upTo = Math.ceil(CONTACT_TOP_LEN * sc), under = (X, Y0) => {
+      for (let j = 1; j <= upTo; j++) {
+        const Y = Y0 - j, Xj = Math.round(X - kc * j);
+        if (Y < 0 || Xj < 0 || Xj >= W) break;
+        if (Y < Hp && P[(Y * W + Xj) * 4 + 3] > 0.5) return j / sc;
+      }
+      return CONTACT_TOP_LEN;
+    };
     for (let Y0 = Ya; Y0 < H; Y0++) {
       const y = Y0 / sc, ys = Math.max(y, t0), off = kc * (y - ys) * sc;
       const xl = Math.floor((st.l[0] * ys + st.l[1] - m) * sc), xr = Math.ceil((st.r[0] * ys + st.r[1] + m) * sc), Ys = Math.round(ys * sc);
@@ -1116,7 +1294,8 @@ async function assemble(file, sc, pops, rig) {
         if (seen[Y0 * W + Xd] && a <= L[d + 3]) continue;
         seen[Y0 * W + Xd] = 1;
         const col = [0, 1, 2].map((c) => (1 - f) * pm(x0, c) + f * pm(x0 + 1, c)), own = y < SHADE_END ? 1 : ss(lum(col) / Math.max(a, 1e-3), 0.03, 0.12);
-        for (let c = 0; c < 3; c++) L[d + c] = col[c] * (1 + own * (shade[c][Y0 - Ya] - 1));
+        const dim = Math.min(contact[Y0 - Ya], 1 - CONTACT_TOP * (1 - ss(under(Xd, Y0), 0, CONTACT_TOP_LEN)));
+        for (let c = 0; c < 3; c++) L[d + c] = col[c] * (1 + own * (shade[c][Y0 - Ya] * dim - 1));
         L[d + 3] = a;
       }
     }
@@ -1159,7 +1338,35 @@ async function assemble(file, sc, pops, rig) {
     outBuf[i * 4 + 3] = Math.round(a * 255);
     for (let c = 0; c < 3; c++) outBuf[i * 4 + c] = a > 0 ? toS(L[i * 4 + c] / a) : 0;
   }
-  return sharp(outBuf, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+  // the picture, and where in it the pops are (their cover, as a one-channel picture)
+  const cover = Buffer.alloc(W * info.height);
+  for (let i = 0; i < NP; i++) cover[i] = Math.round(255 * Math.min(1, Math.max(0, P[i * 4 + 3])));
+  return { png: await sharp(outBuf, { raw: { width: W, height: info.height, channels: 4 } }).png().toBuffer(), cover, W, H: info.height };
+}
+
+// ---- 8. The files. An encoder smooths away the finest of the coating's grain first (measured on the front raspberry, grain
+// one pixel fine: WebP at quality 86 kept two thirds of it in the light and under two thirds in the shade, AVIF at 66 a little
+// more), and making the picture smaller takes more of it. So before a file is encoded the pops' grain is strengthened by as much
+// as that file will lose: each pixel of plain coating (not at a speckle or an edge: where the picture blurred slightly is
+// within PRE_EDGE levels of the picture blurred well) moves further from the picture blurred slightly, by PRE times the
+// difference (never more than PRE_MAX levels of it). PRE is, for each format, its value at the big file's size, the power of
+// the file's reduction it grows by, and its value in the deep shade (darker than PRE_DARK, in levels), where the grain is
+// faintest and the encoders keep least of it, whatever the file. The figures were set by decoding the written files and
+// measuring their grain against the guide's pops, as every other figure of the finish was; the previews are not treated.
+const PRE = { webp: [1.1, 0.85, 4], avif: [0.9, 1.7, 4.8] }, PRE_DARK = [30, 75], PRE_EDGE = [4, 8], PRE_MAX = 5;
+async function emphasised({ png, cover, W, H }, size, fmt) {
+  const pic = size ? sharp(png).resize(size[0], size[1], { fit: 'fill' }) : sharp(png);
+  const { data, info } = await pic.raw().toBuffer({ resolveWithObject: true }), w = info.width, h = info.height, flat = sharp(data, { raw: { width: w, height: h, channels: 4 } }).flatten({ background: PAGE });
+  const near = await flat.clone().blur(0.8).raw().toBuffer(), wide = await flat.clone().blur(4).raw().toBuffer();
+  const inside = await sharp(cover, { raw: { width: W, height: H, channels: 1 } }).resize(w, h, { fit: 'fill' }).blur(2).toColourspace('b-w').raw().toBuffer();
+  const k = PRE[fmt][0] * (w / CW) ** -PRE[fmt][1];
+  for (let i = 0; i < w * h; i++) {
+    if (inside[i] < 254) continue;
+    const p = i * 4, q = i * 3, edge = Math.max(Math.abs(near[q] - wide[q]), Math.abs(near[q + 1] - wide[q + 1]), Math.abs(near[q + 2] - wide[q + 2]));
+    const g = (k + (PRE[fmt][2] - k) * (1 - ss(lum([wide[q], wide[q + 1], wide[q + 2]]), ...PRE_DARK))) * (1 - ss(edge, ...PRE_EDGE));
+    if (g > 0) for (let c = 0; c < 3; c++) data[p + c] = Math.max(0, Math.min(255, Math.round(data[p + c] + g * Math.max(-PRE_MAX, Math.min(PRE_MAX, data[p + c] - near[q + c])))));
+  }
+  return sharp(data, { raw: { width: w, height: h, channels: 4 } });
 }
 
 const t00 = Date.now();
@@ -1188,8 +1395,8 @@ console.log(`drawn in ${((Date.now() - t00) / 1000).toFixed(0)} s`);
 if (PREVIEW) {
   const { mkdir } = await import('node:fs/promises');
   await mkdir(PREVIEW, { recursive: true });
-  await sharp(cut).flatten({ background: PAGE }).png().toFile(`${PREVIEW}/cut.png`);
-  await sharp(lit).flatten({ background: PAGE }).png().toFile(`${PREVIEW}/lit.png`);
+  await sharp(cut.png).flatten({ background: PAGE }).png().toFile(`${PREVIEW}/cut.png`);
+  await sharp(lit.png).flatten({ background: PAGE }).png().toFile(`${PREVIEW}/lit.png`);
   console.log(`previews in ${PREVIEW}`);
 } else {
   // a little above the site's usual quality (80 and 60): at those the coating's fine grain was smoothed away
@@ -1197,9 +1404,9 @@ if (PREVIEW) {
   const avif = { quality: 66, effort: 9, chromaSubsampling: '4:4:4' };
   // the sizes components/Home.tsx declares, all encoded side by side (the AVIFs are slow)
   const jobs = [];
-  const save = (png, size, name) => {
+  const save = (pic, size, name) => {
     for (const [ext, opts] of [['webp', webp], ['avif', avif]])
-      jobs.push((size ? sharp(png).resize(size[0], size[1], { fit: 'fill' }) : sharp(png))[ext](opts).toFile(`${OUT}/${name}.${ext}`).then((i) => `${name}.${ext}  ${i.width}x${i.height}  ${Math.round(i.size / 1024)} KB`));
+      jobs.push(emphasised(pic, size, ext).then((p) => p[ext](opts).toFile(`${OUT}/${name}.${ext}`)).then((i) => `${name}.${ext}  ${i.width}x${i.height}  ${Math.round(i.size / 1024)} KB`));
   };
   save(cut, null, 'pop-11-hero-smooth');
   save(cut, [1200, 1588], 'pop-11-hero-smooth-1200');
@@ -1210,7 +1417,7 @@ if (PREVIEW) {
 
   // The link preview's bouquet (app/[locale]/og-image.jpg): the wide-screen cut at 600 wide, 36 px down a 600x630 page-coloured
   // panel, cut off at the foot.
-  const og = await sharp(cut).flatten({ background: PAGE }).resize({ width: 600 }).extract({ left: 0, top: 0, width: 600, height: 594 }).toBuffer();
+  const og = await sharp(cut.png).flatten({ background: PAGE }).resize({ width: 600 }).extract({ left: 0, top: 0, width: 600, height: 594 }).toBuffer();
   await sharp({ create: { width: 600, height: 630, channels: 3, background: PAGE } })
     .composite([{ input: og, left: 0, top: 36 }])
     .jpeg({ quality: 88, chromaSubsampling: '4:4:4', mozjpeg: true })
