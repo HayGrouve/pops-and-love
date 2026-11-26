@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
-import { orderBoxHash, pageDictionary } from '../../lib/page-copy';
+import { pageDictionary } from '../../lib/page-copy';
 import { flavourPrices } from '../../lib/prices';
 import { decimalPrice, flavourOffers } from '../../lib/seo';
 
@@ -97,10 +97,4 @@ test.describe('the meta descriptions', () => {
       'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
     );
   });
-});
-
-test('"Order a box" goes to How to order when hidden, to the section otherwise', () => {
-  expect(orderBoxHash('hidden')).toBe('#how');
-  expect(orderBoxHash('sample')).toBe('#box');
-  expect(orderBoxHash('live')).toBe('#box');
 });

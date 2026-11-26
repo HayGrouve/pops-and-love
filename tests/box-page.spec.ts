@@ -97,33 +97,34 @@ for (const locale of locales) {
   const t = getDictionary(locale);
 
   test.describe(`/${locale}`, () => {
-    test('nav and hero "Order a box" go to the section', async ({ page, isMobile }) => {
+    test('nav and hero "Order a box" go to How to order, which Create your box follows', async ({ page, isMobile }) => {
       await page.goto(`/${locale}`);
       const nav = page.locator('.nav__actions a', { hasText: t.nav.cta });
-      await expect(nav).toHaveAttribute('href', '#box');
+      await expect(nav).toHaveAttribute('href', '#how');
       // the phone hides the nav's two links (the hero's buttons right below do the same); the hero's is the one it shows
       if (isMobile) await expect(nav).toBeHidden();
       else await expect(nav).toBeVisible();
       const hero = page.locator('.hero a.btn');
       await expect(hero).toHaveText(t.hero.cta);
-      await expect(hero).toHaveAttribute('href', '#box');
+      await expect(hero).toHaveAttribute('href', '#how');
       await expect(hero).toBeVisible();
-      // nothing else changed its target: the flavours links and the footer's How to order
+      // the hero's flavours link is unchanged; How to order is the two buttons and the footer's link, and nothing links past it to the box
       await expect(page.locator('.hero a.link')).toHaveAttribute('href', '#flavours');
       await expect(page.locator('.footer a[href="#how"]')).toHaveCount(1);
-      await expect(page.locator('a[href="#how"]')).toHaveCount(1);
+      await expect(page.locator('a[href="#how"]')).toHaveCount(3);
+      await expect(page.locator('a[href*="#box"]')).toHaveCount(0);
     });
 
-    test('"Order a box" lands on the section: the hero\'s, and on desktop the nav\'s', async ({ page, isMobile }) => {
+    test('"Order a box" lands on How to order: the hero\'s, and on desktop the nav\'s', async ({ page, isMobile }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openBox(page, locale);
       await page.locator('.hero a.btn').click();
-      await expect(page).toHaveURL(new RegExp(`/${locale}#box$`));
-      await expect(page.locator('#box-title')).toBeInViewport();
+      await expect(page).toHaveURL(new RegExp(`/${locale}#how$`));
+      await expect(page.locator('#how-title')).toBeInViewport();
       if (isMobile) return;
       await page.evaluate(() => scrollTo(0, 0));
       await page.locator('.nav__actions a', { hasText: t.nav.cta }).click();
-      await expect(page.locator('#box-title')).toBeInViewport();
+      await expect(page.locator('#how-title')).toBeInViewport();
     });
 
     test('"Sample prices, not real" shows while the prices aren\'t confirmed (the price note once they are); prices only inside the section', async ({
@@ -288,14 +289,14 @@ for (const locale of locales) {
       expect(paragraphs[1]).toBe(c.messages);
     });
 
-    test('"Last updated" follows CONTENT_UPDATED.privacy; the nav\'s "Order a box" goes to the section', async ({ page }) => {
+    test('"Last updated" follows CONTENT_UPDATED.privacy; the nav\'s "Order a box" goes to How to order', async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
         new Date(`${CONTENT_UPDATED.privacy}T00:00:00Z`),
       );
       await expect(page.locator('.legal__updated time')).toHaveAttribute('datetime', CONTENT_UPDATED.privacy);
       await expect(page.locator('.legal__updated time')).toHaveText(updated);
-      await expect(page.locator('.nav__actions a', { hasText: t.nav.cta })).toHaveAttribute('href', `/${locale}#box`);
+      await expect(page.locator('.nav__actions a', { hasText: t.nav.cta })).toHaveAttribute('href', `/${locale}#how`);
     });
 
     test('meta: the flag-on description, the title unchanged', { tag: '@desktop' }, async ({ page }) => {
