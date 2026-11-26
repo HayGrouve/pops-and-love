@@ -231,7 +231,8 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
 }
 
 /**
- * Send on Viber and Copy (#24, #27). Send copies inside the tap, then opens Viber's chat, and watches:
+ * Send on Viber and Copy (#24, #27). Send copies inside the tap, then opens Viber's chat with the summary as its draft (an app
+ * that ignores the draft opens it empty, and the summary is on the clipboard), and watches:
  * - the page hidden (or left) at any point: Viber opened, nothing more;
  * - focus lost and given back within FOCUS_BACK_MS (3 s), the page never hidden: a prompt ("Open Viber?") was dismissed, or Viber
  *   isn't there; `didntOpen` as focus returns;
@@ -310,7 +311,7 @@ export function useSend(didntOpen: () => void) {
         removeEventListener('blur', blur);
         removeEventListener('focus', focus);
       };
-      location.href = viberChatUrl();
+      location.href = viberChatUrl(text);
     },
     [cancel, copy],
   );

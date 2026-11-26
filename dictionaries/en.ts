@@ -219,7 +219,7 @@ export const en: Dictionary = {
       call: 'Call',
       copy: 'Copy',
       orderAhead: 'Order at least 5\u00a0days ahead.',
-      copiedSend: 'Copied, paste it in the chat',
+      copiedSend: 'Your order is in the message. It’s copied too, if the chat opens empty',
       copied: 'Copied',
       copyFailed: 'We couldn’t copy it: the text is selected, copy it from there',
       didntOpen: {

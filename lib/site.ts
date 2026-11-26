@@ -63,10 +63,12 @@ export const ORDER_CHANNELS: readonly OrderChannel[] = [
   { id: 'whatsapp', name: 'WhatsApp', company: 'Meta' },
 ];
 
-/** Viber's chat with the bakery, empty (Viber can't prefill a chat with a personal number). The `+` is sent as `%2B`; the real-device
-    check may change that (#31 decision 4), and channels.spec.ts pins it. */
-export function viberChatUrl(phone: string = CONTACT.telephone): string {
-  return `viber://chat?number=${encodeURIComponent(phone)}`;
+/** Viber's chat with the bakery, with `text` (the box summary) as the draft in the message field when given. `draft` is not in Viber's
+    public docs for personal numbers: current phone apps fill it, some versions (and Viber Desktop) open the chat empty, so Send
+    on Viber copies the summary first and says so. The `+` is sent as `%2B`; channels.spec.ts pins the form. */
+export function viberChatUrl(text?: string, phone: string = CONTACT.telephone): string {
+  const chat = `viber://chat?number=${encodeURIComponent(phone)}`;
+  return text === undefined ? chat : `${chat}&draft=${encodeURIComponent(text)}`;
 }
 
 /** WhatsApp's chat with the bakery, prefilled with `text` when given (the box summary), percent-encoded */
