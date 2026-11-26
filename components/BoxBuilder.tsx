@@ -11,9 +11,9 @@
  *
  * How it changes: every action works out the next state with lib/box (pure), then commit() renders it at once (flushSync), saves
  * it, moves focus where #27 says and sends one message to the polite live region #box-live. Taps never wait on anything.
- * For motion (slice 5): commit() records which slots gained or lost a pop (state.change, removed pops with their flavour, for a
- * lift-out copy); every step change goes through swapStep(), the place to wrap the DOM swap in a View Transition (focus already
- * moves in the same task, after it); each pop and shadow carries data-slot; the strip has its `shown` state for the slide.
+ * Motion (#30, slice 5; components/box/motion.ts) only decorates: commit() works out which pops drop in (and their stagger), copies
+ * the pops that leave so they can lift out, copies the old box for a size change's crossfade, and sends every step change through
+ * the View Transition swap, whose update callback renders the latest state, moves focus and makes any scroll in the same task.
  * The pieces: components/box/ (state, hooks, parts, steps), lib/box (rules), lib/box-text (words), lib/box-storage (the record).
  */
 
@@ -59,7 +59,18 @@ import {
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
-import { storage, useAnnouncer, useHydrated, usePreloadPops, useSavedBox, useSend, useStrip } from './box/hooks';
+import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
+import {
+  captureBox,
+  captureLeaving,
+  CROSSFADE_MS,
+  dropDelays,
+  playCrossfade,
+  playLeaving,
+  reducedMotion,
+  DropLayers,
+  StepSwap,
+} from './box/motion';
 import { StepBar, UndoNote } from './box/parts';
 import { cents, slotChange, start, type Note, type State } from './box/state';
 import { NoScriptSizes, StepDone, StepFill, StepSize } from './box/Steps';
@@ -76,11 +87,6 @@ interface CommitOptions {
   focus?: 'heading' | HTMLElement | null;
   /** A change from another tab: not saved back, not announced, no flash */
   remote?: boolean;
-}
-
-/** Where a step change's DOM swap happens: slice 5 wraps `render` in a View Transition here (and renders at once without one) */
-function swapStep(render: () => void) {
-  render();
 }
 
 /** The chosen size's shadow and lip pictures, fetched as the size is chosen so the first pop has them (its box picture is in the page) */
@@ -110,12 +116,14 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const plus = useRef<Partial<Record<FlavourId, HTMLButtonElement | null>>>({});
   /** state.change's key: counted here, not from the last change, so it never repeats (slice 5 keys motion on it) */
   const changes = useRef(0);
+  const steps = useRef<StepSwap | null>(null);
+  const layers = useRef<DropLayers | null>(null);
   const priceNote = priceNoteText(mode, t);
   const setPlus = useCallback((flavour: FlavourId, button: HTMLButtonElement | null) => {
     plus.current[flavour] = button;
   }, []);
 
-  /** Renders the next state at once, saves it, moves focus and speaks (see the top of the file) */
+  /** Renders the next state at once, saves it, moves focus and speaks (see the top of the file); motion is laid over it after */
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
@@ -128,21 +136,74 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             : null;
         next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
       } else if (next.step !== before.step) next = { ...next, flash: null };
+
+      /* What moves (#30): worked out before the render, while the old pops and box are still drawn */
+      const stepChange = next.step !== before.step;
+      const moving = !options.remote && !reducedMotion();
+      const morph = stepChange && !options.remote && StepSwap.morphs(root.current);
+      let leaving: ReturnType<typeof captureLeaving> = [];
+      let resized: ReturnType<typeof captureBox> = null;
+      let drops = new Map(before.drops);
+      if (stepChange || options.remote || !next.box || !before.box) drops = new Map();
+      else if (next.box !== before.box) {
+        if (next.box.size !== before.box.size) {
+          // a size change on the same step: every pop is laid in afresh under the old box's fading copy; pops that come in with it
+          // (the "Make it a box of 24" pop, the pops an Undo brings back) drop once the crossfade is over
+          drops = new Map();
+          if (moving) {
+            resized = captureBox(stage.current);
+            const added = next.box.order.length - before.box.order.length;
+            if (added > 0) drops = new Map(dropDelays(next.box.order.slice(-added), CROSSFADE_MS));
+          }
+        } else if (next.change) {
+          for (const { slot } of next.change.removed) drops.delete(slot);
+          if (moving) {
+            leaving = captureLeaving(root.current, next.change.removed);
+            for (const [slot, delay] of dropDelays(next.change.added)) drops.set(slot, delay);
+          }
+        }
+      }
+      next = { ...next, drops, entry: stepChange ? (options.remote ? null : morph ? 'morph' : 'swap') : before.entry };
       ref.current = next;
-      const render = () => flushSync(() => setState(next));
-      if (next.step !== before.step) swapStep(render);
-      else render();
+
+      const render = () => flushSync(() => setState(ref.current));
+      const focus = () => {
+        if (options.focus === 'heading') {
+          heading.current?.focus({ preventScroll: true });
+          // only when the heading has gone up off the screen (a long scroll on a phone): it comes back down, just under the top
+          const section = root.current?.closest('section');
+          if (section && (heading.current?.getBoundingClientRect().top ?? 0) < 0)
+            section.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+        } else if (options.focus) options.focus.focus();
+      };
+      if (stepChange) {
+        steps.current ??= new StepSwap();
+        steps.current.swap(
+          root.current,
+          // on step 1 the box is the empty box on the card of the size being chosen (or the one coming back)
+          { step: before.step, size: before.step === 1 ? (next.box?.size ?? null) : (before.box?.size ?? null) },
+          () => {
+            render();
+            focus();
+            return { step: ref.current.step, size: ref.current.box?.size ?? null };
+          },
+          morph,
+        );
+      } else {
+        render();
+        playLeaving(leaving);
+        playCrossfade(resized, stage.current);
+        // the drops this change started: the box's layers stay promoted until the last is over
+        const started = [...drops].filter(([slot, delay]) => before.drops.get(slot) !== delay || resized).map(([, delay]) => delay);
+        if (moving && started.length) (layers.current ??= new DropLayers()).hold(stage.current, started);
+        focus();
+      }
+
       if (!options.remote && (next.box !== before.box || next.furthest !== before.furthest)) {
         const store = storage();
         const saved = next.box ? { box: next.box, furthest: next.furthest } : null;
         if (store) saveBox(store, saved, { now: options.at ?? Date.now(), changed: !!options.changed });
       }
-      if (options.focus === 'heading') {
-        heading.current?.focus({ preventScroll: true });
-        const section = root.current?.closest('section');
-        const top = section?.getBoundingClientRect().top ?? 0;
-        if (section && (top < -1 || top > innerHeight * 0.3)) section.scrollIntoView({ block: 'start', behavior: 'instant' });
-      } else if (options.focus) options.focus.focus();
       if (options.say && !options.remote) announce(options.say);
     },
     [announce, locale],
@@ -153,6 +214,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     (saved: RestoredBox) => {
       const line = (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) || t.box.restored;
       const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, restored: line };
+      // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;
       setState(next);
       announce(line);
@@ -167,6 +229,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   );
 
   usePreloadPops(root);
+  const rise = useRise(root, hydrated);
 
   const fullNote = state.note?.kind === 'full' ? state.note.flavour : null;
   const strip = useStrip(state.step === 2 && state.box !== null, fullNote, { stage, panel, strip: stripRef });
@@ -368,7 +431,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   return (
     <div className="box__in" ref={root} data-step={s.step}>
       {s.restored && (
-        <p className="box__note box__note--restored" data-note="restored">
+        <p className={`box__note box__note--restored${rise}`} data-note="restored">
           <span>{s.restored}</span>
           <button type="button" className="box__textbtn" onClick={startOver}>
             {t.box.startOver}
@@ -376,14 +439,16 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         </p>
       )}
       <div className="box__head">
-        <StepBar s={s} t={t} locale={locale} onStep={goTo} />
-        <h2 id="box-title" tabIndex={-1} ref={heading}>
+        <StepBar s={s} t={t} locale={locale} rise={rise} onStep={goTo} />
+        <h2 id="box-title" tabIndex={-1} ref={heading} className={rise.trim() || undefined} data-rise="">
           {title}
         </h2>
       </div>
       {s.note && (s.note.kind === 'size' || s.note.kind === 'start-over') && <UndoNote note={s.note} t={t} onUndo={undo} />}
 
-      {(s.step === 1 || !box) && <StepSize box={box} t={t} locale={locale} priceNote={priceNote} mode={mode} onChoose={chooseSize} />}
+      {(s.step === 1 || !box) && (
+        <StepSize box={box} t={t} locale={locale} priceNote={priceNote} mode={mode} rise={rise} onChoose={chooseSize} />
+      )}
       {s.step === 2 && box && (
         <StepFill
           s={s}
@@ -393,6 +458,8 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           priceNote={priceNote}
           mode={mode}
           strip={strip}
+          rise={rise}
+          drops={s.drops}
           stageRef={stage}
           panelRef={panel}
           stripRef={stripRef}
@@ -411,7 +478,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             clear,
             undo,
             seeYourBox: () => goTo(3),
-            stripTap: () => stage.current?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+            stripTap: () => stage.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' }),
           }}
         />
       )}
@@ -424,6 +491,8 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           priceNote={priceNote}
           mode={mode}
           summaryRef={summary}
+          rise={rise}
+          present={s.entry}
           on={{ send, copy, changeFlavours: () => goTo(2), changeSize: () => goTo(1) }}
         />
       )}

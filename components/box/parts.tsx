@@ -15,6 +15,7 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { BoxPicture, BoxThumb } from '../BoxPicture';
+import type { Drops } from './motion';
 import type { Note, State } from './state';
 
 /* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own. */
@@ -57,10 +58,10 @@ export function SizeCardBody({ size, t, locale, current }: { size: BoxSize; t: B
  * label ("2 Fill it") in order; the detail shown beside it (7/12) is aria-hidden and outside the button, its words being in the
  * name; the button's hit area covers the whole pill. Unreached steps are aria-disabled and show no detail.
  */
-export function StepBar({ s, t, locale, onStep }: { s: State; t: BoxWords; locale: Locale; onStep: (step: Step) => void }) {
+export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxWords; locale: Locale; rise?: string; onStep: (step: Step) => void }) {
   const reach = reachableSteps(s.box, s.furthest);
   return (
-    <nav className="box__steps" aria-label={t.box.steps.aria}>
+    <nav className={`box__steps${rise}`} aria-label={t.box.steps.aria}>
       <ol role="list">
         {([1, 2, 3] as const).map((step) => {
           const ok = reach.includes(step);
@@ -216,6 +217,8 @@ interface StripProps {
   t: BoxWords;
   locale: Locale;
   shown: boolean;
+  /** The pops going in: in the strip they only fade in (0.15 s), with no drop and no stagger */
+  drops: Drops;
   flash: Flash;
   full: boolean;
   /** The box-full note's copy, only while the note itself is out of sight */
@@ -225,12 +228,12 @@ interface StripProps {
 }
 
 /** The phone's pinned strip: a small copy of the box, the count and the price. aria-hidden with nothing focusable (#27 item 15). */
-export function Strip({ box, t, locale, shown, flash, full, note, stripRef, onTap }: StripProps) {
+export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRef, onTap }: StripProps) {
   return (
     <div className="box__strip" aria-hidden="true" data-shown={shown ? '' : undefined} ref={stripRef} onClick={onTap}>
       <div className="box__stripin">
         {/* no per-slot size at this scale: a pop a touch larger than its hole shows a pale ring round it */}
-        <BoxPicture size={box.size} slots={box.slots} flat className="box__strippic" />
+        <BoxPicture size={box.size} slots={box.slots} drops={drops} flat className="box__strippic" />
         <Tally box={box} t={t} locale={locale} flash={flash} full={full} />
       </div>
       {note && <p className="box__stripnote">{note}</p>}

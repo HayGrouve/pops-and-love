@@ -324,6 +324,9 @@ test.describe('the picture', { tag: '@desktop' }, () => {
       // empty two slots
       await tapSlot(page, size, 1);
       await tapSlot(page, size, size - 1);
+      // the picture at rest: the pointer off the pops (a hovered pop lifts a little) and every drop, lift and hover run to its end
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       const pic = section(page).locator('.box__stage .boxpic');
       const rect = (await pic.boundingBox())!;
       expect(rect.width / rect.height).toBeCloseTo((x1 - x0) / (y1 - y0), 2);

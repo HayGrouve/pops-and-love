@@ -106,6 +106,53 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
   }, [root]);
 }
 
+/**
+ * The section's first appearance (#30 item 8): the site's timed `data-rise` reveal (app/globals.css .wait/.in, the rule
+ * components/PageEffects.tsx applies to [data-rise]), here for the builder's own blocks, which hydration and the restored box
+ * render afresh: the heading, then the size cards (or, reopening on step 2 or 3, the box and what's beside it) with the 70 ms
+ * stagger (the blocks carry data-rise; PageEffects leaves the section's to this hook). As on the rest of the page, a block is hidden only while the section is still below the fold and about to scroll in,
+ * rises once it is inside, and a timer shows it anyway; nothing on screen is touched, and with reduced motion nothing waits.
+ * Returns the class suffix for each block: '' (no reveal), ' wait', ' wait in'.
+ */
+export function useRise(root: RefObject<HTMLElement | null>, hydrated: boolean) {
+  const [rise, setRise] = useState<'' | ' wait' | ' wait in'>('');
+  useEffect(() => {
+    const section = root.current?.closest('section');
+    if (!hydrated || !section || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let timer = 0;
+    const show = () => setRise(' wait in');
+    const inside = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        inside.disconnect();
+        show();
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    const near = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.find((e) => e.isIntersecting);
+        if (!entry) return;
+        near.disconnect();
+        if (entry.boundingClientRect.top < innerHeight) return;
+        setRise(' wait');
+        inside.observe(section);
+        timer = window.setTimeout(show, 1500);
+      },
+      { rootMargin: '0px 0px 160px 0px' },
+    );
+    near.observe(section);
+    return () => {
+      near.disconnect();
+      inside.disconnect();
+      clearTimeout(timer);
+      // never left hidden by an effect that was torn down mid-way
+      setRise((now) => (now === ' wait' ? ' wait in' : now));
+    };
+  }, [hydrated, root]);
+  return rise;
+}
+
 interface StripRefs {
   stage: RefObject<HTMLElement | null>;
   panel: RefObject<HTMLElement | null>;
@@ -150,7 +197,8 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
       let gone = false;
       if (inFlow && on) {
         const n = inFlow.getBoundingClientRect();
-        const top = strip.current?.getBoundingClientRect().bottom ?? 0;
+        // the strip's height, not its drawn edge: sliding in, it is drawn higher than where it comes to rest (it's pinned at the top)
+        const top = strip.current?.offsetHeight ?? 0;
         const bottom = list.querySelector('.box__next')?.getBoundingClientRect().top ?? innerHeight;
         gone = Math.max(0, Math.min(n.bottom, bottom) - Math.max(n.top, top)) < n.height / 2;
       }

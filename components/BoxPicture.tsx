@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- the box is layered from plain pictures placed in percentages (lib/box-art.ts);
    next/image would wrap each layer and re-derive sizes the layout already fixes. */
-import type { CSSProperties, MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent, PointerEvent } from 'react';
 import type { FlavourId } from '@/dictionaries';
 import type { BoxSize } from '@/lib/box';
 import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale } from '@/lib/box-art';
@@ -11,9 +11,10 @@ import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale } from '@/lib/
  * the picture, so the box scales smoothly to any width. Empty slots get nothing: the hole shows through. Server-renderable (no
  * hooks); the builder (components/BoxBuilder.tsx) passes a slot handler for the fill step.
  *
- * Every layer is one element per filled slot, keyed by slot and flavour and marked with data-slot, so the drop and lift (slice 5) can
- * animate exactly that slot's pop and shadow. The pop's per-slot size comes from CSS `scale` (slotScale), never `transform`, which
- * stays free for that motion (spec ruling 8).
+ * Every layer is one element per filled slot, keyed by slot and flavour and marked with data-slot, so the drop and lift (#30,
+ * components/box/motion.ts) animate exactly that slot's pop, shadow and lip: a pop listed in `drops` carries data-drop and its
+ * stagger delay for as long as it stays, so a later render never restarts its drop. The pop's per-slot size comes from CSS `scale`
+ * (slotScale), never `transform`, which stays free for that motion (spec ruling 8).
  */
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -72,10 +73,12 @@ interface BoxPictureProps {
   onSlot?: (slot: number) => void;
   /** Every pop at its plain size, without the per-slot variation (the strip's small copy) */
   flat?: boolean;
+  /** The pops going in (slot → delay, ms): they drop (the strip's only fade, at once). Omitted: everything is simply there. */
+  drops?: ReadonlyMap<number, number>;
   className?: string;
 }
 
-export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxPictureProps) {
+export function BoxPicture({ size, slots, label, onSlot, flat, drops, className }: BoxPictureProps) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
   const filled = slots.flatMap((flavour, slot) => (flavour ? [{ slot, flavour }] : []));
@@ -89,6 +92,20 @@ export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxP
     if (slot !== null && slots[slot]) onSlot(slot);
   }
 
+  /** The hover hint (#30 item 3; the stylesheet shows it to a mouse or trackpad only): the pop under the pointer lifts in CSS
+      (:hover), and its shadow, a layer below every pop, is marked here to soften with it */
+  function hover(e: PointerEvent<HTMLDivElement>, on: boolean) {
+    const slot = (e.target as Element).closest?.('.boxpic__pop')?.getAttribute('data-slot');
+    if (slot) e.currentTarget.querySelector(`.boxpic__shadow[data-slot="${slot}"]`)?.toggleAttribute('data-hover', on);
+  }
+
+  /** A going-in pop's layers: data-drop, and its delay in the big box */
+  const drop = (slot: number): { 'data-drop'?: ''; delay?: CSSProperties } => {
+    const delay = drops?.get(slot);
+    if (delay === undefined) return {};
+    return { 'data-drop': '', delay: !flat && delay > 0 ? { animationDelay: `${delay}ms` } : undefined };
+  };
+
   return (
     <div
       className={`boxpic${onSlot ? ' boxpic--live' : ''}${className ? ` ${className}` : ''}`}
@@ -96,6 +113,8 @@ export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxP
       data-size={size}
       {...(label ? { role: 'img', 'aria-label': label } : {})}
       onClick={onSlot ? click : undefined}
+      onPointerOver={onSlot ? (e) => hover(e, true) : undefined}
+      onPointerOut={onSlot ? (e) => hover(e, false) : undefined}
     >
       <div
         className="boxpic__pic"
@@ -107,8 +126,9 @@ export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxP
             key={`shadow-${slot}-${flavour}`}
             className="boxpic__shadow"
             data-slot={slot}
+            data-drop={drop(slot)['data-drop']}
             src={art.shadow}
-            style={square(size, slot, art.shadowSide)}
+            style={{ ...square(size, slot, art.shadowSide), ...drop(slot).delay }}
             alt=""
             decoding="async"
             draggable={false}
@@ -120,8 +140,13 @@ export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxP
             className="boxpic__pop"
             data-slot={slot}
             data-flavour={flavour}
+            data-drop={drop(slot)['data-drop']}
             src={popSrc[flavour][popVariant(size, slot)]}
-            style={flat ? square(size, slot, popSide) : { ...square(size, slot, popSide), scale: String(slotScale[size][slot]) }}
+            style={
+              flat
+                ? square(size, slot, popSide)
+                : { ...square(size, slot, popSide), scale: String(slotScale[size][slot]), ...drop(slot).delay }
+            }
             alt=""
             decoding="async"
             draggable={false}
@@ -132,8 +157,9 @@ export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxP
             key={`rim-${slot}-${flavour}`}
             className="boxpic__rim"
             data-slot={slot}
+            data-drop={drop(slot)['data-drop']}
             src={art.rim}
-            style={square(size, slot, art.rimSide)}
+            style={{ ...square(size, slot, art.rimSide), ...drop(slot).delay }}
             alt=""
             decoding="async"
             draggable={false}
@@ -152,7 +178,7 @@ export function BoxThumb({ size }: { size: BoxSize }) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
   return (
-    <span className="boxthumb" style={boxVars(size)} aria-hidden="true">
+    <span className="boxthumb" style={boxVars(size)} data-size={size} aria-hidden="true">
       {art.balls.map(([cx, cy], i) => (
         <span
           key={i}

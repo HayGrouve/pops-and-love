@@ -144,14 +144,16 @@ for (const locale of locales) {
       expect(outside).not.toMatch(/€|EUR|\d[.,]\d\d\b|лв/);
     });
 
-    // #30: the section rises like How to order, the heading then the three size cards on the 70 ms stagger. That reveal is the
-    // motion slice's (5 of #33), still to come; this check goes live with it.
-    test.fixme('the section reveals with the site\'s data-rise: the heading, then the three cards', async ({ page }) => {
+    // #30: the section rises like How to order, the heading then the three size cards on the 70 ms stagger: hidden only while
+    // it is just below the fold and about to scroll in (components/box/hooks.ts useRise), then risen
+    test('the section reveals with the site\'s data-rise: the heading, then the three cards', async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(section(page).locator('#box-title[data-rise]')).toHaveCount(1);
       const cards = section(page).locator('.box__sizes [data-rise]');
       await expect(cards).toHaveCount(3);
       for (let i = 0; i < 3; i++) await expect(cards.nth(i)).toHaveAttribute('style', new RegExp(`--i:\\s*${i}`));
+      await page.evaluate(() => scrollBy({ top: document.getElementById('box')!.getBoundingClientRect().top - innerHeight - 80, behavior: 'instant' }));
+      await expect(section(page).locator('[data-rise].wait')).toHaveCount(4);
       await section(page).scrollIntoViewIfNeeded();
       await expect(section(page).locator('[data-rise].in')).toHaveCount(4);
     });

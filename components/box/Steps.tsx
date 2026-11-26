@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
-import type { RefObject } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { activeControls, boxSizes, flavourCounts, isFull, popsCents, type Box, type BoxSize } from '@/lib/box';
 import { popSrc } from '@/lib/box-art';
@@ -9,14 +9,26 @@ import { formatPrice } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { FullNote, Shortcuts, SizeCardBody, Strip, Tally, UndoNote } from './parts';
+import type { Drops, Entry } from './motion';
 import type { State } from './state';
+
+/** The section reveal's class suffix (hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
+    (the heading, the cards; reopened on step 2 or 3, the box and what's beside it); the step bar and the price line go with their
+    neighbours. */
+type Rise = '' | ' wait' | ' wait in';
+/** The reveal's place in the stagger (--i × --stagger), counted from 0 as in How to order */
+const order = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /* The builder's three steps (components/BoxBuilder.tsx), as markup. The actions come in as callbacks. */
 
 const hasChannel = (id: 'viber' | 'whatsapp') => ORDER_CHANNELS.some((channel) => channel.id === id);
 
-function PriceNote({ text, mode }: { text: string | null; mode: 'sample' | 'live' }) {
-  return text ? <p className={`box__pricenote box__pricenote--${mode}`}>{text}</p> : null;
+function PriceNote({ text, mode, rise = '', i }: { text: string | null; mode: 'sample' | 'live'; rise?: Rise; i?: number }) {
+  return text ? (
+    <p className={`box__pricenote box__pricenote--${mode}${rise}`} style={i === undefined ? undefined : order(i)}>
+      {text}
+    </p>
+  ) : null;
 }
 
 /** Without scripts (and until hydration): the sizes as plain text, the price line and "Turn on JavaScript…" (#27 item 19) */
@@ -46,18 +58,19 @@ interface StepSizeProps {
   locale: Locale;
   priceNote: string | null;
   mode: 'sample' | 'live';
+  rise: Rise;
   onChoose: (size: BoxSize) => void;
 }
 
 /** 1. Size: plain buttons in a "Box size" group; the current size, coming back, has aria-current and its tag (#27 item 1) */
-export function StepSize({ box, t, locale, priceNote, mode, onChoose }: StepSizeProps) {
+export function StepSize({ box, t, locale, priceNote, mode, rise, onChoose }: StepSizeProps) {
   return (
     <div className="box__step" data-step-view="1">
       <div className="box__sizes" role="group" aria-label={t.box.sizeGroup}>
-        {boxSizes.map((size) => {
+        {boxSizes.map((size, i) => {
           const current = box?.size === size;
           return (
-            <div key={size} className="box__size">
+            <div key={size} className={`box__size${rise}`} style={order(i)} data-rise="">
               <button type="button" className="box__card" aria-current={current ? 'true' : undefined} onClick={() => onChoose(size)}>
                 <SizeCardBody size={size} t={t} locale={locale} current={current} />
               </button>
@@ -65,7 +78,7 @@ export function StepSize({ box, t, locale, priceNote, mode, onChoose }: StepSize
           );
         })}
       </div>
-      <PriceNote text={priceNote} mode={mode} />
+      <PriceNote text={priceNote} mode={mode} rise={rise} i={boxSizes.length - 1} />
     </div>
   );
 }
@@ -78,6 +91,9 @@ export interface StepFillProps {
   priceNote: string | null;
   mode: 'sample' | 'live';
   strip: { shown: boolean; noteAway: boolean };
+  rise: Rise;
+  /** The pops dropping in, and their delays (motion.ts) */
+  drops: Drops;
   stageRef: RefObject<HTMLDivElement | null>;
   panelRef: RefObject<HTMLDivElement | null>;
   stripRef: RefObject<HTMLDivElement | null>;
@@ -103,7 +119,7 @@ export interface StepFillProps {
 
 /** 2. Fill (#25 flow C): the box beside the flavour rows (stacked on phones, with the strip and the pinned button) */
 export function StepFill(props: StepFillProps) {
-  const { s, box, t, locale, priceNote, mode, strip, on } = props;
+  const { s, box, t, locale, priceNote, mode, strip, rise, drops, on } = props;
   const { stageRef, panelRef, stripRef, fillRef, clearRef, plusRef } = props;
   const full = isFull(box);
   const counts = flavourCounts(box);
@@ -111,12 +127,19 @@ export function StepFill(props: StepFillProps) {
   const fullNote = s.note?.kind === 'full' ? s.note : null;
   return (
     <div className="box__step box__fill" data-step-view="2">
-      <div className="box__stage" ref={stageRef} style={boxVars(box.size)}>
-        <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} onSlot={on.tapSlot} className="box__pic" />
+      <div className={`box__stage${rise}`} ref={stageRef} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
+        <BoxPicture
+          size={box.size}
+          slots={box.slots}
+          label={boxLabel(box, t)}
+          onSlot={on.tapSlot}
+          drops={drops}
+          className="box__pic"
+        />
         <Tally box={box} t={t} locale={locale} flash={s.flash} full={full} />
         <PriceNote text={priceNote} mode={mode} />
       </div>
-      <div className="box__panel" ref={panelRef}>
+      <div className={`box__panel${rise}`} ref={panelRef} style={order(1)} data-rise="">
         <ul className="box__flavours" role="list">
           {flavourIds.map((flavour) => (
             <li key={flavour} className="box__flavour">
@@ -181,6 +204,7 @@ export function StepFill(props: StepFillProps) {
         t={t}
         locale={locale}
         shown={strip.shown}
+        drops={drops}
         flash={s.flash}
         full={full}
         note={fullNote && strip.noteAway ? boxFullNote(box, fullNote.flavour, t) : null}
@@ -199,20 +223,23 @@ interface StepDoneProps {
   priceNote: string | null;
   mode: 'sample' | 'live';
   summaryRef: RefObject<HTMLParagraphElement | null>;
+  rise: Rise;
+  /** How this view came in: through the step morph or an instant swap, the box then presents itself (#30 item 7); null: as it is */
+  present: Entry;
   on: { send: () => void; copy: () => void; changeFlavours: () => void; changeSize: () => void };
 }
 
 /** 3. Your box (#25, #24, #27): the box and its price as large as on step 2, then the box summary and the ways to send it */
-export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, on }: StepDoneProps) {
+export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise, present, on }: StepDoneProps) {
   const summary = boxSummary(box, t, locale) ?? '';
   return (
-    <div className="box__step box__done" data-step-view="3">
-      <div className="box__stage" style={boxVars(box.size)}>
+    <div className="box__step box__done" data-step-view="3" data-present={present ?? undefined}>
+      <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
         <p className="box__bigprice">{formatPrice(popsCents(box), locale)}</p>
         <PriceNote text={priceNote} mode={mode} />
       </div>
-      <div className="box__send">
+      <div className={`box__send${rise}`} style={order(1)} data-rise="">
         <p className="box__summary" tabIndex={-1} ref={summaryRef}>
           {summary}
         </p>

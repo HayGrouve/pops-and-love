@@ -1,5 +1,6 @@
 import type { FlavourId } from '@/dictionaries';
 import { popsCents, type Box, type Step } from '@/lib/box';
+import type { Drops, Entry } from './motion';
 
 /* The builder's state (components/BoxBuilder.tsx): plain data, changed only through its commit(). */
 
@@ -39,6 +40,10 @@ export interface State {
   /** Step 3's visible note after Send, Copy or a failed copy (plain text; #box-live says it) */
   said: string | null;
   change: SlotChange | null;
+  /** The pops dropping in and their delays (components/box/motion.ts): a slot keeps its entry while its pop stays on this step */
+  drops: Drops;
+  /** How the step on screen came in (the morph, an instant swap, or quietly), for step 3's settle; set at each step change */
+  entry: Entry;
 }
 
 export const start: State = {
@@ -51,6 +56,8 @@ export const start: State = {
   flash: null,
   said: null,
   change: null,
+  drops: new Map(),
+  entry: null,
 };
 
 export const cents = (box: Box | null) => (box ? popsCents(box) : 0);
