@@ -474,8 +474,9 @@ export function Home({ locale }: { locale: Locale }) {
         <Hero t={t} mode={mode} />
         <FlavourGuide t={t} />
         <Craft t={t} />
-        <BoxSection t={t} locale={locale} />
+        {/* How to order first, so the steps are read before the box: building it and sending it is the last step */}
         <HowToOrder t={t} mode={mode} />
+        <BoxSection t={t} locale={locale} />
         <Close t={t} mode={mode} />
       </main>
       <Footer t={t} locale={locale} />
