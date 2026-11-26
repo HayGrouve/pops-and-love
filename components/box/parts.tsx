@@ -1,12 +1,25 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
-import type { KeyboardEvent, RefObject } from 'react';
+import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { activeControls, nextSize, reachableSteps, type Box, type BoxSize, type Step } from '@/lib/box';
+import {
+  activeControls,
+  BOX_SIZE_STEP,
+  boxSizes,
+  LARGEST_BOX,
+  nextSize,
+  reachableSteps,
+  SMALLEST_BOX,
+  steps,
+  type Box,
+  type BoxSize,
+  type Step,
+} from '@/lib/box';
 import { popSrc } from '@/lib/box-art';
 import {
   boxFullNote,
   fillLastLabel,
-  sizeCard,
+  sampleMark,
+  sizeName,
   sizeUpButton,
   stepBarDetail,
   stepBarName,
@@ -14,58 +27,67 @@ import {
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
-import { BoxPicture, BoxThumb } from '../BoxPicture';
+import { BoxPicture } from '../BoxPicture';
 import { Icon, type IconName } from '../Icon';
 import type { Rise } from './hooks';
 import type { Drops } from './motion';
+import { pictureOf } from './picture';
 import type { Note, State } from './state';
 
 /* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own. */
 
 /**
- * A size card's face: the empty box to scale, its name and from-price, and the "Your box" tag on the current size. The button's
- * name is the card's text, "Box of 12, from €30.00" (#27 item 1): the commas are there for it, unseen but inline (an out-of-flow
- * hidden span would add a space before them). The tag comes last in the name and straddles the card's top border, out of the flow,
- * so it moves nothing.
+ * The box size slider: a native range input (6 to 24 in steps of 2), so the keyboard (arrows, Page Up/Down, Home, End), touch and
+ * screen readers all work as they do on any slider. Its name is the visible label ("Box size"), its value said in words through
+ * aria-valuetext ("Box of 12"), which the large value beside the label shows (aria-hidden: the slider says it). Under the track,
+ * every size's number, the current one marked. `--fill` paints the track up to the thumb.
  */
-export function SizeCardBody({ size, t, locale, current }: { size: BoxSize; t: BoxWords; locale: Locale; current?: boolean }) {
-  const card = sizeCard(size, t, locale);
+export function SizeSlider({ box, t, onSize }: { box: Box; t: BoxWords; onSize: (size: BoxSize) => void }) {
+  const name = sizeName(box.size, t);
+  const fill = (box.size - SMALLEST_BOX) / (LARGEST_BOX - SMALLEST_BOX);
   return (
-    <>
-      <span className="box__thumb">
-        <BoxThumb size={size} />
-      </span>
-      <span className="box__cardtext">
-        <span className="box__cardname">
-          {card.name}
-          <span className="box__comma">,</span>
-        </span>{' '}
-        <span className="box__cardprice">
-          {card.price}
-          {current && <span className="box__comma">,</span>}
+    <div className="box__sizer" style={{ '--fill': fill } as CSSProperties}>
+      <div className="box__sizerhead">
+        <label htmlFor="box-size">{t.box.sizeLabel}</label>
+        <span className="box__sizervalue" aria-hidden="true">
+          {name}
         </span>
-      </span>
-      {current && (
-        <>
-          {' '}
-          <span className="box__tag">{t.box.yourBoxTag}</span>
-        </>
-      )}
-    </>
+      </div>
+      <input
+        id="box-size"
+        className="box__range"
+        type="range"
+        min={SMALLEST_BOX}
+        max={LARGEST_BOX}
+        step={BOX_SIZE_STEP}
+        value={box.size}
+        aria-valuetext={name}
+        onChange={(e) => onSize(Number(e.currentTarget.value) as BoxSize)}
+      />
+      <ol className="box__ticks" aria-hidden="true">
+        {boxSizes.map((size) => (
+          <li key={size} className={size === box.size ? 'is-current' : undefined}>
+            {size}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
 /**
- * The step bar (#25, #27 item 4). Each step is a pill: its button's name is #27's ("Step 2: Fill it, 7 of 12") and holds the visible
- * label ("2 Fill it") in order; the detail shown beside it (7/12) is aria-hidden and outside the button, its words being in the
- * name; the button's hit area covers the whole pill. Unreached steps are aria-disabled and show no detail.
+ * The step bar (#25, #27 item 4): two steps, filling and "Your box". It is the way back from "Your box", and shows from the start
+ * that the box is sent from a second step. Each step is a pill: its button's name is #27's ("Step 1: Fill it, 7 of 12") and holds
+ * the visible label ("1 Fill it") in order; the detail shown beside it (7/12) is aria-hidden and outside the button, its words being
+ * in the name; the button's hit area covers the whole pill. "Your box", until reached with a full box, is aria-disabled and shows no
+ * detail.
  */
 export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxWords; locale: Locale; rise?: Rise; onStep: (step: Step) => void }) {
   const reach = reachableSteps(s.box, s.furthest);
   return (
     <nav className={`box__steps${rise}`} aria-label={t.box.steps.aria}>
       <ol role="list">
-        {([1, 2, 3] as const).map((step) => {
+        {steps.map((step, i) => {
           const ok = reach.includes(step);
           const detail = ok ? stepBarDetail(step, s.box, locale) : null;
           return (
@@ -77,7 +99,7 @@ export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxW
                 aria-label={stepBarName(step, s.box, t, locale)}
                 onClick={() => ok && onStep(step)}
               >
-                <b>{step}</b> <span>{t.box.steps.labels[step - 1]}</span>
+                <b>{i + 1}</b> <span>{t.box.steps.labels[i]}</span>
               </button>
               {detail && <small aria-hidden="true">{detail}</small>}
             </li>
@@ -90,9 +112,14 @@ export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxW
 
 type Flash = State['flash'];
 
-/** The running price (box-text's tally, the money in the display face), and the price flash beside it */
+/** The marker after a stand-in price, or a sum that includes one: small, rose, real text (screen readers say it after the price) */
+export function SampleMark({ kind, t }: { kind: 'price' | 'total'; t: BoxWords }) {
+  return <small className="box__samplemark">{sampleMark(kind, t)}</small>;
+}
+
+/** The running price (box-text's tally, the money in the display face), the price flash beside it, and the sample marker under it */
 export function Tally({ box, t, locale, flash, full }: { box: Box; t: BoxWords; locale: Locale; flash: Flash; full: boolean }) {
-  const { before, price, after } = tallyParts(box, t, locale);
+  const { before, price, after, sample } = tallyParts(box, t, locale);
   return (
     <div className={`box__tally${full ? ' box__tally--full' : ''}`}>
       <div className="box__tallyline">
@@ -104,6 +131,7 @@ export function Tally({ box, t, locale, flash, full }: { box: Box; t: BoxWords; 
         </p>
         <FlashMark flash={flash} />
       </div>
+      {sample && <SampleMark kind="total" t={t} />}
     </div>
   );
 }
@@ -118,7 +146,7 @@ function FlashMark({ flash }: { flash: Flash }) {
   );
 }
 
-/** A note's one action: a small framed button, its icon before the words (Undo, Start over, Make it a box of 24) */
+/** A note's one action: a small framed button, its icon before the words (Undo, Start over, Make it a box of 14) */
 export function NoteButton({ icon, children, onClick }: { icon?: IconName; children: string; onClick: () => void }) {
   return (
     <button type="button" className="box__notebtn" onClick={onClick}>
@@ -128,11 +156,12 @@ export function NoteButton({ icon, children, onClick }: { icon?: IconName; child
   );
 }
 
-export function FullNote({ box, flavour, t, onSizeUp }: { box: Box; flavour: FlavourId; t: BoxWords; onSizeUp: () => void }) {
+/** The box-full note, under the flavour whose + was pressed: take a pop out, or the next size up (two more) */
+export function FullNote({ box, t, onSizeUp }: { box: Box; t: BoxWords; onSizeUp: () => void }) {
   const next = nextSize(box.size);
   return (
     <p className="box__note box__note--full" data-note="full">
-      <span>{boxFullNote(box, flavour, t)}</span>
+      <span>{boxFullNote(box, t)}</span>
       {next && <NoteButton onClick={onSizeUp}>{sizeUpButton(next, t)}</NoteButton>}
     </p>
   );
@@ -140,7 +169,7 @@ export function FullNote({ box, flavour, t, onSizeUp }: { box: Box; flavour: Fla
 
 /**
  * An undo note (#27 item 13; ruling 11) for a size change or "Start over": its text and Undo, untimed. In the builder's one note
- * slot (BoxBuilder.tsx boxNote): under the heading on step 1, at the top of the right-hand column on steps 2 and 3.
+ * slot (BoxBuilder.tsx boxNote): under the box size slider while filling, at the top of the right-hand column on "Your box".
  */
 export function UndoNote({ note, t, onUndo }: { note: Exclude<Note, { kind: 'full' }>; t: BoxWords; onUndo: () => void }) {
   return (
@@ -256,7 +285,7 @@ export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRe
     <div className="box__strip" aria-hidden="true" data-shown={shown ? '' : undefined} ref={stripRef} onClick={onTap}>
       <div className="box__stripin">
         {/* no per-slot size at this scale: a pop a touch larger than its hole shows a pale ring round it */}
-        <BoxPicture size={box.size} slots={box.slots} drops={drops} flat className="box__strippic" />
+        <BoxPicture {...pictureOf(box)} drops={drops} flat className="box__strippic" />
         <Tally box={box} t={t} locale={locale} flash={flash} full={full} />
       </div>
       {note && <p className="box__stripnote">{note}</p>}

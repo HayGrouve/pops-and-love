@@ -10,7 +10,11 @@
      `transform`), then ALL the rims (rimSide wide), which lay each hole's lip over its pop's edge. Layer by layer, not slot by
      slot: a pop's shadow reaches its neighbours, so every shadow must be under every pop. */
 import type { FlavourId } from '@/dictionaries';
-import type { BoxSize } from '@/lib/box';
+
+/* TEMP until feat/box-art-sizes lands (it renders a picture for every box size and replaces this file): only the boxes of 6, 12 and
+   24 are drawn, so the pictures are keyed by those three. components/box/picture.ts maps a box of any size onto one of them. */
+type BoxSize = 6 | 12 | 24;
+export type PictureSize = BoxSize;
 
 export interface BoxArt {
   /** The box picture's size, px */

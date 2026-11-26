@@ -2,8 +2,8 @@
    next/image would wrap each layer and re-derive sizes the layout already fixes. */
 import type { CSSProperties, MouseEvent, PointerEvent } from 'react';
 import type { FlavourId } from '@/dictionaries';
-import type { BoxSize } from '@/lib/box';
-import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale } from '@/lib/box-art';
+import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale, type PictureSize as BoxSize } from '@/lib/box-art';
+import type { PopSize } from '@/lib/pop-size';
 
 /*
  * Create your box: the box, drawn the way lib/box-art.ts says (#26 "Laying it out"). A wrapper the size of the box itself, the box
@@ -66,7 +66,7 @@ export function slotAt(size: BoxSize, x: number, y: number, width: number, heigh
 
 interface BoxPictureProps {
   size: BoxSize;
-  slots: readonly (FlavourId | null)[];
+  slots: readonly ({ flavour: FlavourId; size: PopSize } | null)[];
   /** The box's label (#27: one role="img" that sums it up). Without one the picture is decoration (the strip). */
   label?: string;
   /** A pointer tap on a filled slot's pop (the fill step). Clicks from assistive technology (detail 0) never reach it. */
@@ -81,7 +81,7 @@ interface BoxPictureProps {
 export function BoxPicture({ size, slots, label, onSlot, flat, drops, className }: BoxPictureProps) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
-  const filled = slots.flatMap((flavour, slot) => (flavour ? [{ slot, flavour }] : []));
+  const filled = slots.flatMap((pop, slot) => (pop ? [{ slot, flavour: pop.flavour, popSize: pop.size }] : []));
   const popSide = 2 * art.ballR * POP_SIDE_PER_BALL;
 
   function click(e: MouseEvent<HTMLDivElement>) {
@@ -121,9 +121,9 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
         style={{ left: pct(-x0 / w), top: pct(-y0 / h), width: pct(art.width / w), height: pct(art.height / h) }}
       >
         <img className="boxpic__plate" src={art.picture} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
-        {filled.map(({ slot, flavour }) => (
+        {filled.map(({ slot, flavour, popSize }) => (
           <img
-            key={`shadow-${slot}-${flavour}`}
+            key={`shadow-${slot}-${flavour}-${popSize}`}
             className="boxpic__shadow"
             data-slot={slot}
             data-drop={drop(slot)['data-drop']}
@@ -134,12 +134,13 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
             draggable={false}
           />
         ))}
-        {filled.map(({ slot, flavour }) => (
+        {filled.map(({ slot, flavour, popSize }) => (
           <img
-            key={`pop-${slot}-${flavour}`}
+            key={`pop-${slot}-${flavour}-${popSize}`}
             className="boxpic__pop"
             data-slot={slot}
             data-flavour={flavour}
+            data-pop-size={popSize}
             data-drop={drop(slot)['data-drop']}
             src={popSrc[flavour][popVariant(size, slot)]}
             style={
@@ -152,9 +153,9 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
             draggable={false}
           />
         ))}
-        {filled.map(({ slot, flavour }) => (
+        {filled.map(({ slot, flavour, popSize }) => (
           <img
-            key={`rim-${slot}-${flavour}`}
+            key={`rim-${slot}-${flavour}-${popSize}`}
             className="boxpic__rim"
             data-slot={slot}
             data-drop={drop(slot)['data-drop']}
@@ -167,29 +168,5 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
         ))}
       </div>
     </div>
-  );
-}
-
-/**
- * An empty box drawn to scale in CSS, for the size cards on step 1: the box's shape and its holes where the picture has them. Not the
- * box picture itself, which is fetched only once its size is chosen (#26, #31).
- */
-export function BoxThumb({ size }: { size: BoxSize }) {
-  const art = boxArt[size];
-  const { x0, y0, w, h } = boxRect(size);
-  return (
-    <span className="boxthumb" style={boxVars(size)} data-size={size} aria-hidden="true">
-      {art.balls.map(([cx, cy], i) => (
-        <span
-          key={i}
-          className="boxthumb__hole"
-          style={{
-            left: pct((cx - x0 - art.holeR) / w),
-            top: pct((cy - y0 - art.holeR) / h),
-            width: pct((2 * art.holeR) / w),
-          }}
-        />
-      ))}
-    </span>
   );
 }

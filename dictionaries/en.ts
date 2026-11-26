@@ -5,9 +5,9 @@ export const en: Dictionary = {
   meta: {
     title: 'Pops and Love | Handmade cake pops to order in Bulgaria',
     description:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.',
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6 to 24 and order by phone.',
     descriptionBox:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6, 12 or 24 and see the price as you go.',
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
   },
   skip: 'Skip to content',
   nav: {
@@ -27,7 +27,7 @@ export const en: Dictionary = {
   },
   flavours: {
     title: 'The flavour guide',
-    intro: 'Mix them however you like, in boxes of 6, 12 or\u00a024.',
+    intro: 'Mix them however you like, in boxes of 6 to\u00a024.',
     madeWith: 'Made with',
     close: 'Close',
     items: {
@@ -116,7 +116,7 @@ export const en: Dictionary = {
     stepsBox: [
       {
         title: 'Fill your box',
-        body: 'Pick 6, 12 or\u00a024 and mix the flavours. You see the price as you go.',
+        body: 'Choose 6 to 24 cake pops in any mix of flavours and sizes. You see the price as you go.',
       },
       {
         title: 'Send it to us',
@@ -142,24 +142,30 @@ export const en: Dictionary = {
   box: {
     sizeName: 'Box of {size}',
     from: 'from {price}',
-    sizeGroup: 'Box size',
-    yourBoxTag: 'Your box',
+    sizeLabel: 'Box size',
+    sizesLine: 'A box holds any even number of cake pops from 6 to\u00a024, in any mix of flavours and sizes.',
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
     sample: 'Sample prices, not real',
+    sampleMark: { price: 'sample price', total: 'includes sample prices' },
     priceNote: {
       vat: 'Prices include VAT. Delivery is extra, priced when you order.',
       noVat: 'Final prices. Delivery is extra, priced when you order.',
     },
+    popSizes: { mini: 'Mini', classic: 'Classic', large: 'Large' },
+    popName: '{flavour}, {size}',
+    popJoin: '; ',
     steps: {
       aria: 'Steps',
-      labels: ['Size', 'Fill it', 'Your box'],
+      labels: ['Fill it', 'Your box'],
       name: 'Step {n}: {label}',
-      detail: [', box of {size}', ', {count} of {size}', ', {price}'],
-      headings: ['Choose your box', 'Fill your box of {size}', 'Your box of {size}'],
+      detail: [', {count} of {size}', ', {price}'],
+      headings: ['Fill your box', 'Your box of {size}'],
     },
-    each: '{price} each',
-    add: 'Add a {flavour}',
-    takeOut: 'Take out a {flavour}',
+    flavourInBox: '{flavour}, {n} in the box',
+    sizeCount: '{count} {size}',
+    sizesGroup: '{flavour} sizes',
+    add: 'Add a {size} {flavour}',
+    takeOut: 'Take out a {size} {flavour}',
     label: { pops: '{name}: {parts}', empty: '{n} empty', emptyOne: '1 empty' },
     tally: {
       empty: '{name} · {from}',
@@ -173,8 +179,8 @@ export const en: Dictionary = {
       fillRest: 'Fill the rest with…',
       mixRest: 'Mix the rest evenly',
       clear: 'Clear',
-      fillLast: 'Fill the last {n} with',
-      fillLastOne: 'Fill the last one with',
+      fillLast: 'Fill the last {n} with {size}',
+      fillLastOne: 'Fill the last one with {size}',
     },
     undo: 'Undo',
     live: {
@@ -187,7 +193,7 @@ export const en: Dictionary = {
       nowSize: 'Now a box of {size}.',
       filled: 'The last {n} are {flavour}.',
       filledOne: 'The last one is {flavour}.',
-      mixed: 'The last {n} are mixed evenly.',
+      mixed: 'The last {n} are mixed evenly, all {size}.',
       cleared: 'Your box is empty: all {n} came out.',
       clearedOne: 'Your box is empty: the only pop came out.',
       backAsItWas: 'Back as it was.',
@@ -198,8 +204,8 @@ export const en: Dictionary = {
       startedOver: 'Your box is cleared.',
     },
     boxFull: {
-      offer: 'Your box is full. Take a pop out to add {flavour}, or make it a box of {size}.',
-      last: 'Your box is full. Take a pop out to add {flavour}.',
+      offer: 'Your box is full. Take a pop out to make room, or make it a box of {size}.',
+      last: 'Your box is full. Take a pop out to make room.',
       button: 'Make it a box of {size}',
     },
     restored: 'Your box is where you left it.',
@@ -356,7 +362,7 @@ export const en: Dictionary = {
           'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Four things may be saved in your browser, only so the site works the way you expect:',
         item: {
           name: 'pops-box',
-          body: 'Your box while you put it together: its size and the flavours in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
+          body: 'Your box while you put it together: its size and the flavour and size of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
         },
         outro: 'You can delete all four at any time in your browser’s settings.',
       },

@@ -1,27 +1,44 @@
 import type { FlavourId } from '@/dictionaries';
+// relative, not '@/': next.config.ts reads this file
+import type { PopSize } from './pop-size';
 // relative, not '@/': next.config.ts reads the price mode from here (the hidden build leaves the builder out)
 import { htmlLang, type Locale } from './i18n';
 
 /**
- * Flavour prices for Create your box (#23, #21): euro only, final prices, in whole euro cents so every box price is an exact sum.
+ * Prices for Create your box (#23, #21): one price per flavour and pop size, euro only, final prices, in whole euro cents so every
+ * box price is an exact sum. A box's price is the plain sum of its pops' prices.
  *
- * The bakery's prices, confirmed by the owner on 2026-11-26: €2.90 for Raspberry and Salted caramel, €2.50 for the rest (#23's
- * figures, kept as the real ones), VAT included. A price change is a change here, plus CONTENT_UPDATED.home (lib/site.ts).
+ * Classic is the bakery's own price, confirmed by the owner on 2026-11-26: €2.90 for Raspberry and Salted caramel, €2.50 for the
+ * rest (#23's figures, kept as the real ones), VAT included. Mini and Large are NOT known yet: until the owner gives them they are
+ * stand-ins (Mini = Classic − €0.70, Large = Classic + €1.20), marked `placeholder: true`, and the page shows "sample price" next to
+ * them and next to any sum that includes one. A price change is a change in this table, plus CONTENT_UPDATED.home (lib/site.ts).
  */
-export interface FlavourPrice {
+export interface PopPrice {
   cents: number;
   /** True while the price is a stand-in, not the owner's */
   placeholder: boolean;
 }
 
-export const flavourPrices: Record<FlavourId, FlavourPrice> = {
-  raspberry: { cents: 290, placeholder: false },
-  blueberry: { cents: 250, placeholder: false },
-  caramel: { cents: 290, placeholder: false },
-  strawberry: { cents: 250, placeholder: false },
-  vanilla: { cents: 250, placeholder: false },
-  lemon: { cents: 250, placeholder: false },
+/** The one table: every flavour × pop size. Replace a placeholder with the owner's figure and set `placeholder: false`. */
+export const popPrices: Record<FlavourId, Record<PopSize, PopPrice>> = {
+  //            Mini (placeholder)                   Classic (the owner's)                Large (placeholder)
+  raspberry: { mini: { cents: 220, placeholder: true }, classic: { cents: 290, placeholder: false }, large: { cents: 410, placeholder: true } },
+  blueberry: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
+  caramel: { mini: { cents: 220, placeholder: true }, classic: { cents: 290, placeholder: false }, large: { cents: 410, placeholder: true } },
+  strawberry: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
+  vanilla: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
+  lemon: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
 };
+
+/** One pop's price */
+export function popPrice(flavour: FlavourId, size: PopSize, table: PriceTable = popPrices): PopPrice {
+  return table[flavour][size];
+}
+
+/** Each flavour's Classic price: the menu's per-pop price (the JSON-LD offers, lib/seo.ts) */
+export const classicPrices: Record<FlavourId, PopPrice> = Object.fromEntries(
+  Object.entries(popPrices).map(([id, sizes]) => [id, sizes.classic]),
+) as Record<FlavourId, PopPrice>;
 
 export const prices = {
   /** Prices confirmed: the owner has given the real flavour prices (2026-11-26), so Create your box is live everywhere */
@@ -49,20 +66,39 @@ export function buildPriceMode(): PriceMode {
   return priceMode(prices.confirmed, process.env.VERCEL_ENV);
 }
 
-type PriceTable = Record<FlavourId, { cents: number }>;
+type PriceTable = Record<FlavourId, Record<PopSize, PopPrice>>;
 
-/** The sum of the flavour prices of these pops, in cents. A box's price, or its price so far, is this over its pops. */
-export function sumFlavourPrices(pops: Iterable<FlavourId>, table: PriceTable = flavourPrices): number {
+/** A pop as prices see it */
+export interface PricedPop {
+  flavour: FlavourId;
+  size: PopSize;
+}
+
+/** The sum of these pops' prices, in cents. A box's price, or its price so far, is this over its pops. */
+export function sumPopPrices(pops: Iterable<PricedPop>, table: PriceTable = popPrices): number {
   let cents = 0;
-  for (const flavour of pops) cents += table[flavour].cents;
+  for (const pop of pops) cents += table[pop.flavour][pop.size].cents;
   return cents;
 }
 
-/** A box size's from-price: size × the cheapest flavour price. `exact` when every flavour costs the same, so "from" drops away. */
-export function fromPrice(size: number, table: PriceTable = flavourPrices): { cents: number; exact: boolean } {
-  const all = Object.values(table).map((price) => price.cents);
-  const cheapest = Math.min(...all);
-  return { cents: size * cheapest, exact: all.every((cents) => cents === cheapest) };
+/** Whether any of these pops' prices is a stand-in: a sum over them is then a sample too */
+export function hasPlaceholder(pops: Iterable<PricedPop>, table: PriceTable = popPrices): boolean {
+  for (const pop of pops) if (table[pop.flavour][pop.size].placeholder) return true;
+  return false;
+}
+
+/**
+ * A box size's from-price: size × the cheapest pop price (any flavour, any pop size). `exact` when every pop costs the same, so
+ * "from" drops away; `placeholder` when that cheapest price is a stand-in.
+ */
+export function fromPrice(size: number, table: PriceTable = popPrices): { cents: number; exact: boolean; placeholder: boolean } {
+  const all = Object.values(table).flatMap((sizes) => Object.values(sizes));
+  const cheapest = all.reduce((low, price) => (price.cents < low.cents ? price : low));
+  return {
+    cents: size * cheapest.cents,
+    exact: all.every((price) => price.cents === cheapest.cents),
+    placeholder: all.some((price) => price.cents === cheapest.cents && price.placeholder),
+  };
 }
 
 const formats = new Map<string, Intl.NumberFormat>();

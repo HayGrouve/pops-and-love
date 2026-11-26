@@ -1,4 +1,3 @@
-import type { BoxSize, Step } from '@/lib/box';
 import { staggerDelays } from '@/lib/box';
 import type { SlotChange, State } from './state';
 
@@ -163,11 +162,11 @@ export function planMotion(
   let resized: ReturnType<typeof captureBox> = null;
   let drops = new Map(before.drops);
   const started: number[] = [];
-  if (stepChange || remote || !next.box || !before.box) drops = new Map();
+  if (stepChange || remote) drops = new Map();
   else if (next.box !== before.box) {
     if (next.box.size !== before.box.size) {
-      // a size change on the same step: every pop is laid in afresh under the old box's fading copy; pops that come in with it (the
-      // "Make it a box of 24" pop, the pops an Undo brings back) drop once the crossfade is over
+      // a size change on the same step (the slider, "Make it a box of 14", an Undo): every pop is laid in afresh under the old box's
+      // fading copy; pops that come in with it (the "Make it a box of 14" pop, the pops an Undo brings back) drop once it is over
       drops = new Map();
       if (moving) {
         resized = captureBox(stage);
@@ -243,10 +242,9 @@ function removeAfterAnimation(el: HTMLElement, ms: number, also: HTMLElement[] =
   el.addEventListener('animationcancel', done, { once: true });
 }
 
-/** The element that is "the box" on a step: the chosen size's empty box on a step-1 card, or the big box on steps 2 and 3 */
-function boxOnStep(root: HTMLElement, step: Step, size: BoxSize | null | undefined): Element | null {
-  if (step !== 1) return root.querySelector('.box__stage > .boxpic');
-  return size ? root.querySelector(`.box__sizes .boxthumb[data-size="${size}"]`) : null;
+/** The element that is "the box" on either step: the big box */
+function boxOnStep(root: HTMLElement): Element | null {
+  return root.querySelector('.box__stage > .boxpic');
 }
 
 /** How a step's view came in: through the morph, an instant swap, or quietly (a restored box, another tab) */
@@ -254,8 +252,8 @@ export type Entry = 'morph' | 'swap' | null;
 
 /**
  * Step changes (#30 item 6): the DOM swap inside a same-document View Transition. The builder is `box-step` (it crossfades, 0.2 s)
- * and the box is `box-pic` (it morphs, 0.4 s): only while a transition runs, on the box on screen before and the box on screen after
- * (a step-1 card's empty box, or the big box), so one element carries the name at a time. `:root` has none, so nothing outside the
+ * and the box is `box-pic` (it morphs, 0.4 s): only while a transition runs, on the box on screen before and the box on screen after,
+ * so one element carries the name at a time. `:root` has none, so nothing outside the
  * builder takes part. The update callback renders the latest state (a skipped transition's callback still runs, and must never
  * undo a newer step), then moves focus and makes any scroll, all in the same task as the swap.
  * Without View Transitions, with reduced motion, and for another tab's change: the swap happens at once, with no fade.
@@ -271,13 +269,8 @@ export class StepSwap {
     return !!root && !reducedMotion() && typeof document.startViewTransition === 'function';
   }
 
-  /** `update` renders the latest state and says which step and size it shows; `how` is the way its view comes in */
-  swap(
-    root: HTMLElement | null,
-    from: { step: Step; size: BoxSize | null },
-    update: () => { step: Step; size: BoxSize | null },
-    morph: boolean,
-  ) {
+  /** `update` renders the latest state; `morph` says whether its view comes in through the morph */
+  swap(root: HTMLElement | null, update: () => void, morph: boolean) {
     const previous = this.running;
     this.running = null;
     // a running transition is skipped: its update callback still runs (rendering the latest state), and this one starts from there
@@ -288,15 +281,15 @@ export class StepSwap {
     }
     unname(root);
     root.setAttribute('data-vt', '');
-    boxOnStep(root, from.step, from.size)?.setAttribute('data-vt-box', '');
+    boxOnStep(root)?.setAttribute('data-vt-box', '');
     let started = false;
     let watchdog = 0;
     const vt = document.startViewTransition(() => {
       root.querySelectorAll('[data-vt-box]').forEach((el) => el.removeAttribute('data-vt-box'));
-      const now = update();
+      update();
       // the box on screen now carries the name: the new state's box for this transition; for a skipped one's late callback, the
       // box the running transition captures as its old state
-      boxOnStep(root, now.step, now.size)?.setAttribute('data-vt-box', '');
+      boxOnStep(root)?.setAttribute('data-vt-box', '');
     });
     this.running = vt;
     // a tap never waits on the morph: if it hasn't started this long after the tap (the swap not run, or the snapshots not taken: a
