@@ -2,7 +2,8 @@ import { flavourIds, type Dictionary } from '@/dictionaries';
 import type { BoxWords } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { buildPriceMode } from '@/lib/prices';
-import { BoxBuilder } from './BoxBuilder';
+// hidden builds alias this to BoxBuilderHidden.tsx (next.config.ts): production ships none of the builder
+import { BoxBuilder } from '@/components/BoxBuilder';
 
 /**
  * Create your box (build spec #33): the section above How to order. It exists only in the sample and live price modes; in hidden

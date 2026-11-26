@@ -163,6 +163,8 @@ test.describe('shortcuts', () => {
     const note = section(page).locator('.box__shortcuts + .box__note');
     await expect(note).toContainText(t.box.live.cleared.replace('{n}', '12'));
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
+    // no flash as the box empties: the tally shows the from-price then
+    await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
     await note.getByRole('button', { name: t.box.undo }).click();
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
     await expect(section(page).locator('.box__note')).toHaveCount(0);
@@ -186,7 +188,7 @@ test.describe('size change mid-way', () => {
     await section(page).locator('.box__steps button').first().click();
     await choose(page, 'en', 6);
     const change = changeSize(before, 6);
-    const note = section(page).locator('#box-title + .box__note');
+    const note = section(page).locator('.box__head + .box__note');
     await expect(note).toContainText(sizeDownNote(6, change.removed, t)!);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(6);
     await note.getByRole('button', { name: t.box.undo }).click();
@@ -258,9 +260,8 @@ test.describe('step 3', () => {
   }
 });
 
-test.describe('sending (Chromium)', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium');
-
+// Chromium only (the project matrix in playwright.config.ts): clipboard permissions and the failed viber: request are Chromium's
+test.describe('sending', { tag: '@desktop' }, () => {
   test('clipboard granted: it holds the summary exactly, en and bg; the Viber URL; nothing in the box or the record changes', async ({
     page,
     context,
@@ -310,7 +311,7 @@ test.describe('sending (Chromium)', () => {
   });
 });
 
-test.describe('the picture', () => {
+test.describe('the picture', { tag: '@desktop' }, () => {
   for (const size of boxSizes) {
     test(`box of ${size}: one pop and one shadow per filled slot, on its slot centre; the ratio; a tap takes out that slot`, async ({
       page,
@@ -350,7 +351,7 @@ test.describe('the picture', () => {
   }
 });
 
-test.describe('no sideways scroll', () => {
+test.describe('no sideways scroll', { tag: '@phone' }, () => {
   for (const width of [360, 390]) {
     test(`${width}px wide, every step`, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
@@ -366,7 +367,7 @@ test.describe('no sideways scroll', () => {
   }
 });
 
-test.describe('images', () => {
+test.describe('images', { tag: '@desktop' }, () => {
   test('pops are fetched while step 1 is on screen; only the chosen size’s box picture is fetched', async ({ page }) => {
     const asked = new Set<string>();
     page.on('request', (request) => asked.add(new URL(request.url()).pathname));
@@ -374,6 +375,15 @@ test.describe('images', () => {
     await section(page).scrollIntoViewIfNeeded();
     const pops = flavourIds.flatMap((id) => popSrc[id]);
     await expect.poll(() => pops.filter((src) => !asked.has(src)).length).toBe(0);
+    // loaded, not only asked for: a resource timing entry exists once its response has arrived
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (srcs) => srcs.filter((src) => !performance.getEntriesByType('resource').some((entry) => entry.name.endsWith(src))).length,
+          pops,
+        ),
+      )
+      .toBe(0);
     for (const size of boxSizes) expect(asked.has(boxArt[size].picture), `box ${size} before choosing`).toBe(false);
     await choose(page, 'en', 12);
     await expect(section(page).locator('.box__stage .boxpic__plate')).toHaveJSProperty('complete', true);
@@ -383,29 +393,50 @@ test.describe('images', () => {
   });
 });
 
-test.describe('phone strip', () => {
+test.describe('phone strip', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test('count, price and "so far"; the box-full note’s copy shows in it', async ({ page }) => {
+  test('count, price and "so far"', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await choose(page, 'en', 6);
     await add(page, 'en', 'raspberry', 'lemon');
     const strip = section(page).locator('.box__strip');
-    await page.evaluate(() => {
-      const box = document.querySelector('.box__stage .boxpic')!.getBoundingClientRect();
-      scrollBy(0, box.bottom - 40);
-    });
+    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
     await expect(strip).toHaveAttribute('data-shown', '');
     await expect(strip.locator('.box__tallytext')).toHaveText(tally(boxOf(6, 'raspberry', 'lemon'), t, 'en'));
+  });
+
+  test('the box-full note shows in the strip only while the note itself is out of sight; scroll padding follows the strip', async ({
+    page,
+  }) => {
+    const t = words('en');
+    await openBox(page, 'en');
+    await choose(page, 'en', 6);
+    await add(page, 'en', 'raspberry', 'lemon');
     await fillWith(page, 'en', 'vanilla');
+    const strip = section(page).locator('.box__strip');
+    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+    await expect(strip).toHaveAttribute('data-shown', '');
     await plus(page, 'en', 'lemon').click({ force: true });
+    const inFlow = section(page).locator('.box__panel .box__note--full');
+    await expect(inFlow).toBeInViewport();
+    await expect(strip.locator('.box__stripnote')).toHaveCount(0);
+    // the note scrolled up under the strip: its copy shows there instead
+    await page.evaluate(() => scrollBy(0, document.querySelector('.box__panel .box__note--full')!.getBoundingClientRect().top - 20));
     const full = filledWith(boxOf(6, 'raspberry', 'lemon'), 'vanilla');
     await expect(strip.locator('.box__stripnote')).toHaveText(boxFullNote(full, 'lemon', t));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => getComputedStyle(document.documentElement).scrollPaddingTop === `${document.querySelector<HTMLElement>('.box__strip')!.offsetHeight}px`,
+        ),
+      )
+      .toBe(true);
   });
 });
 
-test.describe('without scripts', () => {
+test.describe('without scripts', { tag: '@desktop' }, () => {
   test.use({ javaScriptEnabled: false });
 
   for (const locale of ['en', 'bg'] as const) {

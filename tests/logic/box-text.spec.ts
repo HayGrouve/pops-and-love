@@ -34,7 +34,9 @@ import {
   sizeDownNote,
   sizeUpButton,
   sizeUpMessage,
+  stepBarDetail,
   stepBarName,
+  tallyParts,
   stepHeading,
   tally,
   takeOutLabel,
@@ -158,6 +160,25 @@ test.describe('visible tally', () => {
   test('empty: the size card’s text (spec ruling 7)', () => {
     expect(tally(emptyBox(12), en, 'en')).toBe('Box of 12 · from €30.00');
     expect(tally(emptyBox(12), bg, 'bg')).toBe('Кутия с 12 броя · от 30,00\u00a0€');
+  });
+  test('in parts, the money cut out for the display face', () => {
+    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: 'Box of 12 · from ', price: '€30.00', after: '' });
+    const eight = tallyParts(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg');
+    expect([eight.price, eight.before + eight.price + eight.after]).toEqual(['21,20 €', tally(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg')]);
+    expect(tallyParts(boxOf(6, ...times(L, 6)), en, 'en')).toEqual({ before: '6 of 6 · ', price: '€15.00', after: ' box price' });
+  });
+});
+
+test.describe('step bar detail', () => {
+  test('the size, the count, the box price; nothing without a box or before it is full', () => {
+    const part = boxOf(12, ...times(R, 7));
+    const full = boxOf(12, ...times(R, 4), ...times(L, 4), ...times(V, 4));
+    expect(stepBarDetail(1, null, 'en')).toBeNull();
+    expect(stepBarDetail(1, part, 'en')).toBe('12');
+    expect(stepBarDetail(2, part, 'en')).toBe('7/12');
+    expect(stepBarDetail(3, part, 'en')).toBeNull();
+    expect(stepBarDetail(3, full, 'en')).toBe('€31.60');
+    expect(stepBarDetail(3, full, 'bg')).toBe('31,60 €');
   });
 });
 

@@ -130,6 +130,19 @@ test.describe('targeted checks', () => {
       ]);
       expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-'))).toEqual([]);
     });
+
+    test(`${path}: no script or stylesheet the page loads carries the builder`, async ({ page, request }) => {
+      await page.goto(path);
+      await settled(page, path);
+      const files = await page
+        .locator('script[src], link[rel="stylesheet"]')
+        .evaluateAll((els) => els.map((el) => (el as HTMLScriptElement).src || (el as HTMLLinkElement).href));
+      expect(files.length).toBeGreaterThan(1);
+      for (const src of files) {
+        const body = await (await request.get(src)).text();
+        expect(body.includes('box__strip') || body.includes('viber://'), src).toBe(false);
+      }
+    });
   }
 
   test('storage after loading, scrolling to the end and opening a bubble: only pops-talked, nothing in session storage', async ({

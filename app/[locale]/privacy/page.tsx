@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { Footer, Header } from '@/components/Home';
 import { PageEffects } from '@/components/PageEffects';
+import { buildPriceMode } from '@/lib/prices';
 import { getDictionary, type PrivacyItem } from '@/dictionaries';
 import { htmlLang, isLocale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
@@ -88,7 +89,8 @@ export default async function PrivacyPage({ params }: PageProps<'/[locale]/priva
         </div>
       </main>
       <Footer t={t} locale={locale} page="/privacy" />
-      <PageEffects />
+      {/* in hidden price mode, a box saved while the section existed is deleted (#29 item 15) */}
+      <PageEffects forgetBox={buildPriceMode() === 'hidden'} />
     </>
   );
 }

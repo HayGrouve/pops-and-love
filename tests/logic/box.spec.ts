@@ -3,6 +3,7 @@ import type { FlavourId } from '../../dictionaries';
 import {
   activeControls,
   addPop,
+  canGoTo,
   changeSize,
   clearBox,
   emptyBox,
@@ -11,6 +12,7 @@ import {
   reachableSteps,
   sizeUpAndAdd,
   staggerDelays,
+  stepForBox,
   takeOutFlavour,
   takeOutSlot,
   type Box,
@@ -233,5 +235,24 @@ test.describe('stagger', () => {
     expect(twentyFour[0]).toBeCloseTo(200, 6);
     expect(twentyFour[23]).toBe(0);
     expect(twentyFour[22]).toBeCloseTo(8.696, 3);
+  });
+});
+
+test.describe('where the builder may go', () => {
+  test('canGoTo: steps already reached, and step 3 the first time only for a full box', () => {
+    expect(canGoTo(null, 1, 1)).toBe(true);
+    expect(canGoTo(null, 1, 2)).toBe(false);
+    expect(canGoTo(boxOf(6, R), 2, 2)).toBe(true);
+    expect(canGoTo(boxOf(6, R), 2, 3)).toBe(false);
+    expect(canGoTo(boxOf(6, ...times(R, 6)), 2, 3)).toBe(true);
+    expect(canGoTo(boxOf(6, ...times(R, 5)), 3, 3)).toBe(false);
+  });
+  test('stepForBox: step 1 without a box; step 3 only for a full box that reached it; else the step it is on', () => {
+    expect(stepForBox(null, 3, 3)).toBe(1);
+    expect(stepForBox(boxOf(6, R), 2, 1)).toBe(1);
+    expect(stepForBox(boxOf(6, R), 3, 3)).toBe(2);
+    expect(stepForBox(boxOf(6, ...times(R, 6)), 2, 3)).toBe(2);
+    expect(stepForBox(boxOf(6, ...times(R, 6)), 3, 3)).toBe(3);
+    expect(stepForBox(boxOf(12), 2, 2)).toBe(2);
   });
 });

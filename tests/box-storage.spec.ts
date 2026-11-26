@@ -43,6 +43,46 @@ test('restore after a reload, on step 2, with the restored line said once; the p
   await expect(section(page).locator('.box__note--restored')).toHaveCount(0);
 });
 
+test('the restored line is said exactly once', async ({ page }) => {
+  const t = words('en');
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    (window as unknown as { boxSaid: string[] }).boxSaid = said;
+    document.addEventListener('DOMContentLoaded', () => {
+      const region = document.getElementById('box-live');
+      if (!region) return;
+      new MutationObserver(() => {
+        if (region.textContent) said.push(region.textContent);
+      }).observe(region, { childList: true, characterData: true, subtree: true });
+    });
+  });
+  await openBox(page, 'en');
+  await choose(page, 'en', 6);
+  await add(page, 'en', 'lemon');
+  await page.reload();
+  await expect(section(page).locator('.box__note--restored')).toBeVisible();
+  await expect(live(page)).toHaveText(t.box.restored);
+  // then one more message, so anything said in between would be in the list
+  await add(page, 'en', 'raspberry');
+  await expect(live(page)).toHaveText(popMessage(boxOf(6, 'lemon', 'raspberry'), 'raspberry', t, 'en'));
+  expect(await page.evaluate(() => (window as unknown as { boxSaid: string[] }).boxSaid)).toEqual([
+    t.box.restored,
+    popMessage(boxOf(6, 'lemon', 'raspberry'), 'raspberry', t, 'en'),
+  ]);
+});
+
+test('a page without the section keeps the box: the privacy notice and back, the box is restored', async ({ page }) => {
+  const t = words('en');
+  await openBox(page, 'en');
+  await choose(page, 'en', 6);
+  await add(page, 'en', 'lemon');
+  await page.goto('/en/privacy');
+  await expect(page.locator('h1')).toBeVisible();
+  await page.goto('/en');
+  await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
+  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'lemon'), t));
+});
+
 test('a full box that reached step 3 opens on step 3, in a new tab too', async ({ page, context }) => {
   const t = words('en');
   await openBox(page, 'en');
@@ -164,5 +204,5 @@ test('"Start over" deletes the record', async ({ page }) => {
   await section(page).getByRole('button', { name: t.box.startOver }).click();
   expect(await record(page)).toBeNull();
   await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
-  await expect(section(page).locator('#box-title + .box__note')).toContainText(t.box.live.startedOver);
+  await expect(section(page).locator('.box__head + .box__note')).toContainText(t.box.live.startedOver);
 });

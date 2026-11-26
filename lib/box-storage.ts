@@ -1,5 +1,6 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { isBoxSize, isEmpty, isFull, type Box, type Step } from '@/lib/box';
+import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 
 /**
  * The saved box (#29): one localStorage entry, `pops-box`, kept 24 hours from the last change. It holds a format version, the box
@@ -12,7 +13,7 @@ import { isBoxSize, isEmpty, isFull, type Box, type Step } from '@/lib/box';
  * changed, and it keeps the stored time when it didn't.
  */
 
-export const SAVED_BOX_KEY = 'pops-box';
+export { SAVED_BOX_KEY };
 const VERSION = 1;
 /** Kept this long after the last change */
 export const SAVED_BOX_MS = 24 * 60 * 60 * 1000;
@@ -72,8 +73,8 @@ function toRecord({ box, furthest }: SavedBox, changed: number): SavedBoxRecord 
   return { v: VERSION, size: box.size, slots: [...box.slots], order: [...box.order], step: furthest, changed };
 }
 
-/** The stored record's time of last change, if there is a readable record */
-function storedChange(storage: StorageLike): number | null {
+/** The stored record's time of last change, if there is a readable record ("Start over" keeps it for its Undo) */
+export function storedChange(storage: StorageLike): number | null {
   try {
     const raw = storage.getItem(SAVED_BOX_KEY);
     const parsed: unknown = raw === null ? null : JSON.parse(raw);

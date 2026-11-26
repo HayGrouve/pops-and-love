@@ -70,10 +70,12 @@ interface BoxPictureProps {
   label?: string;
   /** A pointer tap on a filled slot's pop (the fill step). Clicks from assistive technology (detail 0) never reach it. */
   onSlot?: (slot: number) => void;
+  /** Every pop at its plain size, without the per-slot variation (the strip's small copy) */
+  flat?: boolean;
   className?: string;
 }
 
-export function BoxPicture({ size, slots, label, onSlot, className }: BoxPictureProps) {
+export function BoxPicture({ size, slots, label, onSlot, flat, className }: BoxPictureProps) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
   const filled = slots.flatMap((flavour, slot) => (flavour ? [{ slot, flavour }] : []));
@@ -119,7 +121,7 @@ export function BoxPicture({ size, slots, label, onSlot, className }: BoxPicture
             data-slot={slot}
             data-flavour={flavour}
             src={popSrc[flavour][popVariant(size, slot)]}
-            style={{ ...square(size, slot, popSide), scale: String(slotScale[size][slot]) }}
+            style={flat ? square(size, slot, popSide) : { ...square(size, slot, popSide), scale: String(slotScale[size][slot]) }}
             alt=""
             decoding="async"
             draggable={false}

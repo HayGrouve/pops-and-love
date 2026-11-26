@@ -1,5 +1,6 @@
 import type { FlavourId } from '@/dictionaries';
-import { htmlLang, type Locale } from '@/lib/i18n';
+// relative, not '@/': next.config.ts reads the price mode from here (the hidden build leaves the builder out)
+import { htmlLang, type Locale } from './i18n';
 
 /**
  * Flavour prices for Create your box (#23, #21): euro only, final prices, in whole euro cents so every box price is an exact sum.

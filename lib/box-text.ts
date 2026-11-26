@@ -79,13 +79,30 @@ export function boxLabel(box: Box, t: BoxWords): string {
 
 /** The visible tally: the size card's text while empty, "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
 export function tally(box: Box, t: BoxWords, locale: Locale): string {
+  const { before, price, after } = tallyParts(box, t, locale);
+  return before + price + after;
+}
+
+/** Marks where the money goes while a template is filled, so the money can be cut out again */
+const MONEY = '\u0000';
+
+/** The tally in three parts, so the page can set the money in the display face: the words before it, the money, the words after */
+export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: string; price: string; after: string } {
+  let text: string;
+  let price: string;
   if (isEmpty(box)) {
-    const card = sizeCard(box.size, t, locale);
-    return fill(t.box.tally.empty, { name: card.name, from: card.price });
+    const from = fromPrice(box.size);
+    price = formatPrice(from.cents, locale);
+    const card = fill(t.box.sizeName, { size: box.size });
+    text = fill(t.box.tally.empty, { name: card, from: from.exact ? MONEY : fill(t.box.from, { price: MONEY }) });
+  } else {
+    price = formatPrice(popsCents(box), locale);
+    text = isFull(box)
+      ? fill(t.box.tally.full, { size: box.size, price: MONEY })
+      : fill(t.box.tally.soFar, { count: popCount(box), size: box.size, price: MONEY });
   }
-  const price = formatPrice(popsCents(box), locale);
-  if (isFull(box)) return fill(t.box.tally.full, { size: box.size, price });
-  return fill(t.box.tally.soFar, { count: popCount(box), size: box.size, price });
+  const [before, after = ''] = text.split(MONEY);
+  return { before, price, after };
 }
 
 /** The bottom button: "5 more pops to go", then "See your box" once full */
@@ -250,6 +267,16 @@ export function stepBarName(step: Step, box: Box | null, t: BoxWords, locale: Lo
   if (step === 2) return name + fill(detail, { count: popCount(box), size: box.size });
   const price = boxPrice(box);
   return price === null ? name : name + fill(detail, { price: formatPrice(price, locale) });
+}
+
+/** The detail the step bar shows beside a step's label (its name says it in words): the size, "7/12", the box price. None
+    without a box, nor for step 3 before the box is full. */
+export function stepBarDetail(step: Step, box: Box | null, locale: Locale): string | null {
+  if (!box) return null;
+  if (step === 1) return String(box.size);
+  if (step === 2) return `${popCount(box)}/${box.size}`;
+  const price = boxPrice(box);
+  return price === null ? null : formatPrice(price, locale);
 }
 
 /* -- Sending (#24) -- */

@@ -64,8 +64,6 @@ async function axe(page: Page, include?: string) {
 
 /* -- axe on #27's seven states -- */
 test.describe('axe', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium');
-
   for (const locale of ['en', 'bg'] as const) {
     test(`${locale}: step 1; step 2 part filled, with the box-full note, the chooser open, the size-down undo note; step 3 with the "didn't open" note`, async ({
       page,
@@ -91,7 +89,7 @@ test.describe('axe', () => {
 
       await section(page).locator('.box__steps button').first().click();
       await choose(page, locale, 6);
-      await expect(section(page).locator('#box-title + .box__note')).toBeVisible();
+      await expect(section(page).locator('.box__head + .box__note')).toBeVisible();
       expect(await axe(page, '#box'), 'size-down undo note').toEqual([]);
 
       // the 6 kept the first six pops: full
@@ -103,7 +101,7 @@ test.describe('axe', () => {
     });
   }
 
-  test('step 2 on a phone with the strip showing', async ({ page }) => {
+  test('step 2 on a phone with the strip showing', { tag: '@phone' }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openBox(page, 'bg');
     await choose(page, 'bg', 12);
@@ -123,7 +121,7 @@ test.describe('axe', () => {
 });
 
 /* -- #box-live: in the DOM and empty from load, the exact strings, one message per burst, nothing else live -- */
-test.describe('#box-live', () => {
+test.describe('#box-live', { tag: '@desktop' }, () => {
   test('served empty, outside the steps; the only live thing in the section; nothing assertive', async ({ page, request }) => {
     const html = await (await request.get('/en')).text();
     expect(html).toContain('<p class="sr-only" id="box-live" aria-live="polite"></p>');
@@ -192,7 +190,7 @@ test.describe('#box-live', () => {
 });
 
 /* -- Semantics -- */
-test.describe('semantics', () => {
+test.describe('semantics', { tag: '@desktop' }, () => {
   test('size buttons named by their card text in a "Box size" group; coming back: aria-current and the tag', async ({ page }) => {
     for (const locale of ['en', 'bg'] as Locale[]) {
       const t = words(locale);
@@ -306,7 +304,7 @@ test.describe('semantics', () => {
 });
 
 /* -- The phone's strip and pinned button -- */
-test.describe('phone, 360×740', () => {
+test.describe('phone, 360×740', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   test('the strip is aria-hidden with nothing focusable', async ({ page }) => {
@@ -317,8 +315,7 @@ test.describe('phone, 360×740', () => {
     await expect(strip.locator('button, a, input, [tabindex]')).toHaveCount(0);
   });
 
-  test('a focused row control, note or note button is never under the strip or the pinned button', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'scroll padding on focus: checked in Chromium');
+  test('a focused row control, note or note button is never under the strip or the pinned button', async ({ page }) => {
     await openBox(page, 'en');
     await choose(page, 'en', 12);
     await fillWith(page, 'en', 'lemon');
@@ -384,6 +381,12 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await page.keyboard.press('Escape');
     await expect(fill).toBeFocused();
     await expect(section(page).locator('#box-chooser')).toBeHidden();
+    // Escape on the toggle itself closes it too
+    await page.keyboard.press('Enter');
+    await expect(section(page).locator('#box-chooser')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(section(page).locator('#box-chooser')).toBeHidden();
+    await expect(fill).toBeFocused();
     await page.keyboard.press('Enter');
     await section(page).locator('#box-chooser button').nth(1).focus();
     await page.keyboard.press('Enter');
@@ -438,7 +441,7 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await section(page).getByRole('button', { name: t.box.startOver }).click();
     await expect(heading(page)).toBeFocused();
     await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
-    await expect(section(page).locator('#box-title + .box__note')).toContainText(t.box.live.startedOver);
+    await expect(section(page).locator('.box__head + .box__note')).toContainText(t.box.live.startedOver);
     expect(await page.evaluate(() => localStorage.getItem('pops-box'))).toBeNull();
     await expect(live(page)).toHaveText(t.box.live.startedOver);
     await section(page).getByRole('button', { name: t.box.undo }).click();
