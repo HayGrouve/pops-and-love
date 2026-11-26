@@ -23,11 +23,16 @@
 //   next and the dark gaps between them are not painted on: they follow from where the balls are. A neighbour's light keeps its
 //   brightness but next to none of its colour, so a pop's shade stays in the pop's own hue: no colour runs from one pop into
 //   the next. Along the edge of a pop in front, the one behind is a little darker still.
-// - Finish: the speckles, the sheen and the grain are set against the guide's pops by measurement (section 6): speckles as
+// - Finish: the speckles, the sheen and the grain are set against the guide's pops by measurement (section 7): speckles as
 //   many, as large, as dark and of the colour of the guide's, in the guide's mix of a few large flecks among many pin-points,
 //   some nearly black and some faint (each ball takes the photo's speckles in a mix of its own, section 1); the sheen a soft
 //   lobe as wide and as far above the ball's middle brightness as the guide's, in a lighter tone of the coating's own colour,
 //   never white; the grain as strong as the guide's in the light and fading into the shade as it does.
+// - Toppings: five pops carry the guide's chocolate drizzle and the other three the sugar pearls of the How to order
+//   photograph (section 6). Both are drawn here, not cut from those photographs (what is in them is lit from another side):
+//   raised lines of chocolate and small balls of sugar on the coating, under the same softbox and room as the pops, with
+//   their own gloss, their shade on the coating, and the lens's blur and grain. The drizzle's colour is measured from the
+//   guide's; the shapes, sizes and places are modelled on the two photographs.
 // - Camera: each ball is a layer of its own. The back rows are a little out of focus, nothing is sharper than the photo's own
 //   sticks, and a faint grain lies over the pops.
 // - Shape: each ball is a little out of round (a seeded height field of slow swells, a squash and a few shallow dents; the back
@@ -37,12 +42,12 @@
 // - The sticks are the photograph's, below the old coating; above that each is carried on, straight, up into its ball. Each is
 //   darkened and tinted as the new pops shade it, and darker still right under a pop's edge. The vase is untouched,
 //   and so is everything from STICK_END down; the one retouch of the photo itself is the left edge of the front raspberry's
-//   stick, where the cut-out had left a jagged pale fringe (section 7).
+//   stick, where the cut-out had left a jagged pale fringe (section 8).
 // - On the wide file the far-left pop, where the headline's end lies over it, is lit exactly as on the narrow file and then
 //   printed darker, all of it alike, so it stays round, in its own colour and lit from the same side as the others; its
 //   speckles are fainter where the headline's full stop lands.
 // - Files: WebP and AVIF smooth the finest grain away first, so before each file is encoded its pops' grain is strengthened by
-//   about what that file will lose; the written files, decoded, then measure as the previews do (section 8).
+//   about what that file will lose; the written files, decoded, then measure as the previews do (section 9).
 // The pops are drawn once, at the wide file's size; the narrow file's are that drawing made smaller. Which ball gets which
 // flavour, and where each sits, is BALLS below. Everything random is seeded, so a re-run makes the same picture.
 import sharp from 'sharp';
@@ -63,7 +68,7 @@ const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 // smaller, the share taken out, how much larger the rest are drawn, the pin-points added, and how much more than the others'
 // its flecks differ in depth), each set until the ball's speckles measured as its guide pop's do; lobe, a wider sheen.
 // A, the top; B, back left; D, back right; C, the middle; E, far left (the headline's end lies over it on wide screens);
-// H, far right; G and F, the two big pops in front.
+// H, far right; G and F, the two big pops in front. Which of them carry drizzle and which pearls is in section 6.
 const BALLS = [
   { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, z: -860, gain: 0.64, soft: 0.7, round: 4, thin: 0.35, pins: 250, grow: 1.08, vary: 1.4 },
   { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, z: -642, gain: 0.54, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.15, vary: 2.3 },
@@ -832,7 +837,7 @@ function detailOf(SPK, b, n) {
 // - The room: a dim light from everywhere (AMB of the key at its strongest, AMB_DIR more from AMB_F, above and in front), again
 //   only where no ball is in the way, so the gaps between pops close down to dark; and where a ball is in the way, that ball's
 //   own colour as the key lights it there (as a share of WHITE, a white card's brightness), times BOUNCE. On a ball that light
-//   keeps its brightness but only BLEED of its colour (section 6); on the sticks it keeps its colour.
+//   keeps its brightness but only BLEED of its colour (section 7); on the sticks it keeps its colour.
 // A point's light is then one number for the key, and a colour for the rest.
 const KEY = norm3(-0.42, -0.6, 0.68), HUB = [880, 560, -380], KEY_DIST = 2400, KEY_R = 950, WRAP = 0.15;
 const AMB = 0.16, AMB_F = norm3(-0.15, -0.55, 0.82), AMB_DIR = 0.8, BOUNCE = 0.8, WHITE = 0.8;
@@ -918,7 +923,114 @@ function lightRig(balls) {
   return { sample, Lp };
 }
 
-// ---- 6. One ball, as a layer of its own (linear light, premultiplied by its cover), over its box of the canvas.
+// ---- 6. What lies on the coating: chocolate drizzle on five pops, sugar pearls on the other three.
+// The drizzle is the flavour guide's: lines of dark chocolate piped across the top of the pop, each lying where a flat cut
+// through the ball would (the piping bag moves in a straight line), so on the picture they are arcs that leave the top rim
+// along it and swing in over the front, parallel to each other, as the guide's do. A pop's lines share the direction they are
+// spaced along in the picture (across, in degrees from the right, clockwise; near 180 leans them the other way) and how far
+// their cuts are turned to the camera (tilt: none would draw them straight). Each line has its place across the ball (in
+// degrees from the middle cut), where its tip is (in degrees round its cut from the point nearest the camera; it starts
+// DRIZZLE_OVER beyond the rim), its width where it starts (percent of the diameter, on the surface: over the rim, so what
+// shows is narrower) and whether its tip ends in a bead. A line keeps its width for a while (to TAPER[0] of its length) and
+// then narrows, from one side (CRESCENT), to TIP of it and a round end, or to a bead, a round drop BEAD of its width in
+// radius; its edge wavers a little. It is a raised ribbon, CHOC_RISE of its half-width high in the middle and rounded off to
+// its edges, and where it crosses the pop's outline it lifts it by its own height. No pixel of it is a photograph's: the
+// guide's drizzle is lit from another side and its two lines would be the same two on every pop, so only its colour is taken
+// (CHOC, section 7) and its shape is followed: width, taper, the bead at one tip.
+const DRIZZLE = {
+  A: { across: -14, tilt: 26, lines: [[-34, -14, 7.8, 0], [-8, -5, 8.8, 1], [22, -8, 7.6, 0]] },
+  B: { across: 172, tilt: 30, lines: [[-22, 2, 8.4, 1], [8, -10, 7.6, 0]] },
+  D: { across: 12, tilt: 22, lines: [[-32, -4, 7, 0], [-10, 6, 7.8, 0], [12, -4, 7.5, 1], [34, -14, 6.8, 0]] },
+  E: { across: 176, tilt: 28, lines: [[-4, -8, 7.8, 0], [22, 0, 8.4, 1]] },
+  F: { across: 4, tilt: 29, lines: [[-36, -8, 7.5, 0], [-11, 6, 8.6, 0], [15, 0, 8, 1]] },
+};
+const DRIZZLE_OVER = 0.14, TAPER = [0.35, 1.7, 0.75], CRESCENT = 0.6, CHOC_RISE = 0.5, CHOC_ROUND = 1, TIP = 0.15, BEAD = 0.4, BEAD_RISE = 0.8;
+function drizzleOf(b, n) {
+  const d = DRIZZLE[b.id];
+  if (!d) return null;
+  const rad = Math.PI / 180, g = d.tilt * rad, a = [Math.cos(g) * Math.cos(d.across * rad), Math.cos(g) * Math.sin(d.across * rad), Math.sin(g)];
+  // round a cut: b1 its point nearest the camera, b2 along the picture, turned so that a line starts at the top
+  const b1 = norm3(-a[2] * a[0], -a[2] * a[1], 1 - a[2] * a[2]), c2 = cross(a, b1), b2 = c2[1] < 0 ? c2.map((v) => -v) : c2, rand = rng(8111 + n * 577);
+  const lines = d.lines.map(([lat, tip, width, bead]) => {
+    const la = lat * rad, cl = Math.cos(la), from = -Math.acos(Math.max(-1, Math.min(1, -Math.tan(la) * Math.tan(g)))) - DRIZZLE_OVER, w0 = width / 100;
+    return { la, cl, from, len: (tip * rad - from) * cl, w0, rb: (bead ? BEAD : TIP) * w0, ph: Array.from({ length: 4 }, () => rand() * 2 * Math.PI) };
+  });
+  // how wide a line still is at u of its length (of its starting width): TIP of it where it ends, in a round end
+  const taper = (u) => (u <= 0 ? 1 : TIP + (1 - TIP) * (u >= 1 ? 0 : (1 - 0.1 * u) * (1 - Math.max(0, (u - TAPER[0]) / (1 - TAPER[0])) ** TAPER[1]) ** TAPER[2]));
+  // At the point p of the unit sphere, into out: how far inside the nearest line's edge it is (0; in radii, negative outside),
+  // the chocolate's height there (1), which side of that line it is on (2), the line's half-width and height at its middle
+  // there (3, 4). Returns false where no line is near.
+  const at = (px, py, pz, out) => {
+    const c = px * a[0] + py * a[1] + pz * a[2], lat = Math.asin(Math.max(-1, Math.min(1, c))), phi = Math.atan2(px * b2[0] + py * b2[1] + pz * b2[2], px * b1[0] + py * b1[1] + pz * b1[2]);
+    let found = false;
+    out[0] = -1; out[1] = 0;
+    for (const l of lines) {
+      const t0 = lat - l.la;
+      if (Math.abs(t0) > 2.2 * l.w0) continue;
+      const sa = (phi - l.from) * l.cl, u = sa / l.len;
+      if (u < -0.02 || u > 1.3) continue;
+      const w = l.w0 * taper(u) * (1 + 0.035 * Math.sin(28 * sa + l.ph[0]) + 0.02 * Math.sin(61 * sa + l.ph[1]));
+      const t = t0 + CRESCENT * (l.w0 - w) - 0.07 * l.w0 * Math.sin(17 * sa + l.ph[2]);
+      // (past its tip, what is near is the tip's round end, or the bead there: a round drop)
+      const r = Math.hypot(sa - l.len, t);
+      let sd = u > 1 ? -r : w - Math.abs(t), hh = u <= 1 && Math.abs(t) < w ? CHOC_RISE * w * (1 - (t / w) ** 2) ** CHOC_ROUND : 0;
+      if (l.rb - r > sd) sd = l.rb - r;
+      if (r < l.rb) hh = Math.max(hh, (l.rb > TIP * l.w0 ? BEAD_RISE : CHOC_RISE) * l.rb * Math.sqrt(1 - (r / l.rb) ** 2));
+      if (!found || sd > out[0]) { out[0] = sd; out[2] = t < 0 ? -1 : 1; out[3] = Math.max(w, l.rb); out[4] = CHOC_RISE * Math.max(w, l.rb); }
+      out[1] = Math.max(out[1], hh);
+      found = true;
+    }
+    return found;
+  };
+  return { at, a };
+}
+
+// The pearls are the How to order photograph's (public/img/pop-08-row-flavours.webp): small round sugar pearls scattered over
+// the top of a pop, white on the berries and a pale lilac on the yellow one, a few of them touching. Here they are small balls
+// resting on the coating (sunk PEARL_SINK of their radius into it), drawn and lit as the pops are, none of them cut from the
+// photo: n of them on a pop (some out of sight behind it or behind the pop in front), PEARL_SIZE of the pop's diameter across,
+// round a pole on the upper side of the pop (pole): about a fifth of them start a small group, with one to three more against
+// them, and the rest are strays, fewer the further from the pole, none below the pop's middle. All by lot, seeded. Near the
+// rim they stand out past the pop's outline. The pops' dark speckles are left as they were under them.
+const PEARLS = {
+  C: { n: 30, pole: [0.05, -0.9, 0.44], tint: 'lilac' },
+  H: { n: 26, pole: [-0.05, -0.8, 0.6], tint: 'white' },
+  G: { n: 30, pole: [0.08, -0.8, 0.6], tint: 'white' },
+};
+const PEARL_SIZE = [0.032, 0.048], PEARL_SINK = 0.3;
+function pearlsOf(b, S, n) {
+  const d = PEARLS[b.id];
+  if (!d) return null;
+  const rand = rng(9311 + n * 733), pole = norm3(...d.pole), [e1, e2] = frame(pole), out = [];
+  const dir = (th, az) => norm3(...[0, 1, 2].map((i) => Math.cos(th) * pole[i] + Math.sin(th) * (Math.cos(az) * e1[i] + Math.sin(az) * e2[i])));
+  const size = () => (PEARL_SIZE[0] + (PEARL_SIZE[1] - PEARL_SIZE[0]) * rand()) * b.r;
+  const put = (c, r) => {
+    for (const q of out) if (Math.acos(Math.min(1, c[0] * q.c[0] + c[1] * q.c[1] + c[2] * q.c[2])) * b.r < 0.92 * (r + q.r)) return false;
+    out.push({ c, r, turn: rand() * 2 * Math.PI });
+    return true;
+  };
+  // the groups: a first pearl near the pole, and one to three more against it
+  for (let k = 0, tries = 0; k < Math.round(d.n * 0.18) && tries < 200; tries++) {
+    const c = dir(0.95 * rand() ** 1.2, rand() * 2 * Math.PI), r = size();
+    if (!put(c, r)) continue;
+    k++;
+    const [f1, f2] = frame(c);
+    for (let m = 1 + Math.floor(rand() * 3), t2 = 0; m > 0 && t2 < 40 && out.length < d.n; t2++) {
+      const r2 = size(), az = rand() * 2 * Math.PI, gap = ((r + r2) * (0.96 + 0.3 * rand())) / b.r;
+      if (put(norm3(...[0, 1, 2].map((i) => Math.cos(gap) * c[i] + Math.sin(gap) * (Math.cos(az) * f1[i] + Math.sin(az) * f2[i]))), r2)) m--;
+    }
+  }
+  // the strays: fewer the further from the pole
+  for (let tries = 0; out.length < d.n && tries < 2000; tries++) put(dir(1.2 * rand() ** 1.4, rand() * 2 * Math.PI), size());
+  // where each is: its middle, from the ball's centre (px), a little sunk into the coating; the furthest from the camera first
+  for (const q of out) {
+    const R = rimR(b, S, q.c[0], q.c[1]) + (1 - PEARL_SINK) * q.r;
+    q.x = q.c[0] * R; q.y = q.c[1] * R; q.z = q.c[2] * R;
+  }
+  return { list: out.sort((p, q) => p.z - q.z), tint: d.tint };
+}
+
+// ---- 7. One ball, as a layer of its own (linear light, premultiplied by its cover), over its box of the canvas.
 // Its finish is set against the guide's pops, measured: every figure below was tuned until the same measurement on a ball here
 // and on the guide's pop of its flavour, both brought to one diameter, gave the same number (speckles: how many, how large, how
 // dark and what colour; the sheen: how wide at a quarter, half and three quarters of its height, how far over the ball's
@@ -988,10 +1100,32 @@ const FLECK = [0.59, 0.45, 0.48];
 // light over 0.72 rolls off under 0.89 (level 242) instead of clipping: the saturated channels in the reflection, and the pale
 // pops, which so never reach white
 const shoulder = (v) => (v <= 0.72 ? v : 0.72 + 0.17 * (1 - Math.exp(-(v - 0.72) / 0.17)));
+// The drizzle (section 6) is dark chocolate: CHOC of the light that falls on it (set until its darkest, middle and lightest
+// thirds measured as the guide's drizzle on the page does: about (63, 35, 41), (98, 62, 62) and (110, 75, 70)), lit as the
+// coating is but on its own raised, rounded surface (its slope times CHOC_SLOPE), so its side towards the light is lighter
+// and the other darker. It is glossier than the coating: the softbox's mirror image in it is a lobe of its own (CHOC_W
+// across, CHOC_P flat-topped, CHOC_GLOSS at its brightest, nearly uncoloured), which on a rounded ribbon is a soft streak
+// along its lit side; the coating's grain runs on through it (CHOC_TEX).
+// On the coating beside it, away from the light, it throws a soft shade (worked out from its height and the softbox's size,
+// CHOC_BOX in radians: CHOC_SHADE of the key's light at most), and all along its edge the coating is a little darker
+// (CHOC_CONTACT, gone within CHOC_EDGE of its height): the thin dark line where chocolate meets coating.
+const CHOC = [0.126, 0.046, 0.044], CHOC_SLOPE = 1.6, CHOC_GLOSS = [0.18, 0.162, 0.148], CHOC_W = 0.55, CHOC_P = 2.2, CHOC_TEX = 0.5, CHOC_SHADE = 0.8, CHOC_BOX = 0.3, CHOC_CONTACT = 0.4, CHOC_EDGE = 0.5;
+// The pearls (section 6) are sugar: nearly white (PEARL: what each kind gives back of the light), matt, and they let light
+// through, so the side away from the light is not dark (PEARL_THRU of the light is what reaches the pearl as a whole,
+// whichever way the surface faces). The room's light on them keeps PEARL_BLEED of its colour, which near the coating is the
+// coating's: the faint tint at a pearl's base. A soft highlight (PEARL_SPEC, PEARL_SHINE) is all their gloss. Each throws a
+// small soft shade on the coating and on the pearls beside it (PEARL_SHADE of the key's light where it covers the whole
+// softbox, taken as PEARL_BOX radians across), and the coating is a little darker right round its foot (PEARL_CONTACT).
+const PEARL = { white: [0.86, 0.85, 0.83], lilac: [0.64, 0.49, 0.62] }, PEARL_THRU = 0.1, PEARL_BLEED = 0.8, PEARL_ROUGH = 0.14, PEARL_SPEC = 0.08, PEARL_SHINE = 14, PEARL_SHADE = 0.75, PEARL_BOX = 0.2, PEARL_CONTACT = 0.3;
+// how much of a round light (box radians across its half) a ball of radius r at dist hides, seen where the two are g apart
+const hidden = (dist, r, cosg) => {
+  const al = Math.asin(Math.min(1, r / dist)), g = Math.acos(Math.max(-1, Math.min(1, cosg)));
+  return g >= al + PEARL_BOX ? 0 : Math.min(1, (al / PEARL_BOX) ** 2) * ss(al + PEARL_BOX - g, 0, al + PEARL_BOX - Math.abs(al - PEARL_BOX));
+};
 function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
-  const blur = Math.hypot(LENS, b.soft || 0), pad = Math.ceil(3 * blur) + 2;
-  const x0 = Math.max(0, Math.floor(b.x - 1.06 * b.r) - pad), x1 = Math.min(CW - 1, Math.ceil(b.x + 1.06 * b.r) + pad);
-  const y0 = Math.max(0, Math.floor(b.y - 1.06 * b.r) - pad), y1 = Math.min(CH - 1, Math.ceil(Math.max(b.y + 1.06 * b.r, nk ? b.y + nk.yEnd + 6 : 0)) + pad);
+  const blur = Math.hypot(LENS, b.soft || 0), pad = Math.ceil(3 * blur) + 2, dz = drizzleOf(b, n), pearls = pearlsOf(b, S, n), out = (pearls ? 1.1 : 1.06) * b.r;
+  const x0 = Math.max(0, Math.floor(b.x - out) - pad), x1 = Math.min(CW - 1, Math.ceil(b.x + out) + pad);
+  const y0 = Math.max(0, Math.floor(b.y - out) - pad), y1 = Math.min(CH - 1, Math.ceil(Math.max(b.y + out, nk ? b.y + nk.yEnd + 6 : 0)) + pad);
   const w = x1 - x0 + 1, h = y1 - y0 + 1, n2 = w * h;
   // The shape. Away from the stick a pixel's point on the ball is its offset over the outline's radius there; near it, the
   // surface of the ball-and-sleeve solid is found along the line of sight (bisection: the field grows with z), and its facing is
@@ -999,6 +1133,7 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
   // detail is looked up instead), its facing before the ball's lumps (GX, GY, GZ), how much of it is the ball's and not the
   // sleeve's (HB), how far towards us it is (ZA), and the sleeve's own flecks (FK).
   const [cov, U, V, Z, GX, GY, GZ, HB, ZA, lip, FK] = Array.from({ length: 11 }, () => new Float32Array(n2)), lk = [0, 0, 0];
+  const lifted = new Uint8Array(n2), dq = [0, 0, 0, 0, 0], dr = [0, 0, 0, 0, 0];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const dx = x + 0.5 - b.x, dy = y + 0.5 - b.y, R = rimR(b, S, dx, dy), j = (y - y0) * w + x - x0;
     if (nk && nk.near(dx, dy)) {
@@ -1025,8 +1160,11 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
       FK[j] = (1 - hb) * nk.fleck(dx, dy);
       HB[j] = hb; ZA[j] = lo;
     } else {
-      cov[j] = Math.min(1, Math.max(0, 0.5 - (Math.hypot(dx, dy) - R)));
+      // (where a line of drizzle crosses the outline it lifts it by its own height)
+      const rr = Math.hypot(dx, dy), up = dz && rr > R - 1 && rr < R + 0.05 * b.r && dz.at(dx / rr, dy / rr, 0, dq) ? dq[1] * b.r : 0;
+      cov[j] = Math.min(1, Math.max(0, 0.5 - (rr - R - up)));
       if (cov[j] <= 0) continue;
+      if (rr - R >= 0.5) lifted[j] = 1;
       let u = dx / R, v = dy / R;
       const rho = Math.hypot(u, v);
       if (rho > 0.999) { u *= 0.999 / rho; v *= 0.999 / rho; }
@@ -1070,6 +1208,12 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
   const t1 = norm3(Lb[2], 0, -Lb[0]), t2 = cross(Lb, t1), ca = Math.cos(BOX_ROT + S.turn), sa = Math.sin(BOX_ROT + S.turn);
   const b1 = t1.map((v, i) => ca * v + sa * t2[i]), b2 = t1.map((v, i) => ca * t2[i] - sa * v);
   const px = new Float32Array(n2 * 4), fine = new Float32Array(n2), o = new Float64Array(7), sl = [0, 0, 0], col = [0, 0, 0], jitter = rng(555 + n * 131);
+  // (what the drizzle and the pearls add is turned by lots of its own, so the coating's are the ones it had without them)
+  const o2 = new Float64Array(7), jitter2 = rng(777 + n * 131), KS = pearls ? new Float32Array(n2) : null;
+  const rise = (qx, qy, qz) => {
+    const l = 1 / Math.hypot(qx, qy, qz);
+    return dz.at(qx * l, qy * l, qz * l, dr) ? dr[1] : 0;
+  };
   const sheen = SPEC * (SHEEN[b.flavour] ?? 1) * (b.sheen ?? 1), broad = SPEC * (BROAD[b.flavour] ?? 0), dark = under ? UNDER : 1;
   const top = TOP[b.flavour] ? TOP[b.flavour] * lit : 0, whiten = WHITEN[b.flavour] ?? 0, lobe = b.lobe ?? 1;
   for (let j = 0; j < n2; j++) {
@@ -1086,7 +1230,8 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
       const d = Math.hypot(Px - b.x, Py - b.y, Pz - b.z), k = Math.max(1, (1.003 * b.r) / d);
       Px = b.x + (Px - b.x) * k; Py = b.y + (Py - b.y) * k; Pz = b.z + (Pz - b.z) * k;
     }
-    rig.sample(hb < 0.98 ? -1 : n, Px, Py, Pz, nx, ny, nz, o, hb < 0.98 ? n : -2, 2 * Math.PI * jitter());
+    const turn = 2 * Math.PI * (lifted[j] ? jitter2() : jitter());
+    rig.sample(hb < 0.98 ? -1 : n, Px, Py, Pz, nx, ny, nz, o, hb < 0.98 ? n : -2, turn);
     // the room's and the neighbours' light: all of its brightness, BLEED of its colour; and the sleeve's own soft light
     const aY = 0.2126 * o[3] + 0.7152 * o[4] + 0.0722 * o[5], nf = hb < 1 ? NECK_FILL * (b.neck ?? 1) * (1 - hb) * Math.max(0, nx * NECK_FACE[0] + ny * NECK_FACE[1] + nz * NECK_FACE[2]) ** 1.5 : 0;
     const Tr = o[0] + aY + BLEED * (o[3] - aY) + nf, Tg = o[0] + aY + BLEED * (o[4] - aY) + nf, Tb = o[0] + aY + BLEED * (o[5] - aY) + nf, e = 0.2126 * Tr + 0.7152 * Tg + 0.0722 * Tb;
@@ -1121,9 +1266,93 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
       const fx = x + 0.5 - f.b.x, fy = y + 0.5 - f.b.y, d = Math.hypot(fx, fy) - rimR(f.b, f.S, fx, fy);
       if (d < OVER_W) over = Math.max(over, 1 - ss(d, 0, OVER_W));
     }
-    const k = tex * (1 - (under ? UNDER_OVER : OVER) * over * ss(e, 0.1, 0.5)) * dark;
-    px[j * 4] = shoulder(col[0] * (Tr / e) * mark(DR[j], 0, pit, ft) * k) * cov[j]; px[j * 4 + 1] = shoulder(col[1] * (Tg / e) * mark(DG[j], 1, pit, ft) * k) * cov[j]; px[j * 4 + 2] = shoulder(col[2] * (Tb / e) * mark(DB[j], 2, pit, ft) * k) * cov[j];
+    const dim = (1 - (under ? UNDER_OVER : OVER) * over * ss(e, 0.1, 0.5)) * dark, k = tex * dim;
+    let c0 = shoulder(col[0] * (Tr / e) * mark(DR[j], 0, pit, ft) * k), c1 = shoulder(col[1] * (Tg / e) * mark(DG[j], 1, pit, ft) * k), c2 = shoulder(col[2] * (Tb / e) * mark(DB[j], 2, pit, ft) * k);
+    if (KS) KS[j] = o[0] / e;
+    // the drizzle, where a line of it is near
+    if (dz && hb === 1 && dz.at(u, v, z, dq)) {
+      // across the line (towards the next one), as a direction on the surface, and along it
+      const ca = u * dz.a[0] + v * dz.a[1] + z * dz.a[2], ia = 1 / Math.sqrt(Math.max(1e-6, 1 - ca * ca)), ex = (dz.a[0] - ca * u) * ia, ey = (dz.a[1] - ca * v) * ia, ez = (dz.a[2] - ca * z) * ia;
+      const fx = v * ez - z * ey, fy = z * ex - u * ez, fz = u * ey - v * ex, [sd, , side, wl, hl] = dq;
+      const m = Math.min(1, Math.max(0, 0.5 + sd * b.r * Math.max(0.25, Math.hypot(ex, ey))));
+      if (m < 1) {
+        // the coating beside it: in the line's shade if the light comes over it, and darker right at its edge
+        const dd = Math.max(0, -sd), Lt = Lb[0] * ex + Lb[1] * ey + Lb[2] * ez, away = side * Lt < 0;
+        const high = Math.max(Math.atan2(0.75 * hl, dd + 0.35 * wl), Math.atan2(hl, dd + wl)), el = Math.atan2(Lb[0] * u + Lb[1] * v + Lb[2] * z, Math.abs(Lt));
+        const sh = (1 - (away ? (CHOC_SHADE * Math.min(1, Math.max(0, (high - el + CHOC_BOX) / (2 * CHOC_BOX))) * o[0]) / e : 0)) * (1 - CHOC_CONTACT * (away ? 1 : 0.5) * Math.exp(-dd / (CHOC_EDGE * hl)));
+        c0 *= sh; c1 *= sh; c2 *= sh;
+      }
+      if (m > 0) {
+        // the chocolate's own surface: the ball's, tilted by the ribbon's slope
+        const E = 0.004;
+        let gt = (rise(u + E * ex, v + E * ey, z + E * ez) - rise(u - E * ex, v - E * ey, z - E * ez)) / (2 * E), gs = (rise(u + E * fx, v + E * fy, z + E * fz) - rise(u - E * fx, v - E * fy, z - E * fz)) / (2 * E);
+        const steep = Math.hypot(gt, gs);
+        if (steep > 1.5) { gt *= 1.5 / steep; gs *= 1.5 / steep; }
+        let qx = nx - CHOC_SLOPE * (gt * ex + gs * fx), qy = ny - CHOC_SLOPE * (gt * ey + gs * fy), qz = Math.max(0.02, nz - CHOC_SLOPE * (gt * ez + gs * fz));
+        const iq = 1 / Math.hypot(qx, qy, qz);
+        qx *= iq; qy *= iq; qz *= iq;
+        rig.sample(n, Px, Py, Pz, qx, qy, qz, o2, -2, turn);
+        const a2 = 0.2126 * o2[3] + 0.7152 * o2[4] + 0.0722 * o2[5], e2 = o2[0] + a2, ease = (e2 < 1 ? e2 ** MID : e2) / Math.max(e2, 1e-4);
+        // its gloss: the softbox's mirror image in it
+        const mx = 2 * qz * qx, my = 2 * qz * qy, mz = 2 * qz * qz - 1, cm = mx * Lb[0] + my * Lb[1] + mz * Lb[2];
+        const gloss = cm > 0.1 ? Math.exp(-0.5 * ((((mx * b1[0] + my * b1[1] + mz * b1[2]) / cm) ** 2 + ((mx * b2[0] + my * b2[1] + mz * b2[2]) / cm) ** 2) / (CHOC_W * CHOC_W)) ** (CHOC_P / 2)) * o2[2] * ss(GZ[j], 0.12, 0.4) : 0;
+        const kc = dim * (1 + CHOC_TEX * gk * GG[j]);
+        c0 += (shoulder((CHOC[0] * (o2[0] + a2 + BLEED * (o2[3] - a2)) * ease + CHOC_GLOSS[0] * gloss) * kc) - c0) * m;
+        c1 += (shoulder((CHOC[1] * (o2[0] + a2 + BLEED * (o2[4] - a2)) * ease + CHOC_GLOSS[1] * gloss) * kc) - c1) * m;
+        c2 += (shoulder((CHOC[2] * (o2[0] + a2 + BLEED * (o2[5] - a2)) * ease + CHOC_GLOSS[2] * gloss) * kc) - c2) * m;
+      }
+    }
+    px[j * 4] = c0 * cov[j]; px[j * 4 + 1] = c1 * cov[j]; px[j * 4 + 2] = c2 * cov[j];
     px[j * 4 + 3] += cov[j];
+  }
+  if (pearls) {
+    const tint = PEARL[pearls.tint], half = norm3(Lb[0], Lb[1], Lb[2] + 1), box = (q, reach) => [Math.max(x0, Math.floor(b.x + q.x - reach)), Math.min(x1, Math.ceil(b.x + q.x + reach)), Math.max(y0, Math.floor(b.y + q.y - reach)), Math.min(y1, Math.ceil(b.y + q.y + reach))];
+    // their shade on the coating
+    for (const q of pearls.list) {
+      const [xa, xb, ya, yb] = box(q, 3.2 * q.r);
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+        const j = (y - y0) * w + x - x0;
+        if (!cov[j]) continue;
+        const vx = q.x - (x + 0.5 - b.x), vy = q.y - (y + 0.5 - b.y), vz = q.z - ZA[j], dist = Math.hypot(vx, vy, vz);
+        if (dist > 3.2 * q.r) continue;
+        const k = (1 - PEARL_SHADE * KS[j] * hidden(dist, q.r, (vx * Lb[0] + vy * Lb[1] + vz * Lb[2]) / dist)) * (1 - PEARL_CONTACT * (1 - ss(dist / q.r, 1, 1.5)));
+        px[j * 4] *= k; px[j * 4 + 1] *= k; px[j * 4 + 2] *= k;
+      }
+    }
+    // the pearls themselves, the furthest first: each a small ball, a little out of round, seen above the coating
+    for (const q of pearls.list) {
+      const [xa, xb, ya, yb] = box(q, q.r + 1), ct = Math.cos(q.turn), st = Math.sin(q.turn), sq = 0.9 + 0.1 * Math.abs(ct);
+      // the key's light on the pearl as a whole: what the sugar lets through
+      const dc = Math.hypot(q.x, q.y, q.z + q.r), kc = Math.max(1, (1.003 * b.r) / dc);
+      rig.sample(-1, b.x + q.x * kc, b.y + q.y * kc, b.z + (q.z + q.r) * kc, Lb[0], Lb[1], Lb[2], o2, n, 0);
+      const thru = o2[0];
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+        const j = (y - y0) * w + x - x0, X0 = x + 0.5 - b.x - q.x, Y0 = y + 0.5 - b.y - q.y;
+        // (out of round: squeezed a little along a direction of its own)
+        const X = (ct * X0 + st * Y0) / sq, Y = ct * Y0 - st * X0, d = Math.hypot(X, Y);
+        if (d >= q.r + 0.5) continue;
+        const zc = Math.sqrt(Math.max(0, q.r * q.r - d * d)), a = Math.min(1, Math.max(0, 0.5 + q.r - d)) * (cov[j] > 0 ? Math.min(1, Math.max(0, 0.5 + q.z + zc - ZA[j])) : 1);
+        if (a <= 0) continue;
+        // (and a little lumpy)
+        const nl = Math.max(d, q.r), ux = X / nl + PEARL_ROUGH * Math.sin(2.6 * (X / nl) + 5 * q.turn) * Math.cos(2.1 * (Y / nl) + 3 * q.turn), uy = Y / nl + PEARL_ROUGH * Math.sin(2.3 * (Y / nl) + 7 * q.turn) * Math.cos(2.9 * (X / nl) + q.turn);
+        const us = Math.min(1, 0.98 / Math.hypot(ux, uy)), nx = (ct * ux * sq - st * uy) * us, ny = (st * ux * sq + ct * uy) * us, nz = Math.sqrt(Math.max(0.0004, 1 - nx * nx - ny * ny));
+        let Px = x + 0.5, Py = y + 0.5, Pz = b.z + q.z + zc;
+        const dp = Math.hypot(Px - b.x, Py - b.y, Pz - b.z), kp = Math.max(1, (1.003 * b.r) / dp);
+        Px = b.x + (Px - b.x) * kp; Py = b.y + (Py - b.y) * kp; Pz = b.z + (Pz - b.z) * kp;
+        rig.sample(-1, Px, Py, Pz, nx, ny, nz, o, n, 2 * Math.PI * jitter2());
+        let key = (1 - PEARL_THRU) * o[0] + PEARL_THRU * thru;
+        for (const t of pearls.list) {
+          if (t === q) continue;
+          const vx = b.x + t.x - Px, vy = b.y + t.y - Py, vz = b.z + t.z - Pz, dist = Math.hypot(vx, vy, vz);
+          if (dist < 3.2 * t.r && dist > t.r) key *= 1 - PEARL_SHADE * hidden(dist, t.r, (vx * Lb[0] + vy * Lb[1] + vz * Lb[2]) / dist);
+        }
+        const aY = 0.2126 * o[3] + 0.7152 * o[4] + 0.0722 * o[5], e = key + aY, ease = (e < 1 ? e ** MID : e) / Math.max(e, 1e-4);
+        const spec = PEARL_SPEC * Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]) ** PEARL_SHINE * o[2];
+        for (let c = 0; c < 3; c++) px[j * 4 + c] = shoulder(tint[c] * (key + aY + PEARL_BLEED * (o[3 + c] - aY)) * ease + spec) * a + px[j * 4 + c] * (1 - a);
+        px[j * 4 + 3] = a + px[j * 4 + 3] * (1 - a);
+        fine[j] *= 1 - 0.5 * a;
+      }
+    }
   }
   // the lens
   for (let ch = 0; ch < 4; ch++) {
@@ -1139,7 +1368,7 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
   return { x0, y0, w, h, px };
 }
 
-// ---- 7. The picture.
+// ---- 8. The picture.
 // layers, back to front, onto a canvas
 function stack(layers) {
   const c = new Float32Array(CW * CH * 4);
@@ -1344,7 +1573,7 @@ async function assemble(file, sc, pops, rig) {
   return { png: await sharp(outBuf, { raw: { width: W, height: info.height, channels: 4 } }).png().toBuffer(), cover, W, H: info.height };
 }
 
-// ---- 8. The files. An encoder smooths away the finest of the coating's grain first (measured on the front raspberry, grain
+// ---- 9. The files. An encoder smooths away the finest of the coating's grain first (measured on the front raspberry, grain
 // one pixel fine: WebP at quality 86 kept two thirds of it in the light and under two thirds in the shade, AVIF at 66 a little
 // more), and making the picture smaller takes more of it. So before a file is encoded the pops' grain is strengthened by as much
 // as that file will lose: each pixel of plain coating (not at a speckle or an edge: where the picture blurred slightly is
