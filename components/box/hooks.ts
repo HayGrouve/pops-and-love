@@ -11,9 +11,9 @@ import { viberChatUrl } from '@/lib/site';
 export const ANNOUNCE_MS = 400;
 /** Send on Viber: nothing took focus or hid the page this long after the tap, so Viber didn't open */
 export const DIDNT_OPEN_MS = 2000;
-/** Send on Viber: focus that comes back within this long, the page never hidden, was a prompt dismissed (Viber didn't open); later,
-    Viber had the visitor's attention */
-export const FOCUS_BACK_MS = 15_000;
+/** Send on Viber: focus that comes back within this long, the page never hidden, was a prompt dismissed (Viber didn't open): that's
+    quick. Later, Viber had the visitor's attention (opened, a message pasted), and nothing is said. To check on real devices (slice 7). */
+export const FOCUS_BACK_MS = 3000;
 /** The layout that stacks step 2 (phones and portrait tablets): the pinned strip and bottom button belong to it */
 export const STACKED = '(max-width: 899px)';
 
@@ -180,23 +180,38 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
   return { shown, noteAway };
 }
 
+/**
+ * Send on Viber and Copy (#24, #27). Send copies inside the tap, then opens Viber's chat, and watches:
+ * - the page hidden (or left) at any point: Viber opened, nothing more;
+ * - focus lost and given back within FOCUS_BACK_MS (3 s), the page never hidden: a prompt ("Open Viber?") was dismissed, or Viber
+ *   isn't there; `didntOpen` as focus returns;
+ * - focus lost and not back within that time: Viber had the visitor's attention, nothing more;
+ * - neither for DIDNT_OPEN_MS (2 s): `didntOpen`.
+ * A failed copy never leads to `didntOpen` (its line, with the summary selected, is the way on). Every listener and timer goes with
+ * `cancel`, which a new Send, a Copy, a step change and unmounting call. Each call is numbered: one that a later call (or a cancel)
+ * overtook while it was copying stops there, so it never reports, opens Viber or leaves listeners behind.
+ */
 export function useSend(didntOpen: () => void) {
   const missed = useRef(didntOpen);
   useEffect(() => {
     missed.current = didntOpen;
   });
   const stop = useRef<() => void>(() => {});
+  const run = useRef(0);
   const cancel = useCallback(() => {
+    run.current += 1;
     stop.current();
     stop.current = () => {};
   }, []);
   useEffect(() => cancel, [cancel]);
 
-  /** Copies, then reports whether it worked */
+  /** Copies, then reports whether it worked; null when overtaken while copying (nothing reported) */
   const copy = useCallback(
-    async (text: string, report: (ok: boolean) => void) => {
+    async (text: string, report: (ok: boolean) => void): Promise<boolean | null> => {
       cancel();
+      const mine = run.current;
       const ok = await copyText(text);
+      if (mine !== run.current) return null;
       report(ok);
       return ok;
     },
@@ -206,6 +221,7 @@ export function useSend(didntOpen: () => void) {
   const send = useCallback(
     async (text: string, report: (ok: boolean) => void) => {
       const ok = await copy(text, report);
+      if (ok === null) return;
       let blurred = false;
       let done = false;
       const timers: number[] = [];

@@ -485,7 +485,7 @@ test.describe('step 1 and step 2 labels', () => {
       'Clear',
     ]);
     expect([bg.box.shortcuts.fillRest, bg.box.shortcuts.mixRest, bg.box.shortcuts.clear]).toEqual([
-      'Напълни останалите с…',
+      'Напълни останалите\u00a0с…',
       'Смеси останалите поравно',
       'Изпразни',
     ]);

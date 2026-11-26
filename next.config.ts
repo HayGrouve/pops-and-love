@@ -114,7 +114,9 @@ const nextConfig: NextConfig = {
   pageExtensions: dev ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'],
   env: { NEXT_PUBLIC_BUILD_ID: buildId() },
   /* Create your box in hidden price mode (production before the prices are confirmed): the section renders nothing, and its
-     builder is swapped for a stub that renders nothing either, so production's scripts carry none of it until the flip. */
+     builder is swapped for a stub that renders nothing either, so production's scripts and styles (components/box/box.css comes
+     with the builder) carry none of it until the flip. Turbopack only (`next build`'s default here): a webpack build would ignore
+     this alias, and tests/box-flag-off.spec.ts, which checks every script and stylesheet the hidden pages load, would catch it. */
   ...(buildPriceMode() === 'hidden' && {
     turbopack: { resolveAlias: { '@/components/BoxBuilder': './components/BoxBuilderHidden.tsx' } },
   }),

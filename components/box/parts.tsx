@@ -22,8 +22,8 @@ import type { Note, State } from './state';
 /**
  * A size card's face: the empty box to scale, its name and from-price, and the "Your box" tag on the current size. The button's
  * name is the card's text, "Box of 12, from €30.00" (#27 item 1): the commas are there for it, unseen but inline (an out-of-flow
- * hidden span would add a space before them). The tag comes last in the name and sits on the card's top edge, out of the flow, so it
- * moves nothing.
+ * hidden span would add a space before them). The tag comes last in the name and straddles the card's top border, out of the flow,
+ * so it moves nothing.
  */
 export function SizeCardBody({ size, t, locale, current }: { size: BoxSize; t: BoxWords; locale: Locale; current?: boolean }) {
   const card = sizeCard(size, t, locale);
@@ -96,7 +96,8 @@ export function Tally({ box, t, locale, flash, full }: { box: Box; t: BoxWords; 
         <p className="box__tallytext">
           {before}
           <b>{price}</b>
-          {after}
+          {/* "so far", "box price": one phrase, never split across lines */}
+          {after && <span className="box__tallyafter">{after}</span>}
         </p>
         <FlashMark flash={flash} />
       </div>

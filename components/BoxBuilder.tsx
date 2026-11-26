@@ -108,6 +108,8 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const clearButton = useRef<HTMLButtonElement>(null);
   const fillButton = useRef<HTMLButtonElement>(null);
   const plus = useRef<Partial<Record<FlavourId, HTMLButtonElement | null>>>({});
+  /** state.change's key: counted here, not from the last change, so it never repeats (slice 5 keys motion on it) */
+  const changes = useRef(0);
   const priceNote = priceNoteText(mode, t);
   const setPlus = useCallback((flavour: FlavourId, button: HTMLButtonElement | null) => {
     plus.current[flavour] = button;
@@ -124,7 +126,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           !options.remote && delta !== 0 && before.box && next.box && !isEmpty(next.box)
             ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }
             : null;
-        next = { ...next, flash, change: slotChange(before.box, next.box, (before.change?.key ?? 0) + 1) };
+        next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
       } else if (next.step !== before.step) next = { ...next, flash: null };
       ref.current = next;
       const render = () => flushSync(() => setState(next));
