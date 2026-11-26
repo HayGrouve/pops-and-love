@@ -226,8 +226,6 @@ export const en: Dictionary = {
         others: 'Viber didn’t open? Send it {channels}, copy it, or call us',
         alone: 'Viber didn’t open? Copy it or call us',
       },
-      changeFlavours: 'Change flavours',
-      changeSize: 'Change size',
     },
     summary: {
       greeting: 'Hello Pops and Love! I’d like this box:',

@@ -15,6 +15,7 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { BoxPicture, BoxThumb } from '../BoxPicture';
+import { Icon, type IconName } from '../Icon';
 import type { Rise } from './hooks';
 import type { Drops } from './motion';
 import type { Note, State } from './state';
@@ -117,28 +118,37 @@ function FlashMark({ flash }: { flash: Flash }) {
   );
 }
 
+/** A note's one action: a small framed button, its icon before the words (Undo, Start over, Make it a box of 24) */
+export function NoteButton({ icon, children, onClick }: { icon?: IconName; children: string; onClick: () => void }) {
+  return (
+    <button type="button" className="box__notebtn" onClick={onClick}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  );
+}
+
 export function FullNote({ box, flavour, t, onSizeUp }: { box: Box; flavour: FlavourId; t: BoxWords; onSizeUp: () => void }) {
   const next = nextSize(box.size);
   return (
     <p className="box__note box__note--full" data-note="full">
       <span>{boxFullNote(box, flavour, t)}</span>
-      {next && (
-        <button type="button" className="box__textbtn" onClick={onSizeUp}>
-          {sizeUpButton(next, t)}
-        </button>
-      )}
+      {next && <NoteButton onClick={onSizeUp}>{sizeUpButton(next, t)}</NoteButton>}
     </p>
   );
 }
 
-/** An undo note (#27 item 13; ruling 11): its text and Undo, untimed */
+/**
+ * An undo note (#27 item 13; ruling 11) for a size change or "Start over": its text and Undo, untimed. In the builder's one note
+ * slot (BoxBuilder.tsx boxNote): under the heading on step 1, at the top of the right-hand column on steps 2 and 3.
+ */
 export function UndoNote({ note, t, onUndo }: { note: Exclude<Note, { kind: 'full' }>; t: BoxWords; onUndo: () => void }) {
   return (
     <p className="box__note" data-note={note.kind}>
       <span>{note.text}</span>
-      <button type="button" className="box__textbtn" onClick={onUndo}>
+      <NoteButton icon="undo" onClick={onUndo}>
         {t.box.undo}
-      </button>
+      </NoteButton>
     </p>
   );
 }
@@ -147,20 +157,27 @@ interface ShortcutsProps {
   box: Box;
   t: BoxWords;
   open: boolean;
+  /** The box was just cleared: the bin's place holds Undo until the box changes again */
+  canUndo: boolean;
   onToggle: () => void;
   onClose: () => void;
   onFill: (flavour: FlavourId) => void;
   onMix: () => void;
   onClear: () => void;
+  onUndo: () => void;
   fillRef: RefObject<HTMLButtonElement | null>;
   clearRef: RefObject<HTMLButtonElement | null>;
 }
 
 /**
- * The three shortcuts (#25, #27 item 5). "Fill the rest with…" is a disclosure: its chooser follows it in the reading and Tab order,
- * and the stylesheet shows it under the row. Escape, on the chooser or its button, closes it. Clear is a text button at the row's end.
+ * The box's tools, one row under the flavours (#25, #27 item 5): "Fill the rest with…" and "Mix the rest evenly", then Clear as a
+ * bin. "Fill the rest with…" is a disclosure: its chooser follows it in the reading and Tab order, and the stylesheet shows it under
+ * the row. Escape, on the chooser or its button, closes it. Clear empties the box, so Clear has nothing left to do; its place
+ * becomes Undo, the same button (focus stays put), until the box changes again. Both are icon buttons, named by aria-label and
+ * shown the same words in a tip on hover and keyboard focus.
  */
-export function Shortcuts({ box, t, open, onToggle, onClose, onFill, onMix, onClear, fillRef, clearRef }: ShortcutsProps) {
+export function Shortcuts(props: ShortcutsProps) {
+  const { box, t, open, canUndo, onToggle, onClose, onFill, onMix, onClear, onUndo, fillRef, clearRef } = props;
   const active = activeControls(box);
   const shown = open && active.fillRest;
   const escape = (e: KeyboardEvent) => {
@@ -169,11 +186,12 @@ export function Shortcuts({ box, t, open, onToggle, onClose, onFill, onMix, onCl
       onClose();
     }
   };
+  const tool = canUndo ? t.box.undo : t.box.shortcuts.clear;
   return (
     <div className="box__shortcuts">
       <button
         type="button"
-        className="box__ghost"
+        className="box__ghost box__fillbtn"
         ref={fillRef}
         aria-expanded={shown}
         aria-controls="box-chooser"
@@ -182,6 +200,7 @@ export function Shortcuts({ box, t, open, onToggle, onClose, onFill, onMix, onCl
         onKeyDown={escape}
       >
         {t.box.shortcuts.fillRest}
+        <Icon name="chevron-down" />
       </button>
       <div className="box__chooser" id="box-chooser" role="group" aria-labelledby="box-chooser-label" hidden={!shown} onKeyDown={escape}>
         <span id="box-chooser-label">{fillLastLabel(box, t)}</span>
@@ -198,16 +217,19 @@ export function Shortcuts({ box, t, open, onToggle, onClose, onFill, onMix, onCl
         ))}
       </div>
       <button type="button" className="box__ghost" aria-disabled={active.mixRest ? undefined : 'true'} onClick={onMix}>
+        <Icon name="shuffle" className="box__mixicon" />
         {t.box.shortcuts.mixRest}
       </button>
       <button
         type="button"
-        className="box__textbtn box__clear"
+        className={`box__ghost box__tool box__clear${canUndo ? ' box__tool--undo' : ''}`}
         ref={clearRef}
-        aria-disabled={active.clear ? undefined : 'true'}
-        onClick={onClear}
+        aria-label={tool}
+        data-tip={tool}
+        aria-disabled={canUndo || active.clear ? undefined : 'true'}
+        onClick={canUndo ? onUndo : onClear}
       >
-        {t.box.shortcuts.clear}
+        <Icon name={canUndo ? 'undo' : 'trash'} />
       </button>
     </div>
   );

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { staggerDelays } from '../lib/box';
 import { flavourIds } from '../dictionaries';
 import { takeOutLabel, tally } from '../lib/box-text';
-import { add, boxOf, choose, fillWith, heading, minus, openBox, plus, section, seeYourBox, sizeButton, words } from './box-helpers';
+import { add, boxOf, choose, fillWith, heading, minus, openBox, plus, section, seeYourBox, sizeButton, stepButton, words } from './box-helpers';
 
 /*
  * Create your box, the motion (#30, #27 item 17; issue #31, box-motion.spec.ts), on the sample build. Motion is asserted through the
@@ -28,7 +28,7 @@ async function animations(page: Page, selector: string) {
           delay: Number(effect.getTiming().delay ?? 0),
           duration: Number(effect.getTiming().duration ?? 0),
           slot: (el as HTMLElement).dataset.slot ?? (el as HTMLElement).dataset.leaving ?? null,
-          cls: el.className,
+          cls: el.getAttribute('class') ?? '', // an SVG's className is an SVGAnimatedString
           props: [...props],
         };
       }),
@@ -128,7 +128,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
 
     // Undo: the pops come back with the Fill stagger
     await finishAll(page);
-    await section(page).locator('.box__panel .box__note').getByRole('button').click();
+    await section(page).locator('.box__clear').click(); // Undo, in the bin's place
     const back = (await animations(page, pops)).filter((a) => a.name === 'box-drop').map((a) => a.delay);
     back.sort((a, b) => a - b);
     staggerDelays(24, 'drop').forEach((delay, i) => expect(back[i]).toBeCloseTo(delay, 3));
@@ -182,7 +182,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await look();
     await section(page).locator('.box__clear').click();
     await look();
-    await section(page).locator('.box__panel .box__note').getByRole('button').click();
+    await section(page).locator('.box__clear').click(); // Undo, in the bin's place
     await look();
     await fillWith(page, 'en', 'lemon');
     await seeYourBox(page, 'en').click();
@@ -351,7 +351,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await choose(page, 'en', 6);
     await fillWith(page, 'en', 'lemon');
-    // "See your box", then "Change flavours" in the very task that shows step 3: the first transition is still running, so the
+    // "See your box", then the step bar's "Fill it" in the very task that shows step 3: the first transition is still running, so the
     // second skips it
     const firstRunning = await page.evaluate(
       () =>
@@ -359,7 +359,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
           new MutationObserver((_, mo) => {
             mo.disconnect();
             const running = !(window as unknown as { vt: { finished: boolean } }).vt.finished;
-            document.querySelector<HTMLElement>('#box .box__change .box__textbtn')!.click();
+            document.querySelectorAll<HTMLElement>('#box .box__steps button')[1].click();
             resolve(running);
           }).observe(document.getElementById('box-title')!, { childList: true, characterData: true, subtree: true });
           document.querySelector<HTMLElement>('#box .box__go')!.click();
@@ -439,7 +439,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     ]);
     await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeEnabled();
     // a step change during the settle cancels it
-    await section(page).getByRole('button', { name: t.box.finish.changeFlavours }).click();
+    await stepButton(page, 2).click();
     await expect(section(page).locator('.box__done')).toHaveCount(0);
     expect((await animations(page, '#box, #box *')).filter((a) => a.name === 'box-present' || a.name === 'rise')).toEqual([]);
   });
@@ -568,13 +568,13 @@ test.describe('reduced motion', () => {
     expect(await moving()).toEqual([]);
     await expect(section(page).locator('.boxpic__ghost, .boxpic--leaving')).toHaveCount(0);
     await section(page).locator('.box__clear').click();
-    await section(page).locator('.box__panel .box__note').getByRole('button').click();
+    await section(page).locator('.box__clear').click(); // Undo, in the bin's place
     expect(await moving()).toEqual([]);
     await expect(section(page).locator('.boxpic__ghost, .boxpic--leaving, [data-drop]')).toHaveCount(0);
     await seeYourBox(page, 'en').click();
     await expect(section(page).locator('.box__done')).toBeVisible();
     expect(await moving()).toEqual([]);
-    await section(page).getByRole('button', { name: words('en').box.finish.changeSize }).click();
+    await stepButton(page, 1).click();
     await expect(sizeButton(page, 'en', 12)).toHaveAttribute('aria-current', 'true');
     expect(await page.evaluate(() => (window as unknown as { vtCalls: number }).vtCalls)).toBe(0);
     await expect(heading(page)).toBeFocused();

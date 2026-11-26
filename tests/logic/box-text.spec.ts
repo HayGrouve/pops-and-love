@@ -361,8 +361,6 @@ test.describe('sending', () => {
     expect(bg.box.finish).toMatchObject({ send: 'Изпрати във Viber', whatsapp: 'WhatsApp', call: 'Обади се', copy: 'Копирай' });
     expect(en.box.finish.orderAhead).toBe('Order at least 5\u00a0days ahead.');
     expect(bg.box.finish.orderAhead).toBe('Поръчай поне 5\u00a0дни предварително.');
-    expect([en.box.finish.changeFlavours, en.box.finish.changeSize]).toEqual(['Change flavours', 'Change size']);
-    expect([bg.box.finish.changeFlavours, bg.box.finish.changeSize]).toEqual(['Смени вкусовете', 'Смени размера']);
   });
 });
 

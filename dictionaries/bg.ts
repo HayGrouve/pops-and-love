@@ -235,8 +235,6 @@ export const bg: Dictionary = {
         others: 'Viber не се отвори? Изпрати я {channels}, копирай я или ни се обади',
         alone: 'Viber не се отвори? Копирай я или ни се обади',
       },
-      changeFlavours: 'Смени вкусовете',
-      changeSize: 'Смени размера',
     },
     summary: {
       greeting: 'Здравейте! Искам тази кутия от Pops and Love:',

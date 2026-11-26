@@ -23,8 +23,8 @@ import {
   add,
   boxOf,
   choose,
-  fillWith,
   filledWith,
+  fillWith,
   heading,
   live,
   minus,
@@ -34,6 +34,7 @@ import {
   section,
   seeYourBox,
   sizeButton,
+  stepButton,
   toStep3,
   words,
 } from './box-helpers';
@@ -89,7 +90,7 @@ test.describe('axe', () => {
 
       await section(page).locator('.box__steps button').first().click();
       await choose(page, locale, 6);
-      await expect(section(page).locator('.box__head + .box__note')).toBeVisible();
+      await expect(section(page).locator('.box__panel > .box__note')).toBeVisible();
       expect(await axe(page, '#box'), 'size-down undo note').toEqual([]);
 
       // the 6 kept the first six pops: full
@@ -280,7 +281,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
   });
 
-  test('targets: −/+ and the discs 44×44, the step bar 44 tall, text buttons at least 24 tall', async ({ page }) => {
+  test('targets: −/+, the discs and the bin 44×44, the step bar and the finish buttons 44 tall', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await choose(page, 'en', 6);
@@ -289,17 +290,18 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     const sizes = await section(page).evaluate((root) => {
       const box = (sel: string) => [...root.querySelectorAll(sel)].map((el) => el.getBoundingClientRect());
       // a step's hit area is its whole pill (the button's ::after covers it)
-      return { counts: box('.box__count button'), discs: box('#box-chooser button'), steps: box('.box__steps li') };
+      return { counts: box('.box__count button'), discs: box('#box-chooser button'), steps: box('.box__steps li'), tool: box('.box__clear') };
     });
-    for (const r of [...sizes.counts, ...sizes.discs]) {
+    for (const r of [...sizes.counts, ...sizes.discs, ...sizes.tool]) {
       expect(r.width).toBeGreaterThanOrEqual(44);
       expect(r.height).toBeGreaterThanOrEqual(44);
     }
     for (const r of sizes.steps) expect(r.height).toBeGreaterThanOrEqual(44);
     await section(page).locator('#box-chooser button').first().click();
     await seeYourBox(page, 'en').click();
-    const text = await section(page).locator('.box__textbtn').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-    for (const h of text) expect(h).toBeGreaterThanOrEqual(24);
+    const finish = await section(page).locator('.box__alt .box__ghost').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(finish).toHaveLength(3);
+    for (const h of finish) expect(h).toBeGreaterThanOrEqual(44);
   });
 });
 
@@ -348,10 +350,10 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await fillWith(page, 'en', 'lemon');
     await seeYourBox(page, 'en').click();
     expect(await isHeading()).toBe('box-title');
-    await section(page).getByRole('button', { name: t.box.finish.changeFlavours }).click();
+    await stepButton(page, 2).click();
     expect(await isHeading()).toBe('box-title');
     await seeYourBox(page, 'en').click();
-    await section(page).getByRole('button', { name: t.box.finish.changeSize }).click();
+    await stepButton(page, 1).click();
     expect(await isHeading()).toBe('box-title');
     await section(page).locator('.box__steps button').nth(2).click();
     expect(await isHeading()).toBe('box-title');
@@ -393,13 +395,16 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await expect(fill).toBeFocused();
     await expect(fill).toHaveAttribute('aria-disabled', 'true');
 
-    const clear = section(page).getByRole('button', { name: t.box.shortcuts.clear });
-    await clear.focus();
+    // Clear becomes Undo in its place, the same button, so focus stays on it both ways
+    const tool = section(page).locator('.box__clear');
+    await expect(tool).toHaveAccessibleName(t.box.shortcuts.clear);
+    await tool.focus();
     await page.keyboard.press('Enter');
-    await expect(clear).toBeFocused();
-    await section(page).getByRole('button', { name: t.box.undo }).focus();
+    await expect(tool).toBeFocused();
+    await expect(tool).toHaveAccessibleName(t.box.undo);
     await page.keyboard.press('Enter');
-    await expect(clear).toBeFocused();
+    await expect(tool).toBeFocused();
+    await expect(tool).toHaveAccessibleName(t.box.shortcuts.clear);
 
     const mix = section(page).getByRole('button', { name: t.box.shortcuts.mixRest });
     await minus(page, 'en', 'blueberry').focus();

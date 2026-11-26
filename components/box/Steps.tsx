@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
-import type { CSSProperties, RefObject } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { activeControls, boxSizes, flavourCounts, isFull, popsCents, type Box, type BoxSize } from '@/lib/box';
 import { popSrc } from '@/lib/box-art';
@@ -8,7 +8,8 @@ import type { Locale } from '@/lib/i18n';
 import { formatPrice } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
-import { FullNote, Shortcuts, SizeCardBody, Strip, Tally, UndoNote } from './parts';
+import { Icon } from '../Icon';
+import { FullNote, Shortcuts, SizeCardBody, Strip, Tally } from './parts';
 import type { Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
@@ -91,6 +92,8 @@ export interface StepFillProps {
   priceNote: string | null;
   mode: 'sample' | 'live';
   strip: { shown: boolean; noteAway: boolean };
+  /** The note about the whole box (the restored line, a size change's or "Start over"'s undo note), at the column's top */
+  note: ReactNode;
   rise: Rise;
   /** The pops dropping in, and their delays (motion.ts) */
   drops: Drops;
@@ -119,7 +122,7 @@ export interface StepFillProps {
 
 /** 2. Fill (#25 flow C): the box beside the flavour rows (stacked on phones, with the strip and the pinned button) */
 export function StepFill(props: StepFillProps) {
-  const { s, box, t, locale, priceNote, mode, strip, rise, drops, on } = props;
+  const { s, box, t, locale, priceNote, mode, strip, note, rise, drops, on } = props;
   const { stageRef, panelRef, stripRef, fillRef, clearRef, plusRef } = props;
   const full = isFull(box);
   const counts = flavourCounts(box);
@@ -140,6 +143,7 @@ export function StepFill(props: StepFillProps) {
         <PriceNote text={priceNote} mode={mode} />
       </div>
       <div className={`box__panel${rise}`} ref={panelRef} style={order(1)} data-rise="">
+        {note}
         <ul className="box__flavours" role="list">
           {flavourIds.map((flavour) => (
             <li key={flavour} className="box__flavour">
@@ -184,15 +188,18 @@ export function StepFill(props: StepFillProps) {
           box={box}
           t={t}
           open={s.chooser}
+          canUndo={s.note?.kind === 'clear'}
           onToggle={on.toggleChooser}
           onClose={on.closeChooser}
           onFill={on.fill}
           onMix={on.mix}
           onClear={on.clear}
+          onUndo={on.undo}
           fillRef={fillRef}
           clearRef={clearRef}
         />
-        {s.note?.kind === 'clear' && <UndoNote note={s.note} t={t} onUndo={on.undo} />}
+        {/* what Clear did, once, quietly: the bin beside it is Undo now (a phone has no hover to show its tip) */}
+        {s.note?.kind === 'clear' && <p className="box__toolnote">{s.note.text}</p>}
         <div className="box__next">
           <button type="button" className="btn box__go" aria-disabled={full ? undefined : 'true'} onClick={on.seeYourBox}>
             {toGoLabel(box, t)}
@@ -223,14 +230,19 @@ interface StepDoneProps {
   priceNote: string | null;
   mode: 'sample' | 'live';
   summaryRef: RefObject<HTMLParagraphElement | null>;
+  note: ReactNode;
   rise: Rise;
   /** How this view came in: through the step morph or an instant swap, the box then presents itself (#30 item 7); null: as it is */
   present: Entry;
-  on: { send: () => void; copy: () => void; changeFlavours: () => void; changeSize: () => void };
+  on: { send: () => void; copy: () => void };
 }
 
-/** 3. Your box (#25, #24, #27): the box and its price as large as on step 2, then the box summary and the ways to send it */
-export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise, present, on }: StepDoneProps) {
+/**
+ * 3. Your box (#25, #24, #27): the box and its price as large as on step 2, then the box summary and the ways to send it: Send on
+ * Viber, then WhatsApp, Copy and Call as one row of framed buttons, each with its icon (on a phone the call, the longest,
+ * takes the second line). Going back is the step bar's job.
+ */
+export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, note, rise, present, on }: StepDoneProps) {
   const summary = boxSummary(box, t, locale) ?? '';
   return (
     <div className="box__step box__done" data-step-view="3" data-present={present ?? undefined}>
@@ -240,12 +252,14 @@ export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise,
         <PriceNote text={priceNote} mode={mode} />
       </div>
       <div className={`box__send${rise}`} style={order(1)} data-rise="">
+        {note}
         <p className="box__summary" tabIndex={-1} ref={summaryRef}>
           {summary}
         </p>
         <div className="box__lead">
           {hasChannel('viber') && (
             <button type="button" className="btn" onClick={on.send}>
+              <Icon name="viber" />
               {t.box.finish.send}
             </button>
           )}
@@ -254,27 +268,22 @@ export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise,
         <p className="box__alt">
           {hasChannel('whatsapp') && (
             <a className="box__ghost" href={whatsappUrl(summary)} target="_blank" rel="noopener noreferrer">
+              <Icon name="whatsapp" />
               {t.box.finish.whatsapp}
             </a>
           )}
+          <button type="button" className="box__ghost" onClick={on.copy}>
+            <Icon name="copy" />
+            {t.box.finish.copy}
+          </button>
           <a className="box__ghost" href={telUrl()}>
+            <Icon name="phone" />
             <span>
               {t.box.finish.call} <span className="box__tel">{CONTACT.telephoneLocal}</span>
             </span>
           </a>
-          <button type="button" className="box__textbtn" onClick={on.copy}>
-            {t.box.finish.copy}
-          </button>
         </p>
         {s.said && <p className="box__said">{s.said}</p>}
-        <p className="box__change">
-          <button type="button" className="box__textbtn" onClick={on.changeFlavours}>
-            {t.box.finish.changeFlavours}
-          </button>
-          <button type="button" className="box__textbtn" onClick={on.changeSize}>
-            {t.box.finish.changeSize}
-          </button>
-        </p>
       </div>
     </div>
   );

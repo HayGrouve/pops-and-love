@@ -41,6 +41,11 @@ test('restore after a reload, on step 2, with the restored line said once; the p
   // the line goes at the first change
   await add(page, 'en', 'vanilla');
   await expect(section(page).locator('.box__note--restored')).toHaveCount(0);
+  // or at a step change
+  await page.reload();
+  await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
+  await section(page).locator('.box__steps button').first().click();
+  await expect(section(page).locator('.box__note--restored')).toHaveCount(0);
 });
 
 test('the restored line is said exactly once', async ({ page }) => {
