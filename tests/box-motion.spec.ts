@@ -220,8 +220,8 @@ test.describe('step changes', { tag: '@desktop' }, () => {
 
   /** The page's own clock, stopped: no timer runs (the 250 ms "morph never started" fallback among them) unless a test moves it */
   const stopClock = async (page: Page) => {
-    await page.clock.install({ time: new Date('2026-11-26T08:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-11-26T08:00:01Z'));
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1000);
   };
 
   /** Clicks `selector` and reports, from inside the task that changes the heading (a MutationObserver), where focus was then */
@@ -451,10 +451,10 @@ test.describe('the section’s reveal', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await choose(page, 'en', 12);
     await add(page, 'en', 'raspberry', 'lemon');
-    await page.clock.install({ time: new Date('2026-11-26T08:00:00Z') });
+    await page.clock.install(); // today's time: the saved box isn't from the future
     await page.goto('/en');
     await expect(section(page).locator('.box__fill')).toBeVisible();
-    await page.clock.pauseAt(new Date('2026-11-26T08:00:30Z')); // the 1.5 s "show it anyway" timer can't fire
+    await page.clock.pauseAt(Date.now() + 5000); // the 1.5 s "show it anyway" timer can't fire
     await page.evaluate(() => scrollBy({ top: document.getElementById('box')!.getBoundingClientRect().top - innerHeight - 80, behavior: 'instant' }));
     const blocks = section(page).locator('#box-title, .box__stage, .box__panel');
     await expect(section(page).locator('[data-rise].wait:not(.in)')).toHaveCount(3);

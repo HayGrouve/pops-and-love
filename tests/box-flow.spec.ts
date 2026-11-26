@@ -222,8 +222,9 @@ test.describe('step bar', { tag: '@desktop' }, () => {
 });
 
 test.describe('step 3', () => {
+  // Firefox and WebKit take the English path only (#31's second cut for the CI budget); Chromium and the phone take both
   for (const locale of ['en', 'bg'] as const) {
-    test(`${locale}: the big price, the summary, the finish buttons and the way back @engines`, async ({ page, browserName }) => {
+    test(`${locale}: the big price, the summary, the finish buttons and the way back${locale === 'en' ? ' @engines' : ''}`, async ({ page, browserName }) => {
       const t = words(locale);
       await page.clock.install();
       await openBox(page, locale);
