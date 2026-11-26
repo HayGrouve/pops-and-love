@@ -28,7 +28,7 @@ async function animations(page: Page, selector: string) {
           delay: Number(effect.getTiming().delay ?? 0),
           duration: Number(effect.getTiming().duration ?? 0),
           slot: (el as HTMLElement).dataset.slot ?? (el as HTMLElement).dataset.leaving ?? null,
-          cls: el.className,
+          cls: el.getAttribute('class') ?? '', // an SVG's className is an SVGAnimatedString
           props: [...props],
         };
       }),

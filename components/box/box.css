@@ -119,14 +119,14 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
 .box__ghost .icon{width:18px;height:18px}
 .box__ghost:not([aria-disabled=true]):hover{background:rgba(244,230,223,.07)}
 .box__ghost[aria-disabled=true]{color:rgba(187,168,176,.6);box-shadow:inset 0 0 0 1px var(--hairline)}
-.box__fillbtn .icon{width:16px;height:16px;margin-right:-2px;transition:rotate .2s var(--ease)}
-.box__fillbtn[aria-expanded=true] .icon{rotate:180deg}
+.box__fillbtn .icon{width:16px;height:16px;margin-right:-2px}
+.box__fillbtn[aria-expanded=true] .icon{transform:rotate(180deg)}
 .box__tool{position:relative;padding:0}
 .box__tool .icon{width:20px;height:20px}
 .box__tool--undo{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.box__tool::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;translate:0 -4px;transition:opacity .15s var(--box-fade),translate .15s var(--ease);border-radius:var(--radius)}
-.box__tool:focus-visible::after{opacity:1;translate:none} /* under the bin, over the gap: never over a flavour's + */
-@media (hover:hover){.box__tool:not([aria-disabled=true]):hover::after{opacity:1;translate:none}} /* a tap leaves no hover tip behind */
+.box__tool::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;border-radius:var(--radius)}
+.box__tool:focus-visible::after{opacity:1} /* under the bin, over the gap: never over a flavour's + */
+@media (hover:hover){.box__tool:not([aria-disabled=true]):hover::after{opacity:1}} /* a tap leaves no hover tip behind */
 .box__toolnote{margin-top:8px;color:var(--muted);font-size:15px}
 .box__chooser{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;grid-column:1/-1;order:1;padding:10px 12px;background:var(--surface-1);border-radius:var(--radius)} /* after its button in the DOM, under the row on screen */
 .box__chooser[hidden]{display:none}
@@ -248,6 +248,13 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
   /* the price is what people wait for: it rises from the swap, with its note, while the builder crossfades (#30 had it after the box) */
   .box__done[data-present] .box__bigprice,.box__done[data-present] .box__stage .box__pricenote{animation:rise .3s var(--ease) both}
   .box__done[data-present=morph] .box__pic,.box__done[data-present=morph] .box__stage::before{animation-delay:.4s}
+  /* the tools: the disclosure's chevron turns over; the bin's tip fades in, rising 4px */
+  .box__fillbtn .icon{transition:transform .2s var(--ease)}
+  .box__tool::after{transform:translateY(-4px);transition:opacity .15s var(--box-fade),transform .15s var(--ease)}
+  .box__tool:focus-visible::after{transform:none}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .box__tool:not([aria-disabled=true]):hover::after{transform:none}
 }
 @media (max-width:899px) and (prefers-reduced-motion:no-preference){
   /* off the top, its shadow too, rather than hidden: it slides */
