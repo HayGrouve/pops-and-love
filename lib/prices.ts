@@ -47,7 +47,7 @@ export const classicPrices: Record<FlavourId, PopPrice> = Object.fromEntries(
 ) as Record<FlavourId, PopPrice>;
 
 export const prices = {
-  /** Prices confirmed: the owner has given the real flavour prices (2026-11-26), so Create your box is live everywhere */
+  /** Prices confirmed: the owner has given the real Classic prices (2026-11-26), so Create your box is live everywhere */
   confirmed: true,
   /** The prices include VAT (the owner, 2026-11-26): picks the price note and the box summary's price line (spec ruling 12) */
   vatIncluded: true,

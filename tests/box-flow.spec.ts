@@ -570,6 +570,9 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     await expect(strip).toHaveAttribute('data-shown', '');
     await plus(page, 'en', 'lemon').click({ force: true });
     const inFlow = section(page).locator('.box__panel .box__note--full');
+    // in sight, clear of the strip and the pinned button (it follows the open flavour's three pop sizes, so it may start under the button)
+    await inFlow.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(strip).toHaveAttribute('data-shown', '');
     await expect(inFlow).toBeInViewport();
     await expect(strip.locator('.box__stripnote')).toHaveCount(0);
     // the note scrolled up under the strip: its copy shows there instead

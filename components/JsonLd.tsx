@@ -21,7 +21,7 @@ const plain = (text: string) => text.replace(/\u00a0/g, ' ');
  * and the short note shown under its pop. MenuItem is an Intangible, not a Product: Google reads only Products for its product
  * snippets and merchant listings, so a MenuItem's offers are not validated against what those ask for (shipping, returns, reviews),
  * which a bakery without a checkout can't give. Once Create your box shows its prices (sample and live price modes), each MenuItem
- * carries one plain Offer, its flavour price from lib/prices.ts as the builder shows it ("€2.90 each"), and nothing else: no box
+ * carries one plain Offer, its Classic pop price from lib/prices.ts as the builder shows it ("€2.90"), and nothing else: no box
  * offers, no AggregateOffer, no priceRange, no VAT properties (#28). In hidden mode there are no offers. Menus have no Google rich
  * result, so they stay plain, truthful data.
  */
