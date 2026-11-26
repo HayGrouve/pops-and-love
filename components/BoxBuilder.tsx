@@ -188,7 +188,10 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
       const box = saved ? saved.box : emptyBox(s.box.size);
       const furthest = saved ? saved.furthest : s.furthest;
       const step = stepForBox(box, furthest, s.step);
-      commit({ ...s, box, furthest, step, note: null, chooser: false, said: null, restored: null }, { remote: true });
+      commit(
+        { ...s, box, furthest, step, note: null, resizedFrom: null, chooser: false, said: null, restored: null },
+        { remote: true },
+      );
     },
   );
 
@@ -206,7 +209,15 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   /* -- Actions -- */
 
   /** A box change: notes go (#27 items 12, 13; #29 item 11) */
-  const changed = (s: State, box: State['box']): State => ({ ...s, box, note: null, restored: null, chooser: false, said: null });
+  const changed = (s: State, box: State['box']): State => ({
+    ...s,
+    box,
+    note: null,
+    resizedFrom: null,
+    restored: null,
+    chooser: false,
+    said: null,
+  });
 
   /** A tap on a flavour: its pop sizes show, any other flavour's hide; a tap on the open one hides them. The box-full note goes. */
   function toggleFlavour(flavour: FlavourId) {
@@ -256,19 +267,20 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   }
 
   /**
-   * The slider: a new box size, worked out from the box as it was before the slider started moving (the size note's Undo box, while
-   * that note shows), so dragging down and back up puts back the pops the way down took out. Going smaller than the pops in it takes
-   * out the newest, with the undo note under the slider, which says so (and #box-live, once the slider rests). Focus stays on it.
+   * The slider: a new box size, worked out from the box as it was before the slider started moving (State `resizedFrom`), so
+   * dragging down and back up puts back the pops the way down took out. Going smaller than the pops in it takes out the newest, with
+   * the undo note under the slider, which says so (and #box-live, once the slider rests); its Undo goes back to that box. Focus stays
+   * on the slider; the slider says its own value (aria-valuetext).
    */
   function resize(size: BoxSize) {
     const s = ref.current;
     if (size === s.box.size) return;
-    const base = s.note?.kind === 'size' ? s.note.undo : s.box;
+    const base = s.resizedFrom ?? s.box;
     const change = changeSize(base, size);
     const text = sizeDownNote(size, change.removed, t);
     preloadPicture(size);
     commit(
-      { ...changed(s, change.box), note: text ? { kind: 'size', text, undo: base } : null },
+      { ...changed(s, change.box), resizedFrom: base, note: text ? { kind: 'size', text, undo: base } : null },
       { changed: true, say: text },
     );
   }
@@ -318,7 +330,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     if (note.kind === 'start-over') {
       const { box, step, furthest, changed: at } = note.undo;
       commit(
-        { ...s, box, step, furthest, note: null },
+        { ...s, box, step, furthest, note: null, resizedFrom: null },
         { changed: true, at, say: undoMessage('start-over', box, t, locale), focus: 'heading' },
       );
       return;
@@ -343,6 +355,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         step,
         furthest: step === 'done' ? 'done' : s.furthest,
         note: null,
+        resizedFrom: null,
         restored: null,
         chooser: false,
         said: null,

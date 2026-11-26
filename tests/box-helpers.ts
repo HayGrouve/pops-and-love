@@ -1,13 +1,14 @@
-import { expect, type Locator, type Page } from '@playwright/test';
-import { getDictionary, type FlavourId } from '../dictionaries';
-import { addPop, emptyBox, fillRest, type Box, type BoxSize } from '../lib/box';
-import { addLabel, sizeCard, takeOutLabel } from '../lib/box-text';
+import { expect, type Page } from '@playwright/test';
+import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
+import { addPop, emptyBox, fillRest, type Box, type BoxSize, type Pop } from '../lib/box';
+import { addLabel, takeOutLabel } from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
+import type { PopSize } from '../lib/pop-size';
 
 /*
- * Shared by the Create your box browser specs (box-flow, box-a11y, box-storage). Every visible or spoken string the specs check is
- * taken from the dictionaries through lib/box-text, never typed out again here; the expected boxes are built with lib/box, the same
- * way the visitor's taps build them.
+ * Shared by the Create your box browser specs (box-flow, box-a11y, box-motion, box-storage, box-page). Every visible or spoken string
+ * the specs check is taken from the dictionaries through lib/box-text, never typed out again here; the expected boxes are built with
+ * lib/box, the same way the visitor's taps build them. A flavour on its own means a Classic pop.
  */
 
 export const words = (locale: Locale) => getDictionary(locale);
@@ -15,8 +16,12 @@ export const words = (locale: Locale) => getDictionary(locale);
 export const section = (page: Page) => page.locator('#box');
 export const heading = (page: Page) => page.locator('#box-title');
 export const live = (page: Page) => page.locator('#box-live');
-/** The step bar's button for a step: the one way back from "Your box" */
-export const stepButton = (page: Page, step: 1 | 2 | 3) => page.locator('#box .box__steps button').nth(step - 1);
+/** The step bar's button for a step (1 filling, 2 "Your box"): the one way back from "Your box" */
+export const stepButton = (page: Page, step: 1 | 2) => page.locator('#box .box__steps button').nth(step - 1);
+/** The box size slider */
+export const slider = (page: Page) => page.locator('#box-size');
+/** The big box on screen (not the fading copy a size change leaves over it for a moment) */
+export const bigBox = (page: Page) => page.locator('#box .box__stage > .boxpic:not(.boxpic--leaving)');
 
 /** Opens the home page and waits for the builder to hydrate (the step bar appears with it) */
 export async function openBox(page: Page, locale: Locale = 'en') {
@@ -24,24 +29,43 @@ export async function openBox(page: Page, locale: Locale = 'en') {
   await expect(section(page).locator('.box__steps')).toBeVisible();
 }
 
-/** Step 1's size button (a button only once hydrated) */
-export function sizeButton(page: Page, locale: Locale, size: BoxSize): Locator {
-  const card = sizeCard(size, words(locale), locale);
-  return section(page).getByRole('button', { name: new RegExp(`^${escape(card.name)},`) });
+/** Moves the slider to `size` with the keyboard, as a visitor would (each arrow press is one step of 2) */
+export async function setSize(page: Page, size: BoxSize) {
+  const range = slider(page);
+  const now = Number(await range.inputValue());
+  await range.focus();
+  const key = size > now ? 'ArrowRight' : 'ArrowLeft';
+  for (let i = 0; i < Math.abs(size - now) / 2; i++) await page.keyboard.press(key);
+  await expect(range).toHaveValue(String(size));
 }
 
-export async function choose(page: Page, locale: Locale, size: BoxSize) {
-  await sizeButton(page, locale, size).click();
-  await expect(section(page).locator('.box__fill')).toBeVisible();
+/** A flavour's button (it shows and hides its pop sizes) */
+export const flavourButton = (page: Page, flavour: FlavourId) =>
+  section(page).locator('.box__flavour').nth(flavourIds.indexOf(flavour)).locator('.box__flavourbtn');
+
+/** Opens a flavour's pop sizes, unless they show already */
+export async function openFlavour(page: Page, flavour: FlavourId) {
+  const button = flavourButton(page, flavour);
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
-export const plus = (page: Page, locale: Locale, flavour: FlavourId) =>
-  section(page).getByRole('button', { name: addLabel(flavour, words(locale)), exact: true });
-export const minus = (page: Page, locale: Locale, flavour: FlavourId) =>
-  section(page).getByRole('button', { name: takeOutLabel(flavour, words(locale)), exact: true });
+export const plus = (page: Page, locale: Locale, flavour: FlavourId, size: PopSize = 'classic') =>
+  section(page).getByRole('button', { name: addLabel(flavour, size, words(locale)), exact: true });
+export const minus = (page: Page, locale: Locale, flavour: FlavourId, size: PopSize = 'classic') =>
+  section(page).getByRole('button', { name: takeOutLabel(flavour, size, words(locale)), exact: true });
 
-export async function add(page: Page, locale: Locale, ...flavours: FlavourId[]) {
-  for (const flavour of flavours) await plus(page, locale, flavour).click();
+type PopLike = FlavourId | Pop;
+const asPop = (pop: PopLike): Pop => (typeof pop === 'string' ? { flavour: pop, size: 'classic' } : pop);
+export const mini = (flavour: FlavourId): Pop => ({ flavour, size: 'mini' });
+export const large = (flavour: FlavourId): Pop => ({ flavour, size: 'large' });
+
+/** + for each pop, opening its flavour first */
+export async function add(page: Page, locale: Locale, ...pops: PopLike[]) {
+  for (const pop of pops.map(asPop)) {
+    await openFlavour(page, pop.flavour);
+    await plus(page, locale, pop.flavour, pop.size).click();
+  }
 }
 
 /** "Fill the rest with…" and a disc */
@@ -55,14 +79,14 @@ export const seeYourBox = (page: Page, locale: Locale) =>
   section(page).getByRole('button', { name: words(locale).box.seeYourBox, exact: true });
 
 /** The box these taps make, from lib/box */
-export function boxOf(size: BoxSize, ...flavours: FlavourId[]): Box {
-  return flavours.reduce((box, flavour) => addPop(box, flavour).box, emptyBox(size));
+export function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
+  return pops.map(asPop).reduce((box, pop) => addPop(box, pop.flavour, pop.size).box, emptyBox(size));
 }
-export const filledWith = (box: Box, flavour: FlavourId) => fillRest(box, flavour).box;
+export const filledWith = (box: Box, flavour: FlavourId, size: PopSize = 'classic') => fillRest(box, flavour, size).box;
 
-/** A full 12 at step 3: 2 Raspberry, then Lemon to the end (€2.90 × 2 + €2.50 × 10 = €30.80) */
-export async function toStep3(page: Page, locale: Locale) {
-  await choose(page, locale, 12);
+/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all Classic (€2.90 × 2 + €2.50 × 10 = €30.80) */
+export async function toDone(page: Page, locale: Locale) {
+  await setSize(page, 12);
   await add(page, locale, 'raspberry', 'raspberry');
   await fillWith(page, locale, 'lemon');
   await seeYourBox(page, locale).click();
@@ -73,6 +97,24 @@ export async function toStep3(page: Page, locale: Locale) {
 export function escape(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/** The pops drawn in the big box, in slot order, as "flavour:pop size" (data-flavour and data-pop-size on each pop) */
+export async function drawnPops(page: Page): Promise<string[]> {
+  return bigBox(page)
+    .locator('.boxpic__pop')
+    .evaluateAll((els) =>
+      els
+        .map((el) => {
+          const { slot, flavour, popSize } = (el as HTMLElement).dataset;
+          return { slot: Number(slot), pop: `${flavour}:${popSize}` };
+        })
+        .sort((a, b) => a.slot - b.slot)
+        .map((entry) => entry.pop),
+    );
+}
+
+/** A box's pops in slot order, as drawnPops writes them */
+export const popsOf = (box: Box) => box.slots.flatMap((pop) => (pop ? [`${pop.flavour}:${pop.size}`] : []));
 
 /** Records every non-empty text #box-live is given, from now on */
 export async function recordLive(page: Page) {

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxLabel, popMessage } from '../lib/box-text';
+import { emptyBox, type Pop } from '../lib/box';
+import { boxLabel, popMessage, stepHeading } from '../lib/box-text';
 import { SAVED_BOX_KEY } from '../lib/box-storage';
-import { add, boxOf, choose, heading, live, openBox, recordLive, section, toStep3, words } from './box-helpers';
+import { add, boxOf, drawnPops, heading, large, live, mini, openBox, recordLive, section, setSize, slider, toDone, words } from './box-helpers';
 
 /*
  * The saved box (#29) in a browser, on the sample build (issue #31, box-storage.spec.ts): restore after a reload and in a new tab,
@@ -11,6 +12,9 @@ import { add, boxOf, choose, heading, live, openBox, recordLive, section, toStep
  */
 
 const HOUR = 60 * 60 * 1000;
+const classic = (flavour: Pop['flavour']): Pop => ({ flavour, size: 'classic' });
+const fillHeading = stepHeading('fill', emptyBox(6), words('en'));
+const doneHeading = (size: 6 | 12) => stepHeading('done', emptyBox(size), words('en'));
 const record = (page: Page) => page.evaluate((key) => localStorage.getItem(key), SAVED_BOX_KEY);
 
 async function noConsoleErrors(page: Page) {
@@ -22,16 +26,17 @@ async function noConsoleErrors(page: Page) {
   return errors;
 }
 
-test('restore after a reload, on step 2, with the restored line said once; the page does not move @engines', async ({ page }) => {
+test('restore after a reload, filling, with the restored line said once; the page does not move @engines', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
-  await choose(page, 'en', 12);
-  await add(page, 'en', 'raspberry', 'lemon');
+  await setSize(page, 12);
+  await add(page, 'en', 'raspberry', large('lemon'));
   const said = page.waitForFunction(() => document.getElementById('box-live')?.textContent !== '');
   await page.reload();
   await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
-  await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '12'));
-  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', 'lemon'), t));
+  await expect(heading(page)).toHaveText(fillHeading);
+  await expect(slider(page)).toHaveValue('12');
+  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', large('lemon')), t));
   await said;
   await expect(live(page)).toHaveText(t.box.restored);
   // Opened afresh (a reload may put back the visitor's own scroll position, as WebKit does), the page stays at the top
@@ -41,10 +46,10 @@ test('restore after a reload, on step 2, with the restored line said once; the p
   // the line goes at the first change
   await add(page, 'en', 'vanilla');
   await expect(section(page).locator('.box__note--restored')).toHaveCount(0);
-  // or at a step change
+  // or at a size change
   await page.reload();
   await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
-  await section(page).locator('.box__steps button').first().click();
+  await setSize(page, 14);
   await expect(section(page).locator('.box__note--restored')).toHaveCount(0);
 });
 
@@ -62,24 +67,20 @@ test('the restored line is said exactly once', async ({ page }) => {
     });
   });
   await openBox(page, 'en');
-  await choose(page, 'en', 6);
   await add(page, 'en', 'lemon');
   await page.reload();
   await expect(section(page).locator('.box__note--restored')).toBeVisible();
   await expect(live(page)).toHaveText(t.box.restored);
   // then one more message, so anything said in between would be in the list
   await add(page, 'en', 'raspberry');
-  await expect(live(page)).toHaveText(popMessage(boxOf(6, 'lemon', 'raspberry'), 'raspberry', t, 'en'));
-  expect(await page.evaluate(() => (window as unknown as { boxSaid: string[] }).boxSaid)).toEqual([
-    t.box.restored,
-    popMessage(boxOf(6, 'lemon', 'raspberry'), 'raspberry', t, 'en'),
-  ]);
+  const then = popMessage(boxOf(6, 'lemon', 'raspberry'), classic('raspberry'), t, 'en');
+  await expect(live(page)).toHaveText(then);
+  expect(await page.evaluate(() => (window as unknown as { boxSaid: string[] }).boxSaid)).toEqual([t.box.restored, then]);
 });
 
 test('a page without the section keeps the box: the privacy notice and back, the box is restored', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
-  await choose(page, 'en', 6);
   await add(page, 'en', 'lemon');
   await page.goto('/en/privacy');
   await expect(page.locator('h1')).toBeVisible();
@@ -88,34 +89,33 @@ test('a page without the section keeps the box: the privacy notice and back, the
   await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'lemon'), t));
 });
 
-test('a full box that reached step 3 opens on step 3, in a new tab too', async ({ page, context }) => {
+test('a full box that reached "Your box" opens on it, in a new tab too', async ({ page, context }) => {
   const t = words('en');
   await openBox(page, 'en');
-  await toStep3(page, 'en');
+  await toDone(page, 'en');
   const other = await context.newPage();
   await openBox(other, 'en');
-  await expect(heading(other)).toHaveText(t.box.steps.headings[2].replace('{size}', '12'));
+  await expect(heading(other)).toHaveText(doneHeading(12));
   await expect(other.locator('.box__note--restored')).toContainText(t.box.restored);
 });
 
 test('a box built on /bg reopens correctly on /en', async ({ page }) => {
   const en = words('en');
   await openBox(page, 'bg');
-  await choose(page, 'bg', 6);
-  await add(page, 'bg', 'caramel', 'strawberry');
+  await add(page, 'bg', 'caramel', mini('strawberry'));
   await openBox(page, 'en');
-  await expect(heading(page)).toHaveText(en.box.steps.headings[1].replace('{size}', '6'));
-  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'caramel', 'strawberry'), en));
+  await expect(heading(page)).toHaveText(fillHeading);
+  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'caramel', mini('strawberry')), en));
 });
 
 test('expiry on page.clock: gone after 24 h; reading and Send in between don’t restart the clock', async ({ page }) => {
   const t = words('en');
   await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
   await openBox(page, 'en');
-  await toStep3(page, 'en');
+  await toDone(page, 'en');
   await page.clock.fastForward(23 * HOUR);
   await page.reload();
-  await expect(heading(page)).toHaveText(t.box.steps.headings[2].replace('{size}', '12'));
+  await expect(heading(page)).toHaveText(doneHeading(12));
   // Send copies and tries Viber (a failed navigation here); let it settle before the reload
   const viber = page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
   await section(page).getByRole('button', { name: t.box.finish.send }).click();
@@ -123,19 +123,44 @@ test('expiry on page.clock: gone after 24 h; reading and Send in between don’t
   await page.clock.fastForward(HOUR + 60_000);
   await page.reload();
   await expect(section(page).locator('.box__steps')).toBeVisible();
-  await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
+  await expect(heading(page)).toHaveText(fillHeading);
+  await expect(slider(page)).toHaveValue('6');
+  await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
   expect(await record(page)).toBeNull();
 });
 
-test('a record with a flavour no longer on the menu: those pops are gone, the gaps stay, step 2', async ({ page }) => {
+test('a record from the three-step flow (version 1) comes back, its pops Classic, on its step, rewritten as version 2', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
   await page.evaluate((key) => {
-    const slots = ['raspberry', 'pistachio', 'lemon', null, null, null];
-    localStorage.setItem(key, JSON.stringify({ v: 1, size: 6, slots, order: [0, 1, 2], step: 3, changed: Date.now() }));
+    const slots = ['raspberry', 'raspberry', 'lemon', 'lemon', 'lemon', 'vanilla', ...Array(6).fill(null)];
+    localStorage.setItem(key, JSON.stringify({ v: 1, size: 12, slots, order: [0, 1, 2, 3, 4, 5], step: 2, changed: Date.now() }));
   }, SAVED_BOX_KEY);
   await page.reload();
-  await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+  await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
+  await expect(heading(page)).toHaveText(fillHeading);
+  await expect(slider(page)).toHaveValue('12');
+  const box = boxOf(12, 'raspberry', 'raspberry', 'lemon', 'lemon', 'lemon', 'vanilla');
+  expect(await drawnPops(page)).toEqual(box.slots.flatMap((pop) => (pop ? [`${pop.flavour}:classic`] : [])));
+  expect(JSON.parse((await record(page))!)).toMatchObject({ v: 2, size: 12, step: 'fill', slots: [['raspberry', 'classic'], ['raspberry', 'classic'], ['lemon', 'classic'], ['lemon', 'classic'], ['lemon', 'classic'], ['vanilla', 'classic'], null, null, null, null, null, null] });
+  // a full one that reached step 3 opens on "Your box"
+  await page.evaluate((key) => {
+    const slots = Array(6).fill('lemon');
+    localStorage.setItem(key, JSON.stringify({ v: 1, size: 6, slots, order: [0, 1, 2, 3, 4, 5], step: 3, changed: Date.now() }));
+  }, SAVED_BOX_KEY);
+  await page.reload();
+  await expect(heading(page)).toHaveText(doneHeading(6));
+});
+
+test('a record with a flavour no longer on the menu: those pops are gone, the gaps stay, filling', async ({ page }) => {
+  const t = words('en');
+  await openBox(page, 'en');
+  await page.evaluate((key) => {
+    const slots = [['raspberry', 'mini'], ['pistachio', 'classic'], ['lemon', 'large'], null, null, null];
+    localStorage.setItem(key, JSON.stringify({ v: 2, size: 6, slots, order: [0, 1, 2], step: 'done', changed: Date.now() }));
+  }, SAVED_BOX_KEY);
+  await page.reload();
+  await expect(heading(page)).toHaveText(fillHeading);
   const pops = section(page).locator('.box__stage .boxpic__pop');
   await expect(pops).toHaveCount(2);
   await expect(pops.nth(1)).toHaveAttribute('data-slot', '2');
@@ -145,17 +170,19 @@ test('a record with a flavour no longer on the menu: those pops are gone, the ga
 
 for (const [name, value] of [
   ['garbage', '{not json'],
-  ['an unknown version', JSON.stringify({ v: 9, size: 6, slots: ['lemon', null, null, null, null, null], order: [0], step: 2, changed: 1 })],
-  ['an unknown size', JSON.stringify({ v: 1, size: 7, slots: ['lemon'], order: [0], step: 2, changed: 1 })],
+  ['an unknown version', JSON.stringify({ v: 9, size: 6, slots: [['lemon', 'classic'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
+  ['an unknown size', JSON.stringify({ v: 2, size: 7, slots: [['lemon', 'classic']], order: [0], step: 'fill', changed: 1 })],
+  ['an unknown pop size', JSON.stringify({ v: 2, size: 6, slots: [['lemon', 'huge'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
 ] as const) {
-  test(`${name}: step 1, the record deleted, no console error`, async ({ page }) => {
+  test(`${name}: an empty box of 6, the record deleted, no console error`, async ({ page }) => {
     const errors = await noConsoleErrors(page);
     const t = words('en');
     await openBox(page, 'en');
     await page.evaluate(([key, v]) => localStorage.setItem(key, v), [SAVED_BOX_KEY, value]);
     await page.reload();
     await expect(section(page).locator('.box__steps')).toBeVisible();
-    await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
+    await expect(heading(page)).toHaveText(stepHeading('fill', emptyBox(6), t));
+    await expect(slider(page)).toHaveValue('6');
     await expect.poll(() => record(page)).toBeNull();
     expect(errors).toEqual([]);
   });
@@ -171,9 +198,9 @@ test('storage that throws: the builder still works, with no console error', asyn
       };
   });
   await openBox(page, 'en');
-  await choose(page, 'en', 6);
+  await setSize(page, 8);
   await add(page, 'en', 'lemon');
-  await expect(live(page)).toHaveText(popMessage(boxOf(6, 'lemon'), 'lemon', t, 'en'));
+  await expect(live(page)).toHaveText(popMessage(boxOf(8, 'lemon'), classic('lemon'), t, 'en'));
   expect(errors).toEqual([]);
 });
 
@@ -183,31 +210,30 @@ test('two tabs share one box: a change in A shows in B at once, B says nothing a
   const b = await context.newPage();
   await openBox(a, 'en');
   await openBox(b, 'en');
-  await choose(a, 'en', 12);
+  await setSize(a, 12);
   await add(a, 'en', 'raspberry');
-  // B was on step 1: it now has the box (its card says so), and announces nothing
+  // B was on its empty 6: it now has A's box, slider and all, and announces nothing
   const silent = await recordLive(b);
   await add(a, 'en', 'lemon');
-  await expect(b.locator('.box__card[aria-current="true"]')).toHaveCount(1);
-  await choose(b, 'en', 12);
   await expect(b.locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', 'lemon'), t));
+  await expect(slider(b)).toHaveValue('12');
   await add(a, 'en', 'vanilla');
   await expect(b.locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', 'lemon', 'vanilla'), t));
   // B's own next change builds on the newest box
   await add(b, 'en', 'caramel');
   await expect(a.locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', 'lemon', 'vanilla', 'caramel'), t));
-  expect((await silent()).filter((text) => text !== popMessage(boxOf(12, 'raspberry', 'lemon', 'vanilla', 'caramel'), 'caramel', t, 'en'))).toEqual([]);
+  const own = popMessage(boxOf(12, 'raspberry', 'lemon', 'vanilla', 'caramel'), classic('caramel'), t, 'en');
+  expect((await silent()).filter((text) => text !== own)).toEqual([]);
 });
 
 test('"Start over" deletes the record', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
-  await choose(page, 'en', 6);
   await add(page, 'en', 'lemon');
   expect(await record(page)).not.toBeNull();
   await page.reload();
   await section(page).getByRole('button', { name: t.box.startOver }).click();
   expect(await record(page)).toBeNull();
-  await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
-  await expect(section(page).locator('.box__head + .box__note')).toContainText(t.box.live.startedOver);
+  await expect(heading(page)).toHaveText(fillHeading);
+  await expect(section(page).locator('.box__sizing > .box__note')).toContainText(t.box.live.startedOver);
 });

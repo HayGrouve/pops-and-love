@@ -7,8 +7,8 @@ import type { Drops, Entry } from './motion';
 export type Note =
   /** The box-full note, under the flavour whose + was pressed; `pop` is the pop that didn't fit */
   | { kind: 'full'; pop: Pop }
-  /** The size-down undo note, under the box size slider. `undo` is the box from before the slider started moving, so a drag that
-      goes down and back up again puts back what it took out on the way. */
+  /** The size-down undo note, under the box size slider. `undo` is the box from before the slider started moving (State
+      `resizedFrom`), so Undo puts back the size it had then. */
   | { kind: 'size'; text: string; undo: Box }
   /** Clear's undo: the bin becomes Undo, and `text` shows once under the tools (and is announced) */
   | { kind: 'clear'; text: string; undo: Box }
@@ -33,6 +33,12 @@ export interface State {
   /** The flavour whose pop sizes are showing (one at a time), or none */
   open: FlavourId | null;
   note: Note | null;
+  /**
+   * The box as it was before the slider started moving, while it is the only thing that has changed the box since: each new size is
+   * worked out from it, so going down and back up again puts back the pops the way down took out, and a size note's Undo goes back
+   * to it. Any other change to the box ends it.
+   */
+  resizedFrom: Box | null;
   /** The saved box's line ("Your box is where you left it." or the off-menu line), until the first change or "Start over" */
   restored: string | null;
   /** "Fill the rest with…" open */
@@ -55,6 +61,7 @@ export const start: State = {
   furthest: 'fill',
   open: flavourIds[0],
   note: null,
+  resizedFrom: null,
   restored: null,
   chooser: false,
   flash: null,

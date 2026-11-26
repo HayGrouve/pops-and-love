@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
 import { didntOpenNote, priceNoteText } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
-import { flavourPrices, prices } from '../lib/prices';
+import { classicPrices, prices } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '../lib/site';
-import { live, openBox, section, toStep3 } from './box-helpers';
+import { live, openBox, section, toDone } from './box-helpers';
 
 /*
  * The page around Create your box, with the section showing (sample server, port 3100; #31 "box-page.spec.ts"): "Order a box",
@@ -29,14 +29,14 @@ async function texts(page: Page, selector: string) {
 const copy = {
   en: {
     how: [
-      ['Fill your box', 'Pick 6, 12 or 24 and mix the flavours. You see the price as you go.'],
+      ['Fill your box', 'Choose 6 to 24 cake pops in any mix of flavours and sizes. You see the price as you go.'],
       ['Send it to us', 'In one message, with your date. Order at least 5 days ahead.'],
       ['Collect or have it delivered', 'Fresh on the day, boxed and ready to give. Delivery is extra, priced when you order.'],
     ],
     closeTitle: 'Something bigger in mind?',
     closeBody: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
     description:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6, 12 or 24 and see the price as you go.',
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
     privacyDescription:
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
     four: 'Four things may be saved in your browser',
@@ -44,18 +44,18 @@ const copy = {
     messages:
       'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
     popsBox:
-      'Your box while you put it together: its size and the flavours in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
+      'Your box while you put it together: its size and the flavour and size of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
   },
   bg: {
     how: [
-      ['Напълни кутията', 'Избери 6, 12 или 24 и комбинирай вкусовете. Цената виждаш, докато избираш.'],
+      ['Напълни кутията', 'Избери от 6 до 24 кейк попс с каквито искаш вкусове и размери. Цената виждаш, докато избираш.'],
       ['Изпрати ни я', 'С едно съобщение, заедно с датата. Поръчай поне 5 дни предварително.'],
       ['Вземи на място или с доставка', 'Приготвяме ги в самия ден – в кутия и готови за подарък. Доставката се доплаща.'],
     ],
     closeTitle: 'Нещо по-голямо?',
     closeBody: 'Събитие, макарони, торта или просто въпрос? Обади се или ни пиши и ще го измислим заедно.',
     description:
-      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия с 6, 12 или 24 броя и виж цената, докато избираш.',
+      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.',
     privacyDescription:
       'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
     four: 'само четири неща',
@@ -63,7 +63,7 @@ const copy = {
     messages:
       'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената, датата и как искаш да получиш поръчката. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
     popsBox:
-      'Кутията ти, докато я подреждаш – размерът и вкусовете в нея. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
+      'Кутията ти, докато я подреждаш – размерът ѝ и вкусът и размерът на всеки кейк поп в нея. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
   },
 } as const;
 
@@ -134,7 +134,8 @@ for (const locale of locales) {
       const note = priceNoteText(prices.confirmed ? 'live' : 'sample', t)!;
       await expect(section(page).locator('.box__pricenote')).toHaveText(note);
       if (!prices.confirmed) await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
-      await expect(section(page)).toContainText(locale === 'en' ? '€15.00' : '15,00\u00a0€');
+      // the empty box of 6's from-price, 6 Minis
+      await expect(section(page)).toContainText(locale === 'en' ? '€10.80' : '10,80\u00a0€');
       // everywhere else on the page, hidden text included: no money
       const outside = await page.evaluate(() => {
         const body = document.body.cloneNode(true) as HTMLElement;
@@ -145,14 +146,16 @@ for (const locale of locales) {
       expect(outside).not.toMatch(/€|EUR|\d[.,]\d\d\b|лв/);
     });
 
-    // #30: the section rises like How to order, the heading then the three size cards on the 70 ms stagger: hidden only while
-    // it is just below the fold and about to scroll in (components/box/hooks.ts useRise), then risen
-    test('the section reveals with the site\'s data-rise: the heading, then the three cards', { tag: '@desktop' }, async ({ page }) => {
+    // #30: the section rises like How to order, the heading, then the slider and the box together, then the flavours, on the 70 ms
+    // stagger: hidden only while it is just below the fold and about to scroll in (components/box/hooks.ts useRise), then risen
+    test('the section reveals with the site\'s data-rise: the heading, the slider and the box, then the flavours', { tag: '@desktop' }, async ({
+      page,
+    }) => {
       await page.goto(`/${locale}`);
       await expect(section(page).locator('#box-title[data-rise]')).toHaveCount(1);
-      const cards = section(page).locator('.box__sizes [data-rise]');
-      await expect(cards).toHaveCount(3);
-      for (let i = 0; i < 3; i++) await expect(cards.nth(i)).toHaveAttribute('style', new RegExp(`--i:\\s*${i}`));
+      const blocks = section(page).locator('.box__fill > [data-rise]');
+      await expect(blocks).toHaveCount(3);
+      for (const [i, n] of [0, 0, 1].entries()) await expect(blocks.nth(i)).toHaveAttribute('style', new RegExp(`--i:\\s*${n}`));
       await page.evaluate(() => scrollBy({ top: document.getElementById('box')!.getBoundingClientRect().top - innerHeight - 80, behavior: 'instant' }));
       await expect(section(page).locator('[data-rise].wait')).toHaveCount(4);
       await section(page).scrollIntoViewIfNeeded();
@@ -220,7 +223,7 @@ for (const locale of locales) {
       items.forEach((item: { '@id': string; offers: unknown }, i: number) => {
         const id = flavourIds[i];
         expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));
-        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(flavourPrices[id].cents), priceCurrency: 'EUR' });
+        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(classicPrices[id].cents), priceCurrency: 'EUR' });
       });
       // without the offers and the descriptions, it is exactly the golden flag-off JSON-LD: ids, names, images, the menu's url
       const golden = JSON.parse(readFileSync(`${__dirname}/box-flag-off.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8'));
@@ -239,7 +242,7 @@ for (const locale of locales) {
       expect(problems).toEqual([]);
     });
 
-    test('no console errors and no CSP violations with the builder driven to step 3 and Send pressed', { tag: '@desktop' }, async ({
+    test('no console errors and no CSP violations with the builder driven to "Your box" and Send pressed', { tag: '@desktop' }, async ({
       page,
       context,
     }) => {
@@ -247,7 +250,7 @@ for (const locale of locales) {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.clock.install();
       await openBox(page, locale);
-      await toStep3(page, locale);
+      await toDone(page, locale);
       // Send copies the summary and opens viber:, which Chromium answers with a failed request and no app; the page stays
       const viber = page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
       await section(page).getByRole('button', { name: t.box.finish.send }).click();

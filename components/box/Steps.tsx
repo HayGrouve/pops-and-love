@@ -204,20 +204,17 @@ function Flavour({ flavour, box, t, locale, open, plusRef, on, children }: Flavo
   const panel = `box-sizes-${flavour}`;
   return (
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
-      <button
-        type="button"
-        className="box__flavourbtn"
-        aria-expanded={open}
-        aria-controls={panel}
-        aria-label={flavourButtonName(flavour, box, t)}
-        onClick={() => on.toggleFlavour(flavour)}
-      >
+      {/* its name is the hidden text ("Raspberry, 3 in the box", starting with the visible name); what shows is drawn for the eyes */}
+      <button type="button" className="box__flavourbtn" aria-expanded={open} aria-controls={panel} onClick={() => on.toggleFlavour(flavour)}>
+        <span className="sr-only">{flavourButtonName(flavour, box, t)}</span>
         <img className="box__disc" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
-        <span className="box__name">
+        <span className="box__name" aria-hidden="true">
           <span>{t.flavours.items[flavour].name}</span>
           {line && !open && <small>{line}</small>}
         </span>
-        <span className="box__total">{total > 0 ? total : null}</span>
+        <span className="box__total" aria-hidden="true">
+          {total > 0 ? total : null}
+        </span>
         <Icon name="chevron-down" className="box__chev" />
       </button>
       <div className="box__popsizes" id={panel} role="group" aria-label={sizesGroupLabel(flavour, t)} hidden={!open}>
