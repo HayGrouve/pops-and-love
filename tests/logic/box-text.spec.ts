@@ -425,7 +425,7 @@ test.describe('size changes', () => {
 
 test.describe('sending', () => {
   test('copied and copy failed', () => {
-    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual(['Copied, paste it in the chat', 'Копирано – постави го в чата']);
+    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual(['Your order is in the message. It’s copied too, if the chat opens empty', 'Поръчката ти е в съобщението. Копирана е и ако чатът се отвори празен']);
     expect([en.box.finish.copied, bg.box.finish.copied]).toEqual(['Copied', 'Копирано']);
     expect(en.box.finish.copyFailed).toBe('We couldn’t copy it: the text is selected, copy it from there');
     expect(bg.box.finish.copyFailed).toBe('Не успяхме да копираме – текстът е маркиран, копирай го оттам');

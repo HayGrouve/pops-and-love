@@ -420,7 +420,7 @@ test.describe('sending', { tag: '@desktop' }, () => {
       const record = await page.evaluate(() => localStorage.getItem('pops-box'));
       const viber = page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
       await section(page).getByRole('button', { name: t.box.finish.send }).click();
-      expect((await viber).url()).toBe(viberChatUrl());
+      expect((await viber).url()).toBe(viberChatUrl(boxSummary(box, t, locale)!));
       await expect(section(page).locator('.box__said')).toHaveText(t.box.finish.copiedSend);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(boxSummary(box, t, locale));
       expect(await page.evaluate(() => localStorage.getItem('pops-box'))).toBe(record);
