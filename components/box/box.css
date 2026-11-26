@@ -188,7 +188,8 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
 }
 
 /* Motion (#30, #27 item 17; components/box/motion.ts). Crisp taps that never wait on it, and one longer moment, the box moving from
-   step to step. Only transform and opacity, all on --ease (never the spring easing: an overshoot on 24 pops reads as a toy), every keyframe
+   step to step. Only transform and opacity: moves on --ease (never the spring easing: an overshoot on 24 pops reads as a toy), fades of
+   opacity alone on the gentler --box-fade, every keyframe
    gated on prefers-reduced-motion: no-preference except the price flash, which is information: under reduced motion it stays, in
    place, fading in opacity only (above). No blanket "animation: none" anywhere.
    - A pop drops into its hole (0.32 s): from a little above and larger, fading in over the first 40%; its shadow settles in from
@@ -199,17 +200,19 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
    - A size change on step 2: a copy of the old box fades out over the new one (0.24 s); the box's height doesn't animate.
    - The strip's small copy: its pops fade in and out (0.15 s), no drop.
    - Hover, with a mouse or trackpad: the pop under the pointer lifts 3% and its shadow softens, a hint that a tap takes it out.
-   - Step 3, once the morph is over (or at once without one): the box rises 6px as the shadow under it widens and lightens (0.6 s),
-     and the big price rises 0.15 s after it. The summary and the send buttons are there from the first frame.
+   - Step 3: the big price and its note rise from the swap (0.3 s); once the morph is over (or at once without one) the box rises 6px
+     as the shadow under it widens and lightens (0.6 s). The summary and the send buttons are there from the first frame.
    - The phone strip slides down from the top with its shadow (0.25 s) and back up (0.2 s).
    - Step changes: a same-document View Transition, only while one runs: the builder (box-step) crossfades in 0.2 s and the box
      (box-pic: a size card's empty box, or the big box) morphs from where it was to where it is in 0.4 s. The page itself (:root)
      takes no part, so the nav and the rest of the page never flicker. */
-:root{view-transition-name:none}
+:root{view-transition-name:none;--box-fade:cubic-bezier(.4,0,.3,1)} /* opacity-only fades: --ease's fast start reads as a cut there */
 .box__in[data-vt]{view-transition-name:box-step}
 .box__in [data-vt-box]{view-transition-name:box-pic}
-::view-transition-group(box-pic),::view-transition-old(box-pic),::view-transition-new(box-pic){animation-duration:.4s;animation-timing-function:var(--ease)}
-::view-transition-group(box-step),::view-transition-old(box-step),::view-transition-new(box-step){animation-duration:.2s;animation-timing-function:var(--ease)}
+::view-transition-group(box-pic){animation-duration:.4s;animation-timing-function:var(--ease)}
+::view-transition-old(box-pic),::view-transition-new(box-pic){animation-duration:.4s;animation-timing-function:var(--box-fade)}
+::view-transition-group(box-step),::view-transition-new(box-step){animation-duration:.2s;animation-timing-function:var(--box-fade)}
+::view-transition-old(box-step){animation-duration:.14s;animation-timing-function:var(--box-fade)} /* the old step goes a touch first, so two headings never sit on top of each other for long */
 .boxpic--leaving{position:absolute;pointer-events:none}
 .boxpic__pic .boxpic__ghost{height:auto;pointer-events:none}
 /* under the box on step 3, hidden by it at rest: the table shadow that widens as the box rises */
@@ -218,20 +221,20 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
   .boxpic[data-dropping] .boxpic__pic > img{will-change:transform,opacity} /* only while drops run (motion.ts DropLayers) */
   .boxpic__pop[data-drop]{animation:box-drop .32s var(--ease) backwards}
   .boxpic__shadow[data-drop]{animation:box-shadow-drop .32s var(--ease) backwards}
-  .boxpic__rim[data-drop]{animation:box-rim-drop .32s var(--ease) backwards}
+  .boxpic__rim[data-drop]{animation:box-rim-drop .32s var(--box-fade) backwards}
   /* a ghost's stagger is --d (motion.ts); the pop keeps its colour a moment before it fades */
-  .boxpic__ghost--pop{animation:box-lift .2s var(--ease) var(--d,0s) forwards,box-fade-out .13s var(--ease) calc(var(--d,0s) + .07s) forwards}
+  .boxpic__ghost--pop{animation:box-lift .2s var(--ease) var(--d,0s) forwards,box-fade-out .13s var(--box-fade) calc(var(--d,0s) + .07s) forwards}
   .boxpic__ghost--shadow{animation:box-shadow-lift .2s var(--ease) var(--d,0s) forwards}
-  .boxpic__ghost--rim{animation:box-rim-lift .2s var(--ease) var(--d,0s) forwards}
-  .box__strippic [data-drop]{animation:box-fade-in .15s var(--ease) backwards}
-  .box__strippic .boxpic__ghost{animation:box-fade-out .15s var(--ease) forwards}
-  .boxpic--leaving{animation:box-fade-out .24s var(--ease) forwards}
+  .boxpic__ghost--rim{animation:box-rim-lift .2s var(--box-fade) var(--d,0s) forwards}
+  .box__strippic [data-drop]{animation:box-fade-in .15s var(--box-fade) backwards}
+  .box__strippic .boxpic__ghost{animation:box-fade-out .15s var(--box-fade) forwards}
+  .boxpic--leaving{animation:box-fade-out .24s var(--box-fade) forwards}
   .box__flash{animation:box-flash-rise 1.8s var(--ease) forwards}
   .box__done[data-present] .box__pic{animation:box-present .6s var(--ease) both}
   .box__done[data-present] .box__stage::before{animation:box-table .6s var(--ease) both}
-  .box__done[data-present] .box__bigprice{animation:rise .45s var(--ease) .15s both}
+  /* the price is what people wait for: it rises from the swap, with its note, while the builder crossfades (#30 had it after the box) */
+  .box__done[data-present] .box__bigprice,.box__done[data-present] .box__stage .box__pricenote{animation:rise .3s var(--ease) both}
   .box__done[data-present=morph] .box__pic,.box__done[data-present=morph] .box__stage::before{animation-delay:.4s}
-  .box__done[data-present=morph] .box__bigprice{animation-delay:.55s}
 }
 @media (max-width:899px) and (prefers-reduced-motion:no-preference){
   /* off the top, its shadow too, rather than hidden: it slides */

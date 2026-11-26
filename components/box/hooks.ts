@@ -4,6 +4,7 @@ import { popSrc } from '@/lib/box-art';
 import { loadBox, SAVED_BOX_KEY, type RestoredBox, type StorageLike } from '@/lib/box-storage';
 import { copyText } from '@/lib/copy-text';
 import { viberChatUrl } from '@/lib/site';
+import { reducedMotion } from './motion';
 
 /* The builder's effects (components/BoxBuilder.tsx): each hook owns its listeners, observers and timers and tears them down. */
 
@@ -114,11 +115,12 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
  * rises once it is inside, and a timer shows it anyway; nothing on screen is touched, and with reduced motion nothing waits.
  * Returns the class suffix for each block: '' (no reveal), ' wait', ' wait in'.
  */
+export type Rise = '' | ' wait' | ' wait in';
 export function useRise(root: RefObject<HTMLElement | null>, hydrated: boolean) {
-  const [rise, setRise] = useState<'' | ' wait' | ' wait in'>('');
+  const [rise, setRise] = useState<Rise>('');
   useEffect(() => {
     const section = root.current?.closest('section');
-    if (!hydrated || !section || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!hydrated || !section || !('IntersectionObserver' in window) || reducedMotion()) return;
     let timer = 0;
     const show = () => setRise(' wait in');
     const inside = new IntersectionObserver(

@@ -17,7 +17,7 @@
  * The pieces: components/box/ (state, hooks, parts, steps), lib/box (rules), lib/box-text (words), lib/box-storage (the record).
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { FlavourId } from '@/dictionaries';
 import {
@@ -60,17 +60,7 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
-import {
-  captureBox,
-  captureLeaving,
-  CROSSFADE_MS,
-  dropDelays,
-  playCrossfade,
-  playLeaving,
-  reducedMotion,
-  DropLayers,
-  StepSwap,
-} from './box/motion';
+import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { StepBar, UndoNote } from './box/parts';
 import { cents, slotChange, start, type Note, type State } from './box/state';
 import { NoScriptSizes, StepDone, StepFill, StepSize } from './box/Steps';
@@ -118,6 +108,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const changes = useRef(0);
   const steps = useRef<StepSwap | null>(null);
   const layers = useRef<DropLayers | null>(null);
+  useEffect(() => () => layers.current?.release(), []);
   const priceNote = priceNoteText(mode, t);
   const setPlus = useCallback((flavour: FlavourId, button: HTMLButtonElement | null) => {
     plus.current[flavour] = button;
@@ -137,33 +128,15 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
       } else if (next.step !== before.step) next = { ...next, flash: null };
 
-      /* What moves (#30): worked out before the render, while the old pops and box are still drawn */
+      /* What moves (#30, components/box/motion.ts): worked out before the render, played after it */
       const stepChange = next.step !== before.step;
-      const moving = !options.remote && !reducedMotion();
-      const morph = stepChange && !options.remote && StepSwap.morphs(root.current);
-      let leaving: ReturnType<typeof captureLeaving> = [];
-      let resized: ReturnType<typeof captureBox> = null;
-      let drops = new Map(before.drops);
-      if (stepChange || options.remote || !next.box || !before.box) drops = new Map();
-      else if (next.box !== before.box) {
-        if (next.box.size !== before.box.size) {
-          // a size change on the same step: every pop is laid in afresh under the old box's fading copy; pops that come in with it
-          // (the "Make it a box of 24" pop, the pops an Undo brings back) drop once the crossfade is over
-          drops = new Map();
-          if (moving) {
-            resized = captureBox(stage.current);
-            const added = next.box.order.length - before.box.order.length;
-            if (added > 0) drops = new Map(dropDelays(next.box.order.slice(-added), CROSSFADE_MS));
-          }
-        } else if (next.change) {
-          for (const { slot } of next.change.removed) drops.delete(slot);
-          if (moving) {
-            leaving = captureLeaving(root.current, next.change.removed);
-            for (const [slot, delay] of dropDelays(next.change.added)) drops.set(slot, delay);
-          }
-        }
-      }
-      next = { ...next, drops, entry: stepChange ? (options.remote ? null : morph ? 'morph' : 'swap') : before.entry };
+      const motion = planMotion(before, next, {
+        remote: !!options.remote,
+        root: root.current,
+        stage: stage.current,
+        layers: () => (layers.current ??= new DropLayers()),
+      });
+      next = { ...next, drops: motion.drops, entry: motion.entry };
       ref.current = next;
 
       const render = () => flushSync(() => setState(ref.current));
@@ -177,7 +150,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         } else if (options.focus) options.focus.focus();
       };
       if (stepChange) {
-        steps.current ??= new StepSwap();
+        steps.current ??= new StepSwap(() => heading.current);
         steps.current.swap(
           root.current,
           // on step 1 the box is the empty box on the card of the size being chosen (or the one coming back)
@@ -187,15 +160,11 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             focus();
             return { step: ref.current.step, size: ref.current.box?.size ?? null };
           },
-          morph,
+          motion.morph,
         );
       } else {
         render();
-        playLeaving(leaving);
-        playCrossfade(resized, stage.current);
-        // the drops this change started: the box's layers stay promoted until the last is over
-        const started = [...drops].filter(([slot, delay]) => before.drops.get(slot) !== delay || resized).map(([, delay]) => delay);
-        if (moving && started.length) (layers.current ??= new DropLayers()).hold(stage.current, started);
+        motion.play();
         focus();
       }
 

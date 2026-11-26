@@ -9,13 +9,13 @@ import { formatPrice } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { FullNote, Shortcuts, SizeCardBody, Strip, Tally, UndoNote } from './parts';
+import type { Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
 
-/** The section reveal's class suffix (hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
+/* The section reveal's class suffix (Rise, hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
     (the heading, the cards; reopened on step 2 or 3, the box and what's beside it); the step bar and the price line go with their
     neighbours. */
-type Rise = '' | ' wait' | ' wait in';
 /** The reveal's place in the stagger (--i × --stagger), counted from 0 as in How to order */
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 

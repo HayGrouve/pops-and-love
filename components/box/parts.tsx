@@ -15,6 +15,7 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { BoxPicture, BoxThumb } from '../BoxPicture';
+import type { Rise } from './hooks';
 import type { Drops } from './motion';
 import type { Note, State } from './state';
 
@@ -58,7 +59,7 @@ export function SizeCardBody({ size, t, locale, current }: { size: BoxSize; t: B
  * label ("2 Fill it") in order; the detail shown beside it (7/12) is aria-hidden and outside the button, its words being in the
  * name; the button's hit area covers the whole pill. Unreached steps are aria-disabled and show no detail.
  */
-export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxWords; locale: Locale; rise?: string; onStep: (step: Step) => void }) {
+export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxWords; locale: Locale; rise?: Rise; onStep: (step: Step) => void }) {
   const reach = reachableSteps(s.box, s.furthest);
   return (
     <nav className={`box__steps${rise}`} aria-label={t.box.steps.aria}>

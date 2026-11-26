@@ -1,6 +1,6 @@
 import type { BoxSize, Step } from '@/lib/box';
 import { staggerDelays } from '@/lib/box';
-import type { SlotChange } from './state';
+import type { SlotChange, State } from './state';
 
 /*
  * The builder's motion (#30, #27 item 17; slice 5 of #33). The box contents are the truth and the motion only decorates them: every
@@ -19,9 +19,12 @@ import type { SlotChange } from './state';
 /** Pop drop, lift, size crossfade, step morph: ms (#30 "Durations at a glance"); the stylesheet holds the same numbers */
 export const DROP_MS = 320;
 export const LIFT_MS = 200;
+/** The strip's small copy: its pops only fade, in and out */
+export const STRIP_FADE_MS = 150;
 export const CROSSFADE_MS = 240;
 export const MORPH_MS = 400;
-/** The longest a step change's swap may wait for the browser to snapshot the old state before the morph is given up */
+/** The longest a step change may wait, from the tap, for its morph to start (the swap done, both states snapshotted); after that
+    the transition is skipped and the new step simply shows */
 export const SWAP_WAIT_MS = 250;
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,12 +85,12 @@ export function captureLeaving(root: HTMLElement | null, removed: SlotChange['re
 }
 
 /**
- * After the render: each copy goes back into its layer (shadows under every pop, pops under every lip) and lifts out. They go all
- * together once the last has faded (each stays invisible meanwhile), so a staggered Clear costs the page one layout, not one a frame.
+ * After the render: each copy goes back into its layer (shadows under every pop, pops under every lip) and lifts out (in the strip,
+ * fades). A picture's copies go all together once its last has ended (each stays invisible meanwhile), so a staggered Clear costs the
+ * page one layout, not one a frame.
  */
 export function playLeaving(ghosts: Ghost[]) {
-  const placed: HTMLElement[] = [];
-  let last: Ghost | null = null;
+  const byPic = new Map<Element, { placed: HTMLElement[]; last: HTMLElement; end: number }>();
   for (const ghost of ghosts) {
     const { pic, layer, el, delay } = ghost;
     if (!pic.isConnected) continue;
@@ -99,10 +102,15 @@ export function playLeaving(ghosts: Ghost[]) {
           : null;
     pic.insertBefore(el, before);
     if (delay) el.style.setProperty('--d', `${delay}ms`);
-    placed.push(el);
-    if (!last || delay >= last.delay) last = ghost;
+    const end = delay + (pic.closest('.box__strip') ? STRIP_FADE_MS : LIFT_MS);
+    const batch = byPic.get(pic);
+    if (!batch) byPic.set(pic, { placed: [el], last: el, end });
+    else {
+      batch.placed.push(el);
+      if (end >= batch.end) Object.assign(batch, { last: el, end });
+    }
   }
-  if (last) removeAfterAnimation(last.el, last.delay + LIFT_MS, placed);
+  for (const { placed, last, end } of byPic.values()) removeAfterAnimation(last, end, placed);
 }
 
 /**
@@ -135,6 +143,60 @@ export class DropLayers {
     this.pic = null;
     this.until = 0;
   }
+}
+
+/**
+ * What a commit moves (#30), worked out before its render while the old pops and box are still drawn: the drops it starts (and
+ * keeps), how a step's view comes in, and `play`, to run once the new state is rendered (lifts, the size crossfade, the promoted
+ * layers). Another tab's change and reduced motion move nothing; a step change starts no drop.
+ */
+export function planMotion(
+  before: State,
+  next: State,
+  { remote, root, stage, layers }: { remote: boolean; root: HTMLElement | null; stage: HTMLElement | null; layers: () => DropLayers },
+) {
+  const stepChange = next.step !== before.step;
+  const moving = !remote && !reducedMotion();
+  const morph = stepChange && !remote && StepSwap.morphs(root);
+  const entry: Entry = stepChange ? (remote ? null : morph ? 'morph' : 'swap') : before.entry;
+  let leaving: Ghost[] = [];
+  let resized: ReturnType<typeof captureBox> = null;
+  let drops = new Map(before.drops);
+  const started: number[] = [];
+  if (stepChange || remote || !next.box || !before.box) drops = new Map();
+  else if (next.box !== before.box) {
+    if (next.box.size !== before.box.size) {
+      // a size change on the same step: every pop is laid in afresh under the old box's fading copy; pops that come in with it (the
+      // "Make it a box of 24" pop, the pops an Undo brings back) drop once the crossfade is over
+      drops = new Map();
+      if (moving) {
+        resized = captureBox(stage);
+        const added = next.box.order.length - before.box.order.length;
+        if (added > 0) drops = new Map(dropDelays(next.box.order.slice(-added), CROSSFADE_MS));
+        started.push(...drops.values());
+      }
+    } else if (next.change) {
+      for (const { slot } of next.change.removed) drops.delete(slot);
+      if (moving) {
+        leaving = captureLeaving(root, next.change.removed);
+        for (const [slot, delay] of dropDelays(next.change.added)) {
+          drops.set(slot, delay);
+          started.push(delay);
+        }
+      }
+    }
+  }
+  return {
+    drops: drops as Drops,
+    entry,
+    morph,
+    play() {
+      playLeaving(leaving);
+      playCrossfade(resized, stage);
+      // the box's layers stay promoted until the last drop this change started is over
+      if (started.length) layers().hold(stage, started);
+    },
+  };
 }
 
 /** Before a render that changes the box size on the same step: a copy of the big box as drawn now, and where it is */
@@ -201,6 +263,9 @@ export type Entry = 'morph' | 'swap' | null;
 export class StepSwap {
   private running: ViewTransition | null = null;
 
+  /** `heading`: where focus goes back to if a tap during the morph (which lands on the transition's overlay) dropped it on <body> */
+  constructor(private heading: () => HTMLElement | null) {}
+
   /** Whether a step change now runs the morph: View Transitions supported and motion allowed */
   static morphs(root: HTMLElement | null) {
     return !!root && !reducedMotion() && typeof document.startViewTransition === 'function';
@@ -224,11 +289,9 @@ export class StepSwap {
     unname(root);
     root.setAttribute('data-vt', '');
     boxOnStep(root, from.step, from.size)?.setAttribute('data-vt-box', '');
-    let swapped = false;
+    let started = false;
     let watchdog = 0;
     const vt = document.startViewTransition(() => {
-      swapped = true;
-      clearTimeout(watchdog);
       root.querySelectorAll('[data-vt-box]').forEach((el) => el.removeAttribute('data-vt-box'));
       const now = update();
       // the box on screen now carries the name: the new state's box for this transition; for a skipped one's late callback, the
@@ -236,16 +299,25 @@ export class StepSwap {
       boxOnStep(root, now.step, now.size)?.setAttribute('data-vt-box', '');
     });
     this.running = vt;
-    // a tap never waits on the morph: if the browser hasn't run the swap this long after the tap (a busy or throttled page), the
-    // transition is skipped, and the swap happens at once
+    // a tap never waits on the morph: if it hasn't started this long after the tap (the swap not run, or the snapshots not taken: a
+    // busy or throttled page, a frozen screen), the transition is skipped and the new step simply shows (the callback still runs)
     watchdog = window.setTimeout(() => {
-      if (!swapped) vt.skipTransition();
+      if (!started) vt.skipTransition();
     }, SWAP_WAIT_MS);
-    // a skipped transition rejects `ready`: expected, not an error
-    vt.ready.catch(() => {});
+    vt.ready.then(
+      () => {
+        started = true;
+        clearTimeout(watchdog);
+      },
+      // a skipped transition rejects `ready`: expected, not an error
+      () => clearTimeout(watchdog),
+    );
     vt.finished.finally(() => {
       if (this.running === vt) this.running = null;
-      if (!this.running) unname(root);
+      if (this.running) return;
+      unname(root);
+      const heading = this.heading();
+      if (heading && (document.activeElement === document.body || !document.activeElement)) heading.focus({ preventScroll: true });
     });
   }
 }

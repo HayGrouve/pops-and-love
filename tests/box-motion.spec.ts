@@ -197,19 +197,32 @@ test.describe('step changes', { tag: '@desktop' }, () => {
   /** Spies on document.startViewTransition: how many were started, and whether the last one has finished */
   const spy = (page: Page) =>
     page.addInitScript(() => {
-      const w = window as unknown as { vt: { started: number; finished: boolean; skipped: number } };
-      w.vt = { started: 0, finished: true, skipped: 0 };
+      const w = window as unknown as { vt: { started: number; finished: boolean; skipped: number; ready: string } };
+      w.vt = { started: 0, finished: true, skipped: 0, ready: 'none' };
       const start = document.startViewTransition?.bind(document);
       if (!start) return;
       document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
         const vt = start(update);
         w.vt.started += 1;
         w.vt.finished = false;
-        vt.ready.catch(() => (w.vt.skipped += 1));
+        w.vt.ready = 'pending';
+        vt.ready.then(
+          () => (w.vt.ready = 'resolved'),
+          () => {
+            w.vt.ready = 'rejected';
+            w.vt.skipped += 1;
+          },
+        );
         vt.finished.then(() => (w.vt.finished = true));
         return vt;
       }) as typeof document.startViewTransition;
     });
+
+  /** The page's own clock, stopped: no timer runs (the 250 ms "morph never started" fallback among them) unless a test moves it */
+  const stopClock = async (page: Page) => {
+    await page.clock.install({ time: new Date('2026-11-26T08:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-11-26T08:00:01Z'));
+  };
 
   /** Clicks `selector` and reports, from inside the task that changes the heading (a MutationObserver), where focus was then */
   const focusAtSwap = (page: Page, selector: string) =>
@@ -234,43 +247,88 @@ test.describe('step changes', { tag: '@desktop' }, () => {
   }) => {
     const t = words('en');
     await spy(page);
+    await stopClock(page);
     await openBox(page, 'en');
     await finishAll(page); // the hero's own entrance, on load
-    // what already moves elsewhere (the flavour guide's own timed hint, say) is not the step change's doing
-    await page.evaluate(() => ((window as unknown as { moving: Set<Animation> }).moving = new Set(document.getAnimations())));
-    const at = await focusAtSwap(page, '#box .box__size:nth-child(2) .box__card');
+    // everything observed inside the task that swaps the step (a MutationObserver on the heading), so a slow machine changes nothing
+    const at = await page.evaluate(
+      () =>
+        new Promise<{ focused: boolean; running: boolean; root: string; named: string[]; outside: string[] }>((resolve) => {
+          const before = new Set(document.getAnimations()); // what already moved: not the step change's doing
+          const h = document.getElementById('box-title')!;
+          new MutationObserver((_, mo) => {
+            mo.disconnect();
+            const named = [...document.querySelectorAll('*')].map((el) => getComputedStyle(el).viewTransitionName).filter((n) => n !== 'none');
+            const outside = document
+              .getAnimations()
+              .filter((a) => !before.has(a))
+              .filter((a) => {
+                const effect = a.effect as KeyframeEffect;
+                if (effect.pseudoElement?.startsWith('::view-transition')) return !/\((box-pic|box-step)\)/.test(effect.pseudoElement);
+                return !(effect.target as Element | null)?.closest('#box');
+              })
+              .map((a) => String((a.effect as KeyframeEffect).pseudoElement ?? (a.effect as KeyframeEffect).target?.nodeName));
+            resolve({
+              focused: document.activeElement === h,
+              running: !(window as unknown as { vt: { finished: boolean } }).vt.finished,
+              root: getComputedStyle(document.documentElement).viewTransitionName,
+              named: named.sort(),
+              outside,
+            });
+          }).observe(h, { childList: true, characterData: true, subtree: true });
+          document.querySelector<HTMLElement>('#box .box__size:nth-child(2) .box__card')!.click();
+        }),
+    );
     expect(at.focused).toBe(true);
     expect(at.running).toBe(true); // before the transition's `finished`
-    // during the transition: the names are on the builder and its box only, never the page
-    const during = await page.evaluate(() => {
-      const named = [...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).viewTransitionName !== 'none');
-      const moving = (window as unknown as { moving: Set<Animation> }).moving;
-      const outside = document
-        .getAnimations()
-        .filter((a) => !moving.has(a))
-        .filter((a) => {
-          const effect = a.effect as KeyframeEffect;
-          if (effect.pseudoElement?.startsWith('::view-transition')) return !/\((box-pic|box-step)\)/.test(effect.pseudoElement);
-          const target = effect.target as Element | null;
-          // the flavour guide's hint and greeting, and the craft pictures fading in once decoded, run on their own, whatever the
-          // builder does
-          return a.playState === 'running' && target && !target.closest('#box, .pops, .craft');
-        })
-        .map((a) => String((a.effect as KeyframeEffect).pseudoElement ?? (a.effect as KeyframeEffect).target?.nodeName));
-      return {
-        root: getComputedStyle(document.documentElement).viewTransitionName,
-        named: named.map((el) => [el.className, getComputedStyle(el).viewTransitionName]),
-        outside,
-      };
-    });
-    expect(during.root).toBe('none');
-    expect(during.named.map(([, name]) => name).sort()).toEqual(['box-pic', 'box-step']);
-    expect(during.outside).toEqual([]);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { vt: { finished: boolean } }).vt.finished)).toBe(true);
-    expect(await page.evaluate(() => (window as unknown as { vt: { started: number } }).vt.started)).toBe(1);
+    // the names are on the builder and its box only, never the page
+    expect(at.root).toBe('none');
+    expect(at.named).toEqual(['box-pic', 'box-step']);
+    expect(at.outside).toEqual([]);
+    const vt = () => page.evaluate(() => (window as unknown as { vt: { finished: boolean; ready: string; started: number } }).vt);
+    await expect.poll(async () => (await vt()).ready).toBe('resolved'); // the morph really ran, not skipped
+    await expect.poll(async () => (await vt()).finished).toBe(true);
+    expect((await vt()).started).toBe(1);
     await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '12'));
+    await expect(heading(page)).toBeFocused();
     // the names go with the transition
     expect(await page.evaluate(() => document.querySelectorAll('[data-vt], [data-vt-box]').length)).toBe(0);
+  });
+
+  test('a morph that hasn\'t started 250 ms after the tap is given up: the new step shows, with focus on its heading', async ({ page }) => {
+    const t = words('en');
+    // a browser that never gets round to the transition: the swap runs only when it is skipped
+    await page.addInitScript(() => {
+      document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+        let done = () => {};
+        let skip: (reason: unknown) => void = () => {};
+        const finished = new Promise<void>((resolve) => (done = resolve));
+        const ready = new Promise<void>((_, reject) => (skip = reject));
+        let ran = false;
+        return {
+          ready,
+          finished,
+          updateCallbackDone: finished,
+          types: new Set<string>(),
+          skipTransition() {
+            if (ran) return;
+            ran = true;
+            void update();
+            skip(new DOMException('Skipped', 'AbortError'));
+            done();
+          },
+        } as unknown as ViewTransition;
+      }) as typeof document.startViewTransition;
+    });
+    await stopClock(page);
+    await openBox(page, 'en');
+    await page.evaluate(() => document.querySelector<HTMLElement>('#box .box__size:nth-child(1) .box__card')!.click());
+    await page.clock.runFor(240);
+    await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
+    await page.clock.runFor(20);
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toBeFocused();
+    await expect(section(page).locator('.box__fill')).toBeVisible();
   });
 
   test('without View Transitions: step changes swap at once and focus still lands on the heading @engines', async ({ page }) => {
@@ -289,31 +347,25 @@ test.describe('step changes', { tag: '@desktop' }, () => {
   test('two step changes in quick succession end on the second, with focus on its heading and the step bar matching', async ({ page }) => {
     const t = words('en');
     await spy(page);
+    await stopClock(page);
     await openBox(page, 'en');
     await choose(page, 'en', 6);
     await fillWith(page, 'en', 'lemon');
-    // "See your box", then "Change flavours" the moment step 3 is there: the first transition is still running (well within
-    // 100 ms of its swap), so the second skips it
-    const second = await page.evaluate(
+    // "See your box", then "Change flavours" in the very task that shows step 3: the first transition is still running, so the
+    // second skips it
+    const firstRunning = await page.evaluate(
       () =>
-        new Promise<{ afterSwap: number; firstRunning: boolean }>((resolve) => {
-          document.querySelector<HTMLElement>('#box .box__go')!.click();
-          const wait = () => {
-            const back = document.querySelector<HTMLElement>('#box .box__change .box__textbtn');
-            if (!back) return requestAnimationFrame(wait);
-            const t0 = performance.now();
-            const firstRunning = !(window as unknown as { vt: { finished: boolean } }).vt.finished;
-            back.click();
-            resolve({ afterSwap: performance.now() - t0, firstRunning });
-          };
+        new Promise<boolean>((resolve) => {
           new MutationObserver((_, mo) => {
             mo.disconnect();
-            wait();
+            const running = !(window as unknown as { vt: { finished: boolean } }).vt.finished;
+            document.querySelector<HTMLElement>('#box .box__change .box__textbtn')!.click();
+            resolve(running);
           }).observe(document.getElementById('box-title')!, { childList: true, characterData: true, subtree: true });
+          document.querySelector<HTMLElement>('#box .box__go')!.click();
         }),
     );
-    expect(second.firstRunning).toBe(true);
-    expect(second.afterSwap).toBeLessThan(100);
+    expect(firstRunning).toBe(true);
     await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
     await expect(heading(page)).toBeFocused();
     await expect(section(page).locator('.box__steps [aria-current="step"]')).toContainText(t.box.steps.labels[1]);
@@ -323,6 +375,47 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     expect(await page.evaluate(() => (window as unknown as { vt: { started: number } }).vt.started)).toBe(3);
     // the step-3 settle went with step 3
     expect((await animations(page, '#box, #box *')).filter((a) => a.name === 'box-present')).toEqual([]);
+  });
+
+  test('two step changes in one task ("See your box" and the step bar\'s "Fill it") end on the second, focus on its heading', async ({ page }) => {
+    const t = words('en');
+    await spy(page);
+    await stopClock(page);
+    await openBox(page, 'en');
+    await choose(page, 'en', 6);
+    await fillWith(page, 'en', 'lemon');
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#box .box__go')!.click();
+      document.querySelectorAll<HTMLElement>('#box .box__steps button')[1].click();
+    });
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toBeFocused();
+    await expect(section(page).locator('.box__steps [aria-current="step"]')).toContainText(t.box.steps.labels[1]);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { vt: { finished: boolean } }).vt.finished)).toBe(true);
+    await expect(section(page).locator('.box__fill')).toBeVisible();
+    await expect(section(page).locator('.box__done')).toHaveCount(0);
+  });
+
+  test('a tap that lands on the morph\'s overlay leaves focus on the heading, not <body>', async ({ page }) => {
+    await spy(page);
+    await stopClock(page);
+    await openBox(page, 'en');
+    // focus dropped on <body> during the morph, right after the swap, as a tap on the overlay does
+    const running = await page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          new MutationObserver((_, mo) => {
+            mo.disconnect();
+            (document.activeElement as HTMLElement | null)?.blur();
+            resolve(!(window as unknown as { vt: { finished: boolean } }).vt.finished);
+          }).observe(document.getElementById('box-title')!, { childList: true, characterData: true, subtree: true });
+          document.querySelector<HTMLElement>('#box .box__size:nth-child(2) .box__card')!.click();
+        }),
+    );
+    expect(running).toBe(true);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { vt: { finished: boolean } }).vt.finished)).toBe(true);
+    await expect(heading(page)).toBeFocused();
   });
 
   test('step 3: the summary and the send buttons are there and clickable on the first frame; the box settles after the morph', async ({
@@ -337,10 +430,12 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     const first = await animations(page, '#box .box__send, #box .box__send *');
     expect(first).toEqual([]);
     expect(await section(page).locator('.box__send').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-    const settle = await animations(page, '#box .box__done .box__pic, #box .box__done .box__bigprice');
+    const settle = await animations(page, '#box .box__done .box__pic, #box .box__done .box__bigprice, #box .box__done .box__stage .box__pricenote');
+    // the price (and its note) rises from the swap, 0.3 s; the box settles once the morph is over
     expect(settle.map((a) => [a.name, a.duration, a.delay]).sort()).toEqual([
       ['box-present', 600, 400],
-      ['rise', 450, 550],
+      ['rise', 300, 0],
+      ['rise', 300, 0],
     ]);
     await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeEnabled();
     // a step change during the settle cancels it
@@ -356,9 +451,10 @@ test.describe('the section’s reveal', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await choose(page, 'en', 12);
     await add(page, 'en', 'raspberry', 'lemon');
-    await page.clock.install(); // the 1.5 s "show it anyway" timer stays put
+    await page.clock.install({ time: new Date('2026-11-26T08:00:00Z') });
     await page.goto('/en');
     await expect(section(page).locator('.box__fill')).toBeVisible();
+    await page.clock.pauseAt(new Date('2026-11-26T08:00:30Z')); // the 1.5 s "show it anyway" timer can't fire
     await page.evaluate(() => scrollBy({ top: document.getElementById('box')!.getBoundingClientRect().top - innerHeight - 80, behavior: 'instant' }));
     const blocks = section(page).locator('#box-title, .box__stage, .box__panel');
     await expect(section(page).locator('[data-rise].wait:not(.in)')).toHaveCount(3);
@@ -437,7 +533,22 @@ test.describe('reduced motion', () => {
         }) as typeof document.startViewTransition;
     });
 
-  test('nothing moves but the price flash, which fades in opacity only over 1.8 s; no View Transition; the section shows at once @engines @desktop', async ({
+  test('the reduced-motion swap: no View Transition, an instant step change, focus on the heading, the section shown at once @engines @desktop', async ({
+    page,
+  }) => {
+    await countVT(page);
+    await openBox(page, 'en');
+    await expect(section(page).locator('.wait')).toHaveCount(0);
+    const swapped = await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#box .box__size:nth-child(1) .box__card')!.click();
+      return [!!document.querySelector('#box .box__fill'), document.activeElement?.id];
+    });
+    expect(swapped).toEqual([true, 'box-title']);
+    expect((await animations(page, '#box, #box *')).filter((a) => !a.cls.includes('box__flash'))).toEqual([]);
+    expect(await page.evaluate(() => (window as unknown as { vtCalls: number }).vtCalls)).toBe(0);
+  });
+
+  test('nothing moves but the price flash, which fades in opacity only over 1.8 s', { tag: '@desktop' }, async ({
     page,
   }) => {
     await countVT(page);
@@ -483,7 +594,10 @@ test.describe('reduced motion', () => {
           document.querySelector<HTMLElement>('#box .box__go')!.click();
           requestAnimationFrame(() => {
             const next = scrollY;
-            setTimeout(() => resolve([from, next, scrollY]), 300);
+            // and still there a few frames on (a smooth scroll would still be moving)
+            let frames = 0;
+            const look = () => (++frames < 6 ? requestAnimationFrame(look) : resolve([from, next, scrollY]));
+            requestAnimationFrame(look);
           });
         }),
     );

@@ -146,7 +146,7 @@ for (const locale of locales) {
 
     // #30: the section rises like How to order, the heading then the three size cards on the 70 ms stagger: hidden only while
     // it is just below the fold and about to scroll in (components/box/hooks.ts useRise), then risen
-    test('the section reveals with the site\'s data-rise: the heading, then the three cards', async ({ page }) => {
+    test('the section reveals with the site\'s data-rise: the heading, then the three cards', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(section(page).locator('#box-title[data-rise]')).toHaveCount(1);
       const cards = section(page).locator('.box__sizes [data-rise]');
