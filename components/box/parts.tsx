@@ -138,7 +138,10 @@ export function FullNote({ box, flavour, t, onSizeUp }: { box: Box; flavour: Fla
   );
 }
 
-/** An undo note (#27 item 13; ruling 11) under the heading, for a size change or "Start over": its text and Undo, untimed */
+/**
+ * An undo note (#27 item 13; ruling 11) for a size change or "Start over": its text and Undo, untimed. In the builder's one note
+ * slot (BoxBuilder.tsx boxNote): under the heading on step 1, at the top of the right-hand column on steps 2 and 3.
+ */
 export function UndoNote({ note, t, onUndo }: { note: Exclude<Note, { kind: 'full' }>; t: BoxWords; onUndo: () => void }) {
   return (
     <p className="box__note" data-note={note.kind}>

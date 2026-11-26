@@ -44,8 +44,9 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps li.is-current button::after{box-shadow:inset 0 0 0 1px var(--accent)}
 .box__steps li.is-off{opacity:.5}
 
-/* Notes: the restored line and the undo notes (one place, under the heading) and the box-full note (under its flavour). Plain text
-   with one small framed button, its icon before the words; a rose edge like the bubbles' strip */
+/* Notes: the restored line and the undo notes (one slot: under the heading on step 1, atop the right-hand column on steps 2 and 3)
+   and the box-full note (under its flavour). Plain text with one small framed button (Undo and Start over with their icons before
+   the words); a rose edge like the bubbles' strip */
 .box__note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;width:fit-content;max-width:min(62ch,100%);margin-top:16px;padding:10px 16px;background:var(--surface-1);font-size:16px;line-height:1.45;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
 .box__note--full{margin:0 0 12px}
 .box__notebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-block:-4px;padding:4px 12px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
