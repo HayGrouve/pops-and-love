@@ -28,13 +28,14 @@ import {
 
 /*
  * Create your box, the flow (#25 flow C with #27's rules and the build spec's rulings), on the sample build (issue #31,
- * box-flow.spec.ts). Desktop Chromium and the phone run everything; Firefox and WebKit only the @engines happy paths.
+ * box-flow.spec.ts). Desktop Chromium runs everything; the phone what its width changes (rules that don't depend on it are @desktop,
+ * #31's first cut for the CI budget); Firefox and WebKit only the @engines happy paths.
  * Strings come from the dictionaries through lib/box-text; boxes are built with lib/box.
  */
 
 const tallyText = (page: Page) => section(page).locator('.box__stage .box__tallytext');
 
-test.describe('step 1', () => {
+test.describe('step 1', { tag: '@desktop' }, () => {
   for (const locale of ['en', 'bg'] as const) {
     test(`${locale}: three cards with their from-prices, nothing preselected, a card goes to step 2`, async ({ page }) => {
       const t = words(locale);
@@ -96,7 +97,7 @@ test.describe('filling', () => {
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-flavour', 'caramel');
   });
 
-  test('a shortcut gives one flash for the whole change', async ({ page }) => {
+  test('a shortcut gives one flash for the whole change', { tag: '@desktop' }, async ({ page }) => {
     await openBox(page, 'en');
     await choose(page, 'en', 6);
     await add(page, 'en', 'raspberry');
@@ -135,7 +136,7 @@ test.describe('a full box', () => {
     await expect(section(page).locator('.box__note--full')).toHaveCount(0);
   });
 
-  test('a full 24 offers no bigger box; the note goes with the next change', async ({ page }) => {
+  test('a full 24 offers no bigger box; the note goes with the next change', { tag: '@desktop' }, async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await choose(page, 'en', 24);
@@ -149,7 +150,7 @@ test.describe('a full box', () => {
   });
 });
 
-test.describe('shortcuts', () => {
+test.describe('shortcuts', { tag: '@desktop' }, () => {
   test('Fill opens six discs and fills; Mix fills evenly; Clear empties with an undo note after the shortcuts', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
@@ -178,7 +179,7 @@ test.describe('shortcuts', () => {
   });
 });
 
-test.describe('size change mid-way', () => {
+test.describe('size change mid-way', { tag: '@desktop' }, () => {
   test('down: the undo note under the heading names what came out; Undo restores. Up keeps every pop.', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
@@ -202,7 +203,7 @@ test.describe('size change mid-way', () => {
   });
 });
 
-test.describe('step bar', () => {
+test.describe('step bar', { tag: '@desktop' }, () => {
   test('jumps to reached steps; unreached ones are aria-disabled and do nothing', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
@@ -221,8 +222,9 @@ test.describe('step bar', () => {
 });
 
 test.describe('step 3', () => {
+  // Firefox and WebKit take the English path only (#31's second cut for the CI budget); Chromium and the phone take both
   for (const locale of ['en', 'bg'] as const) {
-    test(`${locale}: the big price, the summary, the finish buttons and the way back @engines`, async ({ page, browserName }) => {
+    test(`${locale}: the big price, the summary, the finish buttons and the way back${locale === 'en' ? ' @engines' : ''}`, async ({ page, browserName }) => {
       const t = words(locale);
       await page.clock.install();
       await openBox(page, locale);
@@ -324,6 +326,9 @@ test.describe('the picture', { tag: '@desktop' }, () => {
       // empty two slots
       await tapSlot(page, size, 1);
       await tapSlot(page, size, size - 1);
+      // the picture at rest: the pointer off the pops (a hovered pop lifts a little) and every drop, lift and hover run to its end
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       const pic = section(page).locator('.box__stage .boxpic');
       const rect = (await pic.boundingBox())!;
       expect(rect.width / rect.height).toBeCloseTo((x1 - x0) / (y1 - y0), 2);
@@ -462,7 +467,7 @@ test.describe('without scripts', { tag: '@desktop' }, () => {
   }
 });
 
-test('an add says what changed in #box-live', async ({ page }) => {
+test('an add says what changed in #box-live', { tag: '@desktop' }, async ({ page }) => {
   const t = words('bg');
   await openBox(page, 'bg');
   await choose(page, 'bg', 12);

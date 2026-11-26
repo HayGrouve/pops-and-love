@@ -50,7 +50,8 @@ function reveal(): Cleanup | void {
     inside.observe(el);
     timers.push(window.setTimeout(show, 1500, el));
   });
-  document.querySelectorAll('[data-rise]').forEach((el) => near.observe(el));
+  // the builder's blocks (#box) rise by its own hook (components/box/hooks.ts useRise): hydration and a restored box render them afresh
+  document.querySelectorAll('[data-rise]:not(#box *)').forEach((el) => near.observe(el));
   return () => {
     near.disconnect();
     inside.disconnect();
