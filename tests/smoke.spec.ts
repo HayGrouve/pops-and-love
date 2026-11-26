@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { bg } from '../dictionaries/bg';
 import { en } from '../dictionaries/en';
+import type { GuideTarget } from '../dictionaries';
 
 const pages = [
   { path: '/bg', lang: 'bg', t: bg },
@@ -235,6 +236,88 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
   await page.keyboard.press('Enter');
   await expect(bubble).toBeHidden();
   await expect(ball).toBeFocused();
+});
+
+/* -- The hero's one button, and the guide: the "next section" link at the bottom right (components/Guide.tsx) -- */
+
+for (const { path, t } of pages) {
+  test(`${path}: the hero has one call to action, down to the flavours`, async ({ page }) => {
+    await page.goto(path);
+    const links = page.locator('.hero a');
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveText(t.hero.cta);
+    await expect(links).toHaveAttribute('href', '#flavours');
+    await expect(links).toHaveClass(/\bbtn\b/);
+    await hydrated(page);
+    await links.click();
+    await expect(page).toHaveURL(new RegExp(`${path}#flavours$`));
+    await expect(page.locator('#flavours-title')).toBeInViewport();
+  });
+
+  test(`${path}: the guide names the next section, takes the visitor through every one in turn and goes at the end`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // each step a jump
+    await page.goto(path);
+    await hydrated(page);
+    const ids: GuideTarget[] = ['flavours', 'craft', 'how', ...((await page.locator('#box').count()) ? (['box'] as const) : []), 'order'];
+    const guide = page.getByRole('link', { name: t.guide.next.replace('{label}', t.guide.labels.flavours) });
+    await expect(guide).toBeVisible();
+    await expect(guide).toHaveClass(/\bguide\b/);
+    const link = page.locator('.guide');
+    for (const [i, id] of ids.entries()) {
+      const label = t.guide.labels[id];
+      await expect(link).toHaveAttribute('href', `#${id}`);
+      await expect(link).toHaveAttribute('aria-label', t.guide.next.replace('{label}', label));
+      await expect(link).toContainText(label, { useInnerText: false });
+      // where the box builder is under the guide's place, it steps aside (it never covers one of the builder's controls); the
+      // visitor scrolls on by hand there, and it comes back once the builder has gone by
+      if (!(await link.isVisible())) {
+        await expect(link).not.toHaveAttribute('data-shown');
+        await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView());
+      } else {
+        await link.click();
+      }
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      if (i < ids.length - 1) await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+    // the call section: nowhere further to go
+    await expect(link).toBeHidden();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(link).toBeHidden();
+    // and back at the top it starts over
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', '#flavours');
+  });
+}
+
+test('the guide follows the scroll by hand, and steps aside for the box builder', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en');
+  await hydrated(page);
+  const link = page.locator('.guide');
+  const withBox = (await page.locator('#box').count()) > 0;
+  await page.locator('#how').evaluate((el) => el.scrollIntoView());
+  await expect(link).toHaveAttribute('href', withBox ? '#box' : '#order');
+  await page.locator('#craft').evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 0.2 * innerHeight));
+  await expect(link).toHaveAttribute('href', '#how');
+  if (!withBox) return;
+  // the builder's area across the guide's corner: the guide is gone, and out of the tab order
+  const box = page.locator('.box__in');
+  await box.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2));
+  await expect(link).toBeHidden();
+  await expect(link).toHaveAttribute('tabindex', '-1');
+});
+
+test('without scripts there is no guide, and the hero still goes to the flavours', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/en');
+  await expect(page.locator('.guide')).toHaveCount(0);
+  await page.locator('.hero a.btn').click();
+  await expect(page.locator('#flavours-title')).toBeInViewport();
+  await context.close();
 });
 
 /* -- The craft section: the pop that opens with the scroll (components/PageEffects.tsx craft, "3. Craft" in app/globals.css) -- */

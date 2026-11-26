@@ -669,6 +669,33 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 }
 @media print{.netbar{display:none}}
 
+/* ===== The guide (components/Guide.tsx): the "next section" link at the bottom right. Not part of the prototype. =====
+   Quiet, so it never competes with the one rose button on each screen: a small dark tab in the card's tone, a hairline round it,
+   the page's 5px corners, its label in the condensed face in capitals like the edge pages' labels, and the down arrow in the
+   accent. It stands on the gutter, clear of the home indicator (safe area). It fades and drops a few pixels away where it has
+   nowhere to go (data-shown off), and a new label rises into place. Phones (on their side too, where the pinned craft section's
+   note reaches the corner) show the arrow alone, a 44px square, the label
+   opening out beside it for a moment when the target changes (data-peek) and while it has keyboard focus. */
+.guide{position:fixed;z-index:6;right:var(--gutter);bottom:calc(clamp(16px,2.2 * var(--u),32px) + env(safe-area-inset-bottom));display:inline-flex;align-items:center;min-height:44px;padding:0 13px 0 16px;border:1px solid var(--hairline);background:rgba(42,20,32,.86);color:var(--text);font-family:var(--label);font-size:16px;font-weight:700;letter-spacing:.12em;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 18px 36px -18px rgba(8,2,5,.9);border-radius:var(--radius);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);opacity:0;visibility:hidden;translate:0 10px;transition:opacity .35s var(--ease),translate .45s var(--ease),visibility 0s linear .45s,border-color .25s,padding .4s var(--ease)}
+.guide[data-shown]{opacity:1;visibility:visible;translate:none;transition-delay:0s}
+.guide:hover{border-color:var(--control-border)}
+.guide__label{display:block;max-width:14em;margin-right:10px;overflow:hidden;padding-block:2px;transition:max-width .45s var(--ease),margin .45s var(--ease),opacity .3s}
+.guide .icon{width:18px;height:18px;color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){
+  .guide__label{animation:guide-label .45s var(--ease) both}
+  .guide .icon{transition:translate .35s var(--ease)}
+  .guide:hover .icon{translate:0 3px} /* the arrow nods the way it goes, like the links' */
+}
+@media (prefers-reduced-motion:reduce){
+  .guide{translate:none}
+}
+@keyframes guide-label{from{opacity:0;translate:0 5px}}
+@media (max-width:640px),(max-height:520px) and (orientation:landscape){ /* phones, upright or on their side */
+  .guide{padding:0 12px;font-size:15px}
+  .guide:not([data-peek]):not(:focus-visible) .guide__label{max-width:0;margin-right:0;opacity:0}
+}
+@media print{.guide{display:none}}
+
 /* ===== Icons (components/Icon.tsx). Not part of the prototype; added so the eye can find its way down the page. =====
    One line set in currentColor, sized in em where it sits in text, so it follows the type at every width.
    - Wayfinding next to words: the nav's and the footer's links (the same icon for the same place in both), buttons, the hero's link, the steps' titles, the contact links, the craft note.
