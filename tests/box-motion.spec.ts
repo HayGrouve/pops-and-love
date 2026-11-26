@@ -236,19 +236,24 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await spy(page);
     await openBox(page, 'en');
     await finishAll(page); // the hero's own entrance, on load
+    // what already moves elsewhere (the flavour guide's own timed hint, say) is not the step change's doing
+    await page.evaluate(() => ((window as unknown as { moving: Set<Animation> }).moving = new Set(document.getAnimations())));
     const at = await focusAtSwap(page, '#box .box__size:nth-child(2) .box__card');
     expect(at.focused).toBe(true);
     expect(at.running).toBe(true); // before the transition's `finished`
     // during the transition: the names are on the builder and its box only, never the page
     const during = await page.evaluate(() => {
       const named = [...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).viewTransitionName !== 'none');
+      const moving = (window as unknown as { moving: Set<Animation> }).moving;
       const outside = document
         .getAnimations()
+        .filter((a) => !moving.has(a))
         .filter((a) => {
           const effect = a.effect as KeyframeEffect;
           if (effect.pseudoElement?.startsWith('::view-transition')) return !/\((box-pic|box-step)\)/.test(effect.pseudoElement);
           const target = effect.target as Element | null;
-          return a.playState === 'running' && target && !target.closest('#box');
+          // the flavour guide's hint and greeting run on their own timers, whatever the builder does
+          return a.playState === 'running' && target && !target.closest('#box') && !target.closest('.pops');
         })
         .map((a) => String((a.effect as KeyframeEffect).pseudoElement ?? (a.effect as KeyframeEffect).target?.nodeName));
       return {
@@ -286,22 +291,28 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await choose(page, 'en', 6);
     await fillWith(page, 'en', 'lemon');
-    // "See your box", then "Change flavours" as soon as step 3 is there (well within 100 ms)
-    const gap = await page.evaluate(
+    // "See your box", then "Change flavours" the moment step 3 is there: the first transition is still running (well within
+    // 100 ms of its swap), so the second skips it
+    const second = await page.evaluate(
       () =>
-        new Promise<number>((resolve) => {
-          const t0 = performance.now();
+        new Promise<{ afterSwap: number; firstRunning: boolean }>((resolve) => {
           document.querySelector<HTMLElement>('#box .box__go')!.click();
           const wait = () => {
             const back = document.querySelector<HTMLElement>('#box .box__change .box__textbtn');
             if (!back) return requestAnimationFrame(wait);
+            const t0 = performance.now();
+            const firstRunning = !(window as unknown as { vt: { finished: boolean } }).vt.finished;
             back.click();
-            resolve(performance.now() - t0);
+            resolve({ afterSwap: performance.now() - t0, firstRunning });
           };
-          wait();
+          new MutationObserver((_, mo) => {
+            mo.disconnect();
+            wait();
+          }).observe(document.getElementById('box-title')!, { childList: true, characterData: true, subtree: true });
         }),
     );
-    expect(gap).toBeLessThan(100);
+    expect(second.firstRunning).toBe(true);
+    expect(second.afterSwap).toBeLessThan(100);
     await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
     await expect(heading(page)).toBeFocused();
     await expect(section(page).locator('.box__steps [aria-current="step"]')).toContainText(t.box.steps.labels[1]);
