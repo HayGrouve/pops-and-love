@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { bg } from '../dictionaries/bg';
 import { en } from '../dictionaries/en';
 
@@ -484,8 +484,12 @@ test.describe('on a tall screen', () => {
 test('a glide past the craft section leaves it open', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  await page.locator('.hero a.btn[href="#how"]').click(); // glides to "How to order", over the section
-  await expect(page.locator('#how-title')).toBeInViewport();
+  // the hero's button glides over the section to "How to order", below the craft
+  const button = page.locator('.hero a.btn[href^="#"]').first();
+  const target = await button.getAttribute('href');
+  expect(target).toBe('#how');
+  await button.click();
+  await expect(page.locator(`${target}-title`)).toBeInViewport();
   await expect(page.locator(craft.figure)).not.toBeInViewport();
   await craftIsOpen(page); // open where it now is, above the screen, whether or not its pictures were in as it went by
   await toCraft(page); // and when it is scrolled back to
@@ -605,13 +609,33 @@ test('with reduced motion nothing is hidden for a scroll reveal and the hero doe
 
 test('no console errors or CSP violations on any page', async ({ page }) => {
   const problems = await watch(page);
+  // images still loading: going on to the next page would cut them off, which Firefox reports from the service worker as an error
+  const loading = new Set<Request>();
+  page.on('request', (request) => {
+    if (request.resourceType() === 'image') loading.add(request);
+  });
+  page.on('requestfinished', (request) => loading.delete(request));
+  page.on('requestfailed', (request) => loading.delete(request));
   for (const [path, status] of documents) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(status);
     await page.waitForLoadState('networkidle');
-    // scroll through, so the lazy images and the effects below the fold load too
+    // scroll through, so the lazy images and the effects below the fold load too. The second networkidle above would return at
+    // once (the page reached it already), so wait for the end of the page and for the images the scroll asked for.
     await page.mouse.wheel(0, 20_000);
-    await page.waitForLoadState('networkidle');
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+          const inView = [...document.images].filter((img) => {
+            const box = img.getBoundingClientRect();
+            return box.bottom > 0 && box.top < innerHeight && box.width > 0;
+          });
+          return end && inView.every((img) => img.complete);
+        }),
+      )
+      .toBe(true);
+    await expect.poll(() => loading.size).toBe(0);
   }
   expect(problems).toEqual([]);
 });

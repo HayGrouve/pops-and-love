@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { NextConfig } from 'next';
+import { buildPriceMode } from './lib/prices';
 
 /* The fonts and photographs in public/ keep stable names (a changed file gets a new name), so browsers and the CDN may keep
    them for a year without asking again. */
@@ -105,9 +106,20 @@ const security = [
 ];
 
 const nextConfig: NextConfig = {
+  /* NEXT_DIST_DIR lets CI build the site twice side by side: `pnpm build` into .next (the sample build, as previews see it) and
+     `NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build` (the hidden build, as production sees it), each served by its
+     own `next start` (playwright.config.ts). Unset everywhere else, Vercel included: the default .next. */
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   pageExtensions: dev ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'],
   env: { NEXT_PUBLIC_BUILD_ID: buildId() },
+  /* Create your box in hidden price mode (production before the prices are confirmed): the section renders nothing, and its
+     builder is swapped for a stub that renders nothing either, so production's scripts and styles (components/box/box.css comes
+     with the builder) carry none of it until the flip. Turbopack only (`next build`'s default here): a webpack build would ignore
+     this alias, and tests/box-flag-off.spec.ts, which checks every script and stylesheet the hidden pages load, would catch it. */
+  ...(buildPriceMode() === 'hidden' && {
+    turbopack: { resolveAlias: { '@/components/BoxBuilder': './components/BoxBuilderHidden.tsx' } },
+  }),
   experimental: {
     // app/global-not-found.tsx: the root layout sits under [locale], so unmatched URLs need their own document
     globalNotFound: true,

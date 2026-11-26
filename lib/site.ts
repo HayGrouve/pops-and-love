@@ -38,6 +38,62 @@ export const BRAND_TEXT = '#F4E6DF';
  * always changes; Vercel exposes the deployed commit's SHA but not its date, and its shallow clone has no history to ask.
  */
 export const CONTENT_UPDATED = {
-  home: '2026-11-25',
-  privacy: '2026-11-24',
+  home: '2026-11-26',
+  privacy: '2026-11-26',
 } as const;
+
+/* -- Order channels (#24): the messaging apps the owners take box summaries on, listed once for the whole site -- */
+
+export type OrderChannelId = 'viber' | 'whatsapp';
+
+export interface OrderChannel {
+  id: OrderChannelId;
+  /** The app's name, never translated */
+  name: string;
+  /** Who runs it, for the privacy paragraph: "Viber (Rakuten Viber)" */
+  company: string;
+}
+
+/**
+ * The order channels, lead first. Removing one here removes it from the finish step, the call section's links, the privacy
+ * paragraph and the "Viber didn't open?" wording. Whether 0878 837 052 is on each is an owner fact still open (#24).
+ */
+export const ORDER_CHANNELS: readonly OrderChannel[] = [
+  { id: 'viber', name: 'Viber', company: 'Rakuten Viber' },
+  { id: 'whatsapp', name: 'WhatsApp', company: 'Meta' },
+];
+
+/** Viber's chat with the bakery, empty (Viber can't prefill a chat with a personal number). The `+` is sent as `%2B`; the real-device
+    check may change that (#31 decision 4), and channels.spec.ts pins it. */
+export function viberChatUrl(phone: string = CONTACT.telephone): string {
+  return `viber://chat?number=${encodeURIComponent(phone)}`;
+}
+
+/** WhatsApp's chat with the bakery, prefilled with `text` when given (the box summary), percent-encoded */
+export function whatsappUrl(text?: string, phone: string = CONTACT.telephone): string {
+  const chat = `https://wa.me/${phone.replace(/^\+/, '')}`;
+  return text === undefined ? chat : `${chat}?text=${encodeURIComponent(text)}`;
+}
+
+export function telUrl(phone: string = CONTACT.telephone): string {
+  return `tel:${phone}`;
+}
+
+/** An order channel's plain chat link, with no summary: the call section's links row */
+export function channelChatUrl(id: OrderChannelId): string {
+  return id === 'viber' ? viberChatUrl() : whatsappUrl();
+}
+
+/** The finish step's buttons in order: the order channels (Viber leads: copy, then open the chat), then Call and Copy */
+export type FinishAction = OrderChannelId | 'call' | 'copy';
+
+export function finishActions(channels: readonly OrderChannel[] = ORDER_CHANNELS): FinishAction[] {
+  return [...channels.map((channel) => channel.id), 'call', 'copy'];
+}
+
+/** The call section's links row with prices confirmed (#24): the order channels, then email, Instagram and TikTok */
+export type CallSectionLink = OrderChannelId | 'email' | 'instagram' | 'tiktok';
+
+export function callSectionLinks(channels: readonly OrderChannel[] = ORDER_CHANNELS): CallSectionLink[] {
+  return [...channels.map((channel) => channel.id), 'email', 'instagram', 'tiktok'];
+}

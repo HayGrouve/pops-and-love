@@ -1,0 +1,111 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Bakery",
+      "@id": "http://localhost:3000/#bakery",
+      "name": "Pops and Love",
+      "url": "http://localhost:3000",
+      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона.",
+      "email": "popsandlove@gmail.com",
+      "telephone": "+359878837052",
+      "sameAs": [
+        "https://www.instagram.com/popsandlovee/",
+        "https://www.tiktok.com/@popsandlovee"
+      ],
+      "image": "http://localhost:3000/img/pop-10-hero-flavours-1200.webp",
+      "logo": "http://localhost:3000/icons/icon-512.png",
+      "areaServed": {
+        "@type": "Country",
+        "name": "Bulgaria"
+      },
+      "knowsLanguage": [
+        "bg",
+        "en"
+      ],
+      "hasMenu": {
+        "@type": "Menu",
+        "@id": "http://localhost:3000/bg#menu",
+        "name": "Pops and Love",
+        "url": "http://localhost:3000/bg#flavours",
+        "inLanguage": "bg",
+        "hasMenuSection": {
+          "@type": "MenuSection",
+          "name": "Нашите вкусове",
+          "description": "Комбинирай ги, както пожелаеш – в кутии по 6, 12 или 24 броя.",
+          "hasMenuItem": [
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-raspberry",
+              "name": "Малина",
+              "description": "Свежа малина, бял шоколад",
+              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-blueberry",
+              "name": "Боровинка",
+              "description": "Горски боровинки, ванилов крем",
+              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-caramel",
+              "name": "Солен карамел",
+              "description": "Карамел, морска сол",
+              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-strawberry",
+              "name": "Ягода със сметана",
+              "description": "Узрели ягоди, бита сметана",
+              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-vanilla",
+              "name": "Ванилия",
+              "description": "Истинска ванилия и нищо друго",
+              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-lemon",
+              "name": "Лимон",
+              "description": "Лимонов крем, мек пандишпан",
+              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "http://localhost:3000/#website",
+      "name": "Pops and Love",
+      "url": "http://localhost:3000",
+      "inLanguage": [
+        "bg",
+        "en"
+      ],
+      "publisher": {
+        "@id": "http://localhost:3000/#bakery"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "http://localhost:3000/bg#webpage",
+      "url": "http://localhost:3000/bg",
+      "name": "Pops and Love | Ръчно правени кейк попс по поръчка в България",
+      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии по 6, 12 или 24 броя и поръчай по телефона.",
+      "inLanguage": "bg",
+      "isPartOf": {
+        "@id": "http://localhost:3000/#website"
+      },
+      "about": {
+        "@id": "http://localhost:3000/#bakery"
+      }
+    }
+  ]
+}

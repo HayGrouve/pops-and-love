@@ -3,18 +3,21 @@ import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { Footer, Header } from '@/components/Home';
 import { PageEffects } from '@/components/PageEffects';
-import { getDictionary, type PrivacyItem } from '@/dictionaries';
+import { buildPriceMode } from '@/lib/prices';
+import type { PrivacyItem } from '@/dictionaries';
 import { htmlLang, isLocale } from '@/lib/i18n';
+import { pageDictionary } from '@/lib/page-copy';
 import { pageMetadata } from '@/lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '@/lib/site';
 
 /* The privacy notice, /bg/privacy and /en/privacy: the home page's nav and footer around a plain text page (the .legal block at
-   the end of app/globals.css). The words are in the dictionaries (privacy); the date is CONTENT_UPDATED.privacy (lib/site.ts). */
+   the end of app/globals.css). The words are in the dictionaries (privacy), with Create your box's changes in sample and live
+   price modes (lib/page-copy.ts); the date is CONTENT_UPDATED.privacy (lib/site.ts). */
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/privacy'>): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const { meta } = getDictionary(locale).privacy;
+  const { meta } = pageDictionary(locale).privacy;
   return pageMetadata({ locale, path: '/privacy', title: meta.title, description: meta.description });
 }
 
@@ -57,7 +60,7 @@ function Items({ items }: { items: PrivacyItem[] }) {
 export default async function PrivacyPage({ params }: PageProps<'/[locale]/privacy'>) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = getDictionary(locale);
+  const t = pageDictionary(locale);
   const p = t.privacy;
   const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${CONTENT_UPDATED.privacy}T00:00:00Z`),
@@ -88,7 +91,8 @@ export default async function PrivacyPage({ params }: PageProps<'/[locale]/priva
         </div>
       </main>
       <Footer t={t} locale={locale} page="/privacy" />
-      <PageEffects />
+      {/* in hidden price mode, a box saved while the section existed is deleted (#29 item 15) */}
+      <PageEffects forgetBox={buildPriceMode() === 'hidden'} />
     </>
   );
 }

@@ -1,0 +1,280 @@
+/* Create your box's styles, loaded with the builder (components/BoxBuilder.tsx imports this file), so the hidden build, which swaps
+   the builder for a stub (next.config.ts), carries none of them. They use the page's tokens from app/globals.css (:root) and never
+   depend on the order the two files load in: every rule is under .box (but the View Transition names in "Motion"), and the few that meet a page-wide rule (.btn, buttons) win
+   by specificity. */
+/* 3½. Create your box (components/BoxSection.tsx, BoxBuilder.tsx, BoxPicture.tsx, components/box/; build spec #33). Not part of the
+   prototype; like the other added blocks it keeps to the page's tokens: Fraunces for the headings, the size names and the prices,
+   the condensed face for labels, cream on black cherry with the one rose accent, 5px corners, hairlines. The box is the big thing:
+   a matte black tray seen from straight above, layered from pictures (lib/box-art.ts), as large as #25's sizes allow (150px a slot
+   at most and no taller than 56% of the screen, filling it and on "Your box" alike; the full measure on phones). Its soft shadow on
+   the table hangs outside it, so the section clips sideways (#26; old browsers without clip fall back to the page's own clip, as
+   overflow-x: hidden here would undo the sticky box). Three steps share one heading (the step's name, where focus lands on a step
+   change) and the step bar beside it. The motion is the last block ("Motion"). */
+.box{max-width:var(--max);margin:var(--space) auto 0;padding-inline:var(--gutter);overflow-x:clip}
+:where(.box) button{margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html[lang=bg] .box *{font-language-override:"RUS"} /* the page's standard Cyrillic letterforms (see Letterforms): every `font` shorthand below resets it */
+.box h2{--ink:-.025em;font-size:clamp(40px,5.6 * var(--u),92px)}
+html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn sets about 17% wider */
+.box [aria-disabled=true]{cursor:default}
+
+/* The heading and the step bar: on one line on wide screens (the bar at the end, as in the prototype), the bar first on phones.
+   The bar comes first in the reading order either way. */
+.box__head{display:flex;flex-direction:column;gap:clamp(16px,2 * var(--u),24px);margin-bottom:clamp(20px,2.2 * var(--u),32px)}
+.box__head + .box__note{margin:0 0 clamp(20px,2.2 * var(--u),32px)}
+.box__panel > .box__note,.box__send > .box__note{margin:0 0 16px} /* steps 2 and 3: the column's first thing, so the box never moves */
+@media (min-width:900px){
+  .box__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:32px}
+  .box__head h2{grid-area:1/1}
+  .box__head .box__steps{grid-area:1/2}
+}
+
+/* The step bar: reached steps are buttons, the others aria-disabled (focusable, inert). Each step is a pill: its button (number and
+   label) with its hit area and frame stretched over the whole pill (::after), and the detail beside it (size, count, price) */
+.box__steps ol{display:flex;flex-wrap:wrap;gap:8px}
+.box__steps li{position:relative;display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:11px 16px 9px 14px;color:var(--muted)}
+.box__steps button{display:inline-flex;align-items:baseline;gap:8px;font:700 19px/1 var(--label);border-radius:var(--radius)}
+.box__steps button::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)}
+.box__steps button:focus-visible{outline:none}
+.box__steps button:focus-visible::after{outline:2px solid var(--accent);outline-offset:3px}
+.box__steps b{color:var(--accent);font:900 20px/1 var(--display);font-synthesis:none}
+.box__steps small{font:500 14px/1 var(--body)}
+.box__steps li:not(.is-off):hover{color:var(--text)}
+.box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
+.box__steps li.is-current{color:var(--text)}
+.box__steps li.is-current button::after{box-shadow:inset 0 0 0 1px var(--accent)}
+.box__steps li.is-off{opacity:.5}
+
+/* Notes: the restored line and the undo notes (one slot: under the heading on step 1, atop the right-hand column on steps 2 and 3)
+   and the box-full note (under its flavour). Plain text with one small framed button (Undo and Start over with their icons before
+   the words); a rose edge like the bubbles' strip */
+.box__note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;width:fit-content;max-width:min(62ch,100%);margin-top:16px;padding:10px 16px;background:var(--surface-1);font-size:16px;line-height:1.45;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
+.box__note--full{margin:0 0 12px}
+.box__notebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-block:-4px;padding:4px 12px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__notebtn:has(.icon){padding-left:9px}
+.box__notebtn .icon{width:17px;height:17px}
+.box__notebtn:hover{background:rgba(244,230,223,.08)}
+.box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
+.box__pricenote--sample{color:var(--accent)}
+.box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
+
+/* 1. Size: three cards, each with its empty box drawn to scale (the same 40px a slot), standing on one line. The current size's tag
+   straddles the card's top border, out of the flow, so the cards keep their lines and the 24's box keeps its room. */
+.box__sizes{--pitch:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6 * var(--u),24px)}
+.box__size{display:flex}
+.box__card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:clamp(18px,2 * var(--u),28px);width:100%;padding:clamp(28px,3 * var(--u),48px) 20px clamp(24px,2.4 * var(--u),36px);background:var(--surface-1);text-align:center;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)}
+button.box__card:hover{box-shadow:inset 0 0 0 1px var(--control-border)}
+.box__card[aria-current=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.box__thumb{display:flex;align-items:flex-end;justify-content:center;min-height:calc(4 * var(--pitch) + 4px)}
+.box__cardtext{display:flex;flex-direction:column;align-items:center}
+.box__cardname{font:900 clamp(26px,2.3 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
+html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__tallytext b{font-feature-settings:"locl" 0}
+.box__cardprice{margin-top:8px;color:var(--muted);font-size:16px;line-height:1.3}
+.box__comma{opacity:0} /* in the button's name, not on the card (a negative margin here would make the line wrap) */
+.box__tag{position:absolute;top:0;left:50%;padding:6px 10px 5px;background:var(--accent);color:var(--on-accent);font:700 15px/1 var(--label);letter-spacing:.03em;white-space:nowrap;translate:-50% -50%;border-radius:var(--radius)} /* a badge on the card's top border, clear of the box under it */
+/* The thumbnail: the tray's charcoal board, its holes where the box picture has them, each with a lit lower rim and a shadow inside
+   (not the picture itself: that loads once its size is chosen) */
+.boxthumb{position:relative;display:block;width:calc(var(--cols) * var(--pitch));aspect-ratio:var(--ratio);background:linear-gradient(155deg,#2c2a2a,#211f1f 50%,#1a1819);box-shadow:0 16px 26px -14px rgba(5,1,3,.9),inset 0 0 0 1px rgba(244,230,223,.07),inset 0 0 0 3px #1b191a;border-radius:3px}
+.boxthumb__hole{position:absolute;aspect-ratio:1;background:radial-gradient(circle at 50% 62%,#060405 46%,#110e0f 70%,#242122);box-shadow:inset 0 3px 4px rgba(0,0,0,.8),0 1px 0 rgba(244,230,223,.1);border-radius:50%}
+
+/* The box picture (BoxPicture): a wrapper the box's own size; the picture and its layers hang over it in percentages */
+.boxpic{position:relative;width:100%;aspect-ratio:var(--ratio);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.boxpic__pic{position:absolute;pointer-events:none}
+.boxpic__pic img{position:absolute;max-width:none;height:auto;-webkit-user-drag:none}
+.boxpic__plate{inset:0;width:100%;height:100%!important}
+.boxpic__pic .boxpic__shadow,.boxpic__pic .boxpic__pop,.boxpic__pic .boxpic__rim{height:auto}
+.boxpic--live .boxpic__pop{pointer-events:auto;cursor:pointer} /* a tap on a pop takes it out: the wrapper works out which slot */
+
+/* 2. Fill: the box on the left, its top on the flavour list's top hairline and staying put while the page scrolls, the flavours on
+   the right. The stage is exactly the box's width (its --ratio, --cols), so the tally centres under the box. */
+.box__fill,.box__done{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);column-gap:clamp(32px,4.4 * var(--u),72px);align-items:start}
+.box__stage{--hmax:56vh;--slot:150px;position:relative;width:min(100%,var(--cols) * var(--slot),var(--ratio) * var(--hmax));background:radial-gradient(60% 50% at 50% 40%,rgba(244,230,223,.05),transparent 74%)} /* a soft pool of light on the table under the box */
+.box__fill .box__stage{position:sticky;top:20px}
+.box__done .box__stage{--slot:170px} /* the finished box may grow a little past the filling cap on wide screens: the big moment */
+.box__fill .box__pricenote,.box__done .box__pricenote{margin-top:6px;text-align:center}
+.box__tally{margin-top:clamp(14px,1.6 * var(--u),24px);text-align:center}
+.box__tallyline{position:relative;display:inline-block}
+.box__tallytext{color:var(--muted);font:700 clamp(21px,1.8 * var(--u),26px)/1.2 var(--label)}
+.box__tallytext b{margin-inline:.1em;color:var(--text);font:900 clamp(30px,2.8 * var(--u),42px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em;word-spacing:.1em} /* bg's "13,30 €": a touch more room before the € */
+.box__tally--full .box__tallytext{color:var(--accent)}
+.box__tallyafter{white-space:nowrap}
+/* The price flash: just above and to the right of the tally's end, clear of the box, gone after 1.8s; rose for more, muted for less */
+.box__flash{position:absolute;left:calc(100% + 8px);bottom:55%;color:var(--accent);font:700 20px/1 var(--label);white-space:nowrap;pointer-events:none;animation:box-flash 1.8s linear forwards}
+.box__flash--down{color:var(--muted)}
+@keyframes box-flash{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.box__flavours{border-top:1px solid var(--hairline)}
+.box__flavour{border-bottom:1px solid var(--hairline)}
+.box__row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:62px;padding-block:5px;cursor:pointer}
+.box__disc{width:50px;height:50px;filter:drop-shadow(0 5px 6px rgba(5,1,3,.55))}
+.box__name span{display:block;font:700 clamp(21px,1.6 * var(--u),24px)/1.05 var(--label)}
+.box__name small{display:block;margin-top:4px;color:var(--muted);font-size:15px;line-height:1.2}
+.box__count{display:flex;align-items:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__count button{display:grid;place-items:center;width:44px;height:44px;font-size:24px;line-height:1;border-radius:var(--radius)}
+.box__count button:not([aria-disabled=true]):hover{background:rgba(244,230,223,.08)}
+.box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
+.box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label)}
+/* The box's tools, one row: Fill and Mix as two equal buttons, then the bin (Clear), which becomes Undo once the box is cleared,
+   square at the row's end; the chooser opens under them. The icon buttons show their name in a tip on hover and keyboard focus. */
+.box__shortcuts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:stretch;gap:8px;margin-top:16px} /* at most two lines a button, in either language */
+.box__ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:5px 10px;color:var(--text);font-size:15px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__ghost .icon{width:18px;height:18px}
+.box__ghost:not([aria-disabled=true]):hover{background:rgba(244,230,223,.07)}
+.box__ghost[aria-disabled=true]{color:rgba(187,168,176,.6);box-shadow:inset 0 0 0 1px var(--hairline)}
+.box__fillbtn .icon{width:16px;height:16px;margin-right:-2px}
+.box__fillbtn[aria-expanded=true] .icon{transform:rotate(180deg)}
+.box__tool{position:relative;padding:0}
+.box__tool .icon{width:20px;height:20px}
+.box__tool--undo{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.box__tool::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;border-radius:var(--radius)}
+.box__tool:focus-visible::after{opacity:1} /* under the bin, over the gap: never over a flavour's + */
+@media (hover:hover){.box__tool:not([aria-disabled=true]):hover::after{opacity:1}} /* a tap leaves no hover tip behind */
+.box__toolnote{margin-top:8px;color:var(--muted);font-size:15px}
+.box__chooser{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;grid-column:1/-1;order:1;padding:10px 12px;background:var(--surface-1);border-radius:var(--radius)} /* after its button in the DOM, under the row on screen */
+.box__chooser[hidden]{display:none}
+.box__chooser span{flex-basis:100%;color:var(--muted);font-size:15px}
+.box__chooser button{width:44px;height:44px;border-radius:50%}
+.box__chooser img{width:100%;height:100%;filter:drop-shadow(0 4px 5px rgba(5,1,3,.5))}
+.box__chooser button:not([aria-disabled=true]):hover img{scale:1.08}
+.box__next{margin-top:16px}
+.box__go{width:100%}
+.box .btn[aria-disabled=true]{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--hairline)}
+.box .btn[aria-disabled=true]::after{display:none}
+.box .btn[aria-disabled=true]:active{transform:none}
+.box__strip{display:none}
+
+/* 3. Your box: the box and its price in the wide column, as large as while filling (the brief's big moment); the summary and the
+   ways to send it in the narrow one. Both columns start at the top, so a note appearing on the right moves nothing on the left. */
+.box__bigprice{margin-top:clamp(14px,1.6 * var(--u),24px);text-align:center;font:900 clamp(56px,6 * var(--u),100px)/1 var(--display);font-synthesis:none;letter-spacing:-.02em;word-spacing:.08em}
+.box__summary{padding:18px 20px;background:var(--surface-1);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word;-webkit-user-select:text;user-select:text;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)} /* pre-wrap, not pre-line: the blank "Date: " keeps its space, so a selection is exactly what Copy sends */
+.box__lead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:20px}
+.box__lead .btn{flex:1 1 auto;border:0;cursor:pointer}
+.box__ahead{color:var(--muted);font-size:15px}
+.box__alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.box__alt .box__ghost{flex:1 1 auto;padding-inline:12px}
+.box__tel{white-space:nowrap}
+.box__said{margin-top:14px;padding:10px 14px;background:var(--surface-1);font-size:15px;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
+
+/* Stacked (phones, portrait tablets): one column; the "N more pops to go" button pinned to the bottom while the flavours are on
+   screen; once most of the box has scrolled up, a strip with a small copy of it, the count and the price pins to the top. The
+   strip is a picture for the eyes only (aria-hidden, nothing focusable). Scroll padding keeps both bars off whatever has focus: the
+   strip's own measured height (--box-strip-h, components/box/hooks.ts useStrip), the pinned button's below. */
+@media (max-width:899px){
+  .box__fill,.box__done{grid-template-columns:minmax(0,1fr)}
+  .box__stage{--hmax:200vh;margin-inline:auto}
+  .box__fill .box__stage{position:relative}
+  .box__panel{margin-top:20px}
+  .box__send{margin-top:24px}
+  .box__next{position:sticky;bottom:0;z-index:3;margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -12px 18px -14px rgba(5,1,3,.9)}
+  html:has(.box__in[data-step="2"]){scroll-padding:var(--box-strip-h,112px) 0 calc(84px + env(safe-area-inset-bottom))}
+  .box__strip{display:block;position:fixed;top:0;right:0;left:0;z-index:7;padding:10px max(var(--gutter),env(safe-area-inset-left));background:var(--bg);box-shadow:0 12px 20px -12px rgba(5,1,3,.9);cursor:pointer;visibility:hidden}
+  .box__strip[data-shown]{visibility:visible}
+  .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}
+  .box__strippic.boxpic{flex:none;width:calc(var(--ratio) * 84px)}
+  .box__strip .box__tally{margin:0;text-align:left}
+  .box__strip .box__tallytext{font-size:18px;white-space:normal}
+  .box__strip .box__tallytext b{font-size:26px}
+  .box__stripnote{margin-top:6px;font-size:13px;line-height:1.35}
+  .box__flash{right:0;bottom:calc(100% + 4px);left:auto} /* no room beside the tally on a narrow screen: above its end */
+}
+@media (max-width:640px){
+  .box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}
+  .box__steps ol{gap:6px}
+  .box__steps li{gap:6px;padding:11px 10px 9px}
+  .box__steps button{gap:6px;font-size:17px}
+  .box__steps small{font-size:13px}
+  .box__sizes{--pitch:22px;grid-template-columns:minmax(0,1fr);gap:16px}
+  .box__card{flex-direction:row;justify-content:flex-start;gap:18px;padding:16px;text-align:left}
+  .box__thumb{flex:none;justify-content:flex-start;width:calc(6 * var(--pitch));min-height:0}
+  .box__cardtext{align-items:flex-start}
+  .box__tag{right:14px;left:auto;translate:0 -50%} /* at the right end of the top border, clear of the name and price */
+  .box__tallytext{white-space:nowrap;font-size:20px}
+  .box__tallytext b{font-size:30px}
+  .box__row{column-gap:12px;min-height:60px;padding-block:6px}
+  .box__disc{width:44px;height:44px}
+  .box__name span{font-size:20px}
+  .box__name small{font-size:14px}
+  .box__shortcuts{margin-top:14px}
+  .box .box__mixicon{display:none} /* Mix's shuffle: its words need the room (two lines at most); the chevron stays */
+  .box__bigprice{font-size:clamp(52px,15vw,72px)}
+}
+@media (max-width:380px){
+  .box__steps small{display:none} /* the details stay in each button's name */
+}
+
+/* Motion (#30, #27 item 17; components/box/motion.ts). Crisp taps that never wait on it, and one longer moment, the box moving from
+   step to step. Only transform and opacity: moves on --ease (never the spring easing: an overshoot on 24 pops reads as a toy), fades of
+   opacity alone on the gentler --box-fade, every keyframe
+   gated on prefers-reduced-motion: no-preference except the price flash, which is information: under reduced motion it stays, in
+   place, fading in opacity only (above). No blanket "animation: none" anywhere.
+   - A pop drops into its hole (0.32 s): from a little above and larger, fading in over the first 40%; its shadow settles in from
+     down-right and wide; the hole's lip closes over its edge as it lands. The script staggers Fill, Mix and Undo (28 ms, at most
+     360 ms in all) with an animation delay that stays with the pop, so nothing restarts it.
+   - A pop lifts out (0.2 s, faster): a copy of it (.boxpic__ghost) rises a little, grows and fades over the empty hole; its shadow
+     spreads and fades; the lip goes first. It keeps its colour for its first 70 ms, so it reads as lifting, not dissolving. Clear staggers them 15 ms apart in reverse (at most 200 ms).
+   - A size change on step 2: a copy of the old box fades out over the new one (0.24 s); the box's height doesn't animate.
+   - The strip's small copy: its pops fade in and out (0.15 s), no drop.
+   - Hover, with a mouse or trackpad: the pop under the pointer lifts 3% and its shadow softens, a hint that a tap takes it out.
+   - Step 3: the big price and its note rise from the swap (0.3 s); once the morph is over (or at once without one) the box rises 6px
+     as the shadow under it widens and lightens (0.6 s). The summary and the send buttons are there from the first frame.
+   - The phone strip slides down from the top with its shadow (0.25 s) and back up (0.2 s).
+   - Step changes: a same-document View Transition, only while one runs: the builder (box-step) crossfades in 0.2 s and the box
+     (box-pic: a size card's empty box, or the big box) morphs from where it was to where it is in 0.4 s. The page itself (:root)
+     takes no part, so the nav and the rest of the page never flicker. */
+:root{view-transition-name:none;--box-fade:cubic-bezier(.4,0,.3,1)} /* opacity-only fades: --ease's fast start reads as a cut there */
+.box__in[data-vt]{view-transition-name:box-step}
+.box__in [data-vt-box]{view-transition-name:box-pic}
+::view-transition-group(box-pic){animation-duration:.4s;animation-timing-function:var(--ease)}
+::view-transition-old(box-pic),::view-transition-new(box-pic){animation-duration:.4s;animation-timing-function:var(--box-fade)}
+::view-transition-group(box-step),::view-transition-new(box-step){animation-duration:.2s;animation-timing-function:var(--box-fade)}
+::view-transition-old(box-step){animation-duration:.14s;animation-timing-function:var(--box-fade)} /* the old step goes a touch first, so two headings never sit on top of each other for long */
+.boxpic--leaving{position:absolute;pointer-events:none}
+.boxpic__pic .boxpic__ghost{height:auto;pointer-events:none}
+/* under the box on step 3, hidden by it at rest: the table shadow that widens as the box rises */
+.box__done .box__stage::before{content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:var(--ratio);background:radial-gradient(closest-side,rgba(5,1,3,.62),rgba(5,1,3,.3) 64%,transparent);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  .boxpic[data-dropping] .boxpic__pic > img{will-change:transform,opacity} /* only while drops run (motion.ts DropLayers) */
+  .boxpic__pop[data-drop]{animation:box-drop .32s var(--ease) backwards}
+  .boxpic__shadow[data-drop]{animation:box-shadow-drop .32s var(--ease) backwards}
+  .boxpic__rim[data-drop]{animation:box-rim-drop .32s var(--box-fade) backwards}
+  /* a ghost's stagger is --d (motion.ts); the pop keeps its colour a moment before it fades */
+  .boxpic__ghost--pop{animation:box-lift .2s var(--ease) var(--d,0s) forwards,box-fade-out .13s var(--box-fade) calc(var(--d,0s) + .07s) forwards}
+  .boxpic__ghost--shadow{animation:box-shadow-lift .2s var(--ease) var(--d,0s) forwards}
+  .boxpic__ghost--rim{animation:box-rim-lift .2s var(--box-fade) var(--d,0s) forwards}
+  .box__strippic [data-drop]{animation:box-fade-in .15s var(--box-fade) backwards}
+  .box__strippic .boxpic__ghost{animation:box-fade-out .15s var(--box-fade) forwards}
+  .boxpic--leaving{animation:box-fade-out .24s var(--box-fade) forwards}
+  .box__flash{animation:box-flash-rise 1.8s var(--ease) forwards}
+  .box__done[data-present] .box__pic{animation:box-present .6s var(--ease) both}
+  .box__done[data-present] .box__stage::before{animation:box-table .6s var(--ease) both}
+  /* the price is what people wait for: it rises from the swap, with its note, while the builder crossfades (#30 had it after the box) */
+  .box__done[data-present] .box__bigprice,.box__done[data-present] .box__stage .box__pricenote{animation:rise .3s var(--ease) both}
+  .box__done[data-present=morph] .box__pic,.box__done[data-present=morph] .box__stage::before{animation-delay:.4s}
+  /* the tools: the disclosure's chevron turns over; the bin's tip fades in, rising 4px */
+  .box__fillbtn .icon{transition:transform .2s var(--ease)}
+  .box__tool::after{transform:translateY(-4px);transition:opacity .15s var(--box-fade),transform .15s var(--ease)}
+  .box__tool:focus-visible::after{transform:none}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .box__tool:not([aria-disabled=true]):hover::after{transform:none}
+}
+@media (max-width:899px) and (prefers-reduced-motion:no-preference){
+  /* off the top, its shadow too, rather than hidden: it slides */
+  .box__strip{visibility:visible;transform:translateY(calc(-100% - 36px));transition:transform .2s var(--ease)}
+  .box__strip[data-shown]{transform:none;transition-duration:.25s}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .boxpic--live .boxpic__pop{transition:transform .2s var(--ease)}
+  .boxpic--live .boxpic__pop:hover{transform:translateY(-3%) scale(1.03)}
+  .boxpic--live .boxpic__shadow{transition:transform .2s var(--ease),opacity .2s var(--ease)}
+  .boxpic--live .boxpic__shadow[data-hover]{transform:translate(2%,3%) scale(1.08);opacity:.75}
+}
+@keyframes box-drop{0%{opacity:0;transform:translateY(-14%) scale(1.12)}40%{opacity:1}}
+@keyframes box-shadow-drop{from{opacity:0;transform:translate(6%,8%) scale(1.15)}}
+@keyframes box-rim-drop{0%,40%{opacity:0}}
+@keyframes box-lift{to{transform:translateY(-10%) scale(1.06)}}
+@keyframes box-shadow-lift{to{opacity:0;transform:scale(1.15)}}
+@keyframes box-rim-lift{40%,100%{opacity:0}}
+@keyframes box-fade-in{from{opacity:0}}
+@keyframes box-fade-out{to{opacity:0}}
+@keyframes box-flash-rise{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:none}}
+@keyframes box-present{to{transform:translateY(-6px)}}
+@keyframes box-table{to{opacity:.8;transform:scale(1.04)}}

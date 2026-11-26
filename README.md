@@ -17,7 +17,8 @@ pnpm build    # production build; type-checks too
 pnpm start    # serve the build (pnpm start -p 3100 for another port)
 pnpm lint
 pnpm exec tsc --noEmit           # after a build or `pnpm exec next typegen` (the route types are generated)
-pnpm exec playwright test        # browser tests against the build (see Tests and CI)
+pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no browser, no build
+pnpm exec playwright test        # browser tests against the builds (see Tests and CI)
 ```
 
 ## Structure
@@ -55,16 +56,21 @@ lib/
   flavours.ts             each pop's resting pose and colour in the flavour guide
   craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
                           stretches of its opening
+  box-art.ts              "Create your box": the box pictures' files, slot centres and pop radii, the pop files, the per-slot
+                          size table and the speckle-variant rule (written by scripts/box-pops.mjs)
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
 assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
 public/fonts, public/img  webfonts, photographs and the logo (served with a one-year immutable cache)
 scripts/                  image scripts: logo.mjs (every logo and icon file, from the owner's SVG), order-row-flavours.mjs
 design/                   the design prototypes and their assets; the reference, not used by the build
+scripts/box-pops.mjs      builds the box pictures and pops of "Create your box" (public/img/box-*, lib/box-art.ts), with
+                          box-picture.py (the Blender scene)
 scripts/craft-cutaway.mjs builds the craft section's four pictures (public/img/pop-09-craft-*) from two sources in design/assets/img
 docs/domain-day.md        the checklist for when the real domain goes live
-next.config.ts            security headers (CSP and friends) and cache headers
+next.config.ts            security headers (CSP and friends), cache headers, the build directory (NEXT_DIST_DIR)
 tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
-.github/workflows/ci.yml  lint, types, build and the browser tests on every pull request and push to main
+tests/logic/, playwright.logic.config.ts   logic tests: plain functions, no browser
+.github/workflows/ci.yml  lint, types, logic tests, both builds and the browser tests on every pull request and push to main
 ```
 
 ## Languages
@@ -122,6 +128,19 @@ and AVIF) and the link preview's `assets/og/hero-bouquet.jpg`. Which ball gets w
 the top of the script; after changing it, give the files new names (in the script and in `components/Home.tsx` and
 `components/JsonLd.tsx`), since `/img` is cached for a year. `--preview <dir>` writes only PNG previews of both crops.
 
+The pictures of "Create your box" are generated too: `node scripts/box-pops.mjs` writes the three empty boxes (6, 12 and 24,
+seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 30 pops (six flavours, five
+speckle variants each) as `public/img/box-*`, and `lib/box-art.ts`, which tells the page where every slot is in each picture and
+how to layer them (the box, then all the shadows, all the pops, all the rims). The boxes are rendered in Blender 4.2 LTS
+(`scripts/box-picture.py`; the portable Linux tarball unpacked into `~/.local/opt`, or `BLENDER=/path/to/blender`) with the CC0
+card texture ambientCG Paper001, which the script downloads (with `unzip`) and checks on its first run; the pops are drawn by a
+copy of the hero's renderer. The renders are cached in `$TMPDIR/box-pops-work`, so a re-run without scene changes takes about two
+minutes; from scratch about fifteen. Blender's denoiser isn't bit-exact from run to run, so a fresh render can differ by a level in
+a few pixels of any picture: a file within 2 levels of the committed one for its role keeps the committed file and its name, and
+only real changes get new files. Every file name carries a hash of the file, so `/img`'s one-year cache never serves an old
+picture; the script removes the files it replaced at the end. `design/prototypes/box-final.html` (serve the repo root over http)
+shows the three boxes layered as the section will layer them, beside the hero and a guide pop.
+
 ## Search engines and link previews
 
 - **Metadata.** Each page has its own title, description, canonical URL and hreflang links (`bg`, `en`, and `x-default` pointing
@@ -145,7 +164,8 @@ the top of the script; after changing it, give the files new names (in the scrip
 ## Privacy notice
 
 `/bg/privacy` and `/en/privacy` describe what the site actually does: no tracking cookies; one functional cookie (`NEXT_LOCALE`,
-the language choice); one localStorage entry (`pops-talked`, whether a flavour bubble has been opened); the service worker's
+the language choice); two localStorage entries (`pops-talked`, whether a flavour bubble has been opened, and `pops-box`, the
+box being put together in Create your box, deleted 24 hours after its last change or on "Start over"); the service worker's
 offline copies in Cache Storage (pages, fonts, images, scripts; replaced on every deploy); anonymous, cookieless usage
 statistics via Vercel; hosting logs; orders by email through Gmail; the visitor's rights. **It is a template, not legal advice**:
 have it checked before relying on it, and update it (and `CONTENT_UPDATED.privacy`) whenever the site starts storing or sending
@@ -218,8 +238,35 @@ curl -sI https://pops-and-love.vercel.app/758314d521a471c8/script.js   # Speed I
 
 ## Tests and CI
 
-`tests/` holds Playwright smoke tests and axe-core accessibility checks, run against the production build in Chromium, Firefox,
-WebKit and a phone (Pixel 7):
+`tests/` holds Playwright smoke tests and axe-core accessibility checks, run against a production build in Chromium, Firefox,
+WebKit and a phone (Pixel 7). There are two builds, side by side:
+
+- the **sample** build, `pnpm build` into `.next`: the site as previews, CI and local builds see it (served on port 3100);
+- the **hidden** build, `NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build`: the site as production sees it (port
+  3101). `NEXT_DIST_DIR` picks the build directory (`next.config.ts`); Vercel never sets it. The smoke and accessibility tests
+  and `box-flag-off.spec.ts` run here. Until Create your box's price flag exists the two builds are the same site.
+
+Project names say which build they test (`hidden-chromium`, `sample-mobile`, …). `box-flag-off.spec.ts` holds golden snapshots
+of what production shows (the accessibility tree, every id and link target in the body including hidden ones and the no-script
+fallback, every meta and link tag in the head, the JSON-LD and the sitemap of `/bg`, `/en` and both privacy pages), taken from
+`main` before Create your box existed, in desktop Chromium, and stored once in `tests/box-flag-off.spec.ts-snapshots/`. A
+deliberate change to any of that updates them: `pnpm exec playwright test box-flag-off --project=hidden-chromium
+--update-snapshots`, in the same PR. They hold `http://localhost:3000` as the site's address, so build with neither
+`NEXT_PUBLIC_SITE_URL` nor `VERCEL_PROJECT_PRODUCTION_URL` set (or with `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, as CI does).
+
+Running them locally:
+
+- **Both builds are needed, whatever you run:** Playwright starts both servers before any test, even with
+  `--project=hidden-chromium`, and a server whose build is missing fails to start.
+- **A server already on a port is reused as it is**, whichever checkout or build it serves (only CI always starts its own). The
+  main checkout is shared by several worktrees, so give each worktree its own pair of ports with `PORT` (the hidden server is on
+  `PORT + 1`) and stop servers you started by hand once their build changes.
+- **The hidden build rewrites `next-env.d.ts`** (gitignored) to point at `.next-hidden/types`. If you delete `.next-hidden`, run
+  `pnpm exec next typegen` (or `pnpm build`) before `tsc`, or it can't find those types.
+
+`tests/logic/` holds tests of plain functions (no page, no server), run by `playwright.logic.config.ts`.
+
+The browser tests cover:
 
 - `/` and `/privacy` redirect by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/BG/Privacy` is lower-cased (query kept);
   the analytics paths (`/_vercel/*` and the hashed ones) are never redirected;
@@ -232,11 +279,12 @@ WebKit and a phone (Pixel 7):
 
 ```sh
 pnpm exec playwright install --with-deps chromium firefox webkit   # once (without --with-deps if sudo is not available)
-pnpm build
-pnpm exec playwright test                     # starts `pnpm start` on port 3100, or reuses a server already there
-PORT=3203 pnpm exec playwright test --project=chromium   # another port, one browser
+pnpm exec playwright test -c playwright.logic.config.ts   # the logic tests, no build needed
+pnpm build && NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build   # both builds
+pnpm exec playwright test                     # starts `pnpm start` on 3100 (sample) and 3101 (hidden), or reuses servers there
+PORT=3203 pnpm exec playwright test --project=hidden-chromium   # this worktree's ports (3203 and 3204), one project
 ```
 
-`.github/workflows/ci.yml` runs lint, the type-check, the build and the browser tests on every pull request and on pushes to
-`main` (pnpm store, Next build cache and Playwright's browsers are cached). A failed run keeps the traces as an artifact
+`.github/workflows/ci.yml` runs lint, the type-check, the logic tests, both builds and the browser tests on every pull request
+and on pushes to `main` (pnpm store, both Next build caches and Playwright's browsers are cached). A failed run keeps the traces as an artifact
 (`pnpm exec playwright show-trace <trace.zip>`).

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { getDictionary } from '@/dictionaries';
+import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
 import { locales, ogLocale, otherLocale, type Locale, type PagePath } from './i18n';
+import { flavourPrices, type PriceMode } from './prices';
 import { SITE_NAME } from './site';
 
 /** The link preview drawn by app/[locale]/og-image.jpg/route.tsx */
@@ -56,4 +57,33 @@ export function pageMetadata({
       images: [image],
     },
   };
+}
+
+/* -- The menu's prices in the JSON-LD (#28; components/JsonLd.tsx) -- */
+
+/** One flavour's per-pop price as a schema.org Offer: plain, with no VAT properties (whether prices include VAT is an open owner fact) */
+export interface FlavourOffer {
+  '@type': 'Offer';
+  price: string;
+  priceCurrency: 'EUR';
+}
+
+/** Whole cents as schema.org wants a price: a dot-decimal string, never the page's Intl.NumberFormat money (250 → "2.50") */
+export function decimalPrice(cents: number): string {
+  if (!Number.isInteger(cents) || cents < 0) throw new Error(`not a price in whole cents: ${cents}`);
+  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+}
+
+/**
+ * Each flavour MenuItem's Offer, from the one price data (lib/prices.ts), or null in hidden price mode, where the JSON-LD carries no
+ * prices at all. No box offers, AggregateOffer or priceRange: a box's price is a sum the builder works out, and nothing reads them.
+ */
+export function flavourOffers(
+  mode: PriceMode,
+  table: Record<FlavourId, { cents: number }> = flavourPrices,
+): Record<FlavourId, FlavourOffer> | null {
+  if (mode === 'hidden') return null;
+  return Object.fromEntries(
+    flavourIds.map((id) => [id, { '@type': 'Offer', price: decimalPrice(table[id].cents), priceCurrency: 'EUR' }]),
+  ) as Record<FlavourId, FlavourOffer>;
 }

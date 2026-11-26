@@ -22,7 +22,8 @@ export function isLocale(value: string | undefined | null): value is Locale {
   return value === 'bg' || value === 'en';
 }
 
-/** <html lang>: Bulgarian, and British English (the copy is written in it) */
+/** <html lang>: Bulgarian, and British English (the copy is written in it). Also the locale every Intl formatter uses (dates, money,
+    lists), so the page formats in the language it declares. */
 export const htmlLang: Record<Locale, string> = { bg: 'bg', en: 'en-GB' };
 
 /** Open Graph locale */

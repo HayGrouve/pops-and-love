@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Box pictures self-check</title>
+<!--
+  Self-check for #33 slice 3 (the box pictures): the three boxes filled with random mixes, at #25's on-screen sizes, beside the
+  live hero and a guide pop. Each box is layered exactly as the section will be (see the comment at the top of lib/box-art.ts):
+  the box picture, then ALL the shadows (one per filled slot), then ALL the pops (CSS `scale` per slot), then ALL the rims.
+  Everything is positioned in percentages of the picture. The data and file names are read from lib/box-art.ts.
+
+  Serve the repo root over http (it fetches lib/box-art.ts), e.g.  python3 -m http.server 8000  and open
+  http://localhost:8000/design/prototypes/box-final.html   (?seed=7 for a repeatable mix)
+-->
+<style>
+@font-face{font-family:'Fraunces';font-weight:900;font-display:swap;src:url(../../public/fonts/fraunces-normal-latin.woff2) format('woff2')}
+@font-face{font-family:'Sofia Sans';font-weight:400 700;font-display:swap;src:url(../../public/fonts/sofia-sans-normal-latin.woff2) format('woff2')}
+@font-face{font-family:'Sofia Sans Extra Condensed';font-weight:400 900;font-display:swap;src:url(../../public/fonts/sofia-sans-extra-condensed-normal-latin.woff2) format('woff2')}
+:root{
+  --bg:#1F0D17;--text:#F4E6DF;--muted:#BBA8B0;--hairline:rgba(244,230,223,.14);--accent:#E1939C;--on-accent:#1F0D17;
+  --display:'Fraunces',Georgia,serif;--label:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--body:'Sofia Sans',system-ui,sans-serif;
+  --radius:5px;--gutter:clamp(16px,4vw,64px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+.flag{font:500 13px/1.3 system-ui,sans-serif;background:#F7D774;color:#2a1a00;padding:6px var(--gutter);text-align:center}
+main{overflow-x:clip;max-width:1400px;margin:0 auto;padding:clamp(28px,5vw,56px) var(--gutter) 80px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(32px,4.4vw,56px);line-height:1;letter-spacing:-.01em}
+h2{font-family:var(--display);font-weight:900;font-size:clamp(24px,2.6vw,34px);line-height:1.05;margin-bottom:6px}
+.lede{color:var(--muted);max-width:64ch;margin-top:10px;font-size:15px}
+.label{font-family:var(--label);font-weight:700;font-size:20px;line-height:1.1}
+section{margin-top:clamp(40px,6vw,80px)}
+button.btn{font:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;margin-top:18px;background:var(--accent);color:var(--on-accent);border:0;border-radius:var(--radius);cursor:pointer}
+
+/* the box: a wrapper the size of the box itself; the picture (box + its shadow on the table) hangs over its edges */
+.box{position:relative;width:100%}
+.pic{position:absolute;pointer-events:none}
+.pic img{position:absolute;display:block;max-width:none;height:auto}
+.pic img.plate{left:0;top:0;width:100%;height:100%}
+.layer{position:absolute;inset:0}
+figure{margin:0}
+figcaption{margin-top:30px;position:relative;z-index:1}
+figcaption p{color:var(--muted);font-size:14px}
+
+.real{display:grid;grid-template-columns:597px minmax(0,1fr);gap:56px;align-items:center;margin-top:24px}
+.refs{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;max-width:440px}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:48px 40px;align-items:flex-end;margin-top:24px}
+.row figure{flex:none}
+.small{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;margin-top:20px}
+.small figure{flex:none}
+.small figcaption{margin-top:18px}
+@media (max-width:900px){
+  .real{grid-template-columns:1fr;gap:40px}
+  .row figure{width:100% !important}
+}
+</style>
+</head>
+<body>
+<p class="flag">Self-check for #33 slice 3: the box pictures, layered as the section will layer them. Not part of the site.</p>
+<main>
+  <h1>The filled box, beside the hero</h1>
+  <p class="lede">Every box is built from layers: the empty box, then a soft shadow, the pop and the hole's rim in each filled slot. Random mixes; <code>?seed=</code> repeats one.</p>
+  <button class="btn" type="button" id="mix">Another mix</button>
+
+  <section aria-labelledby="h-real">
+    <h2 id="h-real">Box of 12 at the fill step's size</h2>
+    <p class="lede">597 px wide, as on a 1280 screen (full width on a phone), next to the live hero and a pop from the flavour guide.</p>
+    <div class="real">
+      <figure id="b12" style="width:min(100%,597px)"></figure>
+      <div class="refs">
+        <figure><img src="../../public/img/pop-10-hero-flavours-lit-800.webp" alt="The hero bouquet" width="800" height="1058"><figcaption class="label">Hero (live site)</figcaption></figure>
+        <figure><img src="../../public/img/pop-flavour-raspberry-cut.webp" alt="Raspberry pop from the flavour guide" width="700" height="900"><figcaption class="label">Flavour guide</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-sizes">
+    <h2 id="h-sizes">Boxes of 6 and 24</h2>
+    <p class="lede">450 and 672 px wide, as on a 1280 screen.</p>
+    <div class="row">
+      <figure id="b6" style="width:450px"></figure>
+      <figure id="b24" style="width:672px"></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-fill">
+    <h2 id="h-fill">While filling</h2>
+    <p class="lede">7 of 12 and 9 of 24: the empty holes show through.</p>
+    <div class="row">
+      <figure id="p12" style="width:469px"></figure>
+      <figure id="p24" style="width:528px"></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-small">
+    <h2 id="h-small">Small: the phone strip and the size cards</h2>
+    <div class="small" id="small"></div>
+  </section>
+</main>
+<script type="module">
+const ts = await (await fetch('../../lib/box-art.ts')).text();
+const DATA = JSON.parse(ts.match(/\/\* data \*\/ ([\s\S]*?) \/\* end data \*\//)[1]);
+const FLAVOURS = Object.keys(DATA.pops); // guide order
+const src = (p) => `../../public${p}`;
+let seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 1e9);
+const rand = () => { // mulberry32
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// lib/box-art.ts popVariant: (column + 2 * row) mod 5
+const variant = (n, slot) => ((slot % DATA.boxes[n].cols) + 2 * Math.floor(slot / DATA.boxes[n].cols)) % 5;
+
+// one box: slots is an array of flavour ids or null (empty)
+function box(n, slots) {
+  const a = DATA.boxes[n], [x0, y0, x1, y1] = a.box, bw = x1 - x0, bh = y1 - y0;
+  const pct = (v, of) => `${(v / of) * 100}%`;
+  const wrap = document.createElement('div');
+  wrap.className = 'box';
+  wrap.style.aspectRatio = `${bw} / ${bh}`;
+  const pic = document.createElement('div');
+  pic.className = 'pic';
+  Object.assign(pic.style, { left: pct(-x0, bw), top: pct(-y0, bh), width: pct(a.width, bw), height: pct(a.height, bh) });
+  const img = (cls, file, side, x, y, scale) => {
+    const el = new Image();
+    el.className = cls;
+    el.src = src(file);
+    el.alt = '';
+    Object.assign(el.style, { left: pct(x - side / 2, a.width), top: pct(y - side / 2, a.height), width: pct(side, a.width) });
+    if (scale) el.style.scale = scale;
+    return el;
+  };
+  const plate = new Image();
+  plate.className = 'plate';
+  plate.src = src(a.picture);
+  plate.alt = '';
+  const [shadows, pops, rims] = [0, 1, 2].map(() => Object.assign(document.createElement('div'), { className: 'layer' }));
+  const popSide = (2 * a.ballR * DATA.popSide) / DATA.popBall;
+  slots.forEach((f, i) => {
+    if (!f) return;
+    const [x, y] = a.balls[i];
+    shadows.append(img('sh', a.shadow, a.shadowSide, x, y));
+    pops.append(img('pop', DATA.pops[f][variant(n, i)], popSide, x, y, DATA.slotScale[n][i]));
+    rims.append(img('rim', a.rim, a.rimSide, x, y));
+  });
+  pic.append(plate, shadows, pops, rims);
+  wrap.append(pic);
+  wrap.setAttribute('role', 'img');
+  wrap.setAttribute('aria-label', `Box of ${n}: ${slots.filter(Boolean).join(', ') || 'empty'}`);
+  return wrap;
+}
+const mix = (n, filled = n) => Array.from({ length: n }, (_, i) => (i < filled ? FLAVOURS[Math.floor(rand() * 6)] : null));
+function fig(id, n, slots, title, note) {
+  const f = document.getElementById(id);
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = `<span class="label">${title}</span>${note ? `<p>${note}</p>` : ''}`;
+  f.replaceChildren(box(n, slots), cap);
+}
+function render() {
+  const used = seed;
+  fig('b12', 12, mix(12), 'Box of 12', `seed ${used}`);
+  fig('b6', 6, mix(6), 'Box of 6');
+  fig('b24', 24, mix(24), 'Box of 24');
+  fig('p12', 12, mix(12, 7), '7 of 12', 'step 3 size at 1280: 469 px');
+  fig('p24', 24, mix(24, 9), '9 of 24', 'step 3 size at 1280: 528 px');
+  const small = document.getElementById('small');
+  small.replaceChildren(...[[6, 90, 'strip'], [12, 120, 'strip'], [24, 138, 'strip'], [6, 120, 'card, empty'], [12, 160, 'card, empty'], [24, 240, 'card, empty']].map(([n, w, what]) => {
+    const f = document.createElement('figure');
+    f.style.width = `${w}px`;
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<p>${n}, ${w} px ${what}</p>`;
+    f.append(box(n, what === 'strip' ? mix(n) : Array(n).fill(null)), cap);
+    return f;
+  }));
+}
+document.getElementById('mix').addEventListener('click', () => { seed = Math.floor(Math.random() * 1e9); render(); });
+render();
+</script>
+</body>
+</html>

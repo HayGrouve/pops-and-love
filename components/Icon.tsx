@@ -17,8 +17,15 @@ export type IconName =
   | 'arrow-down'
   | 'arrow-left'
   | 'retry'
+  | 'undo'
+  | 'trash'
+  | 'copy'
+  | 'shuffle'
+  | 'chevron-down'
   | 'instagram'
   | 'tiktok'
+  | 'viber'
+  | 'whatsapp'
   | 'shield'
   | 'cake';
 
@@ -66,6 +73,28 @@ const paths: Record<IconName, ReactNode> = {
   'arrow-down': <path d="M12 4v15M6 13.5l6 6 6-6" />,
   'arrow-left': <path d="M20 12H5M10.5 6l-6 6 6 6" />,
   retry: <path d="M19.5 12A7.5 7.5 0 1 1 17 6.4M18 2.5v4.5h-4.5" />,
+  // the box builder's tools (components/box/): the arrow that turns back on itself, the bin, two sheets, the crossing arrows of a
+  // shuffle, and the disclosure's chevron
+  undo: (
+    <>
+      <path d="M8.5 13.5L4 9l4.5-4.5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10" />
+    </>
+  ),
+  trash: <path d="M3.5 6.5h17M9 6.5V3.5h6v3M5.5 6.5l1 14h11l1-14M10 10.5v6.5M14 10.5v6.5" />,
+  copy: (
+    <>
+      <path d="M8.5 8.5h12v12h-12z" />
+      <path d="M15.5 8.5v-5h-12v12h5" />
+    </>
+  ),
+  shuffle: (
+    <>
+      <path d="M3 7h3.5c4.5 0 6.5 10 11 10H21M3 17h3.5c1.5 0 2.7-1.1 3.7-2.6M13.8 9.6C14.8 8.1 16 7 17.5 7H21" />
+      <path d="M18 4l3 3-3 3M18 14l3 3-3 3" />
+    </>
+  ),
+  'chevron-down': <path d="M6 9.5l6 6 6-6" />,
   // the Instagram glyph, as its own drawing keeps it: the rounded square, the lens, the flash
   instagram: (
     <>
@@ -76,6 +105,23 @@ const paths: Record<IconName, ReactNode> = {
   ),
   // the TikTok glyph as a line: the note's stem and head, and the flag that curls off its top
   tiktok: <path d="M14 2.5v14a4.5 4.5 0 1 1-4.5-4.5M14 2.5c0 3.3 2.7 6 6 6" />,
+  // the two order channels, told apart the way their own marks are: Viber a squarish speech bubble with its tail straight down
+  // and a wave beside the handset, WhatsApp a round bubble with its tail out to the side. The handset is a line drawing (the
+  // phone icon's outline would close up at this size), about 8 units in both, and each group sits on the middle of its bubble,
+  // not of the frame. The tails' mitred tips land level, about 21.7, just short of the frame's foot.
+  viber: (
+    <>
+      <path d="M7 17.9V20l3-2H16a5 5 0 0 0 5-5V8a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v5a5 5 0 0 0 4 4.9z" />
+      <path d="M9.31 8.14L8.61 7 7.2 7.53c0 3.78 3.26 7.04 7.04 7.04l.53-1.41-1.14-.7" />
+      <path d="M13 6.5a3.1 3.1 0 0 1 3.1 3.1" />
+    </>
+  ),
+  whatsapp: (
+    <>
+      <path d="M5.04 16.38L3.5 20.5l4.91-1.3A8.5 8.5 0 1 0 5.04 16.38z" />
+      <path d="M10.48 8.54L9.72 7.3l-1.52.57c0 4.09 3.51 7.6 7.6 7.6l.57-1.52-1.24-.76" />
+    </>
+  ),
   shield: <path d="M12 3l8 3v6c0 4.6-3.3 7.9-8 9-4.7-1.1-8-4.4-8-9V6z" />,
   // a celebration cake with one candle
   cake: (

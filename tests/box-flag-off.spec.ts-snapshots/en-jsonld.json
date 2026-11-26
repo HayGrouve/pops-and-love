@@ -1,0 +1,111 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Bakery",
+      "@id": "http://localhost:3000/#bakery",
+      "name": "Pops and Love",
+      "url": "http://localhost:3000",
+      "description": "Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.",
+      "email": "popsandlove@gmail.com",
+      "telephone": "+359878837052",
+      "sameAs": [
+        "https://www.instagram.com/popsandlovee/",
+        "https://www.tiktok.com/@popsandlovee"
+      ],
+      "image": "http://localhost:3000/img/pop-10-hero-flavours-1200.webp",
+      "logo": "http://localhost:3000/icons/icon-512.png",
+      "areaServed": {
+        "@type": "Country",
+        "name": "Bulgaria"
+      },
+      "knowsLanguage": [
+        "bg",
+        "en"
+      ],
+      "hasMenu": {
+        "@type": "Menu",
+        "@id": "http://localhost:3000/en#menu",
+        "name": "Pops and Love",
+        "url": "http://localhost:3000/en#flavours",
+        "inLanguage": "en-GB",
+        "hasMenuSection": {
+          "@type": "MenuSection",
+          "name": "The flavour guide",
+          "description": "Mix them however you like, in boxes of 6, 12 or 24.",
+          "hasMenuItem": [
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-raspberry",
+              "name": "Raspberry",
+              "description": "Tart berry, white chocolate",
+              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-blueberry",
+              "name": "Blueberry",
+              "description": "Wild berries, vanilla cream",
+              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-caramel",
+              "name": "Salted caramel",
+              "description": "Slow-cooked caramel, sea salt",
+              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-strawberry",
+              "name": "Strawberry & cream",
+              "description": "Ripe berry, whipped cream",
+              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-vanilla",
+              "name": "Vanilla bean",
+              "description": "Real vanilla, nothing else",
+              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-lemon",
+              "name": "Lemon",
+              "description": "Sharp curd, soft sponge",
+              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "http://localhost:3000/#website",
+      "name": "Pops and Love",
+      "url": "http://localhost:3000",
+      "inLanguage": [
+        "bg",
+        "en"
+      ],
+      "publisher": {
+        "@id": "http://localhost:3000/#bakery"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "http://localhost:3000/en#webpage",
+      "url": "http://localhost:3000/en",
+      "name": "Pops and Love | Handmade cake pops to order in Bulgaria",
+      "description": "Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6, 12 or 24 and order by phone.",
+      "inLanguage": "en-GB",
+      "isPartOf": {
+        "@id": "http://localhost:3000/#website"
+      },
+      "about": {
+        "@id": "http://localhost:3000/#bakery"
+      }
+    }
+  ]
+}
