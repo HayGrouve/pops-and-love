@@ -27,11 +27,6 @@ export function pageDictionary(locale: Locale, mode: PriceMode = buildPriceMode(
   };
 }
 
-/** Where "Order a box" (the nav's and the hero's) leads: How to order today, the Create your box section once it shows */
-export function orderBoxHash(mode: PriceMode = buildPriceMode()): '#how' | '#box' {
-  return mode === 'hidden' ? '#how' : '#box';
-}
-
 /**
  * The privacy notice with Create your box. "Cookies and storage" is its counting sentence, the list of items and the closing
  * sentence: the two sentences count four, and the saved box (`pops-box`) goes in after `pops-talked`, the other localStorage entry.

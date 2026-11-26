@@ -484,10 +484,10 @@ test.describe('on a tall screen', () => {
 test('a glide past the craft section leaves it open', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  // the hero's button glides over the section: to "How to order", or to Create your box once it is live (both lie below the craft)
+  // the hero's button glides over the section to "How to order", below the craft
   const button = page.locator('.hero a.btn[href^="#"]').first();
   const target = await button.getAttribute('href');
-  expect(['#how', '#box']).toContain(target);
+  expect(target).toBe('#how');
   await button.click();
   await expect(page.locator(`${target}-title`)).toBeInViewport();
   await expect(page.locator(craft.figure)).not.toBeInViewport();
