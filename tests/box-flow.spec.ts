@@ -11,8 +11,9 @@ import {
   add,
   boxOf,
   choose,
-  fillWith,
+  escape,
   filledWith,
+  fillWith,
   heading,
   live,
   minus,
@@ -21,9 +22,9 @@ import {
   section,
   seeYourBox,
   sizeButton,
+  stepButton,
   toStep3,
   words,
-  escape,
 } from './box-helpers';
 
 /*
@@ -151,7 +152,7 @@ test.describe('a full box', () => {
 });
 
 test.describe('shortcuts', { tag: '@desktop' }, () => {
-  test('Fill opens six discs and fills; Mix fills evenly; Clear empties with an undo note after the shortcuts', async ({ page }) => {
+  test('Fill opens six discs and fills; Mix fills evenly; Clear empties and becomes Undo in its place', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await choose(page, 'en', 12);
@@ -161,14 +162,24 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__stage .boxpic__pop[data-flavour="blueberry"]')).toHaveCount(12);
 
     await section(page).getByRole('button', { name: t.box.shortcuts.clear }).click();
-    const note = section(page).locator('.box__shortcuts + .box__note');
-    await expect(note).toContainText(t.box.live.cleared.replace('{n}', '12'));
+    await expect(live(page)).toHaveText(t.box.live.cleared.replace('{n}', '12'));
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
     // no flash as the box empties: the tally shows the from-price then
     await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
-    await note.getByRole('button', { name: t.box.undo }).click();
-    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
+    // no note: the bin's place is Undo now, until the box changes again
     await expect(section(page).locator('.box__note')).toHaveCount(0);
+    await expect(section(page).getByRole('button', { name: t.box.shortcuts.clear })).toHaveCount(0);
+    await section(page).locator('.box__shortcuts').getByRole('button', { name: t.box.undo }).click();
+    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
+    await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
+    // a change after a Clear ends its Undo
+    await section(page).locator('.box__clear').click();
+    await plus(page, 'en', 'lemon').click();
+    await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
+    await minus(page, 'en', 'lemon').click();
+    await section(page).locator('.box__clear').click();
+    await section(page).locator('.box__clear').click();
+    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
 
     // Mix the rest evenly from a part-filled box
     for (let i = 0; i < 6; i++) await minus(page, 'en', 'blueberry').click();
@@ -252,10 +263,10 @@ test.describe('step 3', () => {
       await page.clock.runFor(500);
       await expect(live(page)).toHaveText((await said.textContent())!);
 
-      await section(page).getByRole('button', { name: t.box.finish.changeFlavours }).click();
+      await stepButton(page, 2).click();
       await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '12'));
       await seeYourBox(page, locale).click();
-      await section(page).getByRole('button', { name: t.box.finish.changeSize }).click();
+      await stepButton(page, 1).click();
       await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
       await expect(sizeButton(page, locale, 12)).toHaveAttribute('aria-current', 'true');
     });

@@ -274,8 +274,6 @@ export interface BoxCopy {
     copyFailed: string;
     /** 2 s after Send on Viber, still on the page: with the other order channels named, and with none left */
     didntOpen: { others: string; alone: string };
-    changeFlavours: string;
-    changeSize: string;
   };
   /** The box summary (#24), line by line; `date` and `delivery` end with a space, left blank to fill in */
   summary: {

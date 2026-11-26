@@ -15,6 +15,8 @@ export const words = (locale: Locale) => getDictionary(locale);
 export const section = (page: Page) => page.locator('#box');
 export const heading = (page: Page) => page.locator('#box-title');
 export const live = (page: Page) => page.locator('#box-live');
+/** The step bar's button for a step: the one way back from "Your box" */
+export const stepButton = (page: Page, step: 1 | 2 | 3) => page.locator('#box .box__steps button').nth(step - 1);
 
 /** Opens the home page and waits for the builder to hydrate (the step bar appears with it) */
 export async function openBox(page: Page, locale: Locale = 'en') {

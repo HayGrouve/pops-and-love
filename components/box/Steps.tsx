@@ -8,7 +8,8 @@ import type { Locale } from '@/lib/i18n';
 import { formatPrice } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
-import { FullNote, Shortcuts, SizeCardBody, Strip, Tally, UndoNote } from './parts';
+import { Icon } from '../Icon';
+import { FullNote, Shortcuts, SizeCardBody, Strip, Tally } from './parts';
 import type { Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
@@ -184,15 +185,16 @@ export function StepFill(props: StepFillProps) {
           box={box}
           t={t}
           open={s.chooser}
+          canUndo={s.note?.kind === 'clear'}
           onToggle={on.toggleChooser}
           onClose={on.closeChooser}
           onFill={on.fill}
           onMix={on.mix}
           onClear={on.clear}
+          onUndo={on.undo}
           fillRef={fillRef}
           clearRef={clearRef}
         />
-        {s.note?.kind === 'clear' && <UndoNote note={s.note} t={t} onUndo={on.undo} />}
         <div className="box__next">
           <button type="button" className="btn box__go" aria-disabled={full ? undefined : 'true'} onClick={on.seeYourBox}>
             {toGoLabel(box, t)}
@@ -226,10 +228,14 @@ interface StepDoneProps {
   rise: Rise;
   /** How this view came in: through the step morph or an instant swap, the box then presents itself (#30 item 7); null: as it is */
   present: Entry;
-  on: { send: () => void; copy: () => void; changeFlavours: () => void; changeSize: () => void };
+  on: { send: () => void; copy: () => void };
 }
 
-/** 3. Your box (#25, #24, #27): the box and its price as large as on step 2, then the box summary and the ways to send it */
+/**
+ * 3. Your box (#25, #24, #27): the box and its price as large as on step 2, then the box summary and the ways to send it: Send on
+ * Viber, then WhatsApp, Copy and Call as one row of framed buttons, each with its icon (on a phone the call, the longest,
+ * takes the second line). Going back is the step bar's job.
+ */
 export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise, present, on }: StepDoneProps) {
   const summary = boxSummary(box, t, locale) ?? '';
   return (
@@ -246,6 +252,7 @@ export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise,
         <div className="box__lead">
           {hasChannel('viber') && (
             <button type="button" className="btn" onClick={on.send}>
+              <Icon name="viber" />
               {t.box.finish.send}
             </button>
           )}
@@ -254,27 +261,22 @@ export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, rise,
         <p className="box__alt">
           {hasChannel('whatsapp') && (
             <a className="box__ghost" href={whatsappUrl(summary)} target="_blank" rel="noopener noreferrer">
+              <Icon name="whatsapp" />
               {t.box.finish.whatsapp}
             </a>
           )}
+          <button type="button" className="box__ghost" onClick={on.copy}>
+            <Icon name="copy" />
+            {t.box.finish.copy}
+          </button>
           <a className="box__ghost" href={telUrl()}>
+            <Icon name="phone" />
             <span>
               {t.box.finish.call} <span className="box__tel">{CONTACT.telephoneLocal}</span>
             </span>
           </a>
-          <button type="button" className="box__textbtn" onClick={on.copy}>
-            {t.box.finish.copy}
-          </button>
         </p>
         {s.said && <p className="box__said">{s.said}</p>}
-        <p className="box__change">
-          <button type="button" className="box__textbtn" onClick={on.changeFlavours}>
-            {t.box.finish.changeFlavours}
-          </button>
-          <button type="button" className="box__textbtn" onClick={on.changeSize}>
-            {t.box.finish.changeSize}
-          </button>
-        </p>
       </div>
     </div>
   );

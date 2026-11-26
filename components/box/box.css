@@ -43,13 +43,15 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps li.is-current button::after{box-shadow:inset 0 0 0 1px var(--accent)}
 .box__steps li.is-off{opacity:.5}
 
-/* Notes: the restored line, the undo notes and the box-full note. Plain text with one text button, a rose edge like the bubbles' strip */
+/* Notes: the restored line and the undo notes (one place, under the heading) and the box-full note (under its flavour). Plain text
+   with one small framed button, its icon before the words; a rose edge like the bubbles' strip */
 .box__note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;width:fit-content;max-width:min(62ch,100%);margin-top:16px;padding:10px 16px;background:var(--surface-1);font-size:16px;line-height:1.45;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
-.box__note--restored{margin:0 0 clamp(20px,2.2 * var(--u),32px)} /* the same gap as under the heading */
 .box__note--full{margin:0 0 12px}
-.box__textbtn{display:inline-flex;align-items:center;min-height:32px;font-weight:600;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:5px}
-.box__textbtn:not([aria-disabled=true]):hover{text-decoration-color:currentColor}
-.box__textbtn[aria-disabled=true]{color:rgba(187,168,176,.6);text-decoration-color:var(--hairline)}
+.box__notebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-block:-4px;padding:4px 12px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__notebtn:has(.icon){padding-left:9px}
+.box__notebtn .icon{width:17px;height:17px}
+.box__notebtn:hover{background:rgba(244,230,223,.08)}
+.box__notebtn:focus-visible,.box__ghost:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
 .box__pricenote--sample{color:var(--accent)}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
@@ -109,12 +111,20 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
 .box__count button:not([aria-disabled=true]):hover{background:rgba(244,230,223,.08)}
 .box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
 .box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label)}
-/* The shortcuts: Fill and Mix as two equal buttons, Clear a text button at the row's end; the chooser opens under them */
-.box__shortcuts{display:grid;grid-template-columns:1fr 1fr auto;align-items:stretch;gap:8px;margin-top:16px} /* at most two lines a button, in either language */
+/* The box's tools, one row: Fill and Mix as two equal buttons, then the bin (Clear), which becomes Undo once the box is cleared,
+   square at the row's end; the chooser opens under them. The icon buttons show their name in a tip on hover and keyboard focus. */
+.box__shortcuts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:stretch;gap:8px;margin-top:16px} /* at most two lines a button, in either language */
 .box__ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:5px 10px;color:var(--text);font-size:15px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__ghost .icon{width:18px;height:18px}
 .box__ghost:not([aria-disabled=true]):hover{background:rgba(244,230,223,.07)}
 .box__ghost[aria-disabled=true]{color:rgba(187,168,176,.6);box-shadow:inset 0 0 0 1px var(--hairline)}
-.box__clear{align-self:center;min-height:44px;padding-inline:4px}
+.box__fillbtn .icon{width:16px;height:16px;margin-right:-2px;transition:rotate .2s var(--ease)}
+.box__fillbtn[aria-expanded=true] .icon{rotate:180deg}
+.box__tool{position:relative;padding:0}
+.box__tool .icon{width:20px;height:20px}
+.box__tool--undo{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.box__tool::after{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 8px);z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;translate:0 4px;transition:opacity .15s var(--box-fade),translate .15s var(--ease);border-radius:var(--radius)}
+.box__tool:not([aria-disabled=true]):hover::after,.box__tool:focus-visible::after{opacity:1;translate:none}
 .box__chooser{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;grid-column:1/-1;order:1;padding:10px 12px;background:var(--surface-1);border-radius:var(--radius)} /* after its button in the DOM, under the row on screen */
 .box__chooser[hidden]{display:none}
 .box__chooser span{flex-basis:100%;color:var(--muted);font-size:15px}
@@ -135,10 +145,10 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
 .box__lead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:20px}
 .box__lead .btn{flex:1 1 auto;border:0;cursor:pointer}
 .box__ahead{color:var(--muted);font-size:15px}
-.box__alt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
+.box__alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.box__alt .box__ghost{flex:1 1 auto;padding-inline:12px}
 .box__tel{white-space:nowrap}
 .box__said{margin-top:14px;padding:10px 14px;background:var(--surface-1);font-size:15px;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
-.box__change{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:22px;padding-top:14px;border-top:1px solid var(--hairline)}
 
 /* Stacked (phones, portrait tablets): one column; the "N more pops to go" button pinned to the bottom while the flavours are on
    screen; once most of the box has scrolled up, a strip with a small copy of it, the count and the price pins to the top. The
@@ -179,8 +189,8 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
   .box__disc{width:44px;height:44px}
   .box__name span{font-size:20px}
   .box__name small{font-size:14px}
-  .box__shortcuts{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;margin-top:14px}
-  .box__shortcuts > .box__ghost:first-child{grid-column:1/-1} /* Fill on its own row; Mix, and Clear at the row's end, under it */
+  .box__shortcuts{margin-top:14px}
+  .box .box__mixicon{display:none} /* Mix's shuffle: its words need the room (two lines at most); the chevron stays */
   .box__bigprice{font-size:clamp(52px,15vw,72px)}
 }
 @media (max-width:380px){

@@ -61,7 +61,7 @@ import {
 import type { Locale } from '@/lib/i18n';
 import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
-import { StepBar, UndoNote } from './box/parts';
+import { NoteButton, StepBar, UndoNote } from './box/parts';
 import { cents, slotChange, start, type Note, type State } from './box/state';
 import { NoScriptSizes, StepDone, StepFill, StepSize } from './box/Steps';
 import './box/box.css';
@@ -322,7 +322,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     );
   }
 
-  /** The step bar, "See your box", "Change flavours", "Change size": steps already reached, or step 3 for a full box */
+  /** The step bar and "See your box": steps already reached, or step 3 for a full box */
   function goTo(step: Step) {
     const s = ref.current;
     if (step === s.step || !canGoTo(s.box, s.furthest, step)) return;
@@ -399,21 +399,23 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
 
   return (
     <div className="box__in" ref={root} data-step={s.step}>
-      {s.restored && (
-        <p className={`box__note box__note--restored${rise}`} data-note="restored">
-          <span>{s.restored}</span>
-          <button type="button" className="box__textbtn" onClick={startOver}>
-            {t.box.startOver}
-          </button>
-        </p>
-      )}
       <div className="box__head">
         <StepBar s={s} t={t} locale={locale} rise={rise} onStep={goTo} />
         <h2 id="box-title" tabIndex={-1} ref={heading} className={rise.trim() || undefined} data-rise="">
           {title}
         </h2>
       </div>
-      {s.note && (s.note.kind === 'size' || s.note.kind === 'start-over') && <UndoNote note={s.note} t={t} onUndo={undo} />}
+      {/* the one place for a note about the whole box: the restored line, or the undo note of a size change or "Start over" */}
+      {s.restored ? (
+        <p className={`box__note box__note--restored${rise}`} data-note="restored">
+          <span>{s.restored}</span>
+          <NoteButton icon="retry" onClick={startOver}>
+            {t.box.startOver}
+          </NoteButton>
+        </p>
+      ) : (
+        s.note && (s.note.kind === 'size' || s.note.kind === 'start-over') && <UndoNote note={s.note} t={t} onUndo={undo} />
+      )}
 
       {(s.step === 1 || !box) && (
         <StepSize box={box} t={t} locale={locale} priceNote={priceNote} mode={mode} rise={rise} onChoose={chooseSize} />
@@ -462,7 +464,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           summaryRef={summary}
           rise={rise}
           present={s.entry}
-          on={{ send, copy, changeFlavours: () => goTo(2), changeSize: () => goTo(1) }}
+          on={{ send, copy }}
         />
       )}
     </div>

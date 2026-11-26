@@ -17,6 +17,11 @@ export type IconName =
   | 'arrow-down'
   | 'arrow-left'
   | 'retry'
+  | 'undo'
+  | 'trash'
+  | 'copy'
+  | 'shuffle'
+  | 'chevron-down'
   | 'instagram'
   | 'tiktok'
   | 'viber'
@@ -68,6 +73,28 @@ const paths: Record<IconName, ReactNode> = {
   'arrow-down': <path d="M12 4v15M6 13.5l6 6 6-6" />,
   'arrow-left': <path d="M20 12H5M10.5 6l-6 6 6 6" />,
   retry: <path d="M19.5 12A7.5 7.5 0 1 1 17 6.4M18 2.5v4.5h-4.5" />,
+  // the box builder's tools (components/box/): the arrow that turns back on itself, the bin, two sheets, the crossing arrows of a
+  // shuffle, and the disclosure's chevron
+  undo: (
+    <>
+      <path d="M8.5 13.5L4 9l4.5-4.5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10" />
+    </>
+  ),
+  trash: <path d="M3.5 6.5h17M9 6.5V3.5h6v3M5.5 6.5l1 14h11l1-14M10 10.5v6.5M14 10.5v6.5" />,
+  copy: (
+    <>
+      <path d="M8.5 8.5h12v12h-12z" />
+      <path d="M15.5 8.5v-5h-12v12h5" />
+    </>
+  ),
+  shuffle: (
+    <>
+      <path d="M3 7h3.5c4.5 0 6.5 10 11 10H21M3 17h3.5c1.5 0 2.7-1.1 3.7-2.6M13.8 9.6C14.8 8.1 16 7 17.5 7H21" />
+      <path d="M18 4l3 3-3 3M18 14l3 3-3 3" />
+    </>
+  ),
+  'chevron-down': <path d="M6 9.5l6 6 6-6" />,
   // the Instagram glyph, as its own drawing keeps it: the rounded square, the lens, the flash
   instagram: (
     <>
