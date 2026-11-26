@@ -174,12 +174,6 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
     await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
     await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
-    // a change after a Clear ends its Undo: the bin is back, and its line gone
-    await section(page).locator('.box__clear').click();
-    await plus(page, 'en', 'lemon').click();
-    await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
-    await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
-    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(1);
 
     // Mix the rest evenly from a part-filled box
     for (let i = 0; i < 6; i++) await minus(page, 'en', 'blueberry').click();
@@ -187,6 +181,13 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     const mixed = mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry'))).box;
     for (const [slot, flavour] of mixed.slots.entries())
       await expect(section(page).locator(`.box__stage .boxpic__pop[data-slot="${slot}"]`)).toHaveAttribute('data-flavour', flavour!);
+
+    // a change after a Clear ends its Undo: the bin is back, and its line gone
+    await section(page).locator('.box__clear').click();
+    await plus(page, 'en', 'lemon').click();
+    await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
+    await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
+    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(1);
   });
 });
 
