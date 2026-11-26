@@ -21,6 +21,8 @@ export const DROP_MS = 320;
 export const LIFT_MS = 200;
 export const CROSSFADE_MS = 240;
 export const MORPH_MS = 400;
+/** The longest a step change's swap may wait for the browser to snapshot the old state before the morph is given up */
+export const SWAP_WAIT_MS = 250;
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -222,7 +224,11 @@ export class StepSwap {
     unname(root);
     root.setAttribute('data-vt', '');
     boxOnStep(root, from.step, from.size)?.setAttribute('data-vt-box', '');
+    let swapped = false;
+    let watchdog = 0;
     const vt = document.startViewTransition(() => {
+      swapped = true;
+      clearTimeout(watchdog);
       root.querySelectorAll('[data-vt-box]').forEach((el) => el.removeAttribute('data-vt-box'));
       const now = update();
       // the box on screen now carries the name: the new state's box for this transition; for a skipped one's late callback, the
@@ -230,6 +236,11 @@ export class StepSwap {
       boxOnStep(root, now.step, now.size)?.setAttribute('data-vt-box', '');
     });
     this.running = vt;
+    // a tap never waits on the morph: if the browser hasn't run the swap this long after the tap (a busy or throttled page), the
+    // transition is skipped, and the swap happens at once
+    watchdog = window.setTimeout(() => {
+      if (!swapped) vt.skipTransition();
+    }, SWAP_WAIT_MS);
     // a skipped transition rejects `ready`: expected, not an error
     vt.ready.catch(() => {});
     vt.finished.finally(() => {

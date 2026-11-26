@@ -252,8 +252,9 @@ test.describe('step changes', { tag: '@desktop' }, () => {
           const effect = a.effect as KeyframeEffect;
           if (effect.pseudoElement?.startsWith('::view-transition')) return !/\((box-pic|box-step)\)/.test(effect.pseudoElement);
           const target = effect.target as Element | null;
-          // the flavour guide's hint and greeting run on their own timers, whatever the builder does
-          return a.playState === 'running' && target && !target.closest('#box') && !target.closest('.pops');
+          // the flavour guide's hint and greeting, and the craft pictures fading in once decoded, run on their own, whatever the
+          // builder does
+          return a.playState === 'running' && target && !target.closest('#box, .pops, .craft');
         })
         .map((a) => String((a.effect as KeyframeEffect).pseudoElement ?? (a.effect as KeyframeEffect).target?.nodeName));
       return {
