@@ -1,18 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
+import { didntOpenNote, priceNoteText } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
-import { flavourPrices } from '../lib/prices';
+import { flavourPrices, prices } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '../lib/site';
+import { live, openBox, section, toStep3 } from './box-helpers';
 
 /*
  * The page around Create your box, with the section showing (sample server, port 3100; #31 "box-page.spec.ts"): "Order a box",
  * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Expected copy is written out here from
  * #24, #28 and #29, not read from the dictionaries, so a wrong string in a dictionary fails.
  *
- * Still to come with the section itself (slice 4): the "Sample prices, not real" line, prices only inside the section, its data-rise
- * reveal, and the console and CSP check with the builder driven to step 3 and Send pressed.
+ * Projects (playwright.config.ts): desktop Chromium runs everything; the phone runs all but the per-language strings and the sending
+ * (@desktop), as in the section's own specs.
  */
 
 const locales = ['en', 'bg'] as const;
@@ -112,13 +114,55 @@ for (const locale of locales) {
       await expect(page.locator('a[href="#how"]')).toHaveCount(1);
     });
 
-    test('How to order carries the flag-on steps', async ({ page }) => {
+    test('"Order a box" lands on the section: the hero\'s, and on desktop the nav\'s', async ({ page, isMobile }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openBox(page, locale);
+      await page.locator('.hero a.btn').click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}#box$`));
+      await expect(page.locator('#box-title')).toBeInViewport();
+      if (isMobile) return;
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.locator('.nav__actions a', { hasText: t.nav.cta }).click();
+      await expect(page.locator('#box-title')).toBeInViewport();
+    });
+
+    test('"Sample prices, not real" shows while the prices aren\'t confirmed (the price note once they are); prices only inside the section', async ({
+      page,
+    }) => {
+      await openBox(page, locale);
+      const note = priceNoteText(prices.confirmed ? 'live' : 'sample', t)!;
+      await expect(section(page).locator('.box__pricenote')).toHaveText(note);
+      if (!prices.confirmed) await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
+      await expect(section(page)).toContainText(locale === 'en' ? '€15.00' : '15,00\u00a0€');
+      // everywhere else on the page, hidden text included: no money
+      const outside = await page.evaluate(() => {
+        const body = document.body.cloneNode(true) as HTMLElement;
+        body.querySelector('#box')?.remove();
+        body.querySelectorAll('script, style').forEach((el) => el.remove());
+        return body.textContent ?? '';
+      });
+      expect(outside).not.toMatch(/€|EUR|\d[.,]\d\d\b|лв/);
+    });
+
+    // #30: the section rises like How to order, the heading then the three size cards on the 70 ms stagger. That reveal is the
+    // motion slice's (5 of #33), still to come; this check goes live with it.
+    test.fixme('the section reveals with the site\'s data-rise: the heading, then the three cards', async ({ page }) => {
+      await page.goto(`/${locale}`);
+      await expect(section(page).locator('#box-title[data-rise]')).toHaveCount(1);
+      const cards = section(page).locator('.box__sizes [data-rise]');
+      await expect(cards).toHaveCount(3);
+      for (let i = 0; i < 3; i++) await expect(cards.nth(i)).toHaveAttribute('style', new RegExp(`--i:\\s*${i}`));
+      await section(page).scrollIntoViewIfNeeded();
+      await expect(section(page).locator('[data-rise].in')).toHaveCount(4);
+    });
+
+    test('How to order carries the flag-on steps', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       expect(await texts(page, '#how .steps h3')).toEqual(c.how.map(([title]) => title));
       expect(await texts(page, '#how .steps p')).toEqual(c.how.map(([, body]) => body));
     });
 
-    test('the call section: its new words, the phone button, then Viber, WhatsApp, email, Instagram, TikTok', async ({ page }) => {
+    test('the call section: its new words, the phone button, then Viber, WhatsApp, email, Instagram, TikTok', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       expect(plain(await page.locator('#order-title').innerText())).toBe(c.closeTitle);
       expect(plain(await page.locator('#order > p').first().innerText())).toBe(c.closeBody);
@@ -148,7 +192,7 @@ for (const locale of locales) {
       await expect(links.nth(1).locator('svg.icon path')).toHaveCount(2);
     });
 
-    test('meta: the flag-on description everywhere it goes; the title and the preview image unchanged', async ({ page }) => {
+    test('meta: the flag-on description everywhere it goes; the title and the preview image unchanged', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(page).toHaveTitle(t.meta.title);
       expect(await head(page, 'meta[name="description"]')).toBe(c.description);
@@ -160,7 +204,7 @@ for (const locale of locales) {
       expect(graph.find((node: { '@type': string }) => node['@type'] === 'WebPage').description).toBe(c.description);
     });
 
-    test('JSON-LD: one plain Offer per flavour MenuItem, and nothing else changed', async ({ page }) => {
+    test('JSON-LD: one plain Offer per flavour MenuItem, and nothing else changed', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       const data = await jsonLd(page);
       const text = JSON.stringify(data);
@@ -191,10 +235,33 @@ for (const locale of locales) {
       await expect(page.locator('main h1')).toBeVisible();
       expect(problems).toEqual([]);
     });
+
+    test('no console errors and no CSP violations with the builder driven to step 3 and Send pressed', { tag: '@desktop' }, async ({
+      page,
+      context,
+    }) => {
+      const problems = await watch(page);
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.clock.install();
+      await openBox(page, locale);
+      await toStep3(page, locale);
+      // Send copies the summary and opens viber:, which Chromium answers with a failed request and no app; the page stays
+      const viber = page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
+      await section(page).getByRole('button', { name: t.box.finish.send }).click();
+      await viber;
+      await expect(section(page).locator('.box__said')).toHaveText(t.box.finish.copiedSend);
+      await page.clock.runFor(2500);
+      await expect(section(page).locator('.box__said')).toHaveText(didntOpenNote(t, locale)!);
+      await page.clock.runFor(500);
+      await expect(live(page)).toHaveText(didntOpenNote(t, locale)!);
+      await page.goto(`/${locale}/privacy`);
+      await expect(page.locator('main h1')).toBeVisible();
+      expect(problems).toEqual([]);
+    });
   });
 
   test.describe(`/${locale}/privacy`, () => {
-    test('the saved box, "four things", and the messages-and-calls paragraph after the email one', async ({ page }) => {
+    test('the saved box, "four things", and the messages-and-calls paragraph after the email one', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       const main = page.locator('main');
       const body = plain(await main.innerText());
@@ -229,7 +296,7 @@ for (const locale of locales) {
       await expect(page.locator('.nav__actions a', { hasText: t.nav.cta })).toHaveAttribute('href', `/${locale}#box`);
     });
 
-    test('meta: the flag-on description, the title unchanged', async ({ page }) => {
+    test('meta: the flag-on description, the title unchanged', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       await expect(page).toHaveTitle(t.privacy.meta.title);
       expect(await head(page, 'meta[name="description"]')).toBe(c.privacyDescription);
