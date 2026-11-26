@@ -1,8 +1,7 @@
 import type { FlavourId } from '@/dictionaries';
-// relative, not '@/': next.config.ts reads this file
-import type { PopSize } from './pop-size';
 // relative, not '@/': next.config.ts reads the price mode from here (the hidden build leaves the builder out)
 import { htmlLang, type Locale } from './i18n';
+import type { PopSize } from './pop-size';
 
 /**
  * Prices for Create your box (#23, #21): one price per flavour and pop size, euro only, final prices, in whole euro cents so every
@@ -19,15 +18,22 @@ export interface PopPrice {
   placeholder: boolean;
 }
 
-/** The one table: every flavour × pop size. Replace a placeholder with the owner's figure and set `placeholder: false`. */
+/** The owner's price */
+const owner = (cents: number): PopPrice => ({ cents, placeholder: false });
+/** A stand-in until the owner gives the real price: the page marks it "sample price" */
+const sample = (cents: number): PopPrice => ({ cents, placeholder: true });
+
+/**
+ * The one table: every flavour × pop size, in cents. When the owner gives a Mini or Large price, write it here with owner(…) in
+ * place of sample(…); the "sample price" markers go by themselves.
+ */
 export const popPrices: Record<FlavourId, Record<PopSize, PopPrice>> = {
-  //            Mini (placeholder)                   Classic (the owner's)                Large (placeholder)
-  raspberry: { mini: { cents: 220, placeholder: true }, classic: { cents: 290, placeholder: false }, large: { cents: 410, placeholder: true } },
-  blueberry: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
-  caramel: { mini: { cents: 220, placeholder: true }, classic: { cents: 290, placeholder: false }, large: { cents: 410, placeholder: true } },
-  strawberry: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
-  vanilla: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
-  lemon: { mini: { cents: 180, placeholder: true }, classic: { cents: 250, placeholder: false }, large: { cents: 370, placeholder: true } },
+  raspberry: { mini: sample(220), classic: owner(290), large: sample(410) },
+  blueberry: { mini: sample(180), classic: owner(250), large: sample(370) },
+  caramel: { mini: sample(220), classic: owner(290), large: sample(410) },
+  strawberry: { mini: sample(180), classic: owner(250), large: sample(370) },
+  vanilla: { mini: sample(180), classic: owner(250), large: sample(370) },
+  lemon: { mini: sample(180), classic: owner(250), large: sample(370) },
 };
 
 /** One pop's price */

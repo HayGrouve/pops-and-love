@@ -5,6 +5,7 @@ import { activeControls, hasSamplePrice, isFull, popCounts, popsCents, type Box,
 import { popSrc } from '@/lib/box-art';
 import {
   addLabel,
+  boxFullNote,
   boxLabel,
   boxSummary,
   flavourButtonName,
@@ -14,7 +15,6 @@ import {
   sizesGroupLabel,
   takeOutLabel,
   toGoLabel,
-  boxFullNote,
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';

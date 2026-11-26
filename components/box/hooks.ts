@@ -15,7 +15,7 @@ export const DIDNT_OPEN_MS = 2000;
 /** Send on Viber: focus that comes back within this long, the page never hidden, was a prompt dismissed (Viber didn't open): that's
     quick. Later, Viber had the visitor's attention (opened, a message pasted), and nothing is said. To check on real devices (slice 7). */
 export const FOCUS_BACK_MS = 3000;
-/** The layout that stacks step 2 (phones and portrait tablets): the pinned strip and bottom button belong to it */
+/** The layout that stacks the fill step (phones and portrait tablets): the pinned strip and bottom button belong to it */
 export const STACKED = '(max-width: 899px)';
 
 /** localStorage, or null where touching it throws (blocked site data) */
@@ -78,7 +78,7 @@ export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (
   }, []);
 }
 
-/** The pop pictures, fetched while step 1 is near the screen, so the first tap never shows an empty hole (#26) */
+/** The pop pictures, fetched while the section is near the screen, so the first tap never shows an empty hole (#26) */
 export function usePreloadPops(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const section = root.current?.closest('section');
@@ -110,9 +110,10 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
 /**
  * The section's first appearance (#30 item 8): the site's timed `data-rise` reveal (app/globals.css .wait/.in, the rule
  * components/PageEffects.tsx applies to [data-rise]), here for the builder's own blocks, which hydration and the restored box
- * render afresh: the heading, then the size cards (or, reopening on step 2 or 3, the box and what's beside it) with the 70 ms
- * stagger (the blocks carry data-rise; PageEffects leaves the section's to this hook). As on the rest of the page, a block is hidden only while the section is still below the fold and about to scroll in,
- * rises once it is inside, and a timer shows it anyway; nothing on screen is touched, and with reduced motion nothing waits.
+ * render afresh: the heading, then the slider and the box, then the flavours (or, reopening on "Your box", the box and the summary)
+ * with the 70 ms stagger (the blocks carry data-rise; PageEffects leaves the section's to this hook). As on the rest of the page, a
+ * block is hidden only while the section is still below the fold and about to scroll in, rises once it is inside, and a timer shows
+ * it anyway; nothing on screen is touched, and with reduced motion nothing waits.
  * Returns the class suffix for each block: '' (no reveal), ' wait', ' wait in'.
  */
 export type Rise = '' | ' wait' | ' wait in';
@@ -162,14 +163,14 @@ interface StripRefs {
 }
 
 /**
- * The phone's pinned strip (#25, #27 items 12, 15, 16), on step 2 of the stacked layout:
+ * The phone's pinned strip (#25, #27 items 12, 15, 16), on the fill step of the stacked layout:
  * - shown once less than a third of the big box is on screen (its top above the screen's), hidden again once more than half is
  *   back or the flavours have left the screen; the gap between keeps it from flickering;
  * - `noteAway`: the box-full note's copy belongs in the strip only while the note itself is out of sight (under the strip, under the
  *   pinned button or off screen), never both at once;
  * - the strip's height, measured as it changes, is `--box-strip-h` on the root, which the stylesheet's scroll padding uses, so a
  *   focused control never hides under it (WCAG 2.4.11).
- * `active` is step 2 with a box; `note` changes whenever the box-full note comes or goes.
+ * `active` is the fill step; `note` changes whenever the box-full note comes or goes.
  */
 export function useStrip(active: boolean, note: unknown, { stage, panel, strip }: StripRefs) {
   const [shown, setShown] = useState(false);
