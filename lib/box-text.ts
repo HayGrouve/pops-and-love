@@ -196,7 +196,7 @@ export function mixRestMessage(before: Box, after: Box, t: BoxWords, locale: Loc
   return `${fill(t.box.live.mixed, { n })} ${nowFull(after, t, locale)}`;
 }
 
-/** Clear's undo note (shown and announced), from the box before Clear: "Your box is empty: all 12 came out." Null for a box that
+/** What Clear did (announced, and shown under the tools while the bin is Undo), from the box before Clear: "Your box is empty: all 12 came out." Null for a box that
     was already empty (Clear was inactive): no note. */
 export function clearNote(before: Box, t: BoxWords): string | null {
   const n = popCount(before);

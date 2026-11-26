@@ -21,6 +21,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
    The bar comes first in the reading order either way. */
 .box__head{display:flex;flex-direction:column;gap:clamp(16px,2 * var(--u),24px);margin-bottom:clamp(20px,2.2 * var(--u),32px)}
 .box__head + .box__note{margin:0 0 clamp(20px,2.2 * var(--u),32px)}
+.box__panel > .box__note,.box__send > .box__note{margin:0 0 16px} /* steps 2 and 3: the column's first thing, so the box never moves */
 @media (min-width:900px){
   .box__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:32px}
   .box__head h2{grid-area:1/1}
@@ -51,7 +52,6 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__notebtn:has(.icon){padding-left:9px}
 .box__notebtn .icon{width:17px;height:17px}
 .box__notebtn:hover{background:rgba(244,230,223,.08)}
-.box__notebtn:focus-visible,.box__ghost:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
 .box__pricenote--sample{color:var(--accent)}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
@@ -123,8 +123,10 @@ html[lang=bg] .box__cardname,html[lang=bg] .box__bigprice,html[lang=bg] .box__ta
 .box__tool{position:relative;padding:0}
 .box__tool .icon{width:20px;height:20px}
 .box__tool--undo{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.box__tool::after{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 8px);z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;translate:0 4px;transition:opacity .15s var(--box-fade),translate .15s var(--ease);border-radius:var(--radius)}
-.box__tool:not([aria-disabled=true]):hover::after,.box__tool:focus-visible::after{opacity:1;translate:none}
+.box__tool::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;translate:0 -4px;transition:opacity .15s var(--box-fade),translate .15s var(--ease);border-radius:var(--radius)}
+.box__tool:focus-visible::after{opacity:1;translate:none} /* under the bin, over the gap: never over a flavour's + */
+@media (hover:hover){.box__tool:not([aria-disabled=true]):hover::after{opacity:1;translate:none}} /* a tap leaves no hover tip behind */
+.box__toolnote{margin-top:8px;color:var(--muted);font-size:15px}
 .box__chooser{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;grid-column:1/-1;order:1;padding:10px 12px;background:var(--surface-1);border-radius:var(--radius)} /* after its button in the DOM, under the row on screen */
 .box__chooser[hidden]{display:none}
 .box__chooser span{flex-basis:100%;color:var(--muted);font-size:15px}

@@ -166,12 +166,14 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
     // no flash as the box empties: the tally shows the from-price then
     await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
-    // no note: the bin's place is Undo now, until the box changes again
+    // no note with its own button: the bin's place is Undo now, until the box changes again, and a quiet line says what happened
     await expect(section(page).locator('.box__note')).toHaveCount(0);
+    await expect(section(page).locator('.box__shortcuts + .box__toolnote')).toHaveText(t.box.live.cleared.replace('{n}', '12'));
     await expect(section(page).getByRole('button', { name: t.box.shortcuts.clear })).toHaveCount(0);
     await section(page).locator('.box__shortcuts').getByRole('button', { name: t.box.undo }).click();
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
     await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
+    await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
     // a change after a Clear ends its Undo
     await section(page).locator('.box__clear').click();
     await plus(page, 'en', 'lemon').click();
@@ -191,7 +193,7 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
 });
 
 test.describe('size change mid-way', { tag: '@desktop' }, () => {
-  test('down: the undo note under the heading names what came out; Undo restores. Up keeps every pop.', async ({ page }) => {
+  test('down: the undo note atop the flavours names what came out; Undo restores. Up keeps every pop.', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await choose(page, 'en', 12);
@@ -200,7 +202,7 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
     await section(page).locator('.box__steps button').first().click();
     await choose(page, 'en', 6);
     const change = changeSize(before, 6);
-    const note = section(page).locator('.box__head + .box__note');
+    const note = section(page).locator('.box__panel > .box__note');
     await expect(note).toContainText(sizeDownNote(6, change.removed, t)!);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(6);
     await note.getByRole('button', { name: t.box.undo }).click();

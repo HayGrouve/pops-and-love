@@ -90,7 +90,7 @@ test.describe('axe', () => {
 
       await section(page).locator('.box__steps button').first().click();
       await choose(page, locale, 6);
-      await expect(section(page).locator('.box__head + .box__note')).toBeVisible();
+      await expect(section(page).locator('.box__panel > .box__note')).toBeVisible();
       expect(await axe(page, '#box'), 'size-down undo note').toEqual([]);
 
       // the 6 kept the first six pops: full

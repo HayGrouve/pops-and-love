@@ -327,7 +327,10 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const s = ref.current;
     if (step === s.step || !canGoTo(s.box, s.furthest, step)) return;
     sending.cancel();
-    commit({ ...s, step, furthest: step > s.furthest ? step : s.furthest, note: null, chooser: false, said: null }, { focus: 'heading' });
+    commit(
+      { ...s, step, furthest: step > s.furthest ? step : s.furthest, note: null, restored: null, chooser: false, said: null },
+      { focus: 'heading' },
+    );
   }
 
   function startOver() {
@@ -383,6 +386,18 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const s = state;
   const box = s.box;
   const title = s.step === 1 || !box ? stepHeading(1, null, t) : stepHeading(s.step, box, t);
+  /* The one note about the whole box: the restored line, or the undo note of a size change or "Start over". Under the heading on
+     step 1; on steps 2 and 3 at the top of the right-hand column, so the box beside it never moves when it comes or goes. */
+  const boxNote = s.restored ? (
+    <p className={`box__note box__note--restored${rise}`} data-note="restored">
+      <span>{s.restored}</span>
+      <NoteButton icon="retry" onClick={startOver}>
+        {t.box.startOver}
+      </NoteButton>
+    </p>
+  ) : s.note && (s.note.kind === 'size' || s.note.kind === 'start-over') ? (
+    <UndoNote note={s.note} t={t} onUndo={undo} />
+  ) : null;
 
   if (!hydrated) {
     return (
@@ -405,17 +420,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           {title}
         </h2>
       </div>
-      {/* the one place for a note about the whole box: the restored line, or the undo note of a size change or "Start over" */}
-      {s.restored ? (
-        <p className={`box__note box__note--restored${rise}`} data-note="restored">
-          <span>{s.restored}</span>
-          <NoteButton icon="retry" onClick={startOver}>
-            {t.box.startOver}
-          </NoteButton>
-        </p>
-      ) : (
-        s.note && (s.note.kind === 'size' || s.note.kind === 'start-over') && <UndoNote note={s.note} t={t} onUndo={undo} />
-      )}
+      {(s.step === 1 || !box) && boxNote}
 
       {(s.step === 1 || !box) && (
         <StepSize box={box} t={t} locale={locale} priceNote={priceNote} mode={mode} rise={rise} onChoose={chooseSize} />
@@ -429,6 +434,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           priceNote={priceNote}
           mode={mode}
           strip={strip}
+          note={boxNote}
           rise={rise}
           drops={s.drops}
           stageRef={stage}
@@ -462,6 +468,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           priceNote={priceNote}
           mode={mode}
           summaryRef={summary}
+          note={boxNote}
           rise={rise}
           present={s.entry}
           on={{ send, copy }}

@@ -7,9 +7,9 @@ import type { Drops, Entry } from './motion';
 export type Note =
   /** The box-full note, after the row whose + was pressed */
   | { kind: 'full'; flavour: FlavourId }
-  /** The size-down undo note, under the step-2 heading */
+  /** The size-down undo note, at the top of step 2's flavour column */
   | { kind: 'size'; text: string; undo: Box }
-  /** Clear's undo note, after the shortcuts */
+  /** Clear's undo: the bin becomes Undo, and `text` shows once under the tools (and is announced) */
   | { kind: 'clear'; text: string; undo: Box }
   /** "Start over"'s undo note, under the step-1 heading (spec ruling 11); `changed` is the saved box's last change, kept for Undo */
   | { kind: 'start-over'; text: string; undo: { box: Box; step: Step; furthest: Step; changed: number | null } };
