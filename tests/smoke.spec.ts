@@ -357,7 +357,10 @@ async function craftP(page: Page) {
 /** Scrolls so the craft figure's top edge is `below` screens down from the top of the screen: 1 is just under the fold */
 async function craftAt(page: Page, below: number) {
   await page.locator(craft.figure).evaluate((el, below) => {
-    let top = 0; // its place on the page, whatever the scroll reveal is doing to its box
+    // its place on the page as it rests, not pinned: read at the top of the page, where nothing is pinned (in one task, so the
+    // page is never drawn there), and whatever the scroll reveal is doing to its box
+    scrollTo(0, 0);
+    let top = 0;
     for (let box: HTMLElement | null = el as HTMLElement; box; box = box.offsetParent as HTMLElement | null) top += box.offsetTop;
     scrollTo(0, top - below * innerHeight);
   }, below);
@@ -405,6 +408,7 @@ async function craftIsOpen(page: Page) {
 /** Exactly as served: open, and the script has left nothing of its own on the figure */
 async function craftIsServed(page: Page) {
   await expect(page.locator(craft.lid)).toHaveCount(0);
+  await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/);
   await expect(page.locator(craft.figure)).not.toHaveClass(/loading/);
   expect(await craftP(page)).toBe('');
   await craftIsOpen(page);
@@ -456,12 +460,10 @@ test.describe('on a 1440 by 900 screen', () => {
   test('the craft figure is complete in the middle of the screen, its top label clear of the edge', async ({ page }) => {
     await page.goto('/en');
     await hydrated(page);
-    await page.locator(craft.figure).evaluate((el) => {
-      let top = 0; // its place on the page, whatever the scroll reveal is doing to its box
-      for (let box: HTMLElement | null = el as HTMLElement; box; box = box.offsetParent as HTMLElement | null) top += box.offsetTop;
-      scrollTo(0, top - (innerHeight - (el as HTMLElement).offsetHeight) / 2);
-    });
+    await toCraft(page); // where a link lands: the end of the pinned stretch
     await expect.poll(() => craftP(page)).toBe('1.0000');
+    const box = (await page.locator(craft.figure).boundingBox())!;
+    expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThan(40); // centred
     await craftIsOpen(page);
     await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 1 }); // all of it on screen, labels and stick
     const label = page.locator('.craft__parts li').nth(2);
@@ -482,7 +484,7 @@ test('the craft pop follows a jump of the page softly: no overshoot, and settled
         const seen: [number, number][] = [];
         let clock = 0;
         let last = performance.now();
-        scrollBy(0, 100); // as a wheel's notch, a key or a flick would move it
+        scrollBy(0, 200); // as two of a wheel's notches, a key or a flick would move it (the opening takes over a screen of scrolling)
         const tick = (now: number) => {
           clock += Math.min(Math.max(now - last, 0), 50);
           last = now;
@@ -567,17 +569,73 @@ test.describe('on a tall screen', () => {
 test('a glide past the craft section leaves it open', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  // the hero's button glides over the section to "How to order", below the craft
-  const button = page.locator('.hero a.btn[href^="#"]').first();
-  const target = await button.getAttribute('href');
-  expect(target).toBe('#how');
-  await button.click();
-  await expect(page.locator(`${target}-title`)).toBeInViewport();
+  // the nav's "Order a box" glides over the section to "How to order", below the craft (on the phone the link is in the page,
+  // only not shown: clicked by script, it glides the same)
+  await page.locator('.nav__actions a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
+  await expect(page.locator('#how-title')).toBeInViewport({ timeout: 10_000 }); // slowly through the opening
   await expect(page.locator(craft.figure)).not.toBeInViewport();
   await craftIsOpen(page); // open where it now is, above the screen, whether or not its pictures were in as it went by
   await toCraft(page); // and when it is scrolled back to
   await expect.poll(() => craftP(page)).toBe('1.0000');
   await craftIsOpen(page);
+});
+
+test('the craft figure stands still in the middle of the screen while the pop opens, and lets go after it', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
+  await craftAt(page, 1);
+  await expect.poll(() => craftP(page)).toBe('0.0000');
+  // on the way down from the fold to past where a link lands: --p and the figure's place, at each stop
+  const trace = await page.locator('.craft').evaluate(async (section) => {
+    const fig = section.querySelector<HTMLElement>('.craft__fig')!;
+    const frames = () => new Promise((resolve) => setTimeout(resolve, 400)); // the spring has settled
+    const land = section.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(section).scrollMarginTop);
+    const seen: [number, number, number][] = [];
+    for (let y = scrollY; y <= land + 0.6 * innerHeight; y += innerHeight / 10) {
+      scrollTo(0, y);
+      await frames();
+      seen.push([scrollY - land, Number(fig.style.getPropertyValue('--p')), fig.getBoundingClientRect().top]);
+    }
+    return seen;
+  });
+  const opening = trace.filter(([, p]) => p > 0.05 && p < 0.95);
+  expect(opening.length).toBeGreaterThanOrEqual(6); // a long stretch: over half a screen's scrolling at every tenth of a screen
+  for (let i = 1; i < trace.length; i++) expect(trace[i][1]).toBeGreaterThanOrEqual(trace[i - 1][1] - 1e-4); // only ever on
+  // pinned: from the middle of the opening to where a link lands the figure does not move
+  const pinned = trace.filter(([y, p]) => p >= 0.5 && y <= 0);
+  expect(pinned.length).toBeGreaterThanOrEqual(3);
+  for (const [, , top] of pinned) expect(Math.abs(top - pinned[0][2])).toBeLessThan(1.5);
+  // and complete before the landing, then it scrolls away with the page
+  expect(trace.find(([y]) => y >= -1)![1]).toBe(1);
+  expect(trace[trace.length - 1][2]).toBeLessThan(pinned[0][2] - 100);
+});
+
+test('a glide into the craft section plays the opening slowly', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'timing: Chromium is enough');
+  await page.goto('/en');
+  await hydrated(page);
+  await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
+  await expect(page.locator('.guide')).toHaveAttribute('href', '#craft');
+  await expect.poll(() => craftP(page)).toBe('0.0000');
+  // the time --p takes from a tenth to nine tenths open as the guide glides there
+  const took = await page.locator(craft.figure).evaluate(
+    (el) =>
+      new Promise<number>((resolve) => {
+        let from = 0;
+        const tick = (now: number) => {
+          const p = Number(el.style.getPropertyValue('--p'));
+          if (!from && p >= 0.1) from = now;
+          if (p >= 0.9) return resolve(now - from);
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        document.querySelector<HTMLElement>('.guide')!.click();
+      }),
+  );
+  expect(took).toBeGreaterThan(1200);
+  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await expect(page).toHaveURL(/#craft$/);
 });
 
 test.describe('the craft figure is as served', () => {
@@ -643,6 +701,7 @@ test.describe('the craft figure is as served', () => {
     await page.goto('/en');
     await hydrated(page);
     await craftIsServed(page); // while it is still below the fold
+    await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/); // nothing pinned: the page scrolls as it always did
     await craftAt(page, 0.7);
     await craftIsServed(page); // and part of the way in
     await context.close();

@@ -14,6 +14,7 @@
  */
 
 import { useEffect } from 'react';
+import { craftPin } from '@/lib/craft';
 import { LOCALE_COOKIE } from '@/lib/i18n';
 import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 
@@ -60,11 +61,81 @@ function reveal(): Cleanup | void {
   };
 }
 
+/** While the craft figure is pinned, the stretch of scroll over which its pop opens (craft() sets it), for glide() to take slowly */
+let craftOpening: (() => [number, number] | null) | null = null;
+
 /* In-page links glide to their section (and jump when motion is reduced), landing where scroll-margin-top says, and put the
    #section in the address so back, forward and copied links work. Only clicks glide: a link opened with a #section, or Tab to
    something off screen, lands at once. Focus moves to the section too, so a keyboard or screen reader user carries on from there;
-   preventScroll keeps it from jumping ahead of the glide. */
+   preventScroll keeps it from jumping ahead of the glide.
+   A glide that would cross the craft pop's opening (craftOpening) is the script's own instead of the browser's quick one, so
+   that the slicing can be seen on the way: the page moves at about three screens a second elsewhere, and takes the opening
+   itself in craftPin.glide, the speed changing smoothly over a quarter of a screen either side of it; it gathers speed at the
+   start and settles at the end. A wheel, a touch, a key or a press stops it where it is: the visitor always has the page. */
 function glide(signal: AbortSignal) {
+  let frame = 0;
+  const halt = () => cancelAnimationFrame(frame);
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) addEventListener(type, halt, { passive: true, signal });
+  signal.addEventListener('abort', halt);
+
+  /** The scroll position at which `t` lands, as scrollIntoView would put it */
+  function landing(t: HTMLElement) {
+    const y = t.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(t).scrollMarginTop);
+    return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
+  }
+
+  /** Glides from here to `y`, slowly over [a, b] */
+  function slow(y: number, [a, b]: [number, number]) {
+    const y0 = scrollY;
+    const screen = innerHeight;
+    const fast = 1000 / (3 * screen); // ms per pixel elsewhere
+    const crawl = Math.max(fast, craftPin.glide / Math.max(1, b - a)); // and over the opening
+    const soft = screen / 4;
+    const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    // how slow the page is at each place: crawl over [a, b], fast beyond `soft` from it, smooth in between
+    const cost = (p: number) => {
+      const inside = Math.min(smooth((p - a + soft) / soft), smooth((b + soft - p) / soft));
+      return fast + (crawl - fast) * inside;
+    };
+    // the time it takes to each of N steps along the way, at that pace
+    const N = 400;
+    const at: number[] = [0];
+    for (let i = 1; i <= N; i++) at.push(at[i - 1] + cost(y0 + ((y - y0) * (i - 0.5)) / N) * (Math.abs(y - y0) / N));
+    const total = at[N];
+    // gathering speed over `up` and settling over `down` (half-cosine ramps), each as if half its time were at full pace
+    let up = 450;
+    let down = 700;
+    if (total < (up + down) / 2) {
+      const k = (2 * total) / (up + down);
+      up *= k;
+      down *= k;
+    }
+    const length = total + (up + down) / 2;
+    const ramp = (t: number, r: number) => t / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * t) / r);
+    const along = (t: number) => {
+      if (t <= 0) return 0;
+      if (t >= length) return total;
+      if (t < up) return ramp(t, up);
+      if (t <= length - down) return up / 2 + (t - up);
+      return total - ramp(length - t, down);
+    };
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const s = along(now - t0);
+      let lo = 0;
+      let hi = N;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (at[mid] <= s) lo = mid;
+        else hi = mid;
+      }
+      const f = (lo + (at[hi] > at[lo] ? (s - at[lo]) / (at[hi] - at[lo]) : 0)) / N;
+      scrollTo(0, y0 + (y - y0) * Math.min(1, f));
+      frame = now - t0 < length ? requestAnimationFrame(step) : 0;
+    };
+    frame = requestAnimationFrame(step);
+  }
+
   document.addEventListener(
     'click',
     (e) => {
@@ -73,7 +144,11 @@ function glide(signal: AbortSignal) {
       const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
       if (!t) return;
       e.preventDefault();
-      t.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+      halt();
+      const opening = reducedMotion() ? null : craftOpening?.() ?? null;
+      const y = landing(t);
+      if (opening && Math.min(scrollY, y) < opening[1] && Math.max(scrollY, y) > opening[0]) slow(y, opening);
+      else t.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
       if (location.hash !== a.hash) history.pushState(history.state, '', a.hash);
       if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
       t.focus({ preventScroll: true });
@@ -593,15 +668,24 @@ function forgetBox() {
    lays the whole pop's picture over it, clipped to the piece that comes away (decoration: no alt, hidden from screen readers),
    and writes one number on the figure, --p, from which the stylesheet draws everything: how far the lid has swung, how much of
    each callout is there.
+   - The figure is pinned (.craft--pin, "Craft, pinned" in the CSS): once it has come up to the middle of the screen it stands
+     still there, beside its heading or (stacked) on its own, while the page scrolls on under it for lib/craft.ts's CRAFT_RUNWAY
+     (in the screen's height), then it scrolls away with the rest. That stretch is the opening's pace: the slicing plays over
+     the approach and most of the stretch, so it is slow and even, and it is complete with the figure centred, every label
+     clear of the screen's edges. Only what fits is pinned: if the figure, or the grid beside it, is taller than the screen
+     the section scrolls as it always did (below). --craft-top, how far down the screen it stands, is written here.
    - --p is where the page is scrolled to, nothing else. It leaves 0 once a good half of the ball has come up on to the
-     screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 once the visitor is in the
-     section: beside the heading, the figure in the middle of the screen; stacked over the heading, all the figure shows
-     (from the words over the ball down to the ball's foot or the last note beside it) in the middle of it. Never with the top
-     label nearer the screen's top edge than TOP of its height, and never later than where a link to #craft lands. Between the
-     two it follows the scroll, both ways, about half a screen's height of scrolling (no less than SHORT of it, no more than
-     LONG times the ball's own height); before and after it stays put. So a glide past the section leaves it open, and
-     scrolling back up closes the pop again. Nothing is pinned, nothing is timed. The screen's height is the small
-     viewport's (a probe 100svh tall), so a phone's toolbar sliding away moves nothing.
+     screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 `done` of the way through
+     the pinned stretch, which a link to #craft lands at the end of (the section's scroll-margin-top, the stretch less
+     --craft-top). Between the two it follows the scroll, both ways; before and after it stays put. So a glide past the
+     section leaves it open, and scrolling back up closes the pop again. Nothing is timed, and nothing holds back the wheel or
+     a finger: the page always scrolls as the visitor scrolls it. A glide by link through the opening is slowed (glide()).
+   - Not pinned, --p reaches 1 once the visitor is in the section: beside the heading, the figure in the middle of the screen;
+     stacked over the heading, all the figure shows (from the words over the ball down to the ball's foot or the last note
+     beside it) in the middle of it. Never with the top label nearer the screen's top edge than TOP of its height, and never
+     later than where a link to #craft lands. It takes about half a screen's height of scrolling (no less than SHORT of it, no
+     more than LONG times the ball's own height). The screen's height is the small viewport's (a probe 100svh tall), so a
+     phone's toolbar sliding away moves nothing.
    - It follows softly: --p is drawn towards its place like a weight on a spring that never overshoots, and has settled about
      a quarter of a second after the page stops. One softness for a wheel's notches, a trackpad and a finger.
    - It costs one read of the scroll position per frame while the page is moving, and only while the figure is within half a
@@ -616,7 +700,8 @@ function forgetBox() {
      a reload part of the way in; or its own picture came well before the whole pop's) is left open until the scroll would
      have it open too, or it has left the screen: an open pop never closes by itself.
    - Once the figure has reached the screen the pictures have WAIT to be there, decoded. If they are not, or one fails, or
-     motion is switched off, the lid and --p are taken away again: the figure is as served for the rest of the page view.
+     motion is switched off, the lid, the pin and --p are taken away again: the figure is as served for the rest of the page
+     view.
    With reduced motion none of this runs. */
 function craft(): Cleanup | void {
   const fig = document.querySelector<HTMLElement>('.craft__fig');
@@ -625,9 +710,11 @@ function craft(): Cleanup | void {
   const last = parts?.querySelector<HTMLElement>('li:nth-child(2)');
   const section = fig?.closest<HTMLElement>('section');
   const heading = section?.querySelector<HTMLElement>('h2');
+  const stage = section?.querySelector<HTMLElement>('.craft__in'); // pinned side by side
+  const runway = fig?.parentElement; // .craft__run: the figure's own stretch, stacked
   const srcset = open?.parentElement?.dataset.whole;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!fig || !open || !parts || !last || !section || !heading || !srcset || still.matches) return;
+  if (!fig || !open || !parts || !last || !section || !heading || !stage || !runway || !srcset || still.matches) return;
   if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
   if (!CSS.supports('clip-path', 'inset(1px 2px 3px 4px round 5px 0 0 5px)') || !CSS.supports('opacity', 'clamp(0, 1 / 2, 1)')) return;
 
@@ -637,6 +724,8 @@ function craft(): Cleanup | void {
   const LONG = 2; // and no more than this many times the ball's height (a tall screen starts later)
   const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
   const WAIT = 3000; // how long the pictures have once the figure is on screen
+  // stacked: the figure is pinned alone (the stylesheet's own query for the stacked craft section)
+  const stacked = matchMedia('(max-width: 699px), (max-width: 899px) and (orientation: portrait)');
   const run = new AbortController(); // this run's listeners: over on unmount, or when the scrub is given up
   const vars = getComputedStyle(fig);
   const edge = parseFloat(vars.getPropertyValue('--edge'));
@@ -644,8 +733,6 @@ function craft(): Cleanup | void {
   const radius = parseFloat(vars.getPropertyValue('--ball')) / 2;
   let from = 0; // the scroll positions at which --p is 0 and 1,
   let to = 1;
-  let top = 0; // and where the figure is on the page: its top edge and its height
-  let height = 0;
   let near = false; // within half a screen of the screen: listening
   let ready = false; // both pictures are in, decoded
   let live = false; // --p is being written
@@ -672,7 +759,20 @@ function craft(): Cleanup | void {
     for (let box: HTMLElement | null = el; box; box = box.offsetParent as HTMLElement | null) y += box.offsetTop;
     return y;
   }
-  /** Where --p starts and ends */
+  /** Pins the section or lets it go (it grows or shrinks by the stretch), keeping what is on screen where it is: the browser's
+      own scroll anchoring is held off for it, so that nothing is moved twice */
+  function pin(on: boolean) {
+    if (section!.classList.contains('craft--pin') === on) return;
+    const root = document.documentElement;
+    const before = section!.offsetHeight;
+    const above = section!.getBoundingClientRect().top < 0; // the visitor is in it or past it: the page below it must not move
+    root.style.overflowAnchor = 'none';
+    section!.classList.toggle('craft--pin', on);
+    if (!on) section!.style.removeProperty('--craft-top');
+    if (above) scrollBy(0, section!.offsetHeight - before);
+    requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
+  }
+  /** Where --p starts and ends, and whether and where the figure is pinned */
   function measure() {
     const tall = probe.getBoundingClientRect().height;
     const box = fig!.getBoundingClientRect();
@@ -681,13 +781,33 @@ function craft(): Cleanup | void {
     const ball = picture.top - box.top + width * (middle - radius); // the ball's top edge, from the figure's
     const foot = ball + 2 * radius * width; // and its foot
     const zone = Math.max(last!.getBoundingClientRect().bottom - box.top, foot); // all the figure shows
-    top = down(fig!);
-    height = fig!.offsetHeight;
+    const height = fig!.offsetHeight;
+    const start = tall - ball - VISIBLE * 2 * radius * width; // the figure's top edge on screen when --p leaves 0
+
+    // Pinned: the figure's top edge stands `place` down the screen (centred, the top label clear of the edge), the grid with it
+    // side by side. Only if the pinned box is no taller than the screen and all the figure shows fits on it from there.
+    const alone = stacked.matches;
+    const held = alone ? fig! : stage!; // the pinned box
+    const holder = alone ? runway! : section!; // and the box it is pinned in, the stretch after it
+    const place = Math.max((tall - (alone ? zone : height)) / 2, TOP * tall);
+    pin(held.offsetHeight <= tall && place + zone <= tall);
+    if (section!.classList.contains('craft--pin')) {
+      const inside = alone ? 0 : fig!.offsetTop; // the figure's top edge in the grid (the pinned grid is its offsetParent)
+      const stand = place - inside; // the pinned box's top edge on screen
+      section!.style.setProperty('--craft-top', `${stand.toFixed(2)}px`);
+      const rest = down(holder); // the pinned box's top edge on the page, where it rests before and after
+      const stretch = holder.offsetHeight - held.offsetHeight;
+      const pinned = rest - stand; // the scroll position at which it is pinned
+      to = pinned + craftPin.done * stretch;
+      from = Math.min(rest + inside - start, to - SHORT * tall);
+      return;
+    }
+
+    const top = down(fig!);
     const land = parseFloat(getComputedStyle(section!).scrollMarginTop) + top - down(section!); // where a link lands it
     const beside = down(heading!) < top + height; // two columns: the heading stands next to the figure
-    // The figure's top edge on screen when --p leaves 0 (VISIBLE of the ball up over the fold) and when it reaches 1 (in the
-    // middle: the whole figure beside the heading, what it shows where the heading follows it)
-    const start = tall - ball - VISIBLE * 2 * radius * width;
+    // The figure's top edge on screen when --p reaches 1: in the middle (the whole figure beside the heading, what it shows
+    // where the heading follows it)
     const end = Math.max((tall - (beside ? height : zone)) / 2, TOP * tall, land);
     to = top - end - 1; // a pixel early: places on the page are whole pixels here, and a link must land on 1, not .999
     from = to - Math.max(Math.min(start - end, LONG * 2 * radius * width), SHORT * tall);
@@ -696,10 +816,10 @@ function craft(): Cleanup | void {
   function aim() {
     return Math.min(1, Math.max(0, (scrollY - from) / (to - from)));
   }
-  /** Is any of the figure on screen? (Only asked while it is near: `top` and `height` are measured then.) */
+  /** Is any of the figure on screen? */
   function showing() {
-    const y = top - scrollY;
-    return y < innerHeight && y + height > 0;
+    const box = fig!.getBoundingClientRect();
+    return box.top < innerHeight && box.bottom > 0;
   }
   /** Writes --p. On a frame (`now` given) it is drawn towards where the page is like a weight on a spring that never
       overshoots (the exact step of one, so any frame length is safe): it gathers speed, follows, and settles about a quarter
@@ -765,6 +885,8 @@ function craft(): Cleanup | void {
     cancelAnimationFrame(frame);
     clearTimeout(clock);
     ready = live = false;
+    craftOpening = null;
+    pin(false);
     lid.remove();
     probe.remove();
     fig!.style.removeProperty('--p');
@@ -826,6 +948,26 @@ function craft(): Cleanup | void {
 
   if (fig.getBoundingClientRect().top >= innerHeight) fig.classList.add('loading');
   section.append(probe);
+  // Pinned from now, where it fits. A page opened at #craft has already been scrolled to the section's top edge: it goes on to
+  // where a link lands now, the end of the stretch, the pop open.
+  const atCraft = location.hash === '#craft' && Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) < 2;
+  measure();
+  if (atCraft && section.classList.contains('craft--pin')) section.scrollIntoView({ behavior: 'instant' });
+  // the window's size decides the pin and its place even while the figure is far off (watch() takes over near it)
+  let sizing = 0;
+  addEventListener(
+    'resize',
+    () => {
+      if (near && ready) return;
+      cancelAnimationFrame(sizing);
+      sizing = requestAnimationFrame(measure);
+    },
+    { passive: true, signal: run.signal },
+  );
+  craftOpening = () => {
+    measure();
+    return section.classList.contains('craft--pin') ? [from, to] : null;
+  };
   for (const observer of [ahead, seen, reached]) observer.observe(fig);
   still.addEventListener('change', () => still.matches && stop(), { signal: run.signal });
   return stop;

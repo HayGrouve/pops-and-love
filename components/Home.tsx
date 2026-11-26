@@ -254,40 +254,46 @@ const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-09-craft-${state}-500
 function Craft({ t }: { t: Dictionary }) {
   return (
     // In reading order: the heading, the figure that explains it, the aside. The stylesheet stands them where they belong.
+    // .craft__in is the grid and .craft__run holds the figure: plain boxes as served. While the pop opens, PageEffects pins one of
+    // them to the middle of the screen (craft--pin: "Craft, pinned" in app/globals.css), the section a stretch of scroll taller.
     <section className="craft" id="craft" aria-labelledby="craft-title" style={craftVars() as Vars}>
-      <h2 id="craft-title" data-rise="" style={{ '--i': 1 } as Vars}>
-        <Lines lines={t.craft.title} />
-      </h2>
-      {/* The pop cut open, each of the three steps pointing at its part. This is the whole of it: PageEffects only ties how
-          far it is open to the scroll (--p), so without scripts nothing is missing. */}
-      <figure className="craft__fig" data-rise="">
-        {/* data-whole: the same pop before the cut; PageEffects lays the piece of it that comes away over this one */}
-        <div className="craft__pop" data-whole={craftSrcSet('whole')}>
-          <img
-            className="craft__open"
-            src="/img/pop-09-craft-open-500.webp"
-            srcSet={craftSrcSet('open')}
-            sizes={CRAFT_SIZES}
-            width={1000}
-            height={1600}
-            loading="lazy"
-            decoding="async"
-            alt={t.craft.alt}
-          />
+      <div className="craft__in">
+        <h2 id="craft-title" data-rise="" style={{ '--i': 1 } as Vars}>
+          <Lines lines={t.craft.title} />
+        </h2>
+        <div className="craft__run">
+          {/* The pop cut open, each of the three steps pointing at its part. This is the whole of it: PageEffects only ties how
+              far it is open to the scroll (--p), so without scripts nothing is missing. */}
+          <figure className="craft__fig" data-rise="">
+            {/* data-whole: the same pop before the cut; PageEffects lays the piece of it that comes away over this one */}
+            <div className="craft__pop" data-whole={craftSrcSet('whole')}>
+              <img
+                className="craft__open"
+                src="/img/pop-09-craft-open-500.webp"
+                srcSet={craftSrcSet('open')}
+                sizes={CRAFT_SIZES}
+                width={1000}
+                height={1600}
+                loading="lazy"
+                decoding="async"
+                alt={t.craft.alt}
+              />
+            </div>
+            <ol className="craft__parts" role="list">
+              {t.craft.parts.map((part, i) => (
+                <li key={part.name} style={craftPartVars(i) as Vars}>
+                  <p className="craft__name">{part.name}</p>
+                  <p className="craft__says">{part.note}</p>
+                </li>
+              ))}
+            </ol>
+          </figure>
         </div>
-        <ol className="craft__parts" role="list">
-          {t.craft.parts.map((part, i) => (
-            <li key={part.name} style={craftPartVars(i) as Vars}>
-              <p className="craft__name">{part.name}</p>
-              <p className="craft__says">{part.note}</p>
-            </li>
-          ))}
-        </ol>
-      </figure>
-      <p className="craft__note" data-rise="" style={{ '--i': 2 } as Vars}>
-        <Icon name="cake" />
-        <span>{t.craft.note}</span>
-      </p>
+        <p className="craft__note" data-rise="" style={{ '--i': 2 } as Vars}>
+          <Icon name="cake" />
+          <span>{t.craft.note}</span>
+        </p>
+      </div>
     </section>
   );
 }

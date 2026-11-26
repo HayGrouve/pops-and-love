@@ -250,8 +250,10 @@ h1 span{display:block}
    beyond it, which would reach past the gutter on a phone) and nothing clips it on the left, where the piece that comes away
    goes (see Motion). Under the ball lies a disc in the card's tone, a fiftieth of the picture's width inside the ball's edge:
    it holds the ball's place until the picture is there, and the picture then covers it. */
-.craft{--share:.78;--col:calc(43 * var(--u));--cap:max(82 * var(--vh) - 205px,200px);--craft-img:min(var(--col),var(--cap) / .7);--craft-gap:calc(5.5 * var(--u));display:grid;grid-template:1fr auto auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap);margin-top:var(--space);padding-inline:var(--gutter)} /* --share: the picture's width in the figure's; --cap: the widest the picture may be on this screen (205px: the words over the ball, their line, and air), the figure then being that over .7, which leaves the words beside the ball room for their lines */
-.craft__fig{--show:1.25;--on-pop:var(--bg);grid-area:1/1/-1/2;align-self:center;display:grid;margin:0;container-type:inline-size}
+.craft{--share:.78;--col:calc(43 * var(--u));--cap:max(82 * var(--vh) - 205px,200px);--craft-img:min(var(--col),var(--cap) / .7);--craft-gap:calc(5.5 * var(--u));margin-top:var(--space);padding-inline:var(--gutter)}
+.craft__in{display:grid;grid-template:1fr auto auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap)}
+.craft__run{grid-area:1/1/-1/2;align-self:center} /* --share: the picture's width in the figure's; --cap: the widest the picture may be on this screen (205px: the words over the ball, their line, and air), the figure then being that over .7, which leaves the words beside the ball room for their lines */
+.craft__fig{--show:1.25;--on-pop:var(--bg);display:grid;margin:0;container-type:inline-size}
 .craft__fig > *{--pop:min(100cqw * var(--share),var(--cap));--x0:calc(100cqw - var(--pop) * var(--edge));grid-area:1/1;align-self:end} /* --x0: the picture's left edge, from the figure's */
 .craft__pop{position:relative;height:calc(var(--pop) * var(--show))}
 .craft__pop::before{content:"";position:absolute;top:calc(var(--pop) * (var(--ball-y) - var(--ball) / 2 + .02));left:calc(var(--x0) + var(--pop) * (var(--edge) - var(--ball) + .02));width:calc(var(--pop) * (var(--ball) - .04));aspect-ratio:1;border-radius:50%;background:var(--surface-1)}
@@ -463,6 +465,25 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .craft__parts li:nth-child(3)::before{clip-path:inset(calc(100% - 100% * var(--d)) -1px 0)}
   .craft__parts p{opacity:clamp(0,(var(--q) - var(--words-from)) / (1 - var(--words-from)),1)}
 }
+/* Craft, pinned (.craft--pin, which components/PageEffects.tsx sets; the pace is lib/craft.ts craftPin). So that the opening can
+   take a long, even stretch of scroll without the figure running off the screen, the script pins it in the middle of the screen
+   and the page scrolls on under it for --runway (in svh), then lets it go. Side by side the whole grid stands still, heading and
+   figure together; stacked, the figure alone, the heading and the note coming up after the stretch. --craft-top, written by the
+   script, is how far down the screen it stands: centred, everything it shows clear of both edges. A link to #craft lands at the
+   end of the stretch, where the pop is open and still centred (the negative scroll-margin-top: the stretch, less that offset).
+   The script pins only what fits on the screen. With reduced motion, without scripts, or once the scrub is given up, the
+   section is as above. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .craft.craft--pin{scroll-margin-top:calc(var(--craft-top,0px) - var(--runway) * var(--vh))}
+  .craft--pin .craft__in{position:sticky;top:var(--craft-top,0px)}
+  .craft--pin::after{content:"";display:block;height:calc(var(--runway) * var(--vh))}
+  @media (max-width:699px),(max-width:899px) and (orientation:portrait){
+    .craft--pin .craft__in{position:static}
+    .craft--pin::after{content:none}
+    .craft--pin .craft__fig{position:sticky;top:var(--craft-top,0px)}
+    .craft--pin .craft__run::after{content:"";display:block;height:calc(var(--runway) * var(--vh))}
+  }
+}
 
 /* Short landscape screens (phones on their side): the headline is sized by height so the buttons stay above the fold,
    and the closing section is tightened so its headline, sentence, button and links share one screen */
@@ -519,8 +540,9 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .craft{--share:.72}
 }
 @media (max-width:699px),(max-width:899px) and (orientation:portrait){
-  .craft{--col:calc(100 * var(--u) - 2 * var(--gutter));grid-template:none / minmax(0,1fr)}
-  .craft__fig{grid-area:auto;order:-1;width:min(100%,var(--craft-img))}
+  .craft{--col:calc(100 * var(--u) - 2 * var(--gutter))}
+  .craft__in{grid-template:none / minmax(0,1fr)}
+  .craft__run{grid-area:auto;align-self:auto;order:-1;width:min(100%,var(--craft-img))}
   .craft__name{font-size:clamp(21px,3.4vw,28px)}
   .craft h2{grid-area:auto;margin-top:clamp(32px,8vw,48px);font-size:var(--h2)}
   .craft__note{grid-area:auto}
