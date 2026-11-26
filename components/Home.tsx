@@ -7,8 +7,10 @@ import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
 import { craftPartVars, craftVars } from '@/lib/craft';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
+import { orderBoxHash, pageDictionary } from '@/lib/page-copy';
+import { buildPriceMode, type PriceMode } from '@/lib/prices';
 import type { PagePath } from '@/lib/seo';
-import { CONTACT } from '@/lib/site';
+import { callSectionLinks, channelChatUrl, CONTACT, ORDER_CHANNELS, type OrderChannelId } from '@/lib/site';
 import { BoxSection } from './BoxSection';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
@@ -46,6 +48,7 @@ function homeHref(locale: Locale, page: PagePath | null) {
 /** The nav, shared by every page. `page` is the current page's path below its language ('' for the home page), or null for a page
     outside the site's map (404, error, offline: components/StatusPage.tsx), whose switcher goes to the other home page. */
 export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale; page?: PagePath | null }) {
+  const mode = buildPriceMode();
   const other = otherLocale(locale);
   const home = homeHref(locale, page);
   return (
@@ -68,7 +71,8 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             <Icon name="pop" />
             {t.nav.flavours}
           </a>
-          <a className="nav__link" href={`${home}#how`}>
+          {/* How to order today; the Create your box section once it shows (sample and live price modes) */}
+          <a className="nav__link" href={`${home}${orderBoxHash(mode)}`}>
             <Icon name="gift" />
             {t.nav.cta}
           </a>
@@ -97,7 +101,7 @@ const stackedSrcSet = (ext: string) =>
 const srcSet = (ext: string) =>
   `/img/pop-10-hero-flavours-880.${ext} 880w, /img/pop-10-hero-flavours-1200.${ext} 1200w, /img/pop-10-hero-flavours.${ext} 1760w`;
 
-function Hero({ t }: { t: Dictionary }) {
+function Hero({ t, mode }: { t: Dictionary; mode: PriceMode }) {
   const image = { as: 'image', type: 'image/avif', fetchPriority: 'high' } as const;
   preload('/img/pop-10-hero-flavours-lit-800.avif', {
     ...image,
@@ -118,7 +122,7 @@ function Hero({ t }: { t: Dictionary }) {
           </h1>
           <p className="hero__sub">{t.hero.sub}</p>
           <p className="hero__cta">
-            <a className="btn" href="#how">
+            <a className="btn" href={orderBoxHash(mode)}>
               <Icon name="gift" />
               {t.hero.cta}
             </a>
@@ -289,10 +293,13 @@ function Craft({ t }: { t: Dictionary }) {
   );
 }
 
-/** Each step's icon: the date, the flavours, the box */
+/** Each step's icon: the date, the flavours, the box. With Create your box the first two swap places with the steps they
+    follow: mix the flavours in your box, then send it with your date. */
 const stepIcons: IconName[] = ['calendar', 'swatches', 'gift'];
+const stepIconsBox: IconName[] = ['swatches', 'calendar', 'gift'];
 
-function HowToOrder({ t }: { t: Dictionary }) {
+function HowToOrder({ t, mode }: { t: Dictionary; mode: PriceMode }) {
+  const icons = mode === 'hidden' ? stepIcons : stepIconsBox;
   return (
     <section className="how" id="how" aria-labelledby="how-title">
       <h2 id="how-title" data-rise="">
@@ -303,7 +310,7 @@ function HowToOrder({ t }: { t: Dictionary }) {
           <li key={i} data-rise="" style={{ '--i': i } as Vars}>
             <span aria-hidden="true">{i + 1}</span>
             <h3>
-              <Icon name={stepIcons[i]} />
+              <Icon name={icons[i]} />
               {step.title}
             </h3>
             <p>{step.body}</p>
@@ -335,9 +342,22 @@ function HowToOrder({ t }: { t: Dictionary }) {
   );
 }
 
-function Close({ t }: { t: Dictionary }) {
+/** An order channel's plain chat link in the call section's links row (no box summary: that is the finish step's) */
+function ChannelLink({ id }: { id: OrderChannelId }) {
+  const channel = ORDER_CHANNELS.find((c) => c.id === id)!;
   return (
-    <section className="close" id="order" aria-labelledby="order-title">
+    <a className="link" href={channelChatUrl(id)}>
+      <Icon name={id} />
+      <span translate="no">{channel.name}</span>
+    </a>
+  );
+}
+
+function Close({ t, mode }: { t: Dictionary; mode: PriceMode }) {
+  /* The links row: email, Instagram and TikTok today; with Create your box, the order channels lead it (lib/site.ts) */
+  const links = callSectionLinks(mode === 'hidden' ? [] : ORDER_CHANNELS);
+  return (
+    <section className={mode === 'hidden' ? 'close' : 'close close--box'} id="order" aria-labelledby="order-title">
       <h2 id="order-title" data-rise="">
         <Lines lines={t.close.title} />
       </h2>
@@ -353,29 +373,44 @@ function Close({ t }: { t: Dictionary }) {
         </a>
       </p>
       <p className="close__links" data-rise="" style={{ '--i': 3 } as Vars}>
-        <a className="link" href={`mailto:${CONTACT.email}`} translate="no" lang="en">
-          <Icon name="envelope" />
-          {CONTACT.email}
-        </a>
-        <a className="link" href={CONTACT.instagram} rel="me noopener">
-          <Icon name="instagram" />
-          {/* one span, so the label is one flex item with one underline */}
-          <span>
-            {'Instagram '}
-            <span translate="no" lang="en">
-              {CONTACT.instagramHandle}
-            </span>
-          </span>
-        </a>
-        <a className="link" href={CONTACT.tiktok} rel="me noopener">
-          <Icon name="tiktok" />
-          <span>
-            {'TikTok '}
-            <span translate="no" lang="en">
-              {CONTACT.tiktokHandle}
-            </span>
-          </span>
-        </a>
+        {links.map((link) => {
+          switch (link) {
+            case 'email':
+              return (
+                <a key={link} className="link" href={`mailto:${CONTACT.email}`} translate="no" lang="en">
+                  <Icon name="envelope" />
+                  {CONTACT.email}
+                </a>
+              );
+            case 'instagram':
+              return (
+                <a key={link} className="link" href={CONTACT.instagram} rel="me noopener">
+                  <Icon name="instagram" />
+                  {/* one span, so the label is one flex item with one underline */}
+                  <span>
+                    {'Instagram '}
+                    <span translate="no" lang="en">
+                      {CONTACT.instagramHandle}
+                    </span>
+                  </span>
+                </a>
+              );
+            case 'tiktok':
+              return (
+                <a key={link} className="link" href={CONTACT.tiktok} rel="me noopener">
+                  <Icon name="tiktok" />
+                  <span>
+                    {'TikTok '}
+                    <span translate="no" lang="en">
+                      {CONTACT.tiktokHandle}
+                    </span>
+                  </span>
+                </a>
+              );
+            default:
+              return <ChannelLink key={link} id={link} />;
+          }
+        })}
       </p>
     </section>
   );
@@ -426,7 +461,9 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
 
 /** The one page, server-rendered in either language */
 export function Home({ locale }: { locale: Locale }) {
-  const t = getDictionary(locale);
+  // the words follow the price mode: Create your box changes How to order and the call section (lib/page-copy.ts)
+  const mode = buildPriceMode();
+  const t = pageDictionary(locale, mode);
   return (
     <>
       <a className="skip" href="#main">
@@ -434,12 +471,12 @@ export function Home({ locale }: { locale: Locale }) {
       </a>
       <Header t={t} locale={locale} />
       <main id="main">
-        <Hero t={t} />
+        <Hero t={t} mode={mode} />
         <FlavourGuide t={t} />
         <Craft t={t} />
         <BoxSection t={t} locale={locale} />
-        <HowToOrder t={t} />
-        <Close t={t} />
+        <HowToOrder t={t} mode={mode} />
+        <Close t={t} mode={mode} />
       </main>
       <Footer t={t} locale={locale} />
     </>

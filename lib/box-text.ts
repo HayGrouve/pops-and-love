@@ -322,7 +322,7 @@ export function didntOpenNote(t: BoxWords, locale: Locale, channels: readonly Or
 
 /** The privacy notice's messages-and-calls paragraph (#24), naming the order channels and who runs them */
 export function channelsPrivacyParagraph(
-  t: BoxWords,
+  t: BoxWords & { privacy: Dictionary['privacy'] },
   locale: Locale,
   channels: readonly OrderChannel[] = ORDER_CHANNELS,
 ): string {
@@ -330,6 +330,6 @@ export function channelsPrivacyParagraph(
     channels.map((channel) => `${channel.name} (${channel.company})`),
     locale,
   );
-  const template = channels.length === 1 ? t.box.channels.privacy.one : t.box.channels.privacy.many;
+  const template = channels.length === 1 ? t.privacy.box.messages.one : t.privacy.box.messages.many;
   return fill(template, { channels: channelPhrase(channels, t, locale), carriers });
 }
