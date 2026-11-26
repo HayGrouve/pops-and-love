@@ -119,12 +119,14 @@ after a deploy need new file names (in the script, and in `components/Home.tsx` 
 
 The hero bouquet is the page's largest paint (LCP), so it gets extra care in `components/Home.tsx`: each of its five WebP files
 has an AVIF twin at about half the size, the `<picture>` offers the AVIF first, and both art-directed crops are preloaded from the
-head with the same `srcset`/`sizes` and a media query each. The bouquet is generated: `node scripts/hero-flavours.mjs` recolours
-the chocolate bouquet of the prototype (`design/assets/img/pop-06-hero-vase-cut*.webp`) pop by pop into the flavour guide's
-colours, measured from the guide's own pops, and writes the ten `pop-10-hero-flavours*` files (WebP and AVIF) and the link
-preview's `assets/og/hero-bouquet.jpg`. Which pop gets which flavour is `FLAVOURS` at the top of the script; after changing it,
-give the files new names (in the script and in `components/Home.tsx` and `components/JsonLd.tsx`), since `/img` is cached for a
-year. `--preview <dir>` writes only a quick look at the wide crop and the pops' outlines.
+head with the same `srcset`/`sizes` and a media query each. The bouquet is generated: `node scripts/hero-bouquet.mjs` keeps the vase
+and sticks of the prototype's chocolate bouquet (`design/assets/img/pop-06-hero-vase-cut*.webp`) and draws eight new pops in
+them with the flavour guide's speckled coating under a worked-out studio light: the guide photo's real coating mapped onto each
+ball, the guide's real chocolate drizzle laid along stripes on five of them and drawn sugar pearls (as in the How to order photo)
+on the other three. It writes the ten `pop-11-hero-smooth*` files (WebP
+and AVIF) and the link preview's `assets/og/hero-bouquet.jpg`. Which ball gets which flavour, and where each sits, is `BALLS` at
+the top of the script; after changing it, give the files new names (in the script and in `components/Home.tsx` and
+`components/JsonLd.tsx`), since `/img` is cached for a year. `--preview <dir>` writes only PNG previews of both crops.
 
 The pictures of "Create your box" are generated too: `node scripts/box-pops.mjs` writes the three empty boxes (6, 12 and 24,
 seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 30 pops (six flavours, five
