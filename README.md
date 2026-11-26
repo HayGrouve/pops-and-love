@@ -162,7 +162,8 @@ shows the three boxes layered as the section will layer them, beside the hero an
 ## Privacy notice
 
 `/bg/privacy` and `/en/privacy` describe what the site actually does: no tracking cookies; one functional cookie (`NEXT_LOCALE`,
-the language choice); one localStorage entry (`pops-talked`, whether a flavour bubble has been opened); the service worker's
+the language choice); two localStorage entries (`pops-talked`, whether a flavour bubble has been opened, and `pops-box`, the
+box being put together in Create your box, deleted 24 hours after its last change or on "Start over"); the service worker's
 offline copies in Cache Storage (pages, fonts, images, scripts; replaced on every deploy); anonymous, cookieless usage
 statistics via Vercel; hosting logs; orders by email through Gmail; the visitor's rights. **It is a template, not legal advice**:
 have it checked before relying on it, and update it (and `CONTENT_UPDATED.privacy`) whenever the site starts storing or sending

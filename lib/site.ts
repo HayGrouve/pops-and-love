@@ -38,8 +38,8 @@ export const BRAND_TEXT = '#F4E6DF';
  * always changes; Vercel exposes the deployed commit's SHA but not its date, and its shallow clone has no history to ask.
  */
 export const CONTENT_UPDATED = {
-  home: '2026-11-25',
-  privacy: '2026-11-24',
+  home: '2026-11-26',
+  privacy: '2026-11-26',
 } as const;
 
 /* -- Order channels (#24): the messaging apps the owners take box summaries on, listed once for the whole site -- */
