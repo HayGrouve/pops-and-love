@@ -23,6 +23,7 @@ import {
   sizeButton,
   toStep3,
   words,
+  escape,
 } from './box-helpers';
 
 /*
@@ -235,16 +236,17 @@ test.describe('step 3', () => {
       // Send: a note and #box-live; 2 s later, still here, the "didn't open" note
       await section(page).getByRole('button', { name: t.box.finish.send }).click();
       const said = section(page).locator('.box__said');
+      const didntOpen = didntOpenNote(t, locale)!;
       if (browserName === 'chromium') await expect(said).toHaveText(t.box.finish.copiedSend);
-      else await expect(said).toHaveText(new RegExp(`^(${t.box.finish.copiedSend}|${t.box.finish.copyFailed})$`));
-      const copied = (await said.textContent()) === t.box.finish.copiedSend;
+      // Firefox and WebKit: the notes only (#31 decision 4). A slow engine may already be past the 2 s, which only follows a copy.
+      else await expect(said).toHaveText(new RegExp(`^(${[t.box.finish.copiedSend, t.box.finish.copyFailed, didntOpen].map(escape).join('|')})$`));
+      const copied = (await said.textContent()) !== t.box.finish.copyFailed;
+      if (copied) {
+        await page.clock.runFor(2500);
+        await expect(said).toHaveText(didntOpen);
+      }
       await page.clock.runFor(500);
       await expect(live(page)).toHaveText((await said.textContent())!);
-      if (copied) {
-        await page.clock.runFor(2000);
-        await expect(said).toHaveText(didntOpenNote(t, locale)!);
-        await expect(live(page)).toHaveText(didntOpenNote(t, locale)!);
-      }
 
       await section(page).getByRole('button', { name: t.box.finish.changeFlavours }).click();
       await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '12'));

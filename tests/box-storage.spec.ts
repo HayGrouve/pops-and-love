@@ -27,7 +27,6 @@ test('restore after a reload, on step 2, with the restored line said once; the p
   await openBox(page, 'en');
   await choose(page, 'en', 12);
   await add(page, 'en', 'raspberry', 'lemon');
-  await page.evaluate(() => scrollTo(0, 0));
   const said = page.waitForFunction(() => document.getElementById('box-live')?.textContent !== '');
   await page.reload();
   await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
@@ -35,6 +34,9 @@ test('restore after a reload, on step 2, with the restored line said once; the p
   await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', 'lemon'), t));
   await said;
   await expect(live(page)).toHaveText(t.box.restored);
+  // Opened afresh (a reload may put back the visitor's own scroll position, as WebKit does), the page stays at the top
+  await page.goto('/en');
+  await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   // the line goes at the first change
   await add(page, 'en', 'vanilla');
