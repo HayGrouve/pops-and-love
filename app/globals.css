@@ -468,15 +468,16 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 /* Craft, pinned (.craft--pin, which components/PageEffects.tsx sets; the pace is lib/craft.ts craftPin). So that the opening can
    take a long, even stretch of scroll without the figure running off the screen, the script pins it in the middle of the screen
    and the page scrolls on under it for --runway (in svh), then lets it go. data-pin says what stands still: the whole grid,
-   heading and figure together (side by side, and stacked where all of it fits on the screen, as on a portrait tablet), or the
-   figure alone (stacked on a phone, the heading and the note coming up after the stretch). --craft-top, written by the script,
-   is how far down the screen it stands: centred, everything it shows clear of both edges. A link to #craft lands at the end of
-   the stretch, where the pop is open and still centred (the negative scroll-margin-top: the stretch, less that offset).
+   heading and figure together (side by side, and stacked where the two fit centred with room above and below), or the figure
+   alone (stacked on phones and portrait tablets, the heading and the note coming up after the stretch). --craft-top, written
+   by the script, is how far down the screen it stands: centred, everything it shows clear of both edges. A link to #craft
+   lands --done of the way through the stretch, where the pop has just opened, centred, with nothing of the next section on
+   screen yet (the negative scroll-margin-top: that much of the stretch, less that offset).
    The script pins only what fits on the screen. With reduced motion, without scripts, or once the scrub is given up, the
    section is as above. Reduced motion takes the pin away through the script, not through a query here, so that it can keep
    what is on screen where it is as it lets go. */
 @media screen{
-  .craft.craft--pin{scroll-margin-top:calc(var(--craft-top,0px) - var(--runway) * var(--vh))}
+  .craft.craft--pin{scroll-margin-top:calc(var(--craft-top,0px) - var(--runway) * var(--done) * var(--vh))}
   .craft--pin[data-pin=grid] .craft__in{position:sticky;top:var(--craft-top,0px)}
   .craft--pin[data-pin=grid]::after{content:"";display:block;height:calc(var(--runway) * var(--vh))}
   .craft--pin[data-pin=figure] .craft__fig{position:sticky;top:var(--craft-top,0px)}

@@ -55,9 +55,10 @@ export const craftMotion = {
  * (components/PageEffects.tsx, "Craft, pinned" in app/globals.css) and the page scrolls on under it for CRAFT_RUNWAY: the larger
  * this is, the slower the slicing plays against the scroll.
  *   runway  the stretch of scroll the figure stays pinned for, in the screen's height (svh): 130 is 1.3 screens
- *   done    how far along it the opening is complete (--p reaches 1), so it rests open, still centred, for the rest of it
- *   glide   how long a glide by link (the nav, the guide button) takes over the opening, start to finish, in milliseconds:
- *           slow enough to watch it; a glide elsewhere on the page keeps the browser's own pace
+ *   done    how far along it the opening is complete (--p reaches 1), and where a link to #craft lands; it rests open, still
+ *           centred, for the rest of it
+ *   glide   how long the guide button's glide down through the opening takes over it, in milliseconds: slow enough to watch
+ *           it. Every other glide (the nav's, the footer's, anything going up) keeps the browser's own pace
  */
 export const CRAFT_RUNWAY = 130;
 export const craftPin = { runway: CRAFT_RUNWAY, done: 0.8, glide: 2600 } as const;
@@ -79,7 +80,7 @@ const round = (n: number) => Math.round(n * 1e4) / 1e4;
  *   --t                    the flavour's colour, as on its tick in the flavour guide
  *   --lid-*, --ring-by, --line-from, --words-from
  *                          the opening (craftMotion, above); each callout's own --from and --span come from craftPartVars
- *   --runway               the pinned stretch of scroll, in svh (craftPin, above)
+ *   --runway, --done       the pinned stretch of scroll, in svh, and how far through it a link lands (craftPin, above)
  */
 export function craftVars(): Record<`--${string}`, string | number> {
   const { ball, cut, core, shell, drizzle, outline } = craftPop;
@@ -110,6 +111,7 @@ export function craftVars(): Record<`--${string}`, string | number> {
     '--line-from': craftMotion.line,
     '--words-from': craftMotion.words,
     '--runway': craftPin.runway,
+    '--done': craftPin.done,
   };
 }
 
