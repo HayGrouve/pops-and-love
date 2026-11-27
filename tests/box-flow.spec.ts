@@ -90,7 +90,7 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       for (const [i, size] of popSizes.entries()) {
         const { price, sample } = popPriceText('raspberry', size, locale);
         await expect(rows.nth(i).locator('.box__popname > span')).toHaveText(t.box.popSizes[size].label);
-        await expect(rows.nth(i).locator('.box__popname > small')).toHaveText(sample ? price + sampleMark('price', t) : price);
+        await expect(rows.nth(i).locator('.box__popname > small')).toHaveText(sample ? `${price} ${sampleMark('price', t)}` : price);
         await expect(rows.nth(i).locator('.box__n')).toHaveText('0');
       }
     });
