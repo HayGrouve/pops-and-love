@@ -33,7 +33,6 @@ import { BoxPicture } from '../BoxPicture';
 import { Icon, type IconName } from '../Icon';
 import type { Rise } from './hooks';
 import type { Drops } from './motion';
-import { pictureOf } from './picture';
 import type { Note, State } from './state';
 
 /* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own. */
@@ -312,7 +311,7 @@ export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRe
     <div className="box__strip" aria-hidden="true" data-shown={shown ? '' : undefined} ref={stripRef} onClick={onTap}>
       <div className="box__stripin">
         {/* no per-slot size at this scale: a pop a touch larger than its hole shows a pale ring round it */}
-        <BoxPicture {...pictureOf(box)} drops={drops} flat className="box__strippic" />
+        <BoxPicture size={box.size} slots={box.slots} drops={drops} flat className="box__strippic" />
         <Tally box={box} t={t} locale={locale} flash={flash} full={full} />
       </div>
       {note && <p className="box__stripnote">{note}</p>}

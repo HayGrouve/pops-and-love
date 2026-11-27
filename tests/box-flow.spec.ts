@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
-import { changeSize, emptyBox, mixRest, takeOutPop, type BoxSize } from '../lib/box';
+import { boxSizes, changeSize, emptyBox, mixRest, takeOutPop, type BoxSize } from '../lib/box';
 import { boxArt, popSrc } from '../lib/box-art';
 import {
   boxFullNote,
@@ -25,7 +25,6 @@ import type { Locale } from '../lib/i18n';
 import { popSizes } from '../lib/pop-size';
 import { prices } from '../lib/prices';
 import { telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
-import { pictureSize } from '../components/box/picture';
 import {
   add,
   bigBox,
@@ -132,7 +131,7 @@ test.describe('the box size slider', () => {
     await page.mouse.click(tick.x + tick.width / 2, track.y + track.height / 2);
     await expect(range).toHaveValue('16');
     await expect(range).toHaveAttribute('aria-valuetext', sizeName(16, t));
-    await expect(bigBox(page)).toHaveAttribute('data-size', String(pictureSize(16)));
+    await expect(bigBox(page)).toHaveAttribute('data-size', '16');
   });
 });
 
@@ -473,13 +472,12 @@ test.describe('sending', { tag: '@desktop' }, () => {
 });
 
 test.describe('the picture', { tag: '@desktop' }, () => {
-  // TEMP until feat/box-art-sizes: a box is drawn in the 6, 12 or 24 picture (components/box/picture.ts), so 8 checks the mapping
-  for (const size of [6, 8, 12, 24] as const) {
+  // every size has its own picture (lib/box-art.ts): grids, and honeycombs at 14, 16 and 22
+  for (const size of boxSizes) {
     test(`box of ${size}: one pop and one shadow per filled slot, on its slot centre; the ratio; a tap takes out that slot`, async ({
       page,
     }) => {
-      const drawn = pictureSize(size);
-      const art = boxArt[drawn];
+      const art = boxArt[size];
       const [x0, y0, x1, y1] = art.box;
       await openBox(page, 'en');
       await setSize(page, size);
@@ -493,8 +491,10 @@ test.describe('the picture', { tag: '@desktop' }, () => {
       const pic = bigBox(page);
       const rect = (await pic.boundingBox())!;
       expect(rect.width / rect.height).toBeCloseTo((x1 - x0) / (y1 - y0), 2);
-      const ratio = { 6: 1.45, 12: 1.32, 24: 1.5 }[drawn];
-      expect(Math.abs(rect.width / rect.height - ratio)).toBeLessThan(0.04); // #25 measured "about": the 24 is 1.47
+      // #25 measured "about" these for the first three sizes (the 24 is 1.47); every size is landscape
+      const ratio = ({ 6: 1.45, 12: 1.32, 24: 1.5 } as Partial<Record<BoxSize, number>>)[size];
+      if (ratio) expect(Math.abs(rect.width / rect.height - ratio)).toBeLessThan(0.04);
+      expect(rect.width / rect.height).toBeGreaterThan(1);
       for (const layer of ['pop', 'shadow', 'rim']) {
         const items = pic.locator(`.boxpic__${layer}`);
         await expect(items).toHaveCount(size - 2);
@@ -643,7 +643,7 @@ test('an add says what changed in #box-live', { tag: '@desktop' }, async ({ page
 
 /** A pointer tap on a slot's centre (in the picture the box is drawn in) */
 async function tapSlot(page: Page, size: BoxSize, slot: number) {
-  const art = boxArt[pictureSize(size)];
+  const art = boxArt[size];
   const [x0, y0, x1, y1] = art.box;
   const pic = bigBox(page);
   await pic.scrollIntoViewIfNeeded();

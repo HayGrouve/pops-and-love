@@ -40,6 +40,7 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
+import { boxLayerFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
   boxFullNote,
@@ -64,10 +65,15 @@ import type { PopSize } from '@/lib/pop-size';
 import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
-import { preloadPicture } from './box/picture';
 import { cents, slotChange, start, type State } from './box/state';
 import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
+
+/** A box size's layer pictures (shadows, lips, a Large's cast), fetched as the size is chosen so its first pop has them (its box
+    picture is in the page) */
+function preloadSize(size: BoxSize) {
+  for (const src of boxLayerFiles(size)) new Image().src = src;
+}
 
 interface CommitOptions {
   /** The box itself changed (a pop in or out, a size change): restarts the saved box's clock */
@@ -265,7 +271,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const { pop } = s.note;
     const box = sizeUpAndAdd(s.box, pop.flavour, pop.size);
     if (!box) return;
-    preloadPicture(box.size);
+    preloadSize(box.size);
     commit(changed(s, box), {
       changed: true,
       say: sizeUpMessage(box, pop, t, locale),
@@ -285,7 +291,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const base = s.resizedFrom ?? s.box;
     const change = changeSize(base, size);
     const text = sizeDownNote(change.removed, t);
-    preloadPicture(size);
+    preloadSize(size);
     commit(
       { ...changed(s, change.box), resizedFrom: base, note: text ? { kind: 'size', text, undo: base } : null },
       // the flash counts from where the drag began; #box-live says the fuller words (or nothing, ending a note about to be said)

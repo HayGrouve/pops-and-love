@@ -36,7 +36,6 @@ import { Icon } from '../Icon';
 import { FullNote, SampleMark, Shortcuts, SizeSlider, Strip, Tally } from './parts';
 import type { Rise } from './hooks';
 import type { Drops, Entry } from './motion';
-import { pictureOf } from './picture';
 import type { State } from './state';
 
 /* The section reveal's class suffix (Rise, hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
@@ -129,8 +128,8 @@ export function StepFill(props: StepFillProps) {
         <SizeSlider box={box} t={t} onSize={on.size} />
         {note}
       </div>
-      <div className={`box__stage${rise}`} ref={stageRef} style={{ ...boxVars(pictureOf(box).size), ...order(0) }} data-rise="">
-        <BoxPicture {...pictureOf(box)} label={boxLabel(box, t)} onSlot={on.tapSlot} drops={drops} className="box__pic" />
+      <div className={`box__stage${rise}`} ref={stageRef} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
+        <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} onSlot={on.tapSlot} drops={drops} className="box__pic" />
         <Tally box={box} t={t} locale={locale} flash={s.flash} full={full} />
         <PriceNote text={priceNote} mode={mode} />
       </div>
@@ -314,8 +313,8 @@ export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise
   const summary = boxSummary(box, t, locale) ?? '';
   return (
     <div className="box__step box__done" data-step-view="done" data-present={present ?? undefined}>
-      <div className={`box__stage${rise}`} style={{ ...boxVars(pictureOf(box).size), ...order(0) }} data-rise="">
-        <BoxPicture {...pictureOf(box)} label={boxLabel(box, t)} className="box__pic" />
+      <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
+        <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
         <p className="box__bigprice">{formatPrice(popsCents(box), locale)}</p>
         {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
         <PriceNote text={priceNote} mode={mode} />
