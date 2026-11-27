@@ -65,7 +65,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
    like a pop, 28px drawn in a 44px tall input (the whole height takes the touch); under it every size's number on its notch, the
    current one in cream. The input's own focus ring is replaced by a rose ring round the thumb. */
 .box__sizer{--thumb:28px;--track:6px}
-.box__sizerhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.box__sizerhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-inline:var(--inset)} /* the label over the track's start, the size over its end */
 .box__sizerhead label{color:var(--muted);font:700 19px/1 var(--label);letter-spacing:.02em}
 .box__sizervalue{font:900 clamp(28px,2.4 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
 html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
@@ -215,6 +215,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
      button, the step bar at the top of a 360×740 screen): the box filling is kept to a fifth of the screen's height, "Your box" shows it full width */
   .box__fill .box__sizing{margin-bottom:14px}
   .box__stage{--hmax:200vh;margin-inline:auto}
+  .box__stage > .box__note{width:100%;max-width:none} /* the full width of the column, its rose edge at the column's edge, as the notes elsewhere */
   .box__fill .box__stage{--hmax:20vh;position:relative;top:auto} /* not the wide layout's sticky offset, which would push it 20px into the flavours */
   .box__fill .box__tally{margin-top:10px}
   .box__fill .box__pricenote{margin-top:4px;font-size:14px;line-height:1.35}
@@ -250,6 +251,10 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__range::-webkit-slider-thumb{background:ButtonText;box-shadow:0 0 0 3px Canvas}
   .box__range::-moz-range-thumb{background:ButtonText;box-shadow:0 0 0 3px Canvas}
   .box__range:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
+  /* what can't be pressed now reads as such: grey words and frame (Fill and Mix on a full box, Clear on an empty one, "See your
+     box" and the "Your box" tab before the box is full, a − with none of its pop in) */
+  .box [aria-disabled=true]{color:GrayText;border-color:GrayText}
+  .box__steps button[aria-disabled=true]::after{border-color:GrayText}
   /* the chosen size filled with Highlight (not an outline), so the focus outline stays the only ring */
   .box__seg input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
   .box__seg input:focus-visible + span{outline:3px solid CanvasText;outline-offset:2px}

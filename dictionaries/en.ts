@@ -172,7 +172,6 @@ export const en: Dictionary = {
     takeOut: 'Take out a {size} {flavour}',
     label: { pops: '{name}. {parts}', empty: '{n} empty', emptyOne: '1 empty' },
     tally: {
-      empty: '{price}',
       soFar: '{count} of {size} · {price} so far',
       full: '{size} of {size} · {price} box price',
     },

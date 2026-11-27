@@ -139,7 +139,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
       const before = ref.current;
       const delta = popsCents(next.box) - popsCents(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
-        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the Classic price then)
+        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the Classic range then)
         const flash =
           !options.remote && delta !== 0 && !isEmpty(next.box)
             ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }

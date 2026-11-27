@@ -175,7 +175,6 @@ export const bg: Dictionary = {
     takeOut: 'Извади {size} кейк поп {flavour}',
     label: { pops: '{name}. {parts}', empty: '{n} празни', emptyOne: '1 празно' },
     tally: {
-      empty: '{price}',
       soFar: '{count} от {size} · {price} досега',
       full: '{size} от {size} · {price} цена на кутията',
     },

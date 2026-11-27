@@ -135,7 +135,7 @@ for (const locale of locales) {
       await expect(section(page).locator('.box__pricenote')).toHaveText(note);
       if (!prices.confirmed) await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
       // the empty box of 6's Classic range: 6 × €2.50 to 6 × €2.90
-      await expect(section(page)).toContainText(locale === 'en' ? '€15.00–€17.40' : '15,00–17,40\u00a0€');
+      await expect(section(page)).toContainText(locale === 'en' ? '€15.00–17.40' : '15,00–17,40\u00a0€');
       // everywhere else on the page, hidden text included: no money
       const outside = await page.evaluate(() => {
         const body = document.body.cloneNode(true) as HTMLElement;

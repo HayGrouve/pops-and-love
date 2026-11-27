@@ -51,7 +51,7 @@ test.describe('box price is the plain sum of its pops’ prices, in cents', () =
 });
 
 test.describe('an empty box’s price: the range of an all-Classic box, every pop the cheapest flavour’s to every pop the dearest’s', () => {
-  test('6 → €15.00–€17.40, 12 → €30.00–€34.80, 24 → €60.00–€69.60; the owner’s, not a sample', () => {
+  test('6 → €15.00–17.40, 12 → €30.00–34.80, 24 → €60.00–69.60; the owner’s, not a sample', () => {
     expect(classicBoxRange(6)).toEqual({ min: 1500, max: 1740, placeholder: false });
     expect(classicBoxRange(12)).toEqual({ min: 3000, max: 3480, placeholder: false });
     expect(classicBoxRange(24)).toEqual({ min: 6000, max: 6960, placeholder: false });
@@ -68,9 +68,29 @@ test.describe('an empty box’s price: the range of an all-Classic box, every po
     expect(classicBoxRange(12, table)).toEqual({ min: 3240, max: 3240, placeholder: true });
     expect(formatPriceRange(3240, 3240, 'en')).toBe('€32.40');
   });
-  test('the range in the locale’s own format, its dash unspaced', () => {
-    expect(formatPriceRange(1500, 1740, 'en')).toBe('€15.00–€17.40');
+  test('the range in the locale’s own format: the two numbers, an unspaced dash, the currency where the locale puts it', () => {
+    expect(formatPriceRange(1500, 1740, 'en')).toBe('€15.00–17.40');
     expect(formatPriceRange(1500, 1740, 'bg')).toBe('15,00–17,40\u00a0€');
+    expect(formatPriceRange(6000, 6960, 'en')).toBe('€60.00–69.60');
+  });
+
+  test('the same text without Intl.NumberFormat.prototype.formatRange (Firefox before 116 has none)', () => {
+    const proto = Intl.NumberFormat.prototype as { formatRange?: unknown };
+    const had = Object.getOwnPropertyDescriptor(proto, 'formatRange');
+    Object.defineProperty(proto, 'formatRange', {
+      configurable: true,
+      value: () => {
+        throw new TypeError('formatRange is not a function');
+      },
+    });
+    try {
+      expect(formatPriceRange(1700, 1940, 'en')).toBe('€17.00–19.40');
+      expect(formatPriceRange(1700, 1940, 'bg')).toBe('17,00–19,40\u00a0€');
+      expect(formatPriceRange(1500, 1500, 'bg')).toBe('15,00\u00a0€');
+    } finally {
+      if (had) Object.defineProperty(proto, 'formatRange', had);
+      else delete proto.formatRange;
+    }
   });
 });
 

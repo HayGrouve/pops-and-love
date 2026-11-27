@@ -34,7 +34,7 @@ import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
 import { FullNote, SampleMark, Shortcuts, SizeSlider, Strip, Tally } from './parts';
-import type { Rise } from './hooks';
+import { useStacked, type Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
 
@@ -138,11 +138,18 @@ export function StepFill(props: StepFillProps) {
   // worked out once per render, for every flavour and the tools
   const counts = popCounts(box);
   const active = activeControls(box);
+  /* The reading and Tab order follow what the eye reads: stacked, the slider, then the box (with its price and any note), then the
+     flavours; side by side, the left column (the box, its price, its note) before the right (the slider, the flavours). The grid
+     places them the same either way (box.css). */
+  const stacked = useStacked();
+  const sizing = (
+    <div className={`box__sizing${rise}`} ref={sizeRef} style={order(0)} data-rise="">
+      <SizeSlider box={box} t={t} onSize={on.size} onWarm={on.warm} />
+    </div>
+  );
   return (
     <div className="box__step box__fill" data-step-view="fill">
-      <div className={`box__sizing${rise}`} ref={sizeRef} style={order(0)} data-rise="">
-        <SizeSlider box={box} t={t} onSize={on.size} onWarm={on.warm} />
-      </div>
+      {stacked && sizing}
       <div
         className={`box__stage${rise}`}
         ref={stageRef}
@@ -154,6 +161,7 @@ export function StepFill(props: StepFillProps) {
         <PriceNote text={priceNote} mode={mode} />
         {note}
       </div>
+      {!stacked && sizing}
       <div className={`box__panel${rise}`} ref={panelRef} style={order(1)} data-rise="">
         <ul className="box__flavours" role="list">
           {flavourIds.map((flavour) => (

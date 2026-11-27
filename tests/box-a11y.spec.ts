@@ -467,6 +467,29 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
     expect(await slider(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
   });
 
+  test('what can’t be pressed now is grey, words and frame: an empty box’s Clear, "See your box", the locked tab; a full box’s Fill and Mix', async ({
+    page,
+  }) => {
+    await openBox(page, 'en');
+    const grey = (selectors: string[]) =>
+      section(page).evaluate((root, selectors) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'GrayText';
+        root.append(probe);
+        const greyText = getComputedStyle(probe).color;
+        probe.remove();
+        return selectors.map((sel) => {
+          const el = root.querySelector(sel)!;
+          const c = getComputedStyle(el);
+          const frame = sel === '.box__steps li:last-child button' ? getComputedStyle(el, '::after').borderTopColor : c.borderTopColor;
+          return `${el.getAttribute('aria-disabled')} ${c.color === greyText} ${frame === greyText}`;
+        });
+      }, selectors);
+    expect(await grey(['.box__clear', '.box__go', '.box__steps li:last-child button'])).toEqual(Array(3).fill('true true true'));
+    await fillWith(page, 'en', 'lemon');
+    expect(await grey(['.box__fillbtn', '.box__shortcuts > button:nth-of-type(2)'])).toEqual(Array(2).fill('true true true'));
+  });
+
   test('every frame the inset shadows drew is a real border, and the slider draws in system colours', async ({ page }) => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry');
@@ -510,6 +533,30 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await stepButton(page, 2).click();
     expect(await isHeading()).toBe('box-title');
     await expect(heading(page)).toHaveText(stepHeading('done', emptyBox(6), t));
+  });
+
+  test('wide: with a note under the price (left), Tab reads the left column before the right: Start over, then the slider, then the flavours', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const t = words('en');
+    await openBox(page, 'en');
+    await add(page, 'en', 'lemon');
+    await page.reload();
+    await expect(section(page).locator('.box__note--restored')).toBeVisible();
+    await heading(page).focus();
+    const names: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Tab');
+      // a flavour's name is its hidden text; the slider by its id; a button by its words
+      names.push(
+        await page.evaluate(() => {
+          const el = document.activeElement!;
+          return el.querySelector('.sr-only')?.textContent || el.id || el.textContent?.trim() || '';
+        }),
+      );
+    }
+    expect(names).toEqual([t.box.startOver, 'box-size', 'Raspberry']);
   });
 
   test('the Tab order: the slider, then each flavour followed by its open pop sizes, then the tools', async ({ page }) => {

@@ -177,7 +177,8 @@ export interface StatusCopy {
 export interface BoxCopy {
   /** The box size in words, the slider's value and the box picture's label before the colon: "Box of {size}" */
   sizeName: string;
-  /** An empty box's price, the range of an all-Classic box: "{price} in Classic" ("€15.00–€17.40 in Classic") */
+  /** The tally while the box is empty (spec ruling 7): the range of an all-Classic box, "{price} in Classic" ("€15.00–17.40 in
+      Classic"); the slider above already names the size */
   inClassic: string;
   /** The box size slider's label */
   sizeLabel: string;
@@ -228,8 +229,6 @@ export interface BoxCopy {
   label: { pops: string; empty: string; emptyOne: string };
   /** The visible tally under the box on the fill step */
   tally: {
-    /** While the box is empty (spec ruling 7): its Classic range, "{price}" (an inClassic); the slider above already names the size */
-    empty: string;
     soFar: string;
     full: string;
   };

@@ -197,14 +197,14 @@ test.describe('visible tally', () => {
     expect(tally(box, bg, 'bg')).toBe('12 от 12 · 31,60\u00a0€ цена на кутията');
   });
   test('empty: the range of an all-Classic box, cheapest flavour to dearest, never "from"; the slider above names the size', () => {
-    expect(tally(emptyBox(6), en, 'en')).toBe('€15.00–€17.40 in Classic');
+    expect(tally(emptyBox(6), en, 'en')).toBe('€15.00–17.40 in Classic');
     expect(tally(emptyBox(12), bg, 'bg')).toBe('30,00–34,80\u00a0€ в класически размер');
-    expect(tally(emptyBox(24), en, 'en')).toBe('€60.00–€69.60 in Classic');
+    expect(tally(emptyBox(24), en, 'en')).toBe('€60.00–69.60 in Classic');
     expect(tally(emptyBox(6), en, 'en')).not.toContain('from');
   });
   test('in parts, the money cut out for the display face, and whether it includes a stand-in price', () => {
-    // the Classic price is the owner's: no sample
-    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: '', price: '€30.00–€34.80', after: ' in Classic', sample: false });
+    // the Classic range is the owner's: no sample
+    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: '', price: '€30.00–34.80', after: ' in Classic', sample: false });
     expect(tallyParts(emptyBox(12), bg, 'bg')).toEqual({ before: '', price: '30,00–34,80\u00a0€', after: ' в класически размер', sample: false });
     const eight = tallyParts(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg');
     expect([eight.price, eight.before + eight.price + eight.after]).toEqual(['21,20\u00a0€', tally(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg')]);

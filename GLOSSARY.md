@@ -59,7 +59,7 @@ The sum of the pop prices of the pops placed in a box that isn't full yet.
 _Avoid_: running total, subtotal
 
 **Classic range** (of a box size):
-What an empty box shows: what it costs filled with Classic pops, from every pop the cheapest flavour's to every pop the dearest's ("€15.00–€17.40 in Classic" for a 6; one price if every flavour's Classic cost the same), never "from". Once a pop is in, the price so far takes over.
+What an empty box shows: what it costs filled with Classic pops, from every pop the cheapest flavour's to every pop the dearest's ("€15.00–17.40 in Classic" for a 6; one price if every flavour's Classic cost the same), never "from". Once a pop is in, the price so far takes over.
 _Avoid_: from-price, starting price, base price
 
 **Price note**:

@@ -95,7 +95,7 @@ export function hasPlaceholder(pops: Iterable<PricedPop>, table: PriceTable = po
 
 /**
  * An empty box's price in Classic, the standard pop, as a range: every pop the cheapest flavour's Classic, to every pop the dearest's
- * ("€15.00–€17.40 in Classic" for a 6). `min === max` when every flavour's Classic costs the same; `placeholder` if any Classic price
+ * ("€15.00–17.40 in Classic" for a 6). `min === max` when every flavour's Classic costs the same; `placeholder` if any Classic price
  * were a stand-in.
  */
 export function classicBoxRange(size: number, table: PriceTable = popPrices): { min: number; max: number; placeholder: boolean } {
@@ -125,13 +125,29 @@ export function formatPrice(cents: number, locale: Locale): string {
   return format(locale, false).format(cents / 100);
 }
 
-/** A range of money as the page shows it: en "€15.00–€17.40", bg "15,00–17,40 €" (the locale's own range, its dash unspaced);
-    one price when both ends are the same */
+/** The parts of a formatted amount that are the number itself (digits, separators, a sign) */
+const NUMBER_PARTS = new Set(['integer', 'group', 'decimal', 'fraction', 'minusSign', 'plusSign']);
+
+/**
+ * A range of money as the page shows it: en "€15.00–17.40", bg "15,00–17,40 €". Built from formatToParts, not formatRange (which
+ * Firefox only has from 116, past the site's browserslist): the two numbers joined by an unspaced en dash, inside the currency and
+ * literals exactly where the locale puts them for one amount, so every engine and Node give the same text. One price when both
+ * ends are the same.
+ */
 export function formatPriceRange(min: number, max: number, locale: Locale): string {
   if (min === max) return formatPrice(min, locale);
-  return format(locale, false)
-    .formatRange(min / 100, max / 100)
-    .replace(/\s*[–-]\s*/, '–');
+  const nf = format(locale, false);
+  const number = (cents: number) =>
+    nf
+      .formatToParts(cents / 100)
+      .filter((part) => NUMBER_PARTS.has(part.type))
+      .map((part) => part.value)
+      .join('');
+  const parts = nf.formatToParts(min / 100);
+  const first = parts.findIndex((part) => NUMBER_PARTS.has(part.type));
+  const last = parts.length - 1 - [...parts].reverse().findIndex((part) => NUMBER_PARTS.has(part.type));
+  const around = (from: number, to: number) => parts.slice(from, to).map((part) => part.value).join('');
+  return `${around(0, first)}${number(min)}–${number(max)}${around(last + 1, parts.length)}`;
 }
 
 /** A change in price with its sign, for the price flash: "+€2.90", "−€2.50" (a true minus sign, U+2212), "€0.00" for none */

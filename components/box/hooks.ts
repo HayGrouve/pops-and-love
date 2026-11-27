@@ -18,6 +18,21 @@ export const FOCUS_BACK_MS = 3000;
 /** The layout that stacks the fill step (phones and portrait tablets): the pinned strip and bottom button belong to it */
 export const STACKED = '(max-width: 899px)';
 
+/** Whether the stacked layout (STACKED) applies now, following the window as it changes; false on the server (the builder renders
+    only after hydration) */
+const subscribeStacked = (change: () => void) => {
+  const query = matchMedia(STACKED);
+  query.addEventListener('change', change);
+  return () => query.removeEventListener('change', change);
+};
+export function useStacked() {
+  return useSyncExternalStore(
+    subscribeStacked,
+    () => matchMedia(STACKED).matches,
+    () => false,
+  );
+}
+
 /** localStorage, or null where touching it throws (blocked site data) */
 export function storage(): StorageLike | null {
   try {

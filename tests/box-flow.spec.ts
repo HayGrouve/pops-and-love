@@ -75,7 +75,7 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       await expect(slider(page)).toHaveAttribute('aria-valuetext', sizeName(6, t));
       await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(6, t));
       await expect(tallyText(page)).toHaveText(tally(emptyBox(6), t, locale));
-      // the empty box's Classic price is the owner's: no sample marker
+      // the empty box's Classic range is the owner's: no sample marker
       await expect(section(page).locator('.box__stage .box__samplemark')).toHaveCount(0);
       await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
       await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(prices.confirmed ? 'live' : 'sample', t)!);
@@ -280,7 +280,7 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).getByRole('button', { name: t.box.shortcuts.clear }).click();
     await expect(live(page)).toHaveText(t.box.live.cleared.replace('{n}', '12'));
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
-    // no flash as the box empties: the tally shows the Classic price then
+    // no flash as the box empties: the tally shows the Classic range then
     await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
     // no note with its own button: the bin's place is Undo now, until the box changes again, and a quiet line says what happened
     await expect(section(page).locator('.box__note')).toHaveCount(0);
@@ -554,17 +554,24 @@ test.describe('layout', { tag: '@desktop' }, () => {
     }
   });
 
-  test('at 1440, the price line holds still while the slider runs 6 → 24, the box centred in the frame it changes in', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await openBox(page, 'en');
-    const line = section(page).locator('.box__stage .box__tallyline');
-    const top = async () => Math.round((await line.boundingBox())!.y + (await page.evaluate(() => scrollY)));
-    const at = await top();
-    for (const size of [8, 10, 14, 16, 18, 20, 22, 24] as const) {
-      await setSize(page, size);
-      expect(Math.abs((await top()) - at), String(size)).toBeLessThanOrEqual(2);
-    }
-  });
+  for (const [width, height] of [
+    [1440, 900],
+    [360, 740],
+  ] as const) {
+    test(`at ${width}px, the price line holds still while the slider runs 6 → 24, the box centred in the frame it changes in`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openBox(page, 'en');
+      // where it is on the page, not on the screen (a key press on the slider may scroll)
+      const top = () => section(page).locator('.box__stage .box__tallyline').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+      const at = await top();
+      for (const size of [8, 10, 14, 16, 18, 20, 22, 24] as const) {
+        await setSize(page, size);
+        expect(Math.abs((await top()) - at), String(size)).toBeLessThanOrEqual(2);
+      }
+    });
+  }
 
   test('a size-down note comes under the price, left of the flavours: the flavour list doesn’t move', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -659,6 +666,8 @@ test.describe('phone strip', { tag: '@phone' }, () => {
         const box = (await text.boundingBox())!;
         expect(box.height, String(size)).toBeLessThan(fontSize * 1.6);
         expect(box.x + box.width, String(size)).toBeLessThanOrEqual(360);
+        // the tools into the middle of the screen first: the pinned strip never covers Clear when it's pressed
+        await section(page).locator('.box__clear').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await section(page).locator('.box__clear').click();
         await page.evaluate(() => scrollTo({ top: document.getElementById('box-title')!.getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
       }

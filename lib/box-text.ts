@@ -125,7 +125,7 @@ export function boxLabel(box: Box, t: BoxWords): string {
   return fill(t.box.label.pops, { name: sizeName(box.size, t), parts: parts.join(t.box.flavourJoin) });
 }
 
-/** The visible tally: "€30.00–€34.80 in Classic" while empty (the slider above names the size), "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
+/** The visible tally: "€30.00–34.80 in Classic" while empty (the slider above names the size), "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
 export function tally(box: Box, t: BoxWords, locale: Locale): string {
   const { before, price, after } = tallyParts(box, t, locale);
   return before + price + after;
@@ -146,7 +146,7 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
     const classic = classicBoxRange(box.size);
     price = formatPriceRange(classic.min, classic.max, locale);
     sample = classic.placeholder;
-    text = fill(t.box.tally.empty, { price: fill(t.box.inClassic, { price: MONEY }) });
+    text = fill(t.box.inClassic, { price: MONEY });
   } else {
     price = formatPrice(popsCents(box), locale);
     sample = hasSamplePrice(box);
