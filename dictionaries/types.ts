@@ -177,7 +177,7 @@ export interface StatusCopy {
 export interface BoxCopy {
   /** The box size in words, the slider's value and the box picture's label before the colon: "Box of {size}" */
   sizeName: string;
-  /** An empty box's price, named as the Classic price: "{price} in Classic" */
+  /** An empty box's price, the range of an all-Classic box: "{price} in Classic" ("€15.00–€17.40 in Classic") */
   inClassic: string;
   /** The box size slider's label */
   sizeLabel: string;
@@ -228,7 +228,7 @@ export interface BoxCopy {
   label: { pops: string; empty: string; emptyOne: string };
   /** The visible tally under the box on the fill step */
   tally: {
-    /** While the box is empty (spec ruling 7): the box size and its Classic price, "{name} · {price}" (price an inClassic) */
+    /** While the box is empty (spec ruling 7): its Classic range, "{price}" (an inClassic); the slider above already names the size */
     empty: string;
     soFar: string;
     full: string;
@@ -240,6 +240,8 @@ export interface BoxCopy {
   shortcuts: {
     fillRest: string;
     mixRest: string;
+    /** Mix's accessible name when the visible label is shortened to fit (it starts with the label) */
+    mixRestName: string;
     clear: string;
     /** The disc chooser's visible line, which labels its group, with the pop size the fill uses: "Fill the last {n} with {size}" */
     fillLast: string;

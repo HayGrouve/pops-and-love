@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
   activeControls,
+  boxSizes,
   hasSamplePrice,
   isFull,
   popCounts,
@@ -11,7 +12,7 @@ import {
   type BoxSize,
   type PopCounts,
 } from '@/lib/box';
-import { popSrc } from '@/lib/box-art';
+import { boxArt, popSrc } from '@/lib/box-art';
 import {
   addLabel,
   boxFullNote,
@@ -74,7 +75,8 @@ export interface StepFillProps {
   priceNote: string | null;
   mode: 'sample' | 'live';
   strip: { shown: boolean; noteAway: boolean };
-  /** The note about the whole box (the restored line, a size change's or "Start over"'s undo note), under the slider */
+  /** The note about the whole box (the restored line, a size change's or "Start over"'s undo note), under the box's price: where it
+      comes, nothing moves (the box and the slider above it, the flavours beside it on wide screens) */
   note: ReactNode;
   rise: Rise;
   /** The pops dropping in, and their delays (motion.ts) */
@@ -109,6 +111,19 @@ export interface StepFillProps {
 }
 
 /**
+ * The height the fill step keeps for its box: the tallest any box size can be drawn in this column (each size's own width cap, its
+ * columns × --slot, and the column's width, over its ratio; and --hmax), so as the slider runs the box changes inside a frame
+ * that holds still and the price line under it never moves. In container units of the stage (box.css).
+ */
+const FRAME = `min(var(--hmax), max(${boxSizes
+  .map((size) => {
+    const [x0, y0, x1, y1] = boxArt[size].box;
+    const ratio = Number(((x1 - x0) / (y1 - y0)).toFixed(5));
+    return `min(100cqw / ${ratio}, ${boxArt[size].cols} * var(--slot) / ${ratio})`;
+  })
+  .join(', ')}))`;
+
+/**
  * 1. Fill: the box size slider, the box (with its tally) and the flavours. Wide screens: the box on the left, staying put while the
  * page scrolls, the slider then the flavours on the right. Stacked (phones): the slider, the box, the flavours, so a box that changes
  * shape as the slider moves never moves the slider under the finger; the strip and the pinned button as before. In the reading order
@@ -127,12 +142,17 @@ export function StepFill(props: StepFillProps) {
     <div className="box__step box__fill" data-step-view="fill">
       <div className={`box__sizing${rise}`} ref={sizeRef} style={order(0)} data-rise="">
         <SizeSlider box={box} t={t} onSize={on.size} onWarm={on.warm} />
-        {note}
       </div>
-      <div className={`box__stage${rise}`} ref={stageRef} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
+      <div
+        className={`box__stage${rise}`}
+        ref={stageRef}
+        style={{ ...boxVars(box.size), '--frame': FRAME, ...order(0) } as CSSProperties}
+        data-rise=""
+      >
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} onSlot={on.tapSlot} drops={drops} className="box__pic" />
         <Tally box={box} t={t} locale={locale} flash={s.flash} full={full} />
         <PriceNote text={priceNote} mode={mode} />
+        {note}
       </div>
       <div className={`box__panel${rise}`} ref={panelRef} style={order(1)} data-rise="">
         <ul className="box__flavours" role="list">
@@ -169,7 +189,7 @@ export function StepFill(props: StepFillProps) {
           fillRef={fillRef}
           clearRef={clearRef}
         />
-        {/* what Clear did, once, quietly: the bin beside it is Undo now (a phone has no hover to show its tip) */}
+        {/* what Clear did, once, quietly, under the tools: the Clear button beside it reads Undo now */}
         {s.note?.kind === 'clear' && <p className="box__toolnote">{s.note.text}</p>}
         <div className="box__next">
           <button type="button" className="btn box__go" aria-disabled={full ? undefined : 'true'} onClick={on.seeYourBox}>

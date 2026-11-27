@@ -172,7 +172,7 @@ export const en: Dictionary = {
     takeOut: 'Take out a {size} {flavour}',
     label: { pops: '{name}. {parts}', empty: '{n} empty', emptyOne: '1 empty' },
     tally: {
-      empty: '{name} · {price}',
+      empty: '{price}',
       soFar: '{count} of {size} · {price} so far',
       full: '{size} of {size} · {price} box price',
     },
@@ -182,6 +182,7 @@ export const en: Dictionary = {
     shortcuts: {
       fillRest: 'Fill with…',
       mixRest: 'Mix evenly',
+      mixRestName: 'Mix evenly',
       clear: 'Clear',
       fillLast: 'Fill the last {n} with {size}',
       fillLastOne: 'Fill the last one with {size}',

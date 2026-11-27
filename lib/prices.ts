@@ -94,13 +94,14 @@ export function hasPlaceholder(pops: Iterable<PricedPop>, table: PriceTable = po
 }
 
 /**
- * An empty box's price, named as the Classic price ("Box of 24 · €60.00 in Classic"): size × the Classic price, the standard pop's,
- * the cheapest flavour's where they differ. `placeholder` if that Classic price were ever a stand-in.
+ * An empty box's price in Classic, the standard pop, as a range: every pop the cheapest flavour's Classic, to every pop the dearest's
+ * ("€15.00–€17.40 in Classic" for a 6). `min === max` when every flavour's Classic costs the same; `placeholder` if any Classic price
+ * were a stand-in.
  */
-export function classicBoxPrice(size: number, table: PriceTable = popPrices): { cents: number; placeholder: boolean } {
+export function classicBoxRange(size: number, table: PriceTable = popPrices): { min: number; max: number; placeholder: boolean } {
   const classics = Object.values(table).map((sizes) => sizes.classic);
-  const cheapest = classics.reduce((low, price) => (price.cents < low.cents ? price : low));
-  return { cents: size * cheapest.cents, placeholder: cheapest.placeholder };
+  const cents = classics.map((price) => price.cents);
+  return { min: size * Math.min(...cents), max: size * Math.max(...cents), placeholder: classics.some((price) => price.placeholder) };
 }
 
 const formats = new Map<string, Intl.NumberFormat>();
@@ -122,6 +123,15 @@ function format(locale: Locale, signed: boolean): Intl.NumberFormat {
 /** Money as the page shows it (#21): bg "31,60 €" (U+00A0 before €), en "€31.60" */
 export function formatPrice(cents: number, locale: Locale): string {
   return format(locale, false).format(cents / 100);
+}
+
+/** A range of money as the page shows it: en "€15.00–€17.40", bg "15,00–17,40 €" (the locale's own range, its dash unspaced);
+    one price when both ends are the same */
+export function formatPriceRange(min: number, max: number, locale: Locale): string {
+  if (min === max) return formatPrice(min, locale);
+  return format(locale, false)
+    .formatRange(min / 100, max / 100)
+    .replace(/\s*[–-]\s*/, '–');
 }
 
 /** A change in price with its sign, for the price flash: "+€2.90", "−€2.50" (a true minus sign, U+2212), "€0.00" for none */

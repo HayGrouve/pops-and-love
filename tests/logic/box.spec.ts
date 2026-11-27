@@ -205,21 +205,21 @@ test.describe('shortcuts', () => {
   test('"Fill the rest with Lemon" fills every empty slot with Lemon, in the pop size given', () => {
     const before = takeOutSlot(boxOf(12, R, B), 0);
     const snapshot = structuredClone(before);
-    const { box } = fillRest(before, 'lemon', 'mini');
+    const box = fillRest(before, 'lemon', 'mini');
     expect(show(box)).toEqual(['Lm', B, ...times('Lm', 10)]);
     expect(before).toEqual(snapshot);
   });
 
   test('"Mix the rest evenly" on an empty 6: one of each, in flavour-guide order', () => {
-    expect(show(mixRest(emptyBox(6), 'classic').box)).toEqual([R, B, C, S, V, L]);
+    expect(show(mixRest(emptyBox(6), 'classic'))).toEqual([R, B, C, S, V, L]);
   });
 
   test('"Mix the rest evenly" on an empty 12 in Minis: two of each', () => {
-    expect(show(mixRest(emptyBox(12), 'mini').box)).toEqual(['Rm', 'Bm', 'Cm', 'Sm', 'Vm', 'Lm', 'Rm', 'Bm', 'Cm', 'Sm', 'Vm', 'Lm']);
+    expect(show(mixRest(emptyBox(12), 'mini'))).toEqual(['Rm', 'Bm', 'Cm', 'Sm', 'Vm', 'Lm', 'Rm', 'Bm', 'Cm', 'Sm', 'Vm', 'Lm']);
   });
 
   test('"Mix the rest evenly" on an empty 24: four of each', () => {
-    expect(show(mixRest(emptyBox(24), 'classic').box)).toEqual([
+    expect(show(mixRest(emptyBox(24), 'classic'))).toEqual([
       R, B, C, S, V, L,
       R, B, C, S, V, L,
       R, B, C, S, V, L,
@@ -228,22 +228,22 @@ test.describe('shortcuts', () => {
   });
 
   test('"Mix the rest evenly" on a 16: as even as 16 allows, the first in the guide getting the extra', () => {
-    expect(show(mixRest(emptyBox(16), 'classic').box)).toEqual([R, B, C, S, V, L, R, B, C, S, V, L, R, B, C, S]);
+    expect(show(mixRest(emptyBox(16), 'classic'))).toEqual([R, B, C, S, V, L, R, B, C, S, V, L, R, B, C, S]);
   });
 
   test('"Mix the rest evenly" counts the pops already in whatever their size', () => {
     // 3 Raspberry (one Large) and 4 Lemon (two Mini) in a 12: 5 empty go to Blueberry, caramel, Strawberry, Vanilla, then Blueberry
-    const { box } = mixRest(boxOf(12, R, 'Rl', R, L, 'Lm', L, 'Lm'), 'classic');
+    const box = mixRest(boxOf(12, R, 'Rl', R, L, 'Lm', L, 'Lm'), 'classic');
     expect(show(box)).toEqual([R, 'Rl', R, L, 'Lm', L, 'Lm', B, C, S, V, B]);
   });
 
   test('"Mix the rest evenly" on a 6 with gaps fills the gaps', () => {
     const before = takeOutSlot(boxOf(6, L, L, L), 1);
-    expect(show(mixRest(before, 'large').box)).toEqual([L, 'Rl', L, 'Bl', 'Cl', 'Sl']);
+    expect(show(mixRest(before, 'large'))).toEqual([L, 'Rl', L, 'Bl', 'Cl', 'Sl']);
   });
 
   test('"Mix the rest evenly" on a 24 with 6 Raspberry and 6 caramel: three each of the other four', () => {
-    const { box } = mixRest(boxOf(24, ...times(R, 6), ...times(C, 6)), 'classic');
+    const box = mixRest(boxOf(24, ...times(R, 6), ...times(C, 6)), 'classic');
     expect(show(box)).toEqual([
       R, R, R, R, R, R,
       C, C, C, C, C, C,
@@ -255,7 +255,7 @@ test.describe('shortcuts', () => {
   test('Clear empties the box; Undo restores it', () => {
     const before = takeOutSlot(boxOf(12, R, B, C, L), 1);
     const snapshot = structuredClone(before);
-    const { box } = clearBox(before);
+    const box = clearBox(before);
     expect(box).toEqual(emptyBox(12));
     expect(before).toEqual(snapshot);
   });

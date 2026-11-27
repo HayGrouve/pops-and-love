@@ -188,16 +188,13 @@ export function sizeUpAndAdd(box: Box, flavour: FlavourId, size: PopSize): Box |
 
 /* -- Shortcuts -- */
 
-/** A shortcut's new box. The box it was given is untouched (every change here is a new box), so it is the Undo snapshot. */
-export interface Shortcut {
-  box: Box;
-}
+/* Each shortcut returns the new box; the box it was given is untouched (every change here is a new box), so it is the Undo snapshot. */
 
 /** "Fill the rest with…": every empty slot gets this flavour, in this pop size, in slot order */
-export function fillRest(box: Box, flavour: FlavourId, size: PopSize): Shortcut {
+export function fillRest(box: Box, flavour: FlavourId, size: PopSize): Box {
   let next = box;
   for (let slot = next.slots.indexOf(null); slot !== -1; slot = next.slots.indexOf(null)) next = place(next, slot, { flavour, size });
-  return { box: next };
+  return next;
 }
 
 /**
@@ -205,7 +202,7 @@ export function fillRest(box: Box, flavour: FlavourId, size: PopSize): Shortcut 
  * pop already in, whatever its size), keeping those pops. One pop at a time, in slot order, goes to the flavour with the fewest in
  * the box, ties going to the one first in the flavour guide.
  */
-export function mixRest(box: Box, size: PopSize): Shortcut {
+export function mixRest(box: Box, size: PopSize): Box {
   let next = box;
   const counts = flavourCounts(box);
   for (let slot = next.slots.indexOf(null); slot !== -1; slot = next.slots.indexOf(null)) {
@@ -213,12 +210,12 @@ export function mixRest(box: Box, size: PopSize): Shortcut {
     counts[fewest] += 1;
     next = place(next, slot, { flavour: fewest, size });
   }
-  return { box: next };
+  return next;
 }
 
 /** "Clear": empties the box */
-export function clearBox(box: Box): Shortcut {
-  return { box: emptyBox(box.size) };
+export function clearBox(box: Box): Box {
+  return emptyBox(box.size);
 }
 
 /* -- What is active when -- */

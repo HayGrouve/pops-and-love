@@ -295,13 +295,13 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).locator('.box__clear').click();
     await add(page, 'en', ...Array<FlavourId>(6).fill('blueberry'));
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'mini').box));
+    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'mini')));
     await section(page).locator('.box__clear').click();
     await section(page).locator('.box__shortcuts').getByRole('button', { name: t.box.undo }).click();
     for (let i = 0; i < 6; i++) await section(page).locator('.box__stage .boxpic__pop[data-pop-size="mini"]').first().click();
     await sizes.getByRole('radio', { name: t.box.popSizes.classic.label }).check();
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    const mixed = mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'classic').box;
+    const mixed = mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'classic');
     expect(await drawnPops(page)).toEqual(popsOf(mixed));
 
     // a change after a Clear ends its Undo: the bin is back, and its line gone
@@ -324,11 +324,11 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
     await add(page, 'en', ...pops);
     const before = boxOf(12, ...pops);
     await setSize(page, 6);
-    const note = section(page).locator('.box__sizing > .box__note');
+    const note = section(page).locator('.box__stage > .box__note');
     await expect(note).toContainText(sizeDownNote(changeSize(before, 6).removed, t)!);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(6);
-    // the note sits under the slider: the slider never moved
-    expect((await note.boundingBox())!.y).toBeGreaterThan((await slider(page).boundingBox())!.y);
+    // the note sits under the box's price: the slider and the box above it never moved
+    expect((await note.boundingBox())!.y).toBeGreaterThan((await section(page).locator('.box__stage .box__tallyline').boundingBox())!.y);
 
     // back up to 8 while the note shows: worked out from the box before, so the 7th and 8th pops come back
     await setSize(page, 8);
@@ -554,6 +554,45 @@ test.describe('layout', { tag: '@desktop' }, () => {
     }
   });
 
+  test('at 1440, the price line holds still while the slider runs 6 → 24, the box centred in the frame it changes in', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openBox(page, 'en');
+    const line = section(page).locator('.box__stage .box__tallyline');
+    const top = async () => Math.round((await line.boundingBox())!.y + (await page.evaluate(() => scrollY)));
+    const at = await top();
+    for (const size of [8, 10, 14, 16, 18, 20, 22, 24] as const) {
+      await setSize(page, size);
+      expect(Math.abs((await top()) - at), String(size)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('a size-down note comes under the price, left of the flavours: the flavour list doesn’t move', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openBox(page, 'en');
+    await setSize(page, 12);
+    await fillWith(page, 'en', 'lemon');
+    const list = section(page).locator('.box__flavours');
+    const before = (await list.boundingBox())!.y;
+    await setSize(page, 6);
+    await expect(section(page).locator('.box__stage > .box__note')).toBeVisible();
+    expect(Math.round((await list.boundingBox())!.y)).toBe(Math.round(before));
+  });
+
+  for (const width of [360, 1024, 1440]) {
+    for (const locale of ['en', 'bg'] as const) {
+      test(`${locale} at ${width}px: every tool and size label on one line`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openBox(page, locale);
+        const wrapped = await section(page)
+          .locator('.box__shortcuts > button, .box__seg span')
+          .evaluateAll((els) =>
+            els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().height > 46).map((el) => el.textContent),
+          );
+        expect(wrapped).toEqual([]);
+      });
+    }
+  }
+
   test('the pop size choice and the tools under it share one grid, edge for edge', async ({ page }) => {
     await openBox(page, 'en');
     const lefts = (sel: string) => section(page).locator(sel).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
@@ -605,17 +644,25 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     await expect(strip.locator('.box__tallytext')).toHaveText(`${short.count} · ${short.price}`);
   });
 
-  test('bg: the strip’s count and price stay on one line, a full 14 included', async ({ page }) => {
-    await openBox(page, 'bg');
-    await setSize(page, 14);
-    await fillWith(page, 'bg', 'raspberry');
-    const strip = section(page).locator('.box__strip');
-    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
-    await expect(strip).toHaveAttribute('data-shown', '');
-    const text = strip.locator('.box__tallytext');
-    const lineHeight = await text.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('b')!).fontSize));
-    expect((await text.boundingBox())!.height).toBeLessThan(lineHeight * 1.6);
-  });
+  for (const locale of ['en', 'bg'] as const) {
+    test(`${locale}: the strip’s count and price stay on one line and on the screen, for a full 10, 16 and 24`, async ({ page }) => {
+      await openBox(page, locale);
+      const strip = section(page).locator('.box__strip');
+      for (const size of [10, 16, 24] as const) {
+        await setSize(page, size);
+        await fillWith(page, locale, 'raspberry');
+        await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+        await expect(strip).toHaveAttribute('data-shown', '');
+        const text = strip.locator('.box__tallytext');
+        const fontSize = await text.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('b')!).fontSize));
+        const box = (await text.boundingBox())!;
+        expect(box.height, String(size)).toBeLessThan(fontSize * 1.6);
+        expect(box.x + box.width, String(size)).toBeLessThanOrEqual(360);
+        await section(page).locator('.box__clear').click();
+        await page.evaluate(() => scrollTo({ top: document.getElementById('box-title')!.getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
+      }
+    });
+  }
 
   test('the price flash sits by the price line, clear of the box', async ({ page }) => {
     await openBox(page, 'en');
@@ -649,6 +696,10 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     await page.evaluate(() => scrollBy(0, document.querySelector('.box__panel .box__note--full')!.getBoundingClientRect().top - 20));
     const full = filledWith(boxOf(6, 'raspberry', 'lemon'), 'vanilla');
     await expect(strip.locator('.box__stripnote')).toHaveText(boxFullNote(full, t));
+    // a tap on the strip then brings the note itself back into view
+    await strip.click();
+    await expect(inFlow).toBeInViewport();
+    await scrollBackDown(page);
     await expect
       .poll(() =>
         page.evaluate(
@@ -692,6 +743,11 @@ test('an add says what changed in #box-live', { tag: '@desktop' }, async ({ page
 });
 
 /* -- helpers -- */
+
+/** Puts the box-full note back under the strip, for the checks that follow a tap on the strip */
+async function scrollBackDown(page: Page) {
+  await page.evaluate(() => scrollBy(0, document.querySelector('.box__panel .box__note--full')!.getBoundingClientRect().top - 20));
+}
 
 /** A pointer tap on a slot's centre (in the picture the box is drawn in) */
 async function tapSlot(page: Page, size: BoxSize, slot: number) {

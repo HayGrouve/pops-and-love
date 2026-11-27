@@ -210,12 +210,12 @@ interface ShortcutsProps {
 
 /**
  * The box's tools (#25, #27 item 5). First the pop size they fill and mix with, Classic unless changed, shown and chosen in one
- * small row of three (native radios, so arrows move the choice and a screen reader says "Classic, 2 of 3"). Then one row: "Fill
- * the rest…" and "Mix evenly", then Clear as a bin. "Fill the rest…" is a disclosure: its chooser, labelled with the count and the
- * pop size ("Fill the last 5 with Classic"), follows it in the reading and Tab order, and the stylesheet shows it under the row.
- * Escape, on the chooser or its button, closes it. Clear empties the box, so Clear has nothing left to do; its place becomes Undo,
- * the same button (focus stays put), until the box changes again. Both are icon buttons, named by aria-label and shown the same
- * words in a tip on hover and keyboard focus.
+ * small row of three (native radios, so arrows move the choice and a screen reader says "Classic, 2 of 3"). Under it, on the same
+ * three columns: "Fill with…", "Mix evenly" and "Clear", each a framed button with its icon and its word, named by its word (Mix by
+ * its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure: its chooser, labelled with the count
+ * and the pop size ("Fill the last 5 with Classic"), follows it in the reading and Tab order, and the stylesheet shows it under the
+ * row. Escape, on the chooser or its button, closes it. Clear empties the box, so Clear has nothing left to do; its place becomes
+ * Undo, the same button (focus stays put), until the box changes again.
  */
 export function Shortcuts(props: ShortcutsProps) {
   const { box, t, active, open, size, onSize, canUndo, onToggle, onClose, onFill, onMix, onClear, onUndo, fillRef, clearRef } = props;
@@ -274,7 +274,13 @@ export function Shortcuts(props: ShortcutsProps) {
             </button>
           ))}
         </div>
-        <button type="button" className="box__ghost" aria-disabled={active.mixRest ? undefined : 'true'} onClick={onMix}>
+        <button
+          type="button"
+          className="box__ghost"
+          aria-label={t.box.shortcuts.mixRestName === t.box.shortcuts.mixRest ? undefined : t.box.shortcuts.mixRestName}
+          aria-disabled={active.mixRest ? undefined : 'true'}
+          onClick={onMix}
+        >
           <Icon name="shuffle" className="box__mixicon" />
           {t.box.shortcuts.mixRest}
         </button>

@@ -20,7 +20,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 /* The heading and the step bar: on one line on wide screens (the bar at the end, as in the prototype), the bar first on phones.
    The bar comes first in the reading order either way. */
 .box__head{display:flex;flex-direction:column;gap:clamp(16px,2 * var(--u),24px);margin-bottom:clamp(20px,2.2 * var(--u),32px)}
-.box__sizing > .box__note{margin:14px 0 0} /* filling: under the slider, so a note that comes as it moves never moves it */
+.box__stage > .box__note{margin:14px auto 0} /* filling: under the box's price, so a note that comes moves neither the slider nor the box */
 .box__send > .box__note{margin:0 0 16px} /* "Your box": the column's first thing, so the box never moves */
 @media (min-width:900px){
   .box__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:32px}
@@ -69,7 +69,8 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__sizerhead label{color:var(--muted);font:700 19px/1 var(--label);letter-spacing:.02em}
 .box__sizervalue{font:900 clamp(28px,2.4 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
 html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
-.box__range{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:8px 0 0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.box__sizer{--inset:calc(var(--thumb) / 2)} /* the track starts half a thumb in, so the thumb (and its ring) at 6 and 24 stays inside the column */
+.box__range{-webkit-appearance:none;appearance:none;display:block;width:calc(100% - 2 * var(--inset));height:44px;margin:8px var(--inset) 0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .box__range:focus-visible{outline:none}
 .box__range::-webkit-slider-runnable-track{height:var(--track);background:linear-gradient(to right,var(--accent) calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),rgba(244,230,223,.2) 0);border-radius:var(--radius)}
 .box__range::-moz-range-track{height:var(--track);background:linear-gradient(to right,var(--accent) calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),rgba(244,230,223,.2) 0);border-radius:var(--radius)}
@@ -77,7 +78,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__range::-moz-range-thumb{width:var(--thumb);height:var(--thumb);background:radial-gradient(circle at 38% 32%,#fff8f3,var(--text) 55%,#d9c4bb);border:0;border-radius:50%;box-shadow:0 3px 8px rgba(5,1,3,.6),0 0 0 4px var(--bg)}
 .box__range:focus-visible::-webkit-slider-thumb{box-shadow:0 3px 8px rgba(5,1,3,.6),0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
 .box__range:focus-visible::-moz-range-thumb{box-shadow:0 3px 8px rgba(5,1,3,.6),0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
-.box__ticks{display:flex;justify-content:space-between;padding-inline:calc(var(--thumb) / 2);margin-top:-6px}
+.box__ticks{display:flex;justify-content:space-between;padding-inline:calc(var(--inset) + var(--thumb) / 2);margin-top:-6px}
 .box__ticks li{display:flex;flex-direction:column;align-items:center;width:0;color:var(--muted);font:600 15px/1 var(--label);font-variant-numeric:tabular-nums;white-space:nowrap}
 .box__ticks li::before{content:"";width:1px;height:6px;margin-bottom:5px;background:rgba(244,230,223,.3)}
 .box__ticks li.is-current{color:var(--text)}
@@ -103,6 +104,10 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
    left, and the price line under it is centred in the same column whatever the size: the slider never moves it sideways */
 .box__stage{--hmax:56vh;--slot:180px;--picw:min(100%,var(--cols) * var(--slot),var(--ratio) * var(--hmax));position:relative;width:100%;background:radial-gradient(40% 50% at 50% 40%,rgba(244,230,223,.05),transparent 74%)} /* a soft pool of light on the table under the box */
 .box__stage > .boxpic{width:var(--picw);margin-inline:auto}
+/* filling: the box sits centred in a frame as tall as the tallest size can be drawn here (--frame, components/box/Steps.tsx), so
+   the price line under it holds still while the slider runs */
+.box__fill .box__stage{display:flex;flex-direction:column;container-type:inline-size} /* a flex column: the frame margins never collapse into the tally's */
+.box__fill .box__stage > .boxpic:not(.boxpic--leaving){margin-block:calc((var(--frame) - var(--picw) / var(--ratio)) / 2)}
 .box__fill .box__stage{position:sticky;top:20px}
 .box__done .box__stage{--slot:190px} /* the finished box may grow a little past the filling cap on wide screens: the big moment */
 .box__fill .box__pricenote,.box__done .box__pricenote{margin-top:6px;text-align:center}
@@ -161,9 +166,10 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__seg input:checked + span{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
 .box__seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover){.box__seg input:not(:checked):hover + span{color:var(--text)}}
-/* The box's tools, one row: Fill and Mix as two equal buttons, then the bin (Clear), which becomes Undo once the box is cleared,
-   square at the row's end; the chooser opens under them. The icon buttons show their name in a tip on hover and keyboard focus. */
+/* The box's tools, one row of three equal buttons on the size choice's columns: Fill with…, Mix evenly, and Clear (Undo once the
+   box is cleared), each its icon and its word on one line; the chooser opens under them. */
 .box__shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px}
+.box__shortcuts .box__ghost{padding-inline:8px;white-space:nowrap} /* one line each, at every width (tested): the words are short for it */
 .box__ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:5px 10px;color:var(--text);font-size:15px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__ghost .icon{width:18px;height:18px}
 .box__ghost:not([aria-disabled=true]):hover{background:rgba(244,230,223,.07)}
@@ -219,7 +225,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__strip{display:block;position:fixed;top:0;right:0;left:0;z-index:7;padding:10px max(var(--gutter),env(safe-area-inset-left));background:var(--bg);box-shadow:0 12px 20px -12px rgba(5,1,3,.9);cursor:pointer;visibility:hidden}
   .box__strip[data-shown]{visibility:visible}
   .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}
-  .box__strippic.boxpic{flex:none;width:calc(var(--ratio) * 84px)}
+  .box__strippic.boxpic{flex:none;width:min(var(--ratio) * 84px,44%)} /* never so wide the tally runs off the screen (a 10, a 16 at 360px) */
+  .box__strip .box__tally{min-width:0}
   .box__strip .box__tally{margin:0;text-align:left}
   .box__strip .box__tallytext{font-size:18px;white-space:nowrap} /* "14/14 · 48,20 €": one line in either language */
   .box__strip .box__tallytext b{font-size:26px}
@@ -228,10 +235,20 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   /* no room beside the tally on a narrow screen: just above its end, in the room the tally keeps over itself, clear of the box */
   .box__fill .box__stage .box__tally{margin-top:26px}
   .box__flash{right:0;bottom:calc(100% + 2px);left:auto;font-size:17px}
-  .box__strip .box__flash{right:auto;left:calc(100% + 8px);bottom:auto;top:50%;translate:0 -50%}
+  .box__strip .box__flash{font-size:15px} /* above the price's end, as under the box */
 }
-/* Forced colours (Windows High Contrast): the slider's own ring is gone with the thumb's shadow, so an outline round the input */
+/* Forced colours (Windows High Contrast). The frames here are inset box-shadows, which forced colours drops: each gets a real border
+   in the system colours instead. The slider's track and thumb are gradients: drawn in system colours instead (the thumb's place on
+   the track still shows, the track filled up to it), and its own ring is gone with the thumb's shadow, so an outline round the input. */
 @media (forced-colors:active){
+  .box__count,.box__ghost,.box__seg span,.box__notebtn,.box .btn{border:1px solid ButtonText}
+  .box__samplemark{border:1px solid CanvasText}
+  .box__steps button::after,.box__note,.box__summary,.box__chooser{border:1px solid CanvasText}
+  .box__range{forced-color-adjust:none}
+  .box__range::-webkit-slider-runnable-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
+  .box__range::-moz-range-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
+  .box__range::-webkit-slider-thumb{background:ButtonText;box-shadow:0 0 0 3px Canvas}
+  .box__range::-moz-range-thumb{background:ButtonText;box-shadow:0 0 0 3px Canvas}
   .box__range:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
   /* the chosen size filled with Highlight (not an outline), so the focus outline stays the only ring */
   .box__seg input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
@@ -239,7 +256,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 }
 @media (max-width:640px){
   .box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}
-  .box__steps ol{gap:6px}
+  .box__steps ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} /* the two tabs share the row evenly */
   .box__steps li{gap:6px;padding:11px 10px 9px}
   .box__steps button{gap:6px;font-size:17px}
   .box__steps small{font-size:13px}
@@ -256,8 +273,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__popname > small{font-size:14px}
   .box__samplemark{margin-left:5px;padding-inline:4px;font-size:11px}
   .box__ticks li{font-size:14px}
-  .box__shortcuts .box__ghost{gap:6px;padding-inline:6px;font-size:14px} /* each tool a third of the row: one line in either language */
-  .box .box__mixicon{display:none} /* Mix's shuffle: its words need the room (two lines at most); the chevron stays */
+  .box__shortcuts .box__ghost{gap:6px;padding-inline:6px;font-size:14px}
+  .box .box__mixicon{display:none} /* Mix's shuffle: its word needs the room in a third of a phone's row; the chevron stays */
   .box__bigprice{font-size:clamp(52px,15vw,72px)}
 }
 @media (max-width:380px){

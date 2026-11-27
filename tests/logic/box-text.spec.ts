@@ -196,16 +196,16 @@ test.describe('visible tally', () => {
     expect(tally(box, en, 'en')).toBe('12 of 12 · €31.60 box price');
     expect(tally(box, bg, 'bg')).toBe('12 от 12 · 31,60\u00a0€ цена на кутията');
   });
-  test('empty: the box size and its price named as the Classic price, never "from" (spec ruling 7, the lead’s round-3 decision)', () => {
-    expect(tally(emptyBox(12), en, 'en')).toBe('Box of 12 · €30.00 in Classic');
-    expect(tally(emptyBox(12), bg, 'bg')).toBe('Кутия с 12 броя · 30,00\u00a0€ за класически');
-    expect(tally(emptyBox(24), en, 'en')).toBe('Box of 24 · €60.00 in Classic');
+  test('empty: the range of an all-Classic box, cheapest flavour to dearest, never "from"; the slider above names the size', () => {
+    expect(tally(emptyBox(6), en, 'en')).toBe('€15.00–€17.40 in Classic');
+    expect(tally(emptyBox(12), bg, 'bg')).toBe('30,00–34,80\u00a0€ в класически размер');
+    expect(tally(emptyBox(24), en, 'en')).toBe('€60.00–€69.60 in Classic');
     expect(tally(emptyBox(6), en, 'en')).not.toContain('from');
   });
   test('in parts, the money cut out for the display face, and whether it includes a stand-in price', () => {
     // the Classic price is the owner's: no sample
-    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: 'Box of 12 · ', price: '€30.00', after: ' in Classic', sample: false });
-    expect(tallyParts(emptyBox(12), bg, 'bg')).toEqual({ before: 'Кутия с 12 броя · ', price: '30,00\u00a0€', after: ' за класически', sample: false });
+    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: '', price: '€30.00–€34.80', after: ' in Classic', sample: false });
+    expect(tallyParts(emptyBox(12), bg, 'bg')).toEqual({ before: '', price: '30,00–34,80\u00a0€', after: ' в класически размер', sample: false });
     const eight = tallyParts(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg');
     expect([eight.price, eight.before + eight.price + eight.after]).toEqual(['21,20\u00a0€', tally(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg')]);
     expect(eight.sample).toBe(false);
@@ -326,7 +326,7 @@ test.describe('shortcuts', () => {
   });
 
   test('Fill the rest', () => {
-    const after = fillRest(before, L, 'classic').box;
+    const after = fillRest(before, L, 'classic');
     expect(fillRestMessage(before, after, classic(L), en, 'en')).toBe(
       'The last 5 are Lemon, Classic. Your box is full: 12 of 12, box price €31.60.',
     );
@@ -334,14 +334,14 @@ test.describe('shortcuts', () => {
       'Последните 5 са Лимон, класически. Кутията е пълна: 12 от 12, цена на кутията 31,60\u00a0€.',
     );
     // in Large: €3.70 × 5 = €18.50 in place of €12.50, so €37.60, a sample
-    expect(fillRestMessage(before, fillRest(before, L, 'large').box, large(L), bg, 'bg')).toBe(
+    expect(fillRestMessage(before, fillRest(before, L, 'large'), large(L), bg, 'bg')).toBe(
       'Последните 5 са Лимон, големи. Кутията е пълна: 12 от 12, цена на кутията 37,60\u00a0€ (с примерни цени).',
     );
   });
 
   test('Mix the rest evenly', () => {
     const part = boxOf(12, R, R, R, L, L, L, L); // the mix adds Blueberry, caramel, Strawberry, Vanilla, Blueberry: €12.90
-    const after = mixRest(part, 'classic').box;
+    const after = mixRest(part, 'classic');
     expect(mixRestMessage(part, after, en, 'en')).toBe(
       'The last 5 are mixed evenly, all Classic. Your box is full: 12 of 12, box price €31.60.',
     );
@@ -349,17 +349,17 @@ test.describe('shortcuts', () => {
       'Последните 5 са смесени поравно, всички класически. Кутията е пълна: 12 от 12, цена на кутията 31,60\u00a0€.',
     );
     // in Minis: €9.40 (the caramel €2.20, the other four €1.80) in place of the Classics' €12.90, so €28.10
-    expect(mixRestMessage(part, mixRest(part, 'mini').box, en, 'en')).toBe(
+    expect(mixRestMessage(part, mixRest(part, 'mini'), en, 'en')).toBe(
       'The last 5 are mixed evenly, all Mini. Your box is full: 12 of 12, box price €28.10 (includes sample prices).',
     );
-    expect(mixRestMessage(part, mixRest(part, 'large').box, bg, 'bg')).toContain('всички големи');
+    expect(mixRestMessage(part, mixRest(part, 'large'), bg, 'bg')).toContain('всички големи');
   });
 
   test('one empty slot left: singular wording', () => {
     const eleven = boxOf(12, ...times(R, 11));
     expect(fillLastLabel(eleven, 'classic', en)).toBe('Fill the last one with Classic');
     expect(fillLastLabel(eleven, 'classic', bg)).toBe('Напълни последното място с класически');
-    const filled = fillRest(eleven, L, 'classic').box;
+    const filled = fillRest(eleven, L, 'classic');
     expect(fillRestMessage(eleven, filled, classic(L), en, 'en')).toBe(
       'The last one is Lemon, Classic. Your box is full: 12 of 12, box price €34.40.',
     );
@@ -367,11 +367,11 @@ test.describe('shortcuts', () => {
       'Последният е Лимон, класически. Кутията е пълна: 12 от 12, цена на кутията 34,40\u00a0€.',
     );
     // bg: a Large one is „голям“, never „големи“
-    expect(fillRestMessage(eleven, fillRest(eleven, R, 'large').box, large(R), bg, 'bg')).toBe(
+    expect(fillRestMessage(eleven, fillRest(eleven, R, 'large'), large(R), bg, 'bg')).toBe(
       'Последният е Малина, голям. Кутията е пълна: 12 от 12, цена на кутията 36,00\u00a0€ (с примерни цени).',
     );
     // Mix with one slot left gives it the flavour with the fewest (Blueberry), and says which
-    const mixed = mixRest(eleven, 'classic').box;
+    const mixed = mixRest(eleven, 'classic');
     expect(mixRestMessage(eleven, mixed, en, 'en')).toBe(
       'The last one is Blueberry, Classic. Your box is full: 12 of 12, box price €34.40.',
     );
@@ -616,7 +616,9 @@ test.describe('the fill step’s labels', () => {
       'Mix evenly',
       'Clear',
     ]);
-    expect([bg.box.shortcuts.fillRest, bg.box.shortcuts.mixRest, bg.box.shortcuts.clear]).toEqual(['Допълни с…', 'Смеси поравно', 'Изпразни']);
+    // bg short enough for a third of the row at 360px; Mix's name keeps the full meaning
+    expect([bg.box.shortcuts.fillRest, bg.box.shortcuts.mixRest, bg.box.shortcuts.clear]).toEqual(['Допълни…', 'Смеси', 'Изпразни']);
+    expect([en.box.shortcuts.mixRestName, bg.box.shortcuts.mixRestName]).toEqual(['Mix evenly', 'Смеси останалите поравно']);
   });
 
   test('the price flash', () => {

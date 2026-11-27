@@ -98,7 +98,7 @@ test.describe('axe', () => {
       expect(await axe(page, '#box'), 'box-full note').toEqual([]);
 
       await setSize(page, 6);
-      await expect(section(page).locator('.box__sizing > .box__note')).toBeVisible();
+      await expect(section(page).locator('.box__stage > .box__note')).toBeVisible();
       expect(await axe(page, '#box'), 'size-down undo note').toEqual([]);
 
       // the 6 kept the first six pops: full
@@ -166,7 +166,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
       const after = sizeUpAndAdd(full, 'lemon', 'mini')!;
       await expect(live(page)).toHaveText(sizeUpMessage(after, mini('lemon'), t, locale));
 
-      const mixed = mixRest(after, 'classic').box;
+      const mixed = mixRest(after, 'classic');
       await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
       await expect(live(page)).toHaveText(mixRestMessage(after, mixed, t, locale)!);
 
@@ -379,7 +379,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     await clearOfWords('.box__note--full');
     await section(page).locator('.box__note--full button').click(); // a box of 8 with 7 in it
     await setSize(page, 6); // one comes out
-    await clearOfWords('.box__sizing > .box__note');
+    await clearOfWords('.box__stage > .box__note');
     await seeYourBox(page, 'en').click();
     const finish = await section(page).locator('.box__alt .box__ghost').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     expect(finish).toHaveLength(3);
@@ -401,6 +401,14 @@ test.describe('phone, 360×740', { tag: '@phone' }, () => {
     );
     expect(plusButton.bottom).toBeLessThanOrEqual(next.top);
     expect(plusButton.top).toBeGreaterThanOrEqual(0);
+  });
+
+  test('the step tabs share the row evenly', async ({ page }) => {
+    await openBox(page, 'en');
+    const [a, b] = await section(page).locator('.box__steps li').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+    const row = (await section(page).locator('.box__steps ol').boundingBox())!.width;
+    expect(a + b).toBeGreaterThan(row - 12);
   });
 
   test('the strip is aria-hidden with nothing focusable', async ({ page }) => {
@@ -457,6 +465,34 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
     await slider(page).focus();
     await page.keyboard.press('ArrowRight');
     expect(await slider(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+  });
+
+  test('every frame the inset shadows drew is a real border, and the slider draws in system colours', async ({ page }) => {
+    await openBox(page, 'en');
+    await add(page, 'en', 'raspberry');
+    const frames = await section(page).evaluate((root) => {
+      const border = (el: Element, pseudo?: string) => {
+        const c = getComputedStyle(el, pseudo);
+        return `${c.borderTopStyle} ${parseFloat(c.borderTopWidth) >= 1}`;
+      };
+      const one = (sel: string) => root.querySelector(sel)!;
+      return {
+        stepper: border(one('.box__count')),
+        size: border(one('.box__seg span')),
+        tool: border(one('.box__shortcuts .box__ghost')),
+        clear: border(one('.box__clear')),
+        tab: border(one('.box__steps button'), '::after'),
+        slider: getComputedStyle(one('.box__range')).forcedColorAdjust,
+      };
+    });
+    expect(frames).toEqual({
+      stepper: 'solid true',
+      size: 'solid true',
+      tool: 'solid true',
+      clear: 'solid true',
+      tab: 'solid true',
+      slider: 'none',
+    });
   });
 });
 
@@ -600,7 +636,7 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await expect(heading(page)).toBeFocused();
     await expect(heading(page)).toHaveText(stepHeading('fill', emptyBox(6), t));
     await expect(slider(page)).toHaveValue('6');
-    await expect(section(page).locator('.box__sizing > .box__note')).toContainText(t.box.live.startedOver);
+    await expect(section(page).locator('.box__stage > .box__note')).toContainText(t.box.live.startedOver);
     expect(await page.evaluate(() => localStorage.getItem('pops-box'))).toBeNull();
     await expect(live(page)).toHaveText(t.box.live.startedOver);
     await section(page).getByRole('button', { name: t.box.undo }).click();

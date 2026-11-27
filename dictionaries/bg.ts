@@ -144,7 +144,7 @@ export const bg: Dictionary = {
   /* -- Създай кутия (#25, #27, #23, #24, #29; низовете, които никой билет не даде, са от спецификацията, #33). Още не се показва. -- */
   box: {
     sizeName: 'Кутия с {size} броя',
-    inClassic: '{price} за класически',
+    inClassic: '{price} в класически размер',
     sizeLabel: 'Размер на кутията',
     sizesLine: 'В\u00a0една кутия събираш от 6 до\u00a024 кейк попс (четен брой), с\u00a0каквито искаш вкусове и\u00a0размери.',
     noScript: 'Включи JavaScript, за да напълниш кутията тук, или ни се обади и ще я подредим заедно.',
@@ -175,7 +175,7 @@ export const bg: Dictionary = {
     takeOut: 'Извади {size} кейк поп {flavour}',
     label: { pops: '{name}. {parts}', empty: '{n} празни', emptyOne: '1 празно' },
     tally: {
-      empty: '{name} · {price}',
+      empty: '{price}',
       soFar: '{count} от {size} · {price} досега',
       full: '{size} от {size} · {price} цена на кутията',
     },
@@ -183,8 +183,9 @@ export const bg: Dictionary = {
     toGoOne: 'Още 1 до пълна кутия',
     seeYourBox: 'Виж кутията си',
     shortcuts: {
-      fillRest: 'Допълни с…',
-      mixRest: 'Смеси поравно',
+      fillRest: 'Допълни…',
+      mixRest: 'Смеси',
+      mixRestName: 'Смеси останалите поравно',
       clear: 'Изпразни',
       fillLast: 'Напълни последните {n} с {size}',
       fillLastOne: 'Напълни последното място с {size}',

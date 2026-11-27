@@ -82,7 +82,7 @@ export const seeYourBox = (page: Page, locale: Locale) =>
 export function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
   return pops.map(asPop).reduce((box, pop) => addPop(box, pop.flavour, pop.size).box, emptyBox(size));
 }
-export const filledWith = (box: Box, flavour: FlavourId, size: PopSize = 'classic') => fillRest(box, flavour, size).box;
+export const filledWith = (box: Box, flavour: FlavourId, size: PopSize = 'classic') => fillRest(box, flavour, size);
 
 /** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all Classic (€2.90 × 2 + €2.50 × 10 = €30.80) */
 export async function toDone(page: Page, locale: Locale) {

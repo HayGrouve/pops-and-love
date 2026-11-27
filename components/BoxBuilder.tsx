@@ -330,7 +330,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const s = ref.current;
     if (isFull(s.box)) return;
     const size = s.shortcutSize;
-    const { box } = fillRest(s.box, flavour, size);
+    const box = fillRest(s.box, flavour, size);
     commit(changed(s, box), {
       changed: true,
       say: fillRestMessage(s.box, box, { flavour, size }, t, locale),
@@ -341,7 +341,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   function mix() {
     const s = ref.current;
     if (isFull(s.box)) return;
-    const { box } = mixRest(s.box, s.shortcutSize);
+    const box = mixRest(s.box, s.shortcutSize);
     commit(changed(s, box), { changed: true, say: mixRestMessage(s.box, box, t, locale) });
   }
 
@@ -349,7 +349,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const s = ref.current;
     if (isEmpty(s.box)) return;
     const text = clearNote(s.box, t) ?? '';
-    const { box } = clearBox(s.box);
+    const box = clearBox(s.box);
     commit({ ...changed(s, box), note: { kind: 'clear', text, undo: s.box } }, { changed: true, say: text });
   }
 
@@ -514,7 +514,13 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             clear,
             undo,
             seeYourBox: () => goTo('done'),
-            stripTap: () => stage.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' }),
+            stripTap: () => {
+              const behavior = reducedMotion() ? 'instant' : 'smooth';
+              // the strip carrying the box-full note's words (the note itself out of sight): the tap brings the note back
+              const away = strip.noteAway && panel.current?.querySelector<HTMLElement>('.box__note--full');
+              if (away) away.scrollIntoView({ block: 'center', behavior });
+              else stage.current?.scrollIntoView({ block: 'start', behavior });
+            },
           }}
         />
       )}

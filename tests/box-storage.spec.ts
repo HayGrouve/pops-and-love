@@ -266,5 +266,5 @@ test('"Start over" deletes the record', async ({ page }) => {
   await section(page).getByRole('button', { name: t.box.startOver }).click();
   expect(await record(page)).toBeNull();
   await expect(heading(page)).toHaveText(fillHeading);
-  await expect(section(page).locator('.box__sizing > .box__note')).toContainText(t.box.live.startedOver);
+  await expect(section(page).locator('.box__stage > .box__note')).toContainText(t.box.live.startedOver);
 });

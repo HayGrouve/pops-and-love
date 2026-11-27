@@ -5,7 +5,8 @@ import { popSizes, type PopSize } from '../../lib/pop-size';
 import {
   classicPrices,
   formatPrice,
-  classicBoxPrice,
+  classicBoxRange,
+  formatPriceRange,
   hasPlaceholder,
   popPrice,
   popPrices,
@@ -49,22 +50,27 @@ test.describe('box price is the plain sum of its pops’ prices, in cents', () =
   });
 });
 
-test.describe('an empty box’s price, named as the Classic price: size × the Classic price (the cheapest flavour’s, €2.50)', () => {
-  test('6 → 1500, 12 → 3000, 24 → 6000; the owner’s, not a sample', () => {
-    expect(classicBoxPrice(6)).toEqual({ cents: 1500, placeholder: false });
-    expect(classicBoxPrice(12)).toEqual({ cents: 3000, placeholder: false });
-    expect(classicBoxPrice(24)).toEqual({ cents: 6000, placeholder: false });
+test.describe('an empty box’s price: the range of an all-Classic box, every pop the cheapest flavour’s to every pop the dearest’s', () => {
+  test('6 → €15.00–€17.40, 12 → €30.00–€34.80, 24 → €60.00–€69.60; the owner’s, not a sample', () => {
+    expect(classicBoxRange(6)).toEqual({ min: 1500, max: 1740, placeholder: false });
+    expect(classicBoxRange(12)).toEqual({ min: 3000, max: 3480, placeholder: false });
+    expect(classicBoxRange(24)).toEqual({ min: 6000, max: 6960, placeholder: false });
   });
-  test('always the Classic, even once a cheaper Mini price is the owner’s', () => {
+  test('always Classic, even once a cheaper Mini price is the owner’s', () => {
     const owned = Object.fromEntries(
       Object.entries(popPrices).map(([id, sizes]) => [id, { ...sizes, mini: { cents: sizes.mini.cents, placeholder: false } }]),
     ) as typeof popPrices;
-    expect(classicBoxPrice(6, owned)).toEqual({ cents: 1500, placeholder: false });
+    expect(classicBoxRange(6, owned)).toEqual({ min: 1500, max: 1740, placeholder: false });
   });
-  test('a stand-in Classic would be marked a sample', () => {
+  test('every Classic the same price: one price; a stand-in Classic is marked a sample', () => {
     const same = { cents: 270, placeholder: true };
     const table = Object.fromEntries(flavourIds.map((id) => [id, { mini: same, classic: same, large: same }])) as typeof popPrices;
-    expect(classicBoxPrice(12, table)).toEqual({ cents: 3240, placeholder: true });
+    expect(classicBoxRange(12, table)).toEqual({ min: 3240, max: 3240, placeholder: true });
+    expect(formatPriceRange(3240, 3240, 'en')).toBe('€32.40');
+  });
+  test('the range in the locale’s own format, its dash unspaced', () => {
+    expect(formatPriceRange(1500, 1740, 'en')).toBe('€15.00–€17.40');
+    expect(formatPriceRange(1500, 1740, 'bg')).toBe('15,00–17,40\u00a0€');
   });
 });
 

@@ -242,7 +242,7 @@ test.describe('an empty box deletes the entry', () => {
     const storage = new FakeStorage();
     const box = boxOf(12, R, L);
     saveBox(storage, { box, furthest: 'fill' }, { now: T, changed: true });
-    saveBox(storage, { box: clearBox(box).box, furthest: 'fill' }, { now: T + MINUTE, changed: true });
+    saveBox(storage, { box: clearBox(box), furthest: 'fill' }, { now: T + MINUTE, changed: true });
     expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
   });
 
