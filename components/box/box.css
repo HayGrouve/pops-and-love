@@ -229,7 +229,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__panel{margin-top:14px}
   .box__send{margin-top:24px}
   .box__next{position:sticky;bottom:0;z-index:3;margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -12px 18px -14px rgba(5,1,3,.9)}
-  html:has(.box__in[data-step="fill"]){scroll-padding:var(--box-strip-h,112px) 0 calc(84px + env(safe-area-inset-bottom))}
+  html[data-box-near]:has(.box__in[data-step="fill"]){scroll-padding:var(--box-strip-h,112px) 0 calc(84px + env(safe-area-inset-bottom))} /* only while the builder is on screen (hooks.ts useStrip): elsewhere the page's in-page links land where they should */
   .box__strip{display:block;position:fixed;top:0;right:0;left:0;z-index:7;padding:10px max(var(--gutter),env(safe-area-inset-left));background:var(--bg);box-shadow:0 12px 20px -12px rgba(5,1,3,.9);cursor:pointer;visibility:hidden}
   .box__strip[data-shown]{visibility:visible}
   .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}

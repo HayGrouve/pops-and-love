@@ -205,7 +205,9 @@ interface StripRefs {
  * - `noteAway`: the box-full note's copy belongs in the strip only while the note itself is out of sight (under the strip, under the
  *   pinned button or off screen), never both at once;
  * - the strip's height, measured as it changes, is `--box-strip-h` on the root, which the stylesheet's scroll padding uses, so a
- *   focused control never hides under it (WCAG 2.4.11).
+ *   focused control never hides under it (WCAG 2.4.11). The padding holds only while the builder is on screen (`data-box-near`
+ *   on the root): the whole page's in-page links (the nav, the guide, a #section opened from outside) land where they should
+ *   everywhere else, not a strip's height short of it.
  * `active` is the fill step; `note` changes whenever the box-full note comes or goes.
  */
 export function useStrip(active: boolean, note: unknown, { stage, panel, strip }: StripRefs) {
@@ -222,6 +224,8 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
       raf = 0;
       const box = stage.current?.querySelector('.boxpic');
       const list = panel.current;
+      const builder = stage.current?.closest('.box__in')?.getBoundingClientRect();
+      root.toggleAttribute('data-box-near', !!builder && query.matches && builder.top < innerHeight && builder.bottom > 0);
       if (!query.matches || !box || !list) {
         if (on) setShown((on = false));
         return;
@@ -260,6 +264,7 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
       cancelAnimationFrame(raf);
       sized.disconnect();
       root.style.removeProperty('--box-strip-h');
+      root.removeAttribute('data-box-near');
       setShown(false);
       setNoteAway(false);
     };
