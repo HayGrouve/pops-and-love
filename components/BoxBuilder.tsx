@@ -1,12 +1,13 @@
 'use client';
 
 /*
- * Create your box: the builder (#25 flow C, #27, #24, #29 and the build spec #33). Three steps in one section: choose the box size,
- * fill it (the box beside the flavour rows on wide screens; stacked on phones with a pinned strip and button), and your box, with
- * its box summary and the ways to send it.
+ * Create your box: the builder (#25 flow C, #27, #24, #29, the build spec #33, and the box-size rework). Two steps in one section:
+ * fill the box, where the section opens on an empty box of 6 (a slider sets the box size, any even number from 6 to 24; a tap on a
+ * flavour shows its three pop sizes, each with a − count + stepper; the box beside the flavours on wide screens, stacked on phones
+ * with a pinned strip and button), and "Your box", with its box summary and the ways to send it.
  *
- * Server-rendered as the no-script version (the heading, the three sizes as plain text, "Turn on JavaScript…"); once hydrated it
- * swaps in the live step 1, then restores a saved box (#29) without moving the page. The hidden build (production before the
+ * Server-rendered as the no-script version (the heading, a sentence on what a box holds, "Turn on JavaScript…"); once hydrated it
+ * swaps in the live fill step, then restores a saved box (#29) without moving the page. The hidden build (production before the
  * prices are confirmed) never ships this file: next.config.ts swaps in BoxBuilderHidden.tsx.
  *
  * How it changes: every action works out the next state with lib/box (pure), then commit() renders it at once (flushSync), saves
@@ -22,27 +23,29 @@ import { flushSync } from 'react-dom';
 import type { FlavourId } from '@/dictionaries';
 import {
   addPop,
+  boxSizes,
   canGoTo,
   changeSize,
   clearBox,
   emptyBox,
   fillRest,
-  flavourCounts,
   isEmpty,
   isFull,
   mixRest,
+  popCounts,
+  popsCents,
   sizeUpAndAdd,
   stepForBox,
-  takeOutFlavour,
+  takeOutPop,
   takeOutSlot,
   type Box,
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import { boxArt } from '@/lib/box-art';
+import { boxArt, boxLayerFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
-  boxFullNote,
+  boxFullMessage,
   boxSummary,
   clearNote,
   didntOpenNote,
@@ -52,6 +55,7 @@ import {
   popMessage,
   priceFlash,
   priceNoteText,
+  sizeDownMessage,
   sizeDownNote,
   sizeUpMessage,
   stepHeading,
@@ -59,12 +63,28 @@ import {
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
+import type { PopSize } from '@/lib/pop-size';
 import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
-import { cents, slotChange, start, type Note, type State } from './box/state';
-import { NoScriptSizes, StepDone, StepFill, StepSize } from './box/Steps';
+import { slotChange, start, type State } from './box/state';
+import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
+
+/** A box size's layer pictures (shadows, lips, a Large's cast), fetched as the size is chosen so its first pop has them (its box
+    picture is in the page) */
+function preloadSize(size: BoxSize) {
+  for (const src of boxLayerFiles(size)) new Image().src = src;
+}
+
+/** Every size's box picture and layers (about 25 KB a picture), fetched once, as the slider is about to be used (focus or a
+    pointer down), so a first fast drag on a slow network never shows pops without their tray */
+let warmed = false;
+function preloadAllSizes() {
+  if (warmed) return;
+  warmed = true;
+  for (const size of boxSizes) for (const src of [boxArt[size].picture, ...boxLayerFiles(size)]) new Image().src = src;
+}
 
 interface CommitOptions {
   /** The box itself changed (a pop in or out, a size change): restarts the saved box's clock */
@@ -77,11 +97,8 @@ interface CommitOptions {
   focus?: 'heading' | HTMLElement | null;
   /** A change from another tab: not saved back, not announced, no flash */
   remote?: boolean;
-}
-
-/** The chosen size's shadow and lip pictures, fetched as the size is chosen so the first pop has them (its box picture is in the page) */
-function preloadSize(size: BoxSize) {
-  for (const src of [boxArt[size].shadow, boxArt[size].rim]) new Image().src = src;
+  /** The box the price flash counts from, when not the one just before (a slider drag: the box before it began) */
+  flashFrom?: Box;
 }
 
 export interface BoxBuilderProps {
@@ -99,30 +116,32 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const sizer = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const summary = useRef<HTMLParagraphElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const fillButton = useRef<HTMLButtonElement>(null);
-  const plus = useRef<Partial<Record<FlavourId, HTMLButtonElement | null>>>({});
+  const plus = useRef<Partial<Record<`${FlavourId}:${PopSize}`, HTMLButtonElement | null>>>({});
   /** state.change's key: counted here, not from the last change, so it never repeats (slice 5 keys motion on it) */
   const changes = useRef(0);
   const steps = useRef<StepSwap | null>(null);
   const layers = useRef<DropLayers | null>(null);
   useEffect(() => () => layers.current?.release(), []);
   const priceNote = priceNoteText(mode, t);
-  const setPlus = useCallback((flavour: FlavourId, button: HTMLButtonElement | null) => {
-    plus.current[flavour] = button;
+  const setPlus = useCallback((flavour: FlavourId, size: PopSize, button: HTMLButtonElement | null) => {
+    plus.current[`${flavour}:${size}`] = button;
   }, []);
+  const slider = () => sizer.current?.querySelector<HTMLInputElement>('input[type=range]') ?? null;
 
   /** Renders the next state at once, saves it, moves focus and speaks (see the top of the file); motion is laid over it after */
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
-      const delta = cents(next.box) - cents(before.box);
+      const delta = popsCents(next.box) - popsCents(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
-        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the from-price then)
+        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the Classic range then)
         const flash =
-          !options.remote && delta !== 0 && before.box && next.box && !isEmpty(next.box)
+          !options.remote && delta !== 0 && !isEmpty(next.box)
             ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }
             : null;
         next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
@@ -153,12 +172,9 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         steps.current ??= new StepSwap(() => heading.current);
         steps.current.swap(
           root.current,
-          // on step 1 the box is the empty box on the card of the size being chosen (or the one coming back)
-          { step: before.step, size: before.step === 1 ? (next.box?.size ?? null) : (before.box?.size ?? null) },
           () => {
             render();
             focus();
-            return { step: ref.current.step, size: ref.current.box?.size ?? null };
           },
           motion.morph,
         );
@@ -170,10 +186,11 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
 
       if (!options.remote && (next.box !== before.box || next.furthest !== before.furthest)) {
         const store = storage();
-        const saved = next.box ? { box: next.box, furthest: next.furthest } : null;
-        if (store) saveBox(store, saved, { now: options.at ?? Date.now(), changed: !!options.changed });
+        if (store) saveBox(store, { box: next.box, furthest: next.furthest }, { now: options.at ?? Date.now(), changed: !!options.changed });
       }
-      if (options.say && !options.remote) announce(options.say);
+      // a commit that says something, or says nothing on purpose (null: a change that leaves nothing to say), replaces whatever was
+      // about to be said, so a quick ArrowLeft then ArrowRight never speaks the note the first press would have
+      if ('say' in options && !options.remote) announce(options.say ?? '');
     },
     [announce, locale],
   );
@@ -181,7 +198,9 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   /* -- The saved box: restored once hydrated, quietly, on its step (#29); other tabs followed, silently -- */
   useSavedBox(
     (saved: RestoredBox) => {
-      const line = (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) || t.box.restored;
+      const line =
+        (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) ||
+        (saved.droppedSizes ? t.box.offMenu.sizes : t.box.restored);
       const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, restored: line };
       // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;
@@ -190,66 +209,110 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     },
     (saved: RestoredBox | null) => {
       const s = ref.current;
-      const box = saved ? saved.box : s.box && emptyBox(s.box.size);
+      const box = saved ? saved.box : emptyBox(s.box.size);
       const furthest = saved ? saved.furthest : s.furthest;
       const step = stepForBox(box, furthest, s.step);
-      commit({ ...s, box, furthest, step, note: null, chooser: false, said: null, restored: null }, { remote: true });
+      commit(
+        { ...s, box, furthest, step, note: null, resizedFrom: null, chooser: false, said: null, restored: null },
+        { remote: true },
+      );
     },
   );
 
   usePreloadPops(root);
   const rise = useRise(root, hydrated);
 
-  const fullNote = state.note?.kind === 'full' ? state.note.flavour : null;
-  const strip = useStrip(state.step === 2 && state.box !== null, fullNote, { stage, panel, strip: stripRef });
+  const fullNote = state.note?.kind === 'full' ? state.note.pop : null;
+  const strip = useStrip(state.step === 'fill', fullNote, { stage, panel, strip: stripRef });
 
   const sending = useSend(() => {
     const note = didntOpenNote(t, locale);
-    if (note && ref.current.step === 3) commit({ ...ref.current, said: note }, { say: note });
+    if (note && ref.current.step === 'done') commit({ ...ref.current, said: note }, { say: note });
   });
 
   /* -- Actions -- */
 
   /** A box change: notes go (#27 items 12, 13; #29 item 11) */
-  const changed = (s: State, box: Box): State => ({ ...s, box, note: null, restored: null, chooser: false, said: null });
+  const changed = (s: State, box: State['box']): State => ({
+    ...s,
+    box,
+    note: null,
+    resizedFrom: null,
+    restored: null,
+    chooser: false,
+    said: null,
+  });
 
-  function add(flavour: FlavourId) {
+  /** A tap on a flavour: its pop sizes show, any other flavour's hide; a tap on the open one hides them. The box-full note goes. */
+  function toggleFlavour(flavour: FlavourId) {
     const s = ref.current;
-    if (!s.box) return;
-    const result = addPop(s.box, flavour);
-    if (result.full) {
-      commit({ ...s, note: { kind: 'full', flavour }, chooser: false }, { say: boxFullNote(s.box, flavour, t) });
-      return;
-    }
-    commit(changed(s, result.box), { changed: true, say: popMessage(result.box, flavour, t, locale) });
+    const note = s.note?.kind === 'full' ? null : s.note;
+    commit({ ...s, open: s.open === flavour ? null : flavour, note, chooser: false });
   }
 
-  function takeOut(flavour: FlavourId) {
+  function add(flavour: FlavourId, size: PopSize) {
     const s = ref.current;
-    if (!s.box || flavourCounts(s.box)[flavour] === 0) return;
-    const box = takeOutFlavour(s.box, flavour);
-    commit(changed(s, box), { changed: true, say: popMessage(box, flavour, t, locale) });
+    const result = addPop(s.box, flavour, size);
+    if (result.full) {
+      commit({ ...s, note: { kind: 'full', pop: { flavour, size } }, chooser: false }, { say: boxFullMessage(s.box, t) });
+      return;
+    }
+    commit(changed(s, result.box), { changed: true, say: popMessage(result.box, { flavour, size }, t, locale) });
+  }
+
+  function takeOut(flavour: FlavourId, size: PopSize) {
+    const s = ref.current;
+    if (popCounts(s.box)[flavour][size] === 0) return;
+    const box = takeOutPop(s.box, flavour, size);
+    commit(changed(s, box), { changed: true, say: popMessage(box, { flavour, size }, t, locale) });
   }
 
   function tapSlot(slot: number) {
     const s = ref.current;
-    const flavour = s.box?.slots[slot];
-    if (!s.box || !flavour) return;
+    const pop = s.box.slots[slot];
+    if (!pop) return;
     const box = takeOutSlot(s.box, slot);
-    commit(changed(s, box), { changed: true, say: popMessage(box, flavour, t, locale) });
+    commit(changed(s, box), { changed: true, say: popMessage(box, pop, t, locale) });
   }
 
-  function sizeUp(flavour: FlavourId) {
+  /** The box-full note's "Make it a box of 14": two more slots, every pop kept, and the pop that didn't fit goes in */
+  function sizeUp() {
     const s = ref.current;
-    const box = s.box && sizeUpAndAdd(s.box, flavour);
+    if (s.note?.kind !== 'full') return;
+    const { pop } = s.note;
+    const box = sizeUpAndAdd(s.box, pop.flavour, pop.size);
     if (!box) return;
     preloadSize(box.size);
-    commit(changed(s, box), { changed: true, say: sizeUpMessage(box, flavour, t, locale), focus: plus.current[flavour] });
+    commit(changed(s, box), {
+      changed: true,
+      say: sizeUpMessage(box, pop, t, locale),
+      focus: plus.current[`${pop.flavour}:${pop.size}`],
+    });
+  }
+
+  /**
+   * The slider: a new box size, worked out from the box as it was before the slider started moving (State `resizedFrom`), so
+   * dragging down and back up puts back the pops the way down took out. Going smaller than the pops in it takes out the newest, with
+   * the undo note under the slider, which says so (and #box-live, once the slider rests); its Undo goes back to that box. Focus stays
+   * on the slider; the slider says its own value (aria-valuetext).
+   */
+  function resize(size: BoxSize) {
+    const s = ref.current;
+    if (size === s.box.size) return;
+    const base = s.resizedFrom ?? s.box;
+    const change = changeSize(base, size);
+    const text = sizeDownNote(change.removed, t);
+    preloadSize(size);
+    commit(
+      { ...changed(s, change.box), resizedFrom: base, note: text ? { kind: 'size', text, undo: base } : null },
+      // the flash counts from where the drag began; #box-live says the fuller words (or nothing, ending a note about to be said)
+      { changed: true, say: sizeDownMessage(size, change.removed, t), flashFrom: base },
+    );
   }
 
   function toggleChooser() {
     const s = ref.current;
-    if (!s.box || isFull(s.box)) return;
+    if (isFull(s.box)) return;
     commit({ ...s, chooser: !s.chooser });
   }
 
@@ -257,25 +320,36 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     commit({ ...ref.current, chooser: false }, { focus: fillButton.current });
   }
 
+  /** The shortcuts' pop size choice (Classic until changed) */
+  function chooseShortcutSize(size: PopSize) {
+    commit({ ...ref.current, shortcutSize: size });
+  }
+
+  /** "Fill the rest with…" a flavour, in the shortcuts' pop size */
   function fill(flavour: FlavourId) {
     const s = ref.current;
-    if (!s.box || isFull(s.box)) return;
-    const { box } = fillRest(s.box, flavour);
-    commit(changed(s, box), { changed: true, say: fillRestMessage(s.box, box, flavour, t, locale), focus: fillButton.current });
+    if (isFull(s.box)) return;
+    const size = s.shortcutSize;
+    const box = fillRest(s.box, flavour, size);
+    commit(changed(s, box), {
+      changed: true,
+      say: fillRestMessage(s.box, box, { flavour, size }, t, locale),
+      focus: fillButton.current,
+    });
   }
 
   function mix() {
     const s = ref.current;
-    if (!s.box || isFull(s.box)) return;
-    const { box } = mixRest(s.box);
+    if (isFull(s.box)) return;
+    const box = mixRest(s.box, s.shortcutSize);
     commit(changed(s, box), { changed: true, say: mixRestMessage(s.box, box, t, locale) });
   }
 
   function clear() {
     const s = ref.current;
-    if (!s.box || isEmpty(s.box)) return;
+    if (isEmpty(s.box)) return;
     const text = clearNote(s.box, t) ?? '';
-    const { box } = clearBox(s.box);
+    const box = clearBox(s.box);
     commit({ ...changed(s, box), note: { kind: 'clear', text, undo: s.box } }, { changed: true, say: text });
   }
 
@@ -286,7 +360,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     if (note.kind === 'start-over') {
       const { box, step, furthest, changed: at } = note.undo;
       commit(
-        { ...s, box, step, furthest, note: null },
+        { ...s, box, step, furthest, note: null, resizedFrom: null },
         { changed: true, at, say: undoMessage('start-over', box, t, locale), focus: 'heading' },
       );
       return;
@@ -295,47 +369,35 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     commit(changed(s, note.undo), {
       changed: true,
       say: undoMessage(kind, note.undo, t, locale),
-      focus: kind === 'clear' ? clearButton.current : 'heading',
+      // the Undo button goes with its note: focus goes back to what made the change
+      focus: kind === 'clear' ? clearButton.current : slider(),
     });
   }
 
-  /** Step 1: a size card. The box is made, kept or resized, and the fill step opens. */
-  function chooseSize(size: BoxSize) {
-    const s = ref.current;
-    preloadSize(size);
-    let box: Box;
-    let note: Note | null = null;
-    let say: string | null = null;
-    if (!s.box) box = emptyBox(size);
-    else if (s.box.size === size) box = s.box;
-    else {
-      const change = changeSize(s.box, size);
-      box = change.box;
-      say = sizeDownNote(size, change.removed, t);
-      if (say) note = { kind: 'size', text: say, undo: s.box };
-    }
-    const same = box === s.box;
-    sending.cancel();
-    commit(
-      { ...s, box, step: 2, furthest: s.furthest < 2 ? 2 : s.furthest, note, restored: same ? s.restored : null, chooser: false, said: null },
-      { changed: !same, say, focus: 'heading' },
-    );
-  }
-
-  /** The step bar and "See your box": steps already reached, or step 3 for a full box */
+  /** The step bar and "See your box": filling, or "Your box" for a full box */
   function goTo(step: Step) {
     const s = ref.current;
-    if (step === s.step || !canGoTo(s.box, s.furthest, step)) return;
+    if (step === s.step || !canGoTo(s.box, step)) return;
     sending.cancel();
     commit(
-      { ...s, step, furthest: step > s.furthest ? step : s.furthest, note: null, restored: null, chooser: false, said: null },
-      { focus: 'heading' },
+      {
+        ...s,
+        step,
+        furthest: step === 'done' ? 'done' : s.furthest,
+        note: null,
+        resizedFrom: null,
+        restored: null,
+        chooser: false,
+        said: null,
+      },
+      // nothing to say: the heading takes focus and says where we are; and what was said on the last step goes with it
+      { focus: 'heading', say: null },
     );
   }
 
+  /** The restored line's "Start over": an empty box of 6 to fill, with Undo */
   function startOver() {
     const s = ref.current;
-    if (!s.box) return;
     const store = storage();
     const at = store && storedChange(store);
     if (store) clearSavedBox(store);
@@ -347,7 +409,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     );
   }
 
-  /* -- Step 3: sending (#24, #27). Nothing here changes the box or its saved record. -- */
+  /* -- "Your box": sending (#24, #27). Nothing here changes the box or its saved record. -- */
 
   function say(text: string) {
     commit({ ...ref.current, said: text }, { say: text });
@@ -368,15 +430,13 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   }
 
   async function send() {
-    const s = ref.current;
-    const text = s.box && boxSummary(s.box, t, locale);
+    const text = boxSummary(ref.current.box, t, locale);
     if (!text) return;
     await sending.send(text, (ok) => (ok ? say(t.box.finish.copiedSend) : copyFailed()));
   }
 
   async function copy() {
-    const s = ref.current;
-    const text = s.box && boxSummary(s.box, t, locale);
+    const text = boxSummary(ref.current.box, t, locale);
     if (!text) return;
     await sending.copy(text, (ok) => (ok ? say(t.box.finish.copied) : copyFailed()));
   }
@@ -384,10 +444,10 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   /* -- Rendering -- */
 
   const s = state;
-  const box = s.box;
-  const title = s.step === 1 || !box ? stepHeading(1, null, t) : stepHeading(s.step, box, t);
-  /* The one note about the whole box: the restored line, or the undo note of a size change or "Start over". Under the heading on
-     step 1; on steps 2 and 3 at the top of the right-hand column, so the box beside it never moves when it comes or goes. */
+  const title = stepHeading(s.step, s.box, t);
+  /* The one note about the whole box: the restored line, or the undo note of a size change or "Start over". While filling, under
+     the slider (so a note that comes as the slider moves never moves the slider); on "Your box", at the top of the right-hand
+     column, so the box beside it never moves when it comes or goes. */
   const boxNote = s.restored ? (
     <p className={`box__note box__note--restored${rise}`} data-note="restored">
       <span>{s.restored}</span>
@@ -407,7 +467,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             {title}
           </h2>
         </div>
-        <NoScriptSizes t={t} locale={locale} priceNote={priceNote} mode={mode} />
+        <NoScriptBox t={t} priceNote={priceNote} mode={mode} />
       </div>
     );
   }
@@ -420,15 +480,9 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           {title}
         </h2>
       </div>
-      {(s.step === 1 || !box) && boxNote}
-
-      {(s.step === 1 || !box) && (
-        <StepSize box={box} t={t} locale={locale} priceNote={priceNote} mode={mode} rise={rise} onChoose={chooseSize} />
-      )}
-      {s.step === 2 && box && (
+      {s.step === 'fill' && (
         <StepFill
           s={s}
-          box={box}
           t={t}
           locale={locale}
           priceNote={priceNote}
@@ -442,8 +496,13 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           stripRef={stripRef}
           fillRef={fillButton}
           clearRef={clearButton}
+          sizeRef={sizer}
           plusRef={setPlus}
           on={{
+            size: resize,
+            warm: preloadAllSizes,
+            toggleFlavour,
+            shortcutSize: chooseShortcutSize,
             add,
             takeOut,
             tapSlot,
@@ -454,15 +513,20 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             mix,
             clear,
             undo,
-            seeYourBox: () => goTo(3),
-            stripTap: () => stage.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' }),
+            seeYourBox: () => goTo('done'),
+            stripTap: () => {
+              const behavior = reducedMotion() ? 'instant' : 'smooth';
+              // the strip carrying the box-full note's words (the note itself out of sight): the tap brings the note back
+              const away = strip.noteAway && panel.current?.querySelector<HTMLElement>('.box__note--full');
+              if (away) away.scrollIntoView({ block: 'center', behavior });
+              else stage.current?.scrollIntoView({ block: 'start', behavior });
+            },
           }}
         />
       )}
-      {s.step === 3 && box && (
+      {s.step === 'done' && (
         <StepDone
           s={s}
-          box={box}
           t={t}
           locale={locale}
           priceNote={priceNote}

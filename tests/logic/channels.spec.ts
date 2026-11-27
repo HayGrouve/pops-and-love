@@ -21,7 +21,7 @@ const bg = getDictionary('bg');
 const withoutWhatsApp = ORDER_CHANNELS.filter((channel) => channel.id !== 'whatsapp');
 
 function boxOf(...pops: FlavourId[]): Box {
-  return pops.reduce((box, flavour) => addPop(box, flavour).box, emptyBox(6));
+  return pops.reduce((box, flavour) => addPop(box, flavour, 'classic').box, emptyBox(6));
 }
 
 test('the order channels are Viber, then WhatsApp', () => {
@@ -57,7 +57,7 @@ test.describe('WhatsApp', () => {
       [bg, 'bg'],
     ] as const) {
       const summary = boxSummary(box, t, locale) as string;
-      expect(summary).toContain('×');
+      expect(summary).toContain('€');
       const url = new URL(whatsappUrl(summary));
       expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/359878837052');
       expect(url.searchParams.get('text')).toBe(summary);
