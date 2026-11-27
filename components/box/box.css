@@ -39,6 +39,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps b{color:var(--accent);font:900 20px/1 var(--display);font-synthesis:none}
 .box__steps small{font:500 14px/1 var(--body);font-variant-numeric:tabular-nums}
 .box__steps li:first-child small{min-width:5ch} /* "0/6" to "14/24": the pill keeps its width */
+.box__steps li:last-child small{min-width:7.5ch} /* room kept for the box price ("65,40 €"), so a price arriving moves neither tab */
 .box__steps li:not(.is-off):hover{color:var(--text)}
 .box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
 .box__steps li.is-current{color:var(--text)}
@@ -98,9 +99,12 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__fill .box__sizing{grid-area:size;margin-bottom:22px}
 .box__fill .box__stage{grid-area:stage}
 .box__fill .box__panel{grid-area:panel}
-.box__stage{--hmax:56vh;--slot:150px;position:relative;width:min(100%,var(--cols) * var(--slot),var(--ratio) * var(--hmax));background:radial-gradient(60% 50% at 50% 40%,rgba(244,230,223,.05),transparent 74%)} /* a soft pool of light on the table under the box */
+/* The stage is the whole column; the box is centred in it at --picw, so a small box sits balanced in the column, not stranded at its
+   left, and the price line under it is centred in the same column whatever the size: the slider never moves it sideways */
+.box__stage{--hmax:56vh;--slot:180px;--picw:min(100%,var(--cols) * var(--slot),var(--ratio) * var(--hmax));position:relative;width:100%;background:radial-gradient(40% 50% at 50% 40%,rgba(244,230,223,.05),transparent 74%)} /* a soft pool of light on the table under the box */
+.box__stage > .boxpic{width:var(--picw);margin-inline:auto}
 .box__fill .box__stage{position:sticky;top:20px}
-.box__done .box__stage{--slot:170px} /* the finished box may grow a little past the filling cap on wide screens: the big moment */
+.box__done .box__stage{--slot:190px} /* the finished box may grow a little past the filling cap on wide screens: the big moment */
 .box__fill .box__pricenote,.box__done .box__pricenote{margin-top:6px;text-align:center}
 .box__tally{margin-top:clamp(14px,1.6 * var(--u),24px);text-align:center}
 .box__tallyline{position:relative;display:inline-block}
@@ -147,33 +151,27 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
 .box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label);font-variant-numeric:tabular-nums}
 /* The shortcuts' pop size: a legend, then three equal segments (native radios over them), the chosen one framed in rose */
+/* the three sizes and the three tools under them share one grid of three equal columns, edge for edge */
 .box__fillsize{min-width:0;margin:16px 0 0;padding:0;border:0}
 .box__fillsize legend{margin-bottom:6px;padding:0;color:var(--muted);font-size:15px}
-.box__segs{display:flex}
-.box__seg{position:relative;flex:1 1 0;min-width:0}
-.box__seg + .box__seg{margin-left:-1px}
+.box__segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.box__seg{position:relative;min-width:0}
 .box__seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.box__seg span{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--muted);font-size:15px;font-weight:600;text-align:center;box-shadow:inset 0 0 0 1px var(--control-border)}
-.box__seg:first-child span{border-radius:var(--radius) 0 0 var(--radius)}
-.box__seg:last-child span{border-radius:0 var(--radius) var(--radius) 0}
-.box__seg input:checked + span{position:relative;z-index:1;color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
+.box__seg span{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--muted);font-size:15px;font-weight:600;text-align:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__seg input:checked + span{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
 .box__seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover){.box__seg input:not(:checked):hover + span{color:var(--text)}}
 /* The box's tools, one row: Fill and Mix as two equal buttons, then the bin (Clear), which becomes Undo once the box is cleared,
    square at the row's end; the chooser opens under them. The icon buttons show their name in a tip on hover and keyboard focus. */
-.box__shortcuts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:stretch;gap:8px;margin-top:16px} /* at most two lines a button, in either language */
+.box__shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px}
 .box__ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:5px 10px;color:var(--text);font-size:15px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__ghost .icon{width:18px;height:18px}
 .box__ghost:not([aria-disabled=true]):hover{background:rgba(244,230,223,.07)}
 .box__ghost[aria-disabled=true]{color:rgba(187,168,176,.6);box-shadow:inset 0 0 0 1px var(--hairline)}
 .box__fillbtn .icon{width:16px;height:16px;margin-right:-2px}
 .box__fillbtn[aria-expanded=true] .icon{transform:rotate(180deg)}
-.box__tool{position:relative;padding:0}
-.box__tool .icon{width:20px;height:20px}
+.box__tool .icon{width:18px;height:18px}
 .box__tool--undo{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.box__tool::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:2;padding:6px 9px 5px;background:var(--text);color:var(--bg);font:600 14px/1 var(--body);white-space:nowrap;pointer-events:none;opacity:0;border-radius:var(--radius)}
-.box__tool:focus-visible::after{opacity:1} /* under the bin, over the gap: never over a flavour's + */
-@media (hover:hover){.box__tool:not([aria-disabled=true]):hover::after{opacity:1}} /* a tap leaves no hover tip behind */
 .box__toolnote{margin-top:8px;color:var(--muted);font-size:15px}
 .box__chooser{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;grid-column:1/-1;order:1;padding:10px 12px;background:var(--surface-1);border-radius:var(--radius)} /* after its button in the DOM, under the row on screen */
 .box__chooser[hidden]{display:none}
@@ -208,10 +206,10 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__fill,.box__done{grid-template-columns:minmax(0,1fr)}
   .box__fill{grid-template-areas:"size" "stage" "panel";grid-template-rows:auto}
   /* the first screen holds the heading, the slider, the box, its price and the open flavour's first stepper (clear of the pinned
-     button): the box filling is kept to a quarter of the screen's height, "Your box" shows it full width */
+     button, the step bar at the top of a 360×740 screen): the box filling is kept to a fifth of the screen's height, "Your box" shows it full width */
   .box__fill .box__sizing{margin-bottom:14px}
   .box__stage{--hmax:200vh;margin-inline:auto}
-  .box__fill .box__stage{--hmax:24vh;position:relative;top:auto} /* not the wide layout's sticky offset, which would push it 20px into the flavours */
+  .box__fill .box__stage{--hmax:20vh;position:relative;top:auto} /* not the wide layout's sticky offset, which would push it 20px into the flavours */
   .box__fill .box__tally{margin-top:10px}
   .box__fill .box__pricenote{margin-top:4px;font-size:14px;line-height:1.35}
   .box__panel{margin-top:14px}
@@ -223,15 +221,21 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}
   .box__strippic.boxpic{flex:none;width:calc(var(--ratio) * 84px)}
   .box__strip .box__tally{margin:0;text-align:left}
-  .box__strip .box__tallytext{font-size:18px;white-space:normal}
+  .box__strip .box__tallytext{font-size:18px;white-space:nowrap} /* "14/14 · 48,20 €": one line in either language */
   .box__strip .box__tallytext b{font-size:26px}
+  .box__strip .box__samplemark{margin:4px 0 0}
   .box__stripnote{margin-top:6px;font-size:13px;line-height:1.35}
-  .box__flash{right:0;bottom:calc(100% + 4px);left:auto} /* no room beside the tally on a narrow screen: above its end */
+  /* no room beside the tally on a narrow screen: just above its end, in the room the tally keeps over itself, clear of the box */
+  .box__fill .box__stage .box__tally{margin-top:26px}
+  .box__flash{right:0;bottom:calc(100% + 2px);left:auto;font-size:17px}
+  .box__strip .box__flash{right:auto;left:calc(100% + 8px);bottom:auto;top:50%;translate:0 -50%}
 }
 /* Forced colours (Windows High Contrast): the slider's own ring is gone with the thumb's shadow, so an outline round the input */
 @media (forced-colors:active){
   .box__range:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
-  .box__seg input:checked + span{outline:2px solid Highlight;outline-offset:-2px}
+  /* the chosen size filled with Highlight (not an outline), so the focus outline stays the only ring */
+  .box__seg input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
+  .box__seg input:focus-visible + span{outline:3px solid CanvasText;outline-offset:2px}
 }
 @media (max-width:640px){
   .box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}
@@ -252,7 +256,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__popname > small{font-size:14px}
   .box__samplemark{margin-left:5px;padding-inline:4px;font-size:11px}
   .box__ticks li{font-size:14px}
-  .box__shortcuts{margin-top:14px}
+  .box__shortcuts .box__ghost{gap:6px;padding-inline:6px;font-size:14px} /* each tool a third of the row: one line in either language */
   .box .box__mixicon{display:none} /* Mix's shuffle: its words need the room (two lines at most); the chevron stays */
   .box__bigprice{font-size:clamp(52px,15vw,72px)}
 }
@@ -290,7 +294,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .boxpic--leaving{position:absolute;pointer-events:none}
 .boxpic__pic .boxpic__ghost{height:auto;pointer-events:none}
 /* under the box on "Your box", hidden by it at rest: the table shadow that widens as the box rises */
-.box__done .box__stage::before{content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:var(--ratio);background:radial-gradient(closest-side,rgba(5,1,3,.62),rgba(5,1,3,.3) 64%,transparent);pointer-events:none}
+.box__done .box__stage::before{content:"";position:absolute;top:0;left:50%;width:var(--picw);aspect-ratio:var(--ratio);translate:-50% 0;background:radial-gradient(closest-side,rgba(5,1,3,.62),rgba(5,1,3,.3) 64%,transparent);pointer-events:none}
 @media (prefers-reduced-motion:no-preference){
   .boxpic[data-dropping] .boxpic__pic > img{will-change:transform,opacity} /* only while drops run (motion.ts DropLayers) */
   .boxpic__pop[data-drop]{animation:box-drop .32s var(--ease) backwards}
@@ -309,18 +313,12 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   /* the price is what people wait for: it rises from the swap, with its note, while the builder crossfades (#30 had it after the box) */
   .box__done[data-present] .box__bigprice,.box__done[data-present] .box__stage .box__pricenote{animation:rise .3s var(--ease) both}
   .box__done[data-present=morph] .box__pic,.box__done[data-present=morph] .box__stage::before{animation-delay:.4s}
-  /* the tools and the flavours: a disclosure's chevron turns over; the bin's tip fades in, rising 4px; the slider's thumb grows a
-     touch while held */
+  /* the tools and the flavours: a disclosure's chevron turns over; the slider's thumb grows a touch while held */
   .box__fillbtn .icon,.box__chev{transition:transform .2s var(--ease)}
   .box__range::-webkit-slider-thumb{transition:transform .15s var(--ease)}
   .box__range:active::-webkit-slider-thumb{transform:scale(1.12)}
   .box__range::-moz-range-thumb{transition:transform .15s var(--ease)}
   .box__range:active::-moz-range-thumb{transform:scale(1.12)}
-  .box__tool::after{transform:translateY(-4px);transition:opacity .15s var(--box-fade),transform .15s var(--ease)}
-  .box__tool:focus-visible::after{transform:none}
-}
-@media (hover:hover) and (prefers-reduced-motion:no-preference){
-  .box__tool:not([aria-disabled=true]):hover::after{transform:none}
 }
 @media (max-width:899px) and (prefers-reduced-motion:no-preference){
   /* off the top, its shadow too, rather than hidden: it slides */

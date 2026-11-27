@@ -5,7 +5,7 @@ import { popSizes, type PopSize } from '../../lib/pop-size';
 import {
   classicPrices,
   formatPrice,
-  fromPrice,
+  classicBoxPrice,
   hasPlaceholder,
   popPrice,
   popPrices,
@@ -49,22 +49,22 @@ test.describe('box price is the plain sum of its pops’ prices, in cents', () =
   });
 });
 
-test.describe('from-price is size × the cheapest of the owner’s prices (a Classic, €2.50: no stand-in sets it)', () => {
-  test('6 → 1500, 12 → 3000, 24 → 6000, with "from"', () => {
-    expect(fromPrice(6)).toEqual({ cents: 1500, exact: false, placeholder: false });
-    expect(fromPrice(12)).toEqual({ cents: 3000, exact: false, placeholder: false });
-    expect(fromPrice(24)).toEqual({ cents: 6000, exact: false, placeholder: false });
+test.describe('an empty box’s price, named as the Classic price: size × the Classic price (the cheapest flavour’s, €2.50)', () => {
+  test('6 → 1500, 12 → 3000, 24 → 6000; the owner’s, not a sample', () => {
+    expect(classicBoxPrice(6)).toEqual({ cents: 1500, placeholder: false });
+    expect(classicBoxPrice(12)).toEqual({ cents: 3000, placeholder: false });
+    expect(classicBoxPrice(24)).toEqual({ cents: 6000, placeholder: false });
   });
-  test('once the owner gives a Mini price, it is the cheapest, by itself', () => {
+  test('always the Classic, even once a cheaper Mini price is the owner’s', () => {
     const owned = Object.fromEntries(
       Object.entries(popPrices).map(([id, sizes]) => [id, { ...sizes, mini: { cents: sizes.mini.cents, placeholder: false } }]),
     ) as typeof popPrices;
-    expect(fromPrice(6, owned)).toEqual({ cents: 1080, exact: false, placeholder: false });
+    expect(classicBoxPrice(6, owned)).toEqual({ cents: 1500, placeholder: false });
   });
-  test('with every pop the same price it is exact, so "from" drops away', () => {
-    const same = { cents: 270, placeholder: false };
-    const equal = Object.fromEntries(flavourIds.map((id) => [id, { mini: same, classic: same, large: same }])) as typeof popPrices;
-    expect(fromPrice(12, equal)).toEqual({ cents: 3240, exact: true, placeholder: false });
+  test('a stand-in Classic would be marked a sample', () => {
+    const same = { cents: 270, placeholder: true };
+    const table = Object.fromEntries(flavourIds.map((id) => [id, { mini: same, classic: same, large: same }])) as typeof popPrices;
+    expect(classicBoxPrice(12, table)).toEqual({ cents: 3240, placeholder: true });
   });
 });
 

@@ -177,8 +177,8 @@ export interface StatusCopy {
 export interface BoxCopy {
   /** The box size in words, the slider's value and the box picture's label before the colon: "Box of {size}" */
   sizeName: string;
-  /** The from-price: "from {price}" (the exact price alone when every pop costs the same) */
-  from: string;
+  /** An empty box's price, named as the Classic price: "{price} in Classic" */
+  inClassic: string;
   /** The box size slider's label */
   sizeLabel: string;
   /** Before hydration and without scripts: what a box holds, in a sentence */
@@ -228,7 +228,7 @@ export interface BoxCopy {
   label: { pops: string; empty: string; emptyOne: string };
   /** The visible tally under the box on the fill step */
   tally: {
-    /** While the box is empty (spec ruling 7): the box size and its from-price */
+    /** While the box is empty (spec ruling 7): the box size and its Classic price, "{name} · {price}" (price an inClassic) */
     empty: string;
     soFar: string;
     full: string;
@@ -278,8 +278,9 @@ export interface BoxCopy {
     /** "Start over"'s undo note (spec ruling 11) */
     startedOver: string;
   };
-  /** The box-full note: with the next size up (two more) offered, on a 24, and its button */
-  boxFull: { offer: string; last: string; button: string };
+  /** The box-full note: shown short when its button offers the next size up (`offer`), and on a 24 (`last`); what #box-live
+      says for it, the offer in words (`said`); and its button */
+  boxFull: { offer: string; said: string; last: string; button: string };
   /** The saved box (#29): the restored line and its link */
   restored: string;
   startOver: string;

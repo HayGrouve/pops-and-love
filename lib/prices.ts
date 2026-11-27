@@ -94,20 +94,13 @@ export function hasPlaceholder(pops: Iterable<PricedPop>, table: PriceTable = po
 }
 
 /**
- * A box size's from-price: size × the cheapest of the owner's pop prices, so no stand-in ever sets it (today the cheapest Classic;
- * once the owner gives the Mini prices, the cheapest Mini, by itself). `exact` when every pop costs the same, so "from" drops away;
- * `placeholder` only if the table had no owner's price at all.
+ * An empty box's price, named as the Classic price ("Box of 24 · €60.00 in Classic"): size × the Classic price, the standard pop's,
+ * the cheapest flavour's where they differ. `placeholder` if that Classic price were ever a stand-in.
  */
-export function fromPrice(size: number, table: PriceTable = popPrices): { cents: number; exact: boolean; placeholder: boolean } {
-  const all = Object.values(table).flatMap((sizes) => Object.values(sizes));
-  const owners = all.filter((price) => !price.placeholder);
-  const pool = owners.length > 0 ? owners : all;
-  const cheapest = Math.min(...pool.map((price) => price.cents));
-  return {
-    cents: size * cheapest,
-    exact: all.every((price) => price.cents === cheapest),
-    placeholder: owners.length === 0,
-  };
+export function classicBoxPrice(size: number, table: PriceTable = popPrices): { cents: number; placeholder: boolean } {
+  const classics = Object.values(table).map((sizes) => sizes.classic);
+  const cheapest = classics.reduce((low, price) => (price.cents < low.cents ? price : low));
+  return { cents: size * cheapest.cents, placeholder: cheapest.placeholder };
 }
 
 const formats = new Map<string, Intl.NumberFormat>();

@@ -11,11 +11,12 @@ import {
   type Box,
   type BoxSize,
   type Pop,
+  type PopCounts,
   type Step,
 } from '@/lib/box';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { popSizes, type PopSize } from '@/lib/pop-size';
-import { formatPrice, formatPriceChange, fromPrice, popPrice, prices, type PriceMode } from '@/lib/prices';
+import { classicBoxPrice, formatPrice, formatPriceChange, popPrice, prices, type PriceMode } from '@/lib/prices';
 import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
 /**
@@ -89,15 +90,14 @@ export function popPriceText(flavour: FlavourId, size: PopSize, locale: Locale):
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
-/** A flavour button's name: "Raspberry", or "Raspberry, 3 in the box" with any of it in the box */
-export function flavourButtonName(flavour: FlavourId, box: Box, t: BoxWords): string {
-  const n = popSizes.reduce((sum, size) => sum + popCounts(box)[flavour][size], 0);
+/** A flavour button's name, from its counts by pop size (lib/box popCounts): "Raspberry", or "Raspberry, 3 in the box" */
+export function flavourButtonName(flavour: FlavourId, counts: PopCounts[FlavourId], t: BoxWords): string {
+  const n = popSizes.reduce((sum, size) => sum + counts[size], 0);
   return n > 0 ? fill(t.box.flavourInBox, { flavour: flavourName(flavour, t), n }) : flavourName(flavour, t);
 }
 
-/** A collapsed flavour's line: "2 Classic · 1 Large", or null with none of it in the box */
-export function sizeCountLine(flavour: FlavourId, box: Box, t: BoxWords): string | null {
-  const counts = popCounts(box)[flavour];
+/** A collapsed flavour's line, from its counts by pop size (lib/box popCounts): "2 Classic · 1 Large", or null with none in the box */
+export function sizeCountLine(counts: PopCounts[FlavourId], t: BoxWords): string | null {
   const parts = popSizes.filter((size) => counts[size] > 0).map((size) => sizeCount(size, counts[size], t));
   return parts.length > 0 ? parts.join(' · ') : null;
 }
@@ -125,7 +125,7 @@ export function boxLabel(box: Box, t: BoxWords): string {
   return fill(t.box.label.pops, { name: sizeName(box.size, t), parts: parts.join(t.box.flavourJoin) });
 }
 
-/** The visible tally: "Box of 12 · from €21.60" while empty, "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
+/** The visible tally: "Box of 12 · €30.00 in Classic" while empty, "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
 export function tally(box: Box, t: BoxWords, locale: Locale): string {
   const { before, price, after } = tallyParts(box, t, locale);
   return before + price + after;
@@ -143,10 +143,10 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
   let price: string;
   let sample: boolean;
   if (isEmpty(box)) {
-    const from = fromPrice(box.size);
-    price = formatPrice(from.cents, locale);
-    sample = from.placeholder;
-    text = fill(t.box.tally.empty, { name: sizeName(box.size, t), from: from.exact ? MONEY : fill(t.box.from, { price: MONEY }) });
+    const classic = classicBoxPrice(box.size);
+    price = formatPrice(classic.cents, locale);
+    sample = classic.placeholder;
+    text = fill(t.box.tally.empty, { name: sizeName(box.size, t), price: fill(t.box.inClassic, { price: MONEY }) });
   } else {
     price = formatPrice(popsCents(box), locale);
     sample = hasSamplePrice(box);
@@ -156,6 +156,15 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
   }
   const [before, after = ''] = text.split(MONEY);
   return { before, price, after, sample };
+}
+
+/** The phone strip's short tally, words dropped so it stays on one line: "14/14" and the money (none while empty) */
+export function stripTally(box: Box, locale: Locale): { count: string; price: string | null; sample: boolean } {
+  return {
+    count: `${popCount(box)}/${box.size}`,
+    price: isEmpty(box) ? null : formatPrice(popsCents(box), locale),
+    sample: hasSamplePrice(box),
+  };
 }
 
 /** The marker after a price: "sample price" beside a stand-in, "includes sample prices" beside a sum with one in it */
@@ -219,10 +228,16 @@ function nowFull(box: Box, t: BoxWords, locale: Locale): string {
   return fill(t.box.live.nowFull, { size: box.size, price: spokenPrice(box, locale, t) });
 }
 
-/** The box-full note (+ on a full box; shown and announced): offers the next size up (two more), except on a 24 */
+/** The box-full note (+ on a full box): "Your box is full.", its button offering the next size up (two more); on a 24, take a pop
+    out */
 export function boxFullNote(box: Box, t: BoxWords): string {
+  return nextSize(box.size) ? t.box.boxFull.offer : t.box.boxFull.last;
+}
+
+/** What #box-live says for it: the offer in words, as the note's button follows it out of hearing */
+export function boxFullMessage(box: Box, t: BoxWords): string {
   const next = nextSize(box.size);
-  return next ? fill(t.box.boxFull.offer, { size: next }) : t.box.boxFull.last;
+  return next ? fill(t.box.boxFull.said, { size: next }) : t.box.boxFull.last;
 }
 
 /** The box-full note's button: "Make it a box of 14" */

@@ -141,7 +141,7 @@ export const en: Dictionary = {
   /* -- Create your box (#25, #27, #23, #24, #29; strings no ticket gave are the build spec's, #33). Not rendered until slice 4. -- */
   box: {
     sizeName: 'Box of {size}',
-    from: 'from {price}',
+    inClassic: '{price} in Classic',
     sizeLabel: 'Box size',
     sizesLine: 'A box holds any even number of cake pops from 6 to\u00a024, in any mix of flavours and sizes.',
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
@@ -172,7 +172,7 @@ export const en: Dictionary = {
     takeOut: 'Take out a {size} {flavour}',
     label: { pops: '{name}. {parts}', empty: '{n} empty', emptyOne: '1 empty' },
     tally: {
-      empty: '{name} · {from}',
+      empty: '{name} · {price}',
       soFar: '{count} of {size} · {price} so far',
       full: '{size} of {size} · {price} box price',
     },
@@ -180,7 +180,7 @@ export const en: Dictionary = {
     toGoOne: '1 more pop to go',
     seeYourBox: 'See your box',
     shortcuts: {
-      fillRest: 'Fill the rest…',
+      fillRest: 'Fill with…',
       mixRest: 'Mix evenly',
       clear: 'Clear',
       fillLast: 'Fill the last {n} with {size}',
@@ -210,7 +210,8 @@ export const en: Dictionary = {
       startedOver: 'Your box is cleared.',
     },
     boxFull: {
-      offer: 'Your box is full. Take a pop out to make room, or make it a box of {size}.',
+      offer: 'Your box is full.',
+      said: 'Your box is full. Take a pop out to make room, or make it a box of {size}.',
       last: 'Your box is full. Take a pop out to make room.',
       button: 'Make it a box of {size}',
     },

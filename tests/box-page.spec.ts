@@ -134,7 +134,7 @@ for (const locale of locales) {
       const note = priceNoteText(prices.confirmed ? 'live' : 'sample', t)!;
       await expect(section(page).locator('.box__pricenote')).toHaveText(note);
       if (!prices.confirmed) await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
-      // the empty box of 6's from-price: 6 of the cheapest owner's price (a Classic, €2.50)
+      // the empty box of 6's Classic price: 6 × €2.50, "in Classic"
       await expect(section(page)).toContainText(locale === 'en' ? '€15.00' : '15,00\u00a0€');
       // everywhere else on the page, hidden text included: no money
       const outside = await page.evaluate(() => {

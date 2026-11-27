@@ -5,10 +5,10 @@ import { flavourIds, getDictionary, type FlavourId } from '../../dictionaries';
 import {
   addPop,
   changeSize,
-  clearBox,
   emptyBox,
   fillRest,
   mixRest,
+  popCounts,
   sizeUpAndAdd,
   takeOutPop,
   type Box,
@@ -17,6 +17,7 @@ import {
 } from '../../lib/box';
 import {
   addLabel,
+  boxFullMessage,
   boxFullNote,
   boxLabel,
   boxSummary,
@@ -195,14 +196,16 @@ test.describe('visible tally', () => {
     expect(tally(box, en, 'en')).toBe('12 of 12 · €31.60 box price');
     expect(tally(box, bg, 'bg')).toBe('12 от 12 · 31,60\u00a0€ цена на кутията');
   });
-  test('empty: the box size and its from-price, the cheapest of the owner’s prices (a Classic, €2.50) × the size (spec ruling 7)', () => {
-    expect(tally(emptyBox(12), en, 'en')).toBe('Box of 12 · from €30.00');
-    expect(tally(emptyBox(12), bg, 'bg')).toBe('Кутия с 12 броя · от 30,00\u00a0€');
-    expect(tally(emptyBox(6), en, 'en')).toBe('Box of 6 · from €15.00');
+  test('empty: the box size and its price named as the Classic price, never "from" (spec ruling 7, the lead’s round-3 decision)', () => {
+    expect(tally(emptyBox(12), en, 'en')).toBe('Box of 12 · €30.00 in Classic');
+    expect(tally(emptyBox(12), bg, 'bg')).toBe('Кутия с 12 броя · 30,00\u00a0€ за класически');
+    expect(tally(emptyBox(24), en, 'en')).toBe('Box of 24 · €60.00 in Classic');
+    expect(tally(emptyBox(6), en, 'en')).not.toContain('from');
   });
   test('in parts, the money cut out for the display face, and whether it includes a stand-in price', () => {
-    // the from-price is the owner's: no sample
-    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: 'Box of 12 · from ', price: '€30.00', after: '', sample: false });
+    // the Classic price is the owner's: no sample
+    expect(tallyParts(emptyBox(12), en, 'en')).toEqual({ before: 'Box of 12 · ', price: '€30.00', after: ' in Classic', sample: false });
+    expect(tallyParts(emptyBox(12), bg, 'bg')).toEqual({ before: 'Кутия с 12 броя · ', price: '30,00\u00a0€', after: ' за класически', sample: false });
     const eight = tallyParts(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg');
     expect([eight.price, eight.before + eight.price + eight.after]).toEqual(['21,20\u00a0€', tally(boxOf(12, ...times(R, 3), ...times(L, 5)), bg, 'bg')]);
     expect(eight.sample).toBe(false);
@@ -283,14 +286,16 @@ test.describe('live region: adding and taking out', () => {
 });
 
 test.describe('box-full note', () => {
-  test('on a 12: offers a box of 14 (two more)', () => {
+  test('on a 12: the note is short (its button offers the box of 14); #box-live says the offer in words', () => {
     const box = boxOf(12, ...times(R, 12));
-    expect(boxFullNote(box, en)).toBe('Your box is full. Take a pop out to make room, or make it a box of 14.');
-    expect(boxFullNote(box, bg)).toBe('Кутията е пълна. Извади един кейк поп, за да освободиш място, или я направи с 14 броя.');
+    expect(boxFullNote(box, en)).toBe('Your box is full.');
+    expect(boxFullNote(box, bg)).toBe('Кутията е пълна.');
+    expect(boxFullMessage(box, en)).toBe('Your box is full. Take a pop out to make room, or make it a box of 14.');
+    expect(boxFullMessage(box, bg)).toBe('Кутията е пълна. Извади един кейк поп, за да освободиш място, или я направи с 14 броя.');
   });
-  test('on a 6: offers a box of 8; on a 22, a box of 24', () => {
-    expect(boxFullNote(boxOf(6, ...times(R, 6)), en)).toBe('Your box is full. Take a pop out to make room, or make it a box of 8.');
-    expect(boxFullNote(boxOf(22, ...times(R, 22)), en)).toBe('Your box is full. Take a pop out to make room, or make it a box of 24.');
+  test('on a 6 it offers a box of 8; on a 22, a box of 24', () => {
+    expect(boxFullMessage(boxOf(6, ...times(R, 6)), en)).toBe('Your box is full. Take a pop out to make room, or make it a box of 8.');
+    expect(boxFullMessage(boxOf(22, ...times(R, 22)), en)).toBe('Your box is full. Take a pop out to make room, or make it a box of 24.');
   });
   test('on a 24: only "take a pop out"', () => {
     const box = boxOf(24, ...times(R, 24));
@@ -389,8 +394,8 @@ test.describe('shortcuts', () => {
 
   test('Undo of Clear: full, and the "so far" variant', () => {
     const full = boxOf(12, ...times(R, 4), ...times(L, 4), ...times(V, 4));
-    expect(undoMessage('clear', clearBox(full).undo, en, 'en')).toBe('Back as it was. 12 of 12, box price €31.60.');
-    expect(undoMessage('clear', clearBox(full).undo, bg, 'bg')).toBe('Всичко е както преди. 12 от 12 – цена на кутията 31,60\u00a0€.');
+    expect(undoMessage('clear', full, en, 'en')).toBe('Back as it was. 12 of 12, box price €31.60.');
+    expect(undoMessage('clear', full, bg, 'bg')).toBe('Всичко е както преди. 12 от 12 – цена на кутията 31,60\u00a0€.');
     const part = boxOf(12, C, C, ...times(L, 5));
     expect(undoMessage('clear', part, en, 'en')).toBe('Back as it was. 7 of 12, €18.30 so far.');
     expect(undoMessage('clear', part, bg, 'bg')).toBe('Всичко е както преди. 7 от 12 – 18,30\u00a0€ досега.');
@@ -421,8 +426,7 @@ test.describe('size changes', () => {
   });
 
   test('Undo of a size change', () => {
-    const full = boxOf(12, ...times(R, 4), ...times(L, 4), ...times(V, 4));
-    const { undo } = changeSize(full, 6);
+    const undo = boxOf(12, ...times(R, 4), ...times(L, 4), ...times(V, 4));
     expect(undoMessage('size', undo, en, 'en')).toBe('Back to a box of 12. 12 of 12, box price €31.60.');
     expect(undoMessage('size', undo, bg, 'bg')).toBe('Отново е кутия с 12 броя. 12 от 12 – цена на кутията 31,60\u00a0€.');
   });
@@ -577,14 +581,14 @@ test.describe('the fill step’s labels', () => {
   });
 
   test('a flavour’s button, its line when closed, and its group of pop sizes', () => {
-    const box = boxOf(12, R, large(R), R, L);
-    expect(flavourButtonName(R, box, en)).toBe('Raspberry, 3 in the box');
-    expect(flavourButtonName(B, box, en)).toBe('Blueberry');
-    expect(flavourButtonName(R, box, bg)).toBe('Малина, 3 в кутията');
-    expect(sizeCountLine(R, box, en)).toBe('2 Classic · 1 Large');
-    expect(sizeCountLine(R, box, bg)).toBe('2 класически · 1 голям');
-    expect(sizeCountLine(R, boxOf(12, large(R), large(R)), bg)).toBe('2 големи');
-    expect(sizeCountLine(B, box, en)).toBeNull();
+    const counts = popCounts(boxOf(12, R, large(R), R, L));
+    expect(flavourButtonName(R, counts.raspberry, en)).toBe('Raspberry, 3 in the box');
+    expect(flavourButtonName(B, counts.blueberry, en)).toBe('Blueberry');
+    expect(flavourButtonName(R, counts.raspberry, bg)).toBe('Малина, 3 в кутията');
+    expect(sizeCountLine(counts.raspberry, en)).toBe('2 Classic · 1 Large');
+    expect(sizeCountLine(counts.raspberry, bg)).toBe('2 класически · 1 голям');
+    expect(sizeCountLine(popCounts(boxOf(12, large(R), large(R))).raspberry, bg)).toBe('2 големи');
+    expect(sizeCountLine(counts.blueberry, en)).toBeNull();
     expect(sizesGroupLabel(R, en)).toBe('Raspberry sizes');
     expect(sizesGroupLabel(R, bg)).toBe('Размери – Малина');
   });
@@ -608,7 +612,7 @@ test.describe('the fill step’s labels', () => {
 
   test('the shortcuts', () => {
     expect([en.box.shortcuts.fillRest, en.box.shortcuts.mixRest, en.box.shortcuts.clear]).toEqual([
-      'Fill the rest…',
+      'Fill with…',
       'Mix evenly',
       'Clear',
     ]);

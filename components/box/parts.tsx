@@ -24,6 +24,7 @@ import {
   sizeName,
   sizeUpButton,
   stepBarDetail,
+  stripTally,
   stepBarName,
   tallyParts,
   type BoxWords,
@@ -43,7 +44,7 @@ import type { Note, State } from './state';
  * aria-valuetext ("Box of 12"), which the large value beside the label shows (aria-hidden: the slider says it). Under the track,
  * every size's number, the current one marked. `--fill` paints the track up to the thumb.
  */
-export function SizeSlider({ box, t, onSize }: { box: Box; t: BoxWords; onSize: (size: BoxSize) => void }) {
+export function SizeSlider({ box, t, onSize, onWarm }: { box: Box; t: BoxWords; onSize: (size: BoxSize) => void; onWarm: () => void }) {
   const name = sizeName(box.size, t);
   const fill = (box.size - SMALLEST_BOX) / (LARGEST_BOX - SMALLEST_BOX);
   return (
@@ -63,6 +64,8 @@ export function SizeSlider({ box, t, onSize }: { box: Box; t: BoxWords; onSize: 
         step={BOX_SIZE_STEP}
         value={box.size}
         aria-valuetext={name}
+        onFocus={onWarm}
+        onPointerDown={onWarm}
         onChange={(e) => onSize(Number(e.currentTarget.value) as BoxSize)}
       />
       <ol className="box__ticks" aria-hidden="true">
@@ -102,7 +105,8 @@ export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxW
               >
                 <b>{i + 1}</b> <span>{t.box.steps.labels[i]}</span>
               </button>
-              {detail && <small aria-hidden="true">{detail}</small>}
+              {/* always there, so its room is kept (box.css) and a price arriving moves nothing */}
+              <small aria-hidden="true">{detail}</small>
             </li>
           );
         })}
@@ -278,12 +282,11 @@ export function Shortcuts(props: ShortcutsProps) {
           type="button"
           className={`box__ghost box__tool box__clear${canUndo ? ' box__tool--undo' : ''}`}
           ref={clearRef}
-          aria-label={tool}
-          data-tip={tool}
           aria-disabled={canUndo || active.clear ? undefined : 'true'}
           onClick={canUndo ? onUndo : onClear}
         >
           <Icon name={canUndo ? 'undo' : 'trash'} />
+          {tool}
         </button>
       </div>
     </>
@@ -305,6 +308,28 @@ interface StripProps {
   onTap: () => void;
 }
 
+/** The strip's tally: "14/14" and the money, words dropped so it stays on one line in either language (the big tally says them) */
+function StripTally({ box, t, locale, flash, full }: { box: Box; t: BoxWords; locale: Locale; flash: Flash; full: boolean }) {
+  const { count, price, sample } = stripTally(box, locale);
+  return (
+    <div className={`box__tally${full ? ' box__tally--full' : ''}`}>
+      <div className="box__tallyline">
+        <p className="box__tallytext">
+          {count}
+          {price && (
+            <>
+              {' · '}
+              <b>{price}</b>
+            </>
+          )}
+        </p>
+        <FlashMark flash={flash} />
+      </div>
+      {sample && <SampleMark kind="total" t={t} />}
+    </div>
+  );
+}
+
 /** The phone's pinned strip: a small copy of the box, the count and the price. aria-hidden with nothing focusable (#27 item 15). */
 export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRef, onTap }: StripProps) {
   return (
@@ -312,7 +337,7 @@ export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRe
       <div className="box__stripin">
         {/* no per-slot size at this scale: a pop a touch larger than its hole shows a pale ring round it */}
         <BoxPicture size={box.size} slots={box.slots} drops={drops} flat className="box__strippic" />
-        <Tally box={box} t={t} locale={locale} flash={flash} full={full} />
+        <StripTally box={box} t={t} locale={locale} flash={flash} full={full} />
       </div>
       {note && <p className="box__stripnote">{note}</p>}
     </div>

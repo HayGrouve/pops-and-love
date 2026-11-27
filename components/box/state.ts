@@ -1,5 +1,5 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { DEFAULT_SHORTCUT_SIZE, popsCents, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
+import { DEFAULT_SHORTCUT_SIZE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
 import type { PopSize } from '@/lib/pop-size';
 import type { Drops, Entry } from './motion';
 
@@ -74,8 +74,6 @@ export const start: State = {
   drops: new Map(),
   entry: null,
 };
-
-export const cents = (box: Box) => popsCents(box);
 
 const samePop = (a: Slot | undefined, b: Slot | undefined) => a?.flavour === b?.flavour && a?.size === b?.size;
 

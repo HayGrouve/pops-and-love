@@ -181,10 +181,15 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await fillWith(page, 'en', 'lemon');
     await finishAll(page);
-    await slider(page).focus();
-    await page.keyboard.press('ArrowRight');
-    const step = await animations(page, `${stage} .boxpic--leaving`);
-    expect(step.map((a) => [a.name, a.duration])).toEqual([['box-fade-out', 240]]);
+    // the step and the reading in one task: the copy lives only 240 ms, so a second round trip could miss it on a busy machine
+    const step = await page.evaluate(() => {
+      const range = document.getElementById('box-size') as HTMLInputElement;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, '8');
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      const copies = [...document.querySelectorAll('#box .box__stage > .boxpic--leaving')];
+      return { count: copies.length, fades: copies.flatMap((el) => el.getAnimations().map((a) => [(a as CSSAnimation).animationName, Number(a.effect!.getTiming().duration)])) };
+    });
+    expect(step).toEqual({ count: 1, fades: [['box-fade-out', 240]] });
     await finishAll(page);
     // a fast drag, every step in one go: one fading copy at a time, never a stack of them
     const copies = await page.evaluate(() => {
@@ -200,6 +205,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     });
     expect(Math.max(...copies)).toBeLessThanOrEqual(1);
     await finishAll(page);
+    await slider(page).focus();
     await page.keyboard.press('Home');
     await finishAll(page);
     await setSize(page, 12);
@@ -207,14 +213,27 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await finishAll(page);
     await openFlavour(page, 'caramel');
     await plus(page, 'en', 'caramel').click({ force: true }); // aria-disabled on a full box, and still pressable: the box-full note
-    await section(page).locator('.box__note--full').getByRole('button').click();
-    const fading = await animations(page, `${stage} .boxpic--leaving`);
-    // one copy fading (read from the animations, in the same moment: a count afterwards races its 240 ms on a busy machine)
-    expect(fading.map((a) => [a.name, a.duration])).toEqual([['box-fade-out', 240]]);
-    const dropping = (await animations(page, pops)).filter((a) => a.name === 'box-drop');
-    expect(dropping).toHaveLength(1);
-    expect(dropping[0].delay).toBeGreaterThanOrEqual(240);
-    await expect(page.locator(`${pops}[data-slot="${dropping[0].slot}"]`)).toHaveAttribute('data-flavour', 'caramel');
+    // the press and the readings in one task, as above
+    const after = await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>('#box .box__note--full button')!.click();
+      const copies = [...document.querySelectorAll('#box .box__stage > .boxpic--leaving')];
+      const drops = [...document.querySelectorAll<HTMLElement>('#box .box__stage > .boxpic:not(.boxpic--leaving) .boxpic__pop')].flatMap((el) =>
+        el
+          .getAnimations()
+          .filter((a) => (a as CSSAnimation).animationName === 'box-drop')
+          .map((a) => ({ delay: Number(a.effect!.getTiming().delay), flavour: el.dataset.flavour })),
+      );
+      return {
+        count: copies.length,
+        fades: copies.flatMap((el) => el.getAnimations().map((a) => [(a as CSSAnimation).animationName, Number(a.effect!.getTiming().duration)])),
+        drops,
+      };
+    });
+    expect(after.count).toBe(1);
+    expect(after.fades).toEqual([['box-fade-out', 240]]);
+    expect(after.drops).toHaveLength(1);
+    expect(after.drops[0].flavour).toBe('caramel');
+    expect(after.drops[0].delay).toBeGreaterThanOrEqual(240); // the added pop drops once the crossfade is over
     await finishAll(page);
     await expect(page.locator(`${stage} .boxpic--leaving`)).toHaveCount(0);
   });

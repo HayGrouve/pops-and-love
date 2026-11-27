@@ -58,9 +58,9 @@ _Avoid_: total, order total
 The sum of the pop prices of the pops placed in a box that isn't full yet.
 _Avoid_: running total, subtotal
 
-**From-price**:
-The lowest box price a box size can have (every pop the cheapest), shown while the box is empty.
-_Avoid_: starting price, base price
+**Classic price** (of a box size):
+What an empty box shows: its size × the Classic pop price (the cheapest flavour's), named as such ("Box of 24 · €60.00 in Classic"), never "from". Once a pop is in, the price so far takes over.
+_Avoid_: from-price, starting price, base price
 
 **Price note**:
 The one line saying that prices include VAT and that delivery is extra.

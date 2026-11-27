@@ -133,11 +133,10 @@ test.describe('counting', () => {
 test.describe('changing size', () => {
   test('size down takes out the newest pops that no longer fit, newest first, and lays the rest in again in the order added', () => {
     const before = boxOf(12, R, R, B, C, S, V, 'Vm', L, 'Ll');
-    const { box, removed, undo } = changeSize(before, 6);
+    const { box, removed } = changeSize(before, 6);
     expect(box.size).toBe(6);
     expect(show(box)).toEqual([R, R, B, C, S, V]);
     expect(removed).toEqual([pop('Ll'), pop(L), pop('Vm')]);
-    expect(undo).toBe(before);
   });
 
   test('size down by two, to any even size', () => {
@@ -187,9 +186,12 @@ test.describe('changing size', () => {
   test('Undo restores the exact box: slots, gaps and add order', () => {
     let before = takeOutSlot(boxOf(12, R, B, C, S, V, L, R, B), 2);
     before = add(before, 'Lm');
-    const { box, undo } = changeSize(before, 6);
+    const snapshot = structuredClone(before);
+    const { box } = changeSize(before, 6);
     expect(box).not.toEqual(before);
-    expect(undo).toEqual(before);
+    // the box it was given is untouched: it is the Undo snapshot
+    expect(before).toEqual(snapshot);
+    const undo = before;
     // the restored box still knows its newest pop: − on Mini Lemon takes out the one in slot 2
     expect(show(takeOutPop(undo, 'lemon', 'mini'))).toEqual([R, B, _, S, V, L, R, B, _, _, _, _]);
   });
@@ -202,9 +204,10 @@ test.describe('shortcuts', () => {
 
   test('"Fill the rest with Lemon" fills every empty slot with Lemon, in the pop size given', () => {
     const before = takeOutSlot(boxOf(12, R, B), 0);
-    const { box, undo } = fillRest(before, 'lemon', 'mini');
+    const snapshot = structuredClone(before);
+    const { box } = fillRest(before, 'lemon', 'mini');
     expect(show(box)).toEqual(['Lm', B, ...times('Lm', 10)]);
-    expect(undo).toBe(before);
+    expect(before).toEqual(snapshot);
   });
 
   test('"Mix the rest evenly" on an empty 6: one of each, in flavour-guide order', () => {
@@ -251,9 +254,10 @@ test.describe('shortcuts', () => {
 
   test('Clear empties the box; Undo restores it', () => {
     const before = takeOutSlot(boxOf(12, R, B, C, L), 1);
-    const { box, undo } = clearBox(before);
+    const snapshot = structuredClone(before);
+    const { box } = clearBox(before);
     expect(box).toEqual(emptyBox(12));
-    expect(undo).toBe(before);
+    expect(before).toEqual(snapshot);
   });
 });
 

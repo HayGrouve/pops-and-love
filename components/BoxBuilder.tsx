@@ -23,6 +23,7 @@ import { flushSync } from 'react-dom';
 import type { FlavourId } from '@/dictionaries';
 import {
   addPop,
+  boxSizes,
   canGoTo,
   changeSize,
   clearBox,
@@ -32,6 +33,7 @@ import {
   isFull,
   mixRest,
   popCounts,
+  popsCents,
   sizeUpAndAdd,
   stepForBox,
   takeOutPop,
@@ -40,10 +42,10 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import { boxLayerFiles } from '@/lib/box-art';
+import { boxArt, boxLayerFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
-  boxFullNote,
+  boxFullMessage,
   boxSummary,
   clearNote,
   didntOpenNote,
@@ -65,7 +67,7 @@ import type { PopSize } from '@/lib/pop-size';
 import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
-import { cents, slotChange, start, type State } from './box/state';
+import { slotChange, start, type State } from './box/state';
 import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
 
@@ -73,6 +75,15 @@ import './box/box.css';
     picture is in the page) */
 function preloadSize(size: BoxSize) {
   for (const src of boxLayerFiles(size)) new Image().src = src;
+}
+
+/** Every size's box picture and layers (about 25 KB a picture), fetched once, as the slider is about to be used (focus or a
+    pointer down), so a first fast drag on a slow network never shows pops without their tray */
+let warmed = false;
+function preloadAllSizes() {
+  if (warmed) return;
+  warmed = true;
+  for (const size of boxSizes) for (const src of [boxArt[size].picture, ...boxLayerFiles(size)]) new Image().src = src;
 }
 
 interface CommitOptions {
@@ -126,9 +137,9 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
-      const delta = cents(next.box) - cents(options.flashFrom ?? before.box);
+      const delta = popsCents(next.box) - popsCents(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
-        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the from-price then)
+        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the Classic price then)
         const flash =
           !options.remote && delta !== 0 && !isEmpty(next.box)
             ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }
@@ -243,7 +254,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const s = ref.current;
     const result = addPop(s.box, flavour, size);
     if (result.full) {
-      commit({ ...s, note: { kind: 'full', pop: { flavour, size } }, chooser: false }, { say: boxFullNote(s.box, t) });
+      commit({ ...s, note: { kind: 'full', pop: { flavour, size } }, chooser: false }, { say: boxFullMessage(s.box, t) });
       return;
     }
     commit(changed(s, result.box), { changed: true, say: popMessage(result.box, { flavour, size }, t, locale) });
@@ -489,6 +500,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           plusRef={setPlus}
           on={{
             size: resize,
+            warm: preloadAllSizes,
             toggleFlavour,
             shortcutSize: chooseShortcutSize,
             add,

@@ -161,8 +161,6 @@ export interface SizeChange {
   box: Box;
   /** The pops that no longer fit, newest first (empty unless the box got smaller) */
   removed: Pop[];
-  /** The box as it was, for Undo */
-  undo: Box;
 }
 
 /**
@@ -170,7 +168,7 @@ export interface SizeChange {
  * newest ones that no longer fit. Going bigger keeps every pop. The same size changes nothing (the very same box comes back).
  */
 export function changeSize(box: Box, size: BoxSize): SizeChange {
-  if (size === box.size) return { box, removed: [], undo: box };
+  if (size === box.size) return { box, removed: [] };
   const inOrder = box.order.map((slot) => box.slots[slot] as Pop);
   const kept = inOrder.slice(0, size);
   const slots = Array<Slot>(size).fill(null);
@@ -178,7 +176,6 @@ export function changeSize(box: Box, size: BoxSize): SizeChange {
   return {
     box: { size, slots, order: kept.map((_, i) => i) },
     removed: inOrder.slice(size).reverse(),
-    undo: box,
   };
 }
 
@@ -191,17 +188,16 @@ export function sizeUpAndAdd(box: Box, flavour: FlavourId, size: PopSize): Box |
 
 /* -- Shortcuts -- */
 
+/** A shortcut's new box. The box it was given is untouched (every change here is a new box), so it is the Undo snapshot. */
 export interface Shortcut {
   box: Box;
-  /** The box as it was, for Undo */
-  undo: Box;
 }
 
 /** "Fill the rest with…": every empty slot gets this flavour, in this pop size, in slot order */
 export function fillRest(box: Box, flavour: FlavourId, size: PopSize): Shortcut {
   let next = box;
   for (let slot = next.slots.indexOf(null); slot !== -1; slot = next.slots.indexOf(null)) next = place(next, slot, { flavour, size });
-  return { box: next, undo: box };
+  return { box: next };
 }
 
 /**
@@ -217,18 +213,18 @@ export function mixRest(box: Box, size: PopSize): Shortcut {
     counts[fewest] += 1;
     next = place(next, slot, { flavour: fewest, size });
   }
-  return { box: next, undo: box };
+  return { box: next };
 }
 
 /** "Clear": empties the box */
 export function clearBox(box: Box): Shortcut {
-  return { box: emptyBox(box.size), undo: box };
+  return { box: emptyBox(box.size) };
 }
 
 /* -- What is active when -- */
 
 export interface ActiveControls {
-  /** + and the size row tap (+ on a full box still shows the box-full note) */
+  /** + (on a full box it still answers, with the box-full note) */
   add: boolean;
   /** − per flavour and pop size: only with that pop in the box */
   takeOut: Record<FlavourId, Record<PopSize, boolean>>;

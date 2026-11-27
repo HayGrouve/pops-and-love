@@ -8,7 +8,6 @@ import {
   popCounts,
   popsCents,
   type ActiveControls,
-  type Box,
   type BoxSize,
   type PopCounts,
 } from '@/lib/box';
@@ -90,6 +89,8 @@ export interface StepFillProps {
   plusRef: (flavour: FlavourId, size: PopSize, button: HTMLButtonElement | null) => void;
   on: {
     size: (size: BoxSize) => void;
+    /** The slider is about to be used (focus, pointer down): fetch every size's pictures */
+    warm: () => void;
     toggleFlavour: (flavour: FlavourId) => void;
     shortcutSize: (size: PopSize) => void;
     add: (flavour: FlavourId, size: PopSize) => void;
@@ -125,7 +126,7 @@ export function StepFill(props: StepFillProps) {
   return (
     <div className="box__step box__fill" data-step-view="fill">
       <div className={`box__sizing${rise}`} ref={sizeRef} style={order(0)} data-rise="">
-        <SizeSlider box={box} t={t} onSize={on.size} />
+        <SizeSlider box={box} t={t} onSize={on.size} onWarm={on.warm} />
         {note}
       </div>
       <div className={`box__stage${rise}`} ref={stageRef} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
@@ -139,7 +140,6 @@ export function StepFill(props: StepFillProps) {
             <Flavour
               key={flavour}
               flavour={flavour}
-              box={box}
               t={t}
               locale={locale}
               counts={counts[flavour]}
@@ -198,7 +198,6 @@ const discScale: Record<PopSize, number> = { mini: 0.62, classic: 0.8, large: 1 
 
 interface FlavourProps {
   flavour: FlavourId;
-  box: Box;
   /** This flavour's pops in the box, by pop size, and what is active (StepFill works both out once) */
   counts: PopCounts[FlavourId];
   active: ActiveControls;
@@ -217,15 +216,15 @@ interface FlavourProps {
  * with the rose edge and shows its three pop sizes, each with its little disc, its price (and "sample price" beside a stand-in) and a
  * − count + stepper. Closed, it shows how many of it are in the box, and by pop size on the line under its name.
  */
-function Flavour({ flavour, box, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
+function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popSizes.reduce((sum, size) => sum + counts[size], 0);
-  const line = sizeCountLine(flavour, box, t);
+  const line = sizeCountLine(counts, t);
   const panel = `box-sizes-${flavour}`;
   return (
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
       {/* its name is the hidden text ("Raspberry, 3 in the box", starting with the visible name); what shows is drawn for the eyes */}
       <button type="button" className="box__flavourbtn" aria-expanded={open} aria-controls={panel} onClick={() => on.toggleFlavour(flavour)}>
-        <span className="sr-only">{flavourButtonName(flavour, box, t)}</span>
+        <span className="sr-only">{flavourButtonName(flavour, counts, t)}</span>
         <img className="box__disc" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
         <span className="box__name" aria-hidden="true">
           <span>{t.flavours.items[flavour].name}</span>
@@ -257,7 +256,12 @@ function Flavour({ flavour, box, counts, active, t, locale, open, plusRef, on, c
                 <span>{popSizeName(size, t)}</span>
                 <small>
                   {price}
-                  {sample && <SampleMark kind="price" t={t} />}
+                  {sample && (
+                    <>
+                      {' '}
+                      <SampleMark kind="price" t={t} />
+                    </>
+                  )}
                 </small>
               </p>
               <p className="box__count">

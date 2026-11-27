@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { flavourIds } from '../dictionaries';
-import { changeSize, emptyBox, mixRest, sizeUpAndAdd } from '../lib/box';
+import { changeSize, emptyBox, mixRest, popCounts, sizeUpAndAdd } from '../lib/box';
 import {
   addLabel,
-  boxFullNote,
+  boxFullMessage,
   boxLabel,
   clearNote,
   didntOpenNote,
@@ -161,7 +161,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
       await expect(live(page)).toHaveText(fillRestMessage(box, full, { flavour: 'raspberry', size: 'classic' }, t, locale)!);
 
       await plus(page, locale, 'lemon', 'mini').click({ force: true });
-      await expect(live(page)).toHaveText(boxFullNote(full, t));
+      await expect(live(page)).toHaveText(boxFullMessage(full, t));
       await section(page).locator('.box__note--full button').click();
       const after = sizeUpAndAdd(full, 'lemon', 'mini')!;
       await expect(live(page)).toHaveText(sizeUpMessage(after, mini('lemon'), t, locale));
@@ -263,7 +263,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
       const box = boxOf(12, 'raspberry', large('raspberry'), 'lemon');
       for (const flavour of flavourIds) {
         const button = flavourButton(page, flavour);
-        await expect(button).toHaveAccessibleName(flavourButtonName(flavour, box, t));
+        await expect(button).toHaveAccessibleName(flavourButtonName(flavour, popCounts(box)[flavour], t));
         await expect(button).toHaveAttribute('aria-controls', `box-sizes-${flavour}`);
       }
       await expect(section(page).locator('.box__flavourbtn[aria-expanded="true"]')).toHaveCount(1);
@@ -391,6 +391,18 @@ test.describe('semantics', { tag: '@desktop' }, () => {
 test.describe('phone, 360×740', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
+  test('the first screen: with the step bar at the top, the open flavour’s first + is clear of the pinned button', async ({ page }) => {
+    await openBox(page, 'en');
+    await page.evaluate(() => scrollTo({ top: document.querySelector('#box .box__steps')!.getBoundingClientRect().top + scrollY, behavior: 'instant' }));
+    const [plusButton, next] = await page.evaluate(() =>
+      [document.querySelectorAll('#box .box__flavour.is-open .box__count button')[1], document.querySelector('#box .box__next')!].map(
+        (el) => el.getBoundingClientRect().toJSON() as DOMRect,
+      ),
+    );
+    expect(plusButton.bottom).toBeLessThanOrEqual(next.top);
+    expect(plusButton.top).toBeGreaterThanOrEqual(0);
+  });
+
   test('the strip is aria-hidden with nothing focusable', async ({ page }) => {
     await openBox(page, 'en');
     const strip = section(page).locator('.box__strip');
@@ -417,6 +429,34 @@ test.describe('phone, 360×740', { tag: '@phone' }, () => {
       });
       expect(covered).toBeNull();
     }
+  });
+});
+
+/* -- Forced colours (Windows High Contrast), emulated in Chromium -- */
+test.describe('forced colours', { tag: '@desktop' }, () => {
+  test.use({ forcedColors: 'active' });
+
+  test('the chosen pop size is filled, not ringed, so the focus ring stays the only ring; the slider keeps an outline on focus', async ({
+    page,
+  }) => {
+    await openBox(page, 'en');
+    const classic = section(page).locator('.box__seg input[value="classic"]');
+    await classic.focus();
+    await page.keyboard.press('ArrowRight'); // moves the choice (and focus) to Large
+    const large = section(page).locator('.box__seg input[value="large"]');
+    await expect(large).toBeChecked();
+    const style = await large.evaluate((input) => {
+      const span = getComputedStyle(input.nextElementSibling!);
+      return { outline: span.outlineStyle, outlineWidth: span.outlineWidth, background: span.backgroundColor, adjust: span.forcedColorAdjust };
+    });
+    expect(style.adjust).toBe('none');
+    expect(style.outline).toBe('solid'); // the focus ring
+    expect(style.outlineWidth).toBe('3px');
+    const unchecked = await classic.evaluate((input) => getComputedStyle(input.nextElementSibling!).backgroundColor);
+    expect(style.background).not.toBe(unchecked);
+    await slider(page).focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await slider(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
   });
 });
 

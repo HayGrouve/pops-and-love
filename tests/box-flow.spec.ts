@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
 import { boxSizes, changeSize, emptyBox, mixRest, takeOutPop, type BoxSize } from '../lib/box';
-import { boxArt, popSrc } from '../lib/box-art';
+import { boxArt, boxLayerFiles, popSrc } from '../lib/box-art';
 import {
+  boxFullMessage,
   boxFullNote,
   boxLabel,
   boxSummary,
@@ -18,6 +19,7 @@ import {
   sizeName,
   sizeUpButton,
   stepHeading,
+  stripTally,
   tally,
   toGoLabel,
 } from '../lib/box-text';
@@ -73,7 +75,7 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       await expect(slider(page)).toHaveAttribute('aria-valuetext', sizeName(6, t));
       await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(6, t));
       await expect(tallyText(page)).toHaveText(tally(emptyBox(6), t, locale));
-      // the from-price is the owner's (a Classic): no sample marker
+      // the empty box's Classic price is the owner's: no sample marker
       await expect(section(page).locator('.box__stage .box__samplemark')).toHaveCount(0);
       await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
       await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(prices.confirmed ? 'live' : 'sample', t)!);
@@ -227,7 +229,7 @@ test.describe('a full box', () => {
     await expect(plus(page, 'en', 'lemon', 'large')).toBeFocused();
     const note = section(page).locator('.box__flavour').nth(flavourIds.indexOf('lemon')).locator('.box__note--full');
     await expect(note).toContainText(boxFullNote(full, t));
-    await expect(live(page)).toHaveText(boxFullNote(full, t));
+    await expect(live(page)).toHaveText(boxFullMessage(full, t));
     await expect(note.getByRole('button')).toHaveText(sizeUpButton(14, t));
     await note.getByRole('button').click();
     await expect(slider(page)).toHaveValue('14');
@@ -278,7 +280,7 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).getByRole('button', { name: t.box.shortcuts.clear }).click();
     await expect(live(page)).toHaveText(t.box.live.cleared.replace('{n}', '12'));
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
-    // no flash as the box empties: the tally shows the from-price then
+    // no flash as the box empties: the tally shows the Classic price then
     await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
     // no note with its own button: the bin's place is Undo now, until the box changes again, and a quiet line says what happened
     await expect(section(page).locator('.box__note')).toHaveCount(0);
@@ -353,7 +355,11 @@ test.describe('step bar', { tag: '@desktop' }, () => {
     await expect(stepButton(page, 2)).toHaveAttribute('aria-disabled', 'true');
     await stepButton(page, 2).click({ force: true });
     await expect(heading(page)).toHaveText(fillHeading('en'));
+    // the tabs keep their places as the count and then the box price arrive
+    const places = () => section(page).locator('.box__steps li').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
+    const before = await places();
     await fillWith(page, 'en', 'lemon');
+    expect(await places()).toEqual(before);
     // a full box: the tab goes there as "See your box" does
     await expect(stepButton(page, 2)).not.toHaveAttribute('aria-disabled');
     await stepButton(page, 2).click();
@@ -534,8 +540,31 @@ test.describe('no sideways scroll', { tag: '@phone' }, () => {
   }
 });
 
+test.describe('layout', { tag: '@desktop' }, () => {
+  test('the price line stays in one place across the column as the slider runs from 6 to 24; the box is centred over it', async ({
+    page,
+  }) => {
+    await openBox(page, 'en');
+    const centre = (sel: string) => section(page).locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2));
+    const line = await centre('.box__stage .box__tallyline');
+    for (const size of [6, 14, 24] as const) {
+      await setSize(page, size);
+      expect(await centre('.box__stage .box__tallyline'), String(size)).toBe(line);
+      expect(Math.abs((await centre('.box__stage > .boxpic:not(.boxpic--leaving)')) - line), String(size)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the pop size choice and the tools under it share one grid, edge for edge', async ({ page }) => {
+    await openBox(page, 'en');
+    const lefts = (sel: string) => section(page).locator(sel).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
+    expect(await lefts('.box__seg')).toEqual(await lefts('.box__shortcuts > button'));
+  });
+});
+
 test.describe('images', { tag: '@desktop' }, () => {
-  test('pops are fetched while the section is near the screen; only the box picture on show is fetched', async ({ page }) => {
+  test('pops are fetched while the section is near the screen; the box picture on show, then every size’s once the slider is about to be used', async ({
+    page,
+  }) => {
     const asked = new Set<string>();
     page.on('request', (request) => asked.add(new URL(request.url()).pathname));
     await openBox(page, 'en');
@@ -556,24 +585,47 @@ test.describe('images', { tag: '@desktop' }, () => {
     expect(asked.has(boxArt[6].picture)).toBe(true);
     expect(asked.has(boxArt[12].picture)).toBe(false);
     expect(asked.has(boxArt[24].picture)).toBe(false);
-    await setSize(page, 12);
-    await expect(bigBox(page).locator('.boxpic__plate')).toHaveJSProperty('complete', true);
-    expect(asked.has(boxArt[12].picture)).toBe(true);
-    expect(asked.has(boxArt[24].picture)).toBe(false);
+    // focus on the slider (or a pointer down on it): every size's picture and layers, so a fast first drag never waits on a tray
+    await slider(page).focus();
+    await expect.poll(() => boxSizes.filter((size) => !asked.has(boxArt[size].picture)).length).toBe(0);
+    await expect.poll(() => boxSizes.flatMap((size) => boxLayerFiles(size)).filter((src) => !asked.has(src)).length).toBe(0);
   });
 });
 
 test.describe('phone strip', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test('count, price and "so far"', async ({ page }) => {
-    const t = words('en');
+  test('the strip’s short tally: the count and the price, without the words', async ({ page }) => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry', 'lemon');
     const strip = section(page).locator('.box__strip');
     await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
     await expect(strip).toHaveAttribute('data-shown', '');
-    await expect(strip.locator('.box__tallytext')).toHaveText(tally(boxOf(6, 'raspberry', 'lemon'), t, 'en'));
+    const short = stripTally(boxOf(6, 'raspberry', 'lemon'), 'en');
+    await expect(strip.locator('.box__tallytext')).toHaveText(`${short.count} · ${short.price}`);
+  });
+
+  test('bg: the strip’s count and price stay on one line, a full 14 included', async ({ page }) => {
+    await openBox(page, 'bg');
+    await setSize(page, 14);
+    await fillWith(page, 'bg', 'raspberry');
+    const strip = section(page).locator('.box__strip');
+    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+    await expect(strip).toHaveAttribute('data-shown', '');
+    const text = strip.locator('.box__tallytext');
+    const lineHeight = await text.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('b')!).fontSize));
+    expect((await text.boundingBox())!.height).toBeLessThan(lineHeight * 1.6);
+  });
+
+  test('the price flash sits by the price line, clear of the box', async ({ page }) => {
+    await openBox(page, 'en');
+    await setSize(page, 8);
+    await fillWith(page, 'en', 'raspberry');
+    await setSize(page, 6);
+    const flash = section(page).locator('.box__stage .box__flash');
+    await expect(flash).toBeVisible();
+    const [f, pic] = [(await flash.boundingBox())!, (await bigBox(page).boundingBox())!];
+    expect(f.y).toBeGreaterThanOrEqual(pic.y + pic.height);
   });
 
   test('the box-full note shows in the strip only while the note itself is out of sight; scroll padding follows the strip', async ({
