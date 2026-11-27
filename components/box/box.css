@@ -253,7 +253,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__range:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
   /* what can't be pressed now reads as such: grey words and frame (Fill and Mix on a full box, Clear on an empty one, "See your
      box" and the "Your box" tab before the box is full, a − with none of its pop in) */
-  .box [aria-disabled=true]{color:GrayText;border-color:GrayText}
+  .box [aria-disabled=true],.box .btn[aria-disabled=true]{color:GrayText;border-color:GrayText}
   .box__steps button[aria-disabled=true]::after{border-color:GrayText}
   /* the chosen size filled with Highlight (not an outline), so the focus outline stays the only ring */
   .box__seg input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
