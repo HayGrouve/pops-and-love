@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
 import { boxSizes, changeSize, emptyBox, mixRest, takeOutPop, type BoxSize } from '../lib/box';
-import { boxArt, boxLayerFiles, popSrc, slotScale } from '../lib/box-art';
+import { boxArt, boxLayerFiles, popSrc } from '../lib/box-art';
 import {
   boxFullMessage,
   boxFullNote,
@@ -540,16 +540,17 @@ test.describe('the picture on a phone', { tag: '@desktop' }, () => {
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       const pic = bigBox(page);
-      await pic.scrollIntoViewIfNeeded();
+      // the box whole on the screen, so the phone's pinned strip (its own little raspberry pops) has slid away and covers none of it
+      await pic.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(section(page).locator('.box__strip')).not.toHaveAttribute('data-shown', '');
+      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       const { data, info } = await sharp(await pic.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       const scale = info.width / (x1 - x0); // device px of the screenshot per px of the picture
       const red: string[] = [];
       art.balls.forEach(([bx, by], slot) => {
         const cx = (bx - x0) * scale, cy = (by - y0) * scale;
-        // from just outside the lip to past where any pop could reach; a Classic's lip follows its pop's slot scale (lib/box-art.ts
-        // slotScale, up to about 2%), so the ring does too: on the smaller box a phone shows here, 2% is a whole device pixel
-        const k = slotScale[size][slot];
-        const r0 = art.ballR * 1.0 * k * scale, r1 = art.ballR * 1.12 * k * scale;
+        // from just outside the lip to past where any pop could reach
+        const r0 = art.ballR * 1.0 * scale, r1 = art.ballR * 1.12 * scale;
         for (let y = Math.floor(cy - r1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1); x <= cx + r1; x++) {
           const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
           if (d < r0 || d > r1 || x < 0 || y < 0 || x >= info.width || y >= info.height) continue;
