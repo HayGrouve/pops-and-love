@@ -165,9 +165,10 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
           const { r, clip } = art.pops[pop];
           const side = 2 * r * POP_SIDE_PER_BALL;
           const k = flat ? 1 : slotScale[size][slot];
-          // its clip circle (a Classic's lip, a Mini's own edge), in the pop's own frame: so no pop pixel shows past its lip at any
-          // size or pixel ratio (the lip's layer alone left a hairline of the pop's colour on a phone)
-          const clipPath = clip ? `circle(${pct((clip.follow ? clip.r : clip.r / k) / side)} at 50% 50%)` : undefined;
+          // its clip circle (a hair inside a Classic's own edge, a Mini's edge), in the pop's own frame: so no resampled pop pixel
+          // shows past its lip at any size or pixel ratio (the lip's layer alone left a hairline of the pop's colour on a phone). Set
+          // as --clip, which the stylesheet applies to the pop (box.css); a lifting copy has none and rises whole.
+          const clipVar: Vars = clip ? { '--clip': `circle(${pct((clip.follow ? clip.r : clip.r / k) / side)} at 50% 50%)` } : {};
           return (
             <img
               key={`pop-${key}`}
@@ -179,8 +180,8 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
               src={popSrc[flavour][popVariant(size, slot)]}
               style={
                 flat
-                  ? { ...square(size, slot, side), clipPath }
-                  : { ...square(size, slot, side), scale: String(k), clipPath, ...drop(slot).delay }
+                  ? { ...square(size, slot, side), ...clipVar }
+                  : { ...square(size, slot, side), scale: String(k), ...clipVar, ...drop(slot).delay }
               }
               alt=""
               decoding="async"

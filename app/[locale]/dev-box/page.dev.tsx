@@ -1,6 +1,6 @@
 import { BoxPicture, boxVars } from '@/components/BoxPicture';
 import { flavourIds } from '@/dictionaries';
-import { boxSizes, isBoxSize } from '@/lib/box';
+import { boxSizes, isBoxSize, staggerDelays } from '@/lib/box';
 import type { PopSize } from '@/lib/pop-size';
 import '@/components/box/box.css';
 
@@ -10,11 +10,13 @@ import '@/components/box/box.css';
  *   /en/dev-box                          every size, empty and filled
  *   /en/dev-box?size=14&fill=mcl         one size; fill: a letter per slot, cycled (m Mini, c Classic, l Large, . empty)
  *   &flavour=raspberry                   one flavour throughout (else the six in turn)
+ *   &drop=1                              every pop drops in on load, with the Fill stagger (to watch the drop frame by frame)
+ *   &paused=1                            and every layer's animation held at its start: set document.getAnimations()'s currentTime
  */
 const LETTER: Record<string, PopSize> = { m: 'mini', c: 'classic', l: 'large' };
 
-export default async function DevBox({ searchParams }: { searchParams: Promise<{ size?: string; fill?: string; flavour?: string }> }) {
-  const { size: s, fill = 'mcl', flavour } = await searchParams;
+export default async function DevBox({ searchParams }: { searchParams: Promise<{ size?: string; fill?: string; flavour?: string; drop?: string; paused?: string }> }) {
+  const { size: s, fill = 'mcl', flavour, drop, paused } = await searchParams;
   const one = Number(s);
   const sizes = isBoxSize(one) ? [one] : boxSizes;
   const slotsFor = (size: number, pattern: string) =>
@@ -23,8 +25,14 @@ export default async function DevBox({ searchParams }: { searchParams: Promise<{
       const f = flavourIds.find((id) => id === flavour) ?? flavourIds[(i * 7 + 3) % flavourIds.length];
       return pop ? { flavour: f, size: pop } : null;
     });
+  const dropsFor = (slots: readonly unknown[]) => {
+    const filled = slots.flatMap((p, i) => (p ? [i] : []));
+    const delays = staggerDelays(filled.length, 'drop');
+    return new Map(filled.map((slot, i) => [slot, delays[i]]));
+  };
   return (
     <main style={{ padding: '24px 16px 80px', display: 'grid', gap: 48, overflowX: 'clip' }}>
+      {paused ? <style>{'.boxpic img{animation-play-state:paused!important}'}</style> : null}
       {sizes.map((size) =>
         (isBoxSize(one) ? [fill] : ['.', fill]).map((pattern) => (
           <section key={`${size}-${pattern}`} data-dev-box={`${size}-${pattern === '.' ? 'empty' : 'filled'}`}>
@@ -38,7 +46,7 @@ export default async function DevBox({ searchParams }: { searchParams: Promise<{
                 margin: '0 auto',
               }}
             >
-              <BoxPicture size={size} slots={slotsFor(size, pattern)} />
+              <BoxPicture size={size} slots={slotsFor(size, pattern)} drops={drop ? dropsFor(slotsFor(size, pattern)) : undefined} />
             </div>
           </section>
         )),

@@ -124,6 +124,7 @@ const SHADOW_HALF = 2.6;                       // the Classic's shadow image rea
 const RIM_HALF = 1.1;                          // its rim image (and the Mini's) 1.1
 const CAST_HALF = 3.4;                         // the Large's cast shadow 3.4: it falls well down and to the right
 const CATCH_HIGH = 0.4;                        // cm: over the neighbours' holes the Large's shadow is caught this high (see largeCast)
+const CLASSIC_CLIP = 0.985;                    // a Classic pop is clipped a hair inside its own edge (see PopArt.clip)
 const LIP_BEVEL = 0.12;                        // cm: the rounded lip of each hole (BEV in box-picture.py)
 const MINI_RING = 0.85;                        // the Mini's ring keeps this much of the empty hole's lit floor (see miniRim)
 const MINI_WALL = 0.02;                        // linear: the hole's far wall, just under the lip, catching the sun round a Mini
@@ -841,7 +842,7 @@ async function makeBox(n) {
     pops: {
       mini: { r: r1(rM), clip: { r: r1(rM), follow: true }, shadow: null, rim: { src: files.miniRim.src, side: rs, follow: true }, cast: null },
       classic: {
-        r: r1(R), clip: { r: r1(lipIn + bev / 2), follow: false },
+        r: r1(R), clip: { r: r1(R * CLASSIC_CLIP), follow: true },
         shadow: { src: files.shadow.src, side, follow: false }, rim: { src: files.rim.src, side: rs, follow: false }, cast: null,
       },
       large: { r: r1(rL), clip: null, shadow: null, rim: null, cast: { src: files.largeCast.src, side: castSide, follow: true } },
@@ -934,9 +935,10 @@ export interface PopLayer {
 export interface PopArt {
   /** The pop's radius, px of the picture: its image is 2 * r * POP_SIDE_PER_BALL wide */
   r: number;
-  /** The pop is clipped to a circle of radius r (px of the picture) round its slot: a Classic to halfway over the lip, a Mini to its
-      own edge, where its rim takes over; \`follow\`: the radius takes the slot's scale too. Null: no clip (a Large). Without it, at
-      phone size a resampled pop's edge reached past the lip and showed as a hairline of its colour. */
+  /** The pop is clipped to a circle of radius r (px of the picture) round its slot: a Classic a hair inside its own edge, a Mini at
+      its edge, where its rim takes over; \`follow\`: the radius takes the slot's scale too. Null: no clip (a Large). Without it, at
+      phone size a resampled pop's edge reached past the lip and showed as a hairline of its colour. The clip is part of the ball,
+      so it never trims what shows of it, even mid-drop: it only stops the resampled edge, inside the lip's opaque band. */
   clip: { r: number; follow: boolean } | null;
   /** Layer 1, under every pop */
   shadow: PopLayer | null;
