@@ -82,8 +82,9 @@ function seen(el: Element) {
 }
 
 type Step = { id: GuideTarget; label: string };
-type Kind = 'words' | 'control' | 'frame';
-type Box = { top: number; bottom: number; left: number; right: number; air: number; kind: Kind };
+type Kind = 'words' | 'control' | 'frame' | 'card';
+/** `air` to keep at its sides, `airY` above and below it */
+type Box = { top: number; bottom: number; left: number; right: number; air: number; airY: number; kind: Kind };
 type Place = { lift: number; folded: boolean; faded: boolean };
 
 const never = () => () => {};
@@ -120,8 +121,23 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     let shown: number | null = null; // the target it last showed
     let peeking = 0;
     let place: Place = { lift: 0, folded: false, faded: false };
-    let rest = 0;
+    let rest = 0; // the timer until the page counts as at rest after the visitor's scroll (0: none running)
     let handScrolled = false; // the visitor has scrolled since its own last step
+    let interrupted = false; // the visitor took the page during its glide (a wheel, a finger, a press, a key)
+    let introduced = false; // it has shown itself once
+    let intro = 0;
+    const frames = new Set<number>(); // frames asked for, cancelled on clean up
+    const later = (fn: () => void) => {
+      const id = requestAnimationFrame(() => {
+        frames.delete(id);
+        fn();
+      });
+      frames.add(id);
+    };
+    const stopRest = () => {
+      clearTimeout(rest);
+      rest = 0;
+    };
 
     /** Its box at home (from its layout, so neither a lift nor its fade counts), and its widths: the arrow alone, with its label */
     function corner() {
@@ -137,8 +153,12 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
       const left = c.right - c.open - BUILDER;
       const right = c.right + BUILDER;
       const found: Box[] = [];
-      const add = (r: DOMRect | Box, air: number, kind: Kind) =>
-        r.right - r.left > 1 && r.bottom - r.top > 0 && r.right > left && r.left < right && found.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, air, kind });
+      const add = (r: DOMRect | Box, air: number, kind: Kind, airY = air) =>
+        r.right - r.left > 1 &&
+        r.bottom - r.top > 0 &&
+        r.right > left &&
+        r.left < right &&
+        found.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, air, airY, kind });
       for (const el of near) {
         if (!el.isConnected) continue;
         const box = el.getBoundingClientRect();
@@ -147,19 +167,24 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
           // the flavour card's frame line (its ::before, inset from the card's edge): a line to rest clear of, not across
           const inset = parseFloat(getComputedStyle(el, '::before').top) || 0;
           const line = { left: box.left + inset, right: box.right - inset };
-          add({ ...line, top: box.top + inset, bottom: box.top + inset + 1, air: 0, kind: 'frame' }, AIR, 'frame');
-          add({ ...line, top: box.bottom - inset - 1, bottom: box.bottom - inset, air: 0, kind: 'frame' }, AIR, 'frame');
+          add({ ...line, top: box.top + inset, bottom: box.top + inset + 1, air: 0, airY: 0, kind: 'frame' }, AIR, 'frame');
+          add({ ...line, top: box.bottom - inset - 1, bottom: box.bottom - inset, air: 0, airY: 0, kind: 'frame' }, AIR, 'frame');
+          add(box, 0, 'card'); // and the card itself: no long lift into the middle of it
           continue;
         }
         // a pop's ball in the flavour guide is pressed like the rest of its column (the whole column opens its bubble), so it
         // counts as part of what it shows there, not as a control of its own the guide could hide
         if (el.matches('.pops__btn')) add(box, AIR, 'words');
         else if (el.matches(CONTROLS)) add(box, el.closest('#box') ? BUILDER : AIR, 'control');
+        // a big display face's descenders and swashes (the italic g of "Something") reach above and below its tight line boxes:
+        // more air there (its sides keep AIR)
+        const size = parseFloat(getComputedStyle(el).fontSize) || 16;
+        const airY = AIR + (size > 28 ? 0.15 * size : 0);
         const range = document.createRange();
         for (const node of el.childNodes) {
           if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim()) continue;
           range.selectNodeContents(node);
-          for (const r of range.getClientRects()) add(r, AIR, 'words');
+          for (const r of range.getClientRects()) add(r, AIR, 'words', airY);
         }
       }
       return found;
@@ -171,19 +196,33 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
       for (const r of obs) {
         if (!kinds.includes(r.kind)) continue;
         const air = r.air + extra;
+        const airY = r.airY + extra;
         if (r.right + air <= left || r.left - air >= c.right) continue;
-        sum += Math.max(0, Math.min(c.bottom - lift + air, r.bottom) - Math.max(c.top - lift - air, r.top));
+        sum += Math.max(0, Math.min(c.bottom - lift + airY, r.bottom) - Math.max(c.top - lift - airY, r.top));
       }
       return sum;
     }
+    /** How much of the obstacles of these kinds it actually lies on (no air): the area, `width` wide and lifted by `lift` */
+    function covers(c: Corner, width: number, lift: number, obs: Box[], kinds: Kind[]) {
+      const left = c.right - width;
+      let area = 0;
+      for (const r of obs) {
+        if (!kinds.includes(r.kind)) continue;
+        const w = Math.min(c.right, r.right) - Math.max(left, r.left);
+        const h = Math.min(c.bottom - lift, r.bottom) - Math.max(c.top - lift, r.top);
+        if (w > 0 && h > 0) area += w * h;
+      }
+      return area;
+    }
     /** The lifts worth trying, up to `most`: none, and each just clearing the top of something under it */
     function lifts(c: Corner, obs: Box[], most: number) {
-      return [0, ...obs.map((r) => c.bottom + r.air - r.top).filter((l) => l > 0 && l <= most)].sort((a, b) => a - b);
+      return [0, ...obs.map((r) => c.bottom + r.airY - r.top).filter((l) => l > 0 && l <= most)].sort((a, b) => a - b);
     }
     /** Where it lands after its own step: clear of everything, preferring a fold to a long lift. Where nothing within reach
-        is clear, the arrow alone lies on words rather than on a control: at the place within reach where it covers least of
-        them; else, never on a control, at the nearest place up its edge clear of controls (the rare screen where a control
-        fills its corner, such as the box builder's cards on a phone on its side); else it fades where it stands. */
+        is clear, the arrow alone at the nearest place up its edge that is (keeping its air, never in the middle of the flavour
+        card); else it lies on words rather than on a control, at the place within reach where it touches the least of them;
+        else, never on a control, at the nearest place up its edge clear of controls (the rare screen where a control fills
+        its corner, such as the box builder's cards on a phone on its side); else it fades where it stands. */
     function landing(c: Corner, obs: Box[]): Place {
       const all: Kind[] = ['words', 'control', 'frame'];
       const most = LIFT_MOST();
@@ -196,9 +235,18 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
         const lift = fits(fold ? c.arrow : c.open, upTo);
         if (lift !== undefined) return { lift, folded: !compact.matches && fold, faded: false };
       }
+      // nothing clear within reach: the arrow alone at the nearest place up its edge clear of everything (not in the middle of
+      // the flavour card), such as the gap over a headline on a phone
+      const high = fits(c.arrow, c.top - AIR, [...all, 'card']);
+      if (high !== undefined) return { lift: high, folded, faded: false };
       const clearOfControls = lifts(c, obs, most).filter((l) => !overlap(c, c.arrow, l, obs, ['control', 'frame']));
       if (clearOfControls.length) {
-        const least = clearOfControls.reduce((a, b) => (overlap(c, c.arrow, b, obs, ['words']) < overlap(c, c.arrow, a, obs, ['words']) ? b : a));
+        // the place where it lies on the least of the words themselves, then keeps the most air from them; the lower first
+        const score = (l: number) => [covers(c, c.arrow, l, obs, ['words']), overlap(c, c.arrow, l, obs, ['words'])];
+        const least = clearOfControls.reduce((a, b) => {
+          const [sa, sb] = [score(a), score(b)];
+          return sb[0] < sa[0] || (sb[0] === sa[0] && sb[1] < sa[1]) ? b : a;
+        });
         return { lift: least, folded, faded: false };
       }
       const up = fits(c.arrow, c.top - AIR, ['control', 'frame']);
@@ -225,10 +273,9 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     function fade() {
       me.toggleAttribute('data-faded', place.faded || arrived);
     }
-    /** The label's own width, so that folding and opening shrink and grow it from its real width at once */
+    /** The label's own width again (a new window, new fonts): see measured() */
     function measureLabel() {
-      const label = me.querySelector<HTMLElement>('.guide__label');
-      if (label) label.style.setProperty('--w', `${label.scrollWidth}px`);
+      measured(me.querySelector<HTMLElement>('.guide__label'));
     }
     /** Finds its place, as its own step or the visitor's scroll allows */
     function find() {
@@ -236,19 +283,29 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
       const c = corner();
       const obs = obstacles(c);
       const want = handScrolled ? inPlace(c, obs) : landing(c, obs);
-      // its label, on a phone, opens only where it has room
+      me.dataset.placed = handScrolled ? 'hand' : 'step'; // which rule placed it (the tests read it)
+      // its label, opening for a moment, opens only where it has room: a phone's peek clear of words and controls; the first
+      // showing (its one chance to say what it is) clear of controls
       me.toggleAttribute('data-crowded', overlap(c, c.open, want.lift, obs, ['words', 'control']) > 0);
+      me.toggleAttribute('data-intro-crowded', overlap(c, c.open, want.lift, obs, ['control']) > 0);
       if (want.lift !== place.lift || want.folded !== place.folded || want.faded !== place.faded) stand(want);
     }
-    /** The visitor's scroll: home at once if lifted (eased), and nothing more until the page has rested */
+    /** The visitor's scroll: home at once if lifted (eased; and faded at once if home is on a control, rather than tappable
+        there until the page rests), and nothing more until the page has rested. data-rest marks the rest (the tests read it). */
     function scrolled() {
       if (gliding) return;
       handScrolled = true;
-      if (place.lift) stand({ ...place, lift: 0 });
+      me.removeAttribute('data-rest');
+      if (place.lift) {
+        const c = corner();
+        const covers = overlap(c, compact.matches || place.folded ? c.arrow : c.open, 0, obstacles(c), ['control']) > 0;
+        stand({ ...place, lift: 0, faded: place.faded || covers });
+      }
       clearTimeout(rest);
       rest = window.setTimeout(() => {
         rest = 0;
         find();
+        me.setAttribute('data-rest', '');
       }, REST);
     }
 
@@ -272,7 +329,12 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
         setPeek(true);
         clearTimeout(peeking);
         peeking = window.setTimeout(() => setPeek(false), PEEK);
-        requestAnimationFrame(measureLabel);
+        // and anywhere, the first time it shows (the first-time visitor's moment), folded or not: its label for a moment too
+        if (!introduced) {
+          introduced = true;
+          me.setAttribute('data-intro', '');
+          intro = window.setTimeout(() => me.removeAttribute('data-intro'), PEEK);
+        }
       }
     }
 
@@ -280,21 +342,20 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     function settled() {
       gliding = false;
       if (going >= 0 || document.activeElement === me) moved = true;
-      handScrolled = false;
+      handScrolled = interrupted; // a glide the visitor took over ends as their scroll: in place, no lift
+      interrupted = false;
       removeEventListener('scroll', waiting);
+      stopRest();
       // a frame later, once React has drawn the new label: then to its clear place at once
-      requestAnimationFrame(() => {
+      later(() => {
         sync();
-        requestAnimationFrame(() => {
-          measureLabel();
-          find();
-        });
+        later(find);
       });
       if (going >= 0 && said.current) {
         // where it went, said once the page has settled: the live region is emptied first, so the same words are said again
         const words = steps[going].label;
         said.current.textContent = '';
-        requestAnimationFrame(() => said.current && (said.current.textContent = words));
+        later(() => said.current && (said.current.textContent = words));
       }
       going = -1;
     }
@@ -305,7 +366,8 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     /** A glide begins: nothing changes until it is over */
     function begin() {
       gliding = true;
-      clearTimeout(rest);
+      interrupted = false;
+      stopRest();
       addEventListener('scroll', waiting, { passive: true });
       clearTimeout(settle);
       settle = window.setTimeout(settled, SETTLE + 400); // the glide's first frame is a frame away; no scroll at all: over
@@ -351,7 +413,7 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
           else end = e.intersectionRatio > 0.98 || (e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.bottom ?? innerHeight) + 2);
         }
         sync();
-        if (!hero) requestAnimationFrame(find);
+        if (!hero) later(find);
       },
       { threshold: [0, 0.5, 0.98, 1] },
     );
@@ -391,7 +453,7 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     if (main) added.observe(main, { childList: true, subtree: true });
     const netbar = new MutationObserver(() => {
       for (const el of document.querySelectorAll('.netbar__say')) band?.observe(el);
-      requestAnimationFrame(find); // the banner came or went: in place, at once
+      later(find); // the banner came or went: in place, at once
     });
     netbar.observe(document.body, { childList: true }); // the banner lives outside main
     for (const el of document.querySelectorAll('.netbar')) netbar.observe(el, { childList: true, subtree: true });
@@ -415,26 +477,38 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     // unless the visitor is scrolling (then at rest, as ever)
     const ended = (e: Event) => {
       if (e.target === me || e.target instanceof Element && me.contains(e.target)) return;
-      if (!rest) requestAnimationFrame(find);
+      if (!rest) later(find);
     };
     document.addEventListener('transitionend', ended, { passive: true });
     document.addEventListener('animationend', ended, { passive: true });
     // a glide by any other in-page link (the hero's button, the nav, the footer) is a step too, not the visitor's scroll: it
     // lands clear the same way
     const linked = (e: Event) => {
-      const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+      const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       const m = e as globalThis.MouseEvent;
       if (!a || a === me || m.button || m.metaKey || m.ctrlKey || m.shiftKey || m.altKey) return;
+      if (a.hash.length < 2 || !document.getElementById(decodeURIComponent(a.hash.slice(1)))) return; // a bare "#": no scroll
       begin();
     };
     document.addEventListener('click', linked, { capture: true });
+    // the visitor taking the page during its glide (PageEffects stops the glide for these too; an Enter on the guide itself
+    // is ignored, not a take-over)
+    const took = (e: Event) => {
+      if (!gliding) return;
+      if (e instanceof KeyboardEvent && e.key === 'Enter' && e.target instanceof Element && e.target.closest('.guide')) return;
+      interrupted = true;
+    };
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) addEventListener(type, took, { passive: true });
 
     return () => {
       clearTimeout(peeking);
       clearTimeout(settle);
       clearTimeout(rest);
       clearTimeout(adding);
+      clearTimeout(intro);
       cancelAnimationFrame(sizing);
+      frames.forEach(cancelAnimationFrame);
+      for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) removeEventListener(type, took);
       line.disconnect();
       screen.disconnect();
       band?.disconnect();
@@ -470,7 +544,7 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
         onKeyDown={(e) => handlers.current.key(e)}
         onFocus={() => handlers.current.focus()}
       >
-        <span className="guide__label" key={label}>
+        <span className="guide__label" key={label} ref={measured}>
           {label}
         </span>
         <Icon name="arrow-down" />
@@ -478,6 +552,12 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
       <p className="sr-only" aria-live="polite" ref={said}></p>
     </>
   );
+}
+
+/** The label's own width as --w, so that folding and opening shrink and grow it from its real width at once (a ref callback:
+    each new label is measured as it mounts) */
+function measured(label: HTMLElement | null) {
+  if (label) label.style.setProperty('--w', `${label.scrollWidth}px`);
 }
 
 /** Moves focus to a section without moving the page, as an in-page link leaves it (tabindex -1, so it can take focus) */

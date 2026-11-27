@@ -81,8 +81,10 @@ let craftOpening: (() => [number, number] | null) | null = null;
 function glide(signal: AbortSignal) {
   let frame = 0;
   const halt = (e?: Event) => {
-    // Enter or Space on the guide while its own glide goes on: the guide ignores the press, and the glide goes on too
-    if (e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('.guide')) return;
+    // Enter on the guide while its own glide goes on: the guide ignores the press (its click handler calls preventDefault,
+    // which this file's click listener below sees because React's listener, on the root inside the document, runs before a
+    // listener on the document itself), and the glide goes on too. Any other key (Space scrolls the page) stops it.
+    if (e instanceof KeyboardEvent && e.key === 'Enter' && e.target instanceof Element && e.target.closest('.guide')) return;
     cancelAnimationFrame(frame);
     delete document.documentElement.dataset.glide;
   };

@@ -710,8 +710,17 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 .guide:hover{border-color:var(--control-border)}
 .guide__label{--gap:10px;display:block;position:relative;top:1px;max-width:var(--w,14em);margin-right:var(--gap);overflow:hidden;padding-block:2px;transition:max-width .3s var(--ease),margin .3s var(--ease),opacity .3s var(--ease)} /* top: 1px, so its capitals sit level with the arrow */
 .guide .icon{width:18px;height:18px;color:var(--accent)}
-.guide[data-folded]{padding:0 12px}
+.guide[data-folded]:not(:focus-visible){padding:0 12px}
 .guide[data-folded]:not(:focus-visible) .guide__label{max-width:0;margin-right:0;opacity:0}
+/* Folded, its label still opens for a moment the first time it shows (data-intro, where that covers no control:
+   data-intro-crowded), and under
+   a mouse that rests on it, as on keyboard focus */
+.guide[data-folded][data-intro]:not([data-intro-crowded]){padding:0 13px 0 16px}
+.guide[data-folded][data-intro]:not([data-intro-crowded]) .guide__label{max-width:var(--w,14em);margin-right:var(--gap);opacity:1}
+@media (hover:hover) and (pointer:fine){
+  .guide[data-folded]:hover{padding:0 13px 0 16px}
+  .guide[data-folded]:hover .guide__label{max-width:var(--w,14em);margin-right:var(--gap);opacity:1}
+}
 @media (prefers-reduced-motion:no-preference){
   .guide__label{animation:guide-label .45s var(--ease) both}
   .guide .icon{transition:translate .35s var(--ease)}
@@ -719,11 +728,12 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .guide,.guide[data-shown],.guide[data-shown]:not([data-faded]){translate:0 calc(-1 * var(--lift,0px));transition-property:opacity,visibility,border-color}
+  .guide__label{transition:none} /* folding and opening at once too */
 }
 @keyframes guide-label{from{opacity:0;translate:0 5px}}
 @media (max-width:640px),(max-height:520px) and (orientation:landscape){ /* phones, upright or on their side */
   .guide{padding:0 12px;font-size:15px}
-  .guide:is(:not([data-peek]),[data-crowded]):not(:focus-visible) .guide__label{max-width:0;margin-right:0;opacity:0}
+  .guide:is(:not([data-peek]),[data-crowded]):not(:focus-visible):not([data-intro]:not([data-intro-crowded])) .guide__label{max-width:0;margin-right:0;opacity:0}
 }
 @media print{.guide{display:none}}
 

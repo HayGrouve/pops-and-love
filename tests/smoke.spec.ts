@@ -487,19 +487,77 @@ test('an Enter while the guide\'s own glide is still going is ignored: it never 
   test.skip(!!info.project.use.hasTouch || browserName !== 'chromium', 'the glide: desktop Chromium is enough');
   await page.goto('/en');
   await hydrated(page);
-  await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
+  await page.locator('.hero a.btn').click();
+  await expect(page).toHaveURL(/#flavours$/);
+  await stillFor(page, 20);
   const link = page.locator('.guide');
   await expect(link).toHaveAttribute('href', '#craft');
+  await toCraftPicturesIn(page);
+  // the slow glide's marker on the page, frame by frame, from before the first Enter until the page has been still a while
+  const marks = page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const seen: string[] = [document.documentElement.dataset.glide ?? 'none'];
+        let last = -1;
+        let still = 0;
+        let moved = false;
+        const start = scrollY;
+        const tick = () => {
+          const now = document.documentElement.dataset.glide ?? 'none';
+          if (now !== seen[seen.length - 1]) seen.push(now);
+          if (scrollY !== start) moved = true;
+          still = scrollY === last ? still + 1 : 0;
+          last = scrollY;
+          if (moved && still > 40) resolve(seen);
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
   await link.focus();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter'); // at once, the glide just begun
+  await page.waitForFunction(() => document.documentElement.dataset.glide === 'slow');
+  await page.keyboard.press('Enter'); // while it glides
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#craft$/);
-  await stillFor(page, 30);
+  // one slow glide, start to finish: not cut short by the presses, not started again
+  expect(await marks).toEqual(['none', 'slow', 'none']);
   await expect(page).toHaveURL(/#craft$/);
   await expect(link).toHaveAttribute('href', '#how');
   const landed = await page.locator('.craft').evaluate((s) => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).scrollMarginTop)));
   expect(landed).toBeLessThan(2);
+});
+
+/** The craft pictures asked for and in (so that a glide into the section goes slow): a scroll down to near it and back */
+async function toCraftPicturesIn(page: Page) {
+  const at = await page.evaluate(() => scrollY);
+  await page.locator('.craft__fig').evaluate((el) => {
+    let top = 0;
+    for (let box: HTMLElement | null = el as HTMLElement; box; box = box.offsetParent as HTMLElement | null) top += box.offsetTop;
+    scrollTo(0, top - 2 * innerHeight);
+  });
+  await expect.poll(() => page.evaluate(() => !!document.querySelector<HTMLImageElement>('.craft__lid')?.complete), { timeout: 10_000 }).toBe(true);
+  await page.evaluate((y) => scrollTo(0, y), at);
+  await stillFor(page, 20);
+}
+
+test('a glide by the guide that the visitor takes over ends as their scroll: the guide stays in place, not lifted', async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(!!info.project.use.hasTouch || browserName !== 'chromium', 'the wheel: desktop Chromium is enough');
+  await page.goto('/en');
+  await hydrated(page);
+  await page.locator('.hero a.btn').click();
+  await expect(page).toHaveURL(/#flavours$/);
+  await stillFor(page, 20);
+  const link = page.locator('.guide');
+  await expect(link).toHaveAttribute('data-placed', 'step'); // after a step: placed by the landing rule
+  await page.mouse.move(400, 300);
+  await link.click();
+  await page.mouse.wheel(0, 120); // the visitor takes the page mid-glide
+  await stillFor(page, 40);
+  await expect(link).toHaveAttribute('data-placed', 'hand');
+  expect(await link.evaluate((el) => parseFloat(el.style.getPropertyValue('--lift')) || 0)).toBe(0);
 });
 
 for (const [width, height] of [
@@ -557,7 +615,9 @@ for (const [width, height] of [
         await page.mouse.wheel(0, 100);
         await page.waitForTimeout(80);
       }
-      await page.waitForTimeout(900); // at rest: it may fold or fade in place, never move
+      // at rest (the guide marks it once the page has gone its rest time without a scroll, the wheel's smooth scroll included):
+      // it may fold or fade in place, never move
+      await expect(page.locator('.guide')).toHaveAttribute('data-rest', '', { timeout: 5000 });
       const at = await guideClashes(page);
       if (at.shown && !at.faded) {
         expect(at.controls, `on a control at ${await page.evaluate(() => Math.round(scrollY))}`).toEqual([]);
@@ -823,21 +883,36 @@ test('a page opened at #craft shows the open pop at once', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-craft-seen', /^(?: ?(?:1\.0000)?)+$/); // never closed, never hidden
 });
 
-test('a phone toolbar sliding away does not move the craft pop', async ({ page }) => {
+test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and moves nothing', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  await craftUntil(page, 0.3);
+  await craftAt(page, 1);
+  await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000');
+  await toCraft(page);
+  await page.evaluate(() => scrollBy(0, -0.25 * innerHeight)); // in the middle of the opening, the figure pinned
   const before = await craftRest(page);
+  expect(before).toBeGreaterThan(0.2);
+  expect(before).toBeLessThan(0.95);
   // What a toolbar does: the window grows by its height (innerHeight, and a resize event), the small viewport (100svh), which
-  // the run is measured against, stays as it was. A real change of the window's height would change that too.
-  await page.evaluate(() => {
+  // the stretch is measured against, stays as it was. Every scroll the page's own scripts ask for meanwhile is counted.
+  const at = await page.evaluate(() => {
+    const calls = { n: 0 };
+    for (const name of ['scrollTo', 'scrollBy', 'scroll'] as const) {
+      const real = window[name].bind(window) as (...args: unknown[]) => void;
+      (window as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
+        calls.n++;
+        real(...args);
+      };
+    }
+    (window as unknown as { scrollCalls: { n: number } }).scrollCalls = calls;
     const height = innerHeight + 70;
     Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => height });
     dispatchEvent(new Event('resize'));
+    return scrollY;
   });
   expect(Math.abs((await craftRest(page)) - before)).toBeLessThan(0.01);
-  await page.evaluate(() => scrollBy(0, 1)); // and it follows the scroll from there, without a jump
-  expect(Math.abs((await craftRest(page)) - before)).toBeLessThan(0.02);
+  expect(await stillFor(page, 10)).toBe(Math.round(at)); // the page where it was,
+  expect(await page.evaluate(() => (window as unknown as { scrollCalls: { n: number } }).scrollCalls.n)).toBe(0); // and no scroll asked for
 });
 
 test.describe('on a tall screen', () => {
@@ -1102,8 +1177,8 @@ test.describe('on a 390 by 844 phone', () => {
 test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', async ({
   page,
 }) => {
-  // A real resize: the small viewport (100svh) changes with it, unlike a phone's toolbar (see the toolbar test above, which
-  // leaves it as it was and the page where it is)
+  // A real resize: the small viewport (100svh) changes with it, unlike a phone's toolbar ("a phone toolbar sliding away inside
+  // the pinned stretch", above, leaves 100svh as it was, and so the page where it is)
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/en');
   await hydrated(page);
