@@ -706,9 +706,9 @@ function forgetBox() {
      rest. That stretch is the opening's pace: the slicing plays over the approach and most of the stretch, so it is slow and
      even, and it is complete with the figure centred, every label clear of the screen's edges. Only what fits is pinned: if
      the figure, or the grid beside it, is taller than the screen the section scrolls as it always did (below). --craft-top,
-     how far down the screen it stands, is written here. A new window width part of the way through the stretch (a rotation,
-     a resize) keeps the visitor as far through it, whatever the stretch and the pinned box have become (a new height alone,
-     a phone's toolbar, never scrolls the page); pinning or letting go
+     how far down the screen it stands, is written here. A new window part of the way through the stretch (a new width or
+     small-viewport height: a rotation, a resize) keeps the visitor as far through it, whatever the stretch and the pinned box
+     have become (a phone's toolbar, which leaves 100svh as it was, never scrolls the page); pinning or letting go
      later (the window no longer fits it, the scrub given up) keeps the pinned box where it stands on screen.
    - --p is where the page is scrolled to, nothing else. It leaves 0 once a good half of the ball has come up on to the
      screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 `done` of the way through
@@ -785,9 +785,11 @@ function craft(): Cleanup | void {
   let clock = 0;
   let sizing = 0;
   let requested = false; // the pictures have been asked for
+  let stale = false; // a new small-viewport height awaits its measure
   let span: [number, number] | null = null; // pinned: the scroll position it is pinned at, and the stretch
   let progress = NaN; // how far through the stretch the page was last scrolled (NaN: not in it)
-  let wide = 0; // the window's width the measure is for
+  let wide = 0; // the window's width the measure is for,
+  let small = 0; // and its small viewport's height (100svh, which a phone's toolbar does not change)
 
   const lid = document.createElement('img'); // its file is asked for in load()
   lid.className = 'craft__lid';
@@ -852,11 +854,14 @@ function craft(): Cleanup | void {
     const held = whole ? stage! : fig!; // the pinned box
     const tallness = whole ? grid : height;
     const place = !whole ? Math.max((tall - zone) / 2, TOP * tall) : alone ? (tall - grid) / 2 : Math.max((tall - height) / 2, TOP * tall);
-    // a new window since the last measure: a new width (a rotation, a resize). Not a new height alone: a phone's toolbar
-    // showing or hiding during a fling changes that, and a scroll then would stop the fling dead.
-    const fresh = wide !== innerWidth;
+    // a new window since the last measure: a new width, or a new small-viewport height (a rotation, a resize, a window flipped
+    // between upright and on its side). Not a phone's toolbar showing or hiding during a fling: that changes the window's
+    // height but not 100svh, and a scroll then would stop the fling dead.
+    const fresh = wide !== innerWidth || Math.abs(small - tall) > 1;
     const was = progress;
     wide = innerWidth;
+    small = tall;
+    stale = false;
     pin(tallness <= tall && place + zone <= tall ? (whole ? 'grid' : 'figure') : null, keep, place);
     if (section!.classList.contains('craft--pin')) {
       const holder = whole ? section! : runway!; // the box it is pinned in, the stretch after it
@@ -927,9 +932,10 @@ function craft(): Cleanup | void {
     frame = there ? 0 : requestAnimationFrame(update);
     fig!.style.setProperty('--p', p.toFixed(4));
   }
-  /** How far through the stretch the page is (only reading the scroll position; not while a new width awaits its measure) */
+  /** How far through the stretch the page is (only reading the scroll position; not while a new window awaits its measure:
+      the resize listener below marks one) */
   function track() {
-    if (!span || wide !== innerWidth) return;
+    if (!span || stale || wide !== innerWidth) return;
     const f = (scrollY - span[0]) / span[1];
     progress = f >= 0 && f <= 1 ? f : NaN;
   }
@@ -1082,6 +1088,7 @@ function craft(): Cleanup | void {
   addEventListener(
     'resize',
     () => {
+      if (Math.abs(probe.getBoundingClientRect().height - small) > 1) stale = true; // until measured: no tracking
       if (near && ready) return;
       cancelAnimationFrame(sizing);
       sizing = requestAnimationFrame(() => measure());

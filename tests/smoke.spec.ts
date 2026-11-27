@@ -1111,10 +1111,13 @@ test('a new window height part of the way through the pinned stretch keeps the v
   await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000');
   await toCraft(page);
   await page.evaluate(() => scrollBy(0, -0.25 * innerHeight)); // in the middle of the opening
-  const at = await stillFor(page, 10);
+  const before = await craftRest(page);
   for (const height of [784, 904, 844]) {
     await page.setViewportSize({ width: 390, height });
-    expect(await stillFor(page, 10), `at ${height}px tall`).toBe(at);
+    expect(Math.abs((await craftRest(page)) - before), `at ${height}px tall`).toBeLessThan(0.05);
+    const box = (await page.locator(craft.figure).boundingBox())!;
+    expect(box.y, `at ${height}px tall`).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(box.y + box.height / 2 - height / 2), `at ${height}px tall`).toBeLessThan(0.2 * height);
   }
 });
 
