@@ -84,6 +84,12 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__ticks li.is-current{color:var(--text)}
 .box__ticks li.is-current::before{background:var(--accent)}
 .box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
+/* Before hydration the server's sentence stands in for the builder: with scripts on it keeps the builder's height (the slider, the
+   flavours with Raspberry open, the tools; stacked, the step bar and the box too, a fifth of the screen), measured at 360 to 1920
+   wide, so landing on #box moves nothing below the section when the builder comes in. Without scripts, or in a browser that can't
+   tell (no `scripting` query), it is just the sentence. */
+@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:905px}}
+@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(1062px + 20vh)}}
 
 /* The box picture (BoxPicture): a wrapper the box's own size; the picture and its layers hang over it in percentages */
 .boxpic{position:relative;width:100%;aspect-ratio:var(--ratio);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}

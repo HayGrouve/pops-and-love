@@ -74,6 +74,11 @@ test.describe('an empty box’s price: the range of an all-Classic box, every po
     expect(formatPriceRange(6000, 6960, 'en')).toBe('€60.00–69.60');
   });
 
+  test('either order gives the lower first; a negative end is no price range', () => {
+    expect(formatPriceRange(1740, 1500, 'en')).toBe('€15.00–17.40');
+    expect(() => formatPriceRange(-100, 1500, 'en')).toThrow(RangeError);
+  });
+
   test('the same text without Intl.NumberFormat.prototype.formatRange (Firefox before 116 has none)', () => {
     const proto = Intl.NumberFormat.prototype as { formatRange?: unknown };
     const had = Object.getOwnPropertyDescriptor(proto, 'formatRange');

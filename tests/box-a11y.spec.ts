@@ -582,6 +582,21 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     ]);
   });
 
+  test('the layout switching (1280 → 800, a rotation or a zoom) moves the slider in the page and keeps its focus', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openBox(page, 'en');
+    await slider(page).focus();
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(section(page).locator('.box__fill > .box__sizing:first-child')).toHaveCount(1); // now first, as stacked
+    await expect(slider(page)).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(slider(page)).toHaveValue('8');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(slider(page)).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(slider(page)).toHaveValue('10');
+  });
+
   test('a flavour opens with Enter and Space; focus stays on its button', async ({ page }) => {
     await openBox(page, 'en');
     const lemon = flavourButton(page, 'lemon');

@@ -132,9 +132,11 @@ const NUMBER_PARTS = new Set(['integer', 'group', 'decimal', 'fraction', 'minusS
  * A range of money as the page shows it: en "€15.00–17.40", bg "15,00–17,40 €". Built from formatToParts, not formatRange (which
  * Firefox only has from 116, past the site's browserslist): the two numbers joined by an unspaced en dash, inside the currency and
  * literals exactly where the locale puts them for one amount, so every engine and Node give the same text. One price when both
- * ends are the same.
+ * ends are the same. For prices: both ends 0 or more (no sign handling), in either order (the lower is put first).
  */
-export function formatPriceRange(min: number, max: number, locale: Locale): string {
+export function formatPriceRange(a: number, b: number, locale: Locale): string {
+  const [min, max] = a <= b ? [a, b] : [b, a];
+  if (min < 0) throw new RangeError(`not a price range: ${a}, ${b}`);
   if (min === max) return formatPrice(min, locale);
   const nf = format(locale, false);
   const number = (cents: number) =>

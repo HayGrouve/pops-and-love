@@ -18,17 +18,37 @@ export const FOCUS_BACK_MS = 3000;
 /** The layout that stacks the fill step (phones and portrait tablets): the pinned strip and bottom button belong to it */
 export const STACKED = '(max-width: 899px)';
 
+/** The stacked layout's media query list: one for the page, made on first use (on the client) */
+let stackedQuery: MediaQueryList | null = null;
+const stackedList = () => (stackedQuery ??= matchMedia(STACKED));
+
+/** The id of the control that had focus when the layout last switched, if it is one the switch moves in the page (the slider) */
+let focusToRestore: string | null = null;
+/** Takes (and forgets) that id: components/box/Steps.tsx puts focus back on it once the moved control is in its new place */
+export function takeFocusToRestore(): string | null {
+  const id = focusToRestore;
+  focusToRestore = null;
+  return id;
+}
+
+const subscribeStacked = (change: () => void) => {
+  const query = stackedList();
+  const switched = () => {
+    // read before React moves the slider (useSyncExternalStore re-renders at once): a moved element loses focus
+    const id = document.activeElement?.id;
+    focusToRestore = id === 'box-size' ? id : null;
+    change();
+  };
+  query.addEventListener('change', switched);
+  return () => query.removeEventListener('change', switched);
+};
+
 /** Whether the stacked layout (STACKED) applies now, following the window as it changes; false on the server (the builder renders
     only after hydration) */
-const subscribeStacked = (change: () => void) => {
-  const query = matchMedia(STACKED);
-  query.addEventListener('change', change);
-  return () => query.removeEventListener('change', change);
-};
 export function useStacked() {
   return useSyncExternalStore(
     subscribeStacked,
-    () => matchMedia(STACKED).matches,
+    () => stackedList().matches,
     () => false,
   );
 }

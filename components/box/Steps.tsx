@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
-import type { CSSProperties, ReactNode, RefObject } from 'react';
+import { useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
   activeControls,
@@ -34,7 +34,7 @@ import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
 import { FullNote, SampleMark, Shortcuts, SizeSlider, Strip, Tally } from './parts';
-import { useStacked, type Rise } from './hooks';
+import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
 
@@ -58,13 +58,14 @@ function PriceNote({ text, mode, rise = '', i }: { text: string | null; mode: 's
 /** Without scripts (and until hydration): what a box holds in a sentence, the price line and "Turn on JavaScript…" (#27 item 19) */
 export function NoScriptBox({ t, priceNote, mode }: { t: BoxWords; priceNote: string | null; mode: 'sample' | 'live' }) {
   return (
-    <>
+    /* with scripts on, as tall as the builder about to replace it (box.css .box__waiting), so a landing on #box doesn't move */
+    <div className="box__waiting">
       <p className="box__sizesline">{t.box.sizesLine}</p>
       <PriceNote text={priceNote} mode={mode} />
       <noscript>
         <p className="box__noscript">{t.box.noScript}</p>
       </noscript>
-    </>
+    </div>
   );
 }
 
@@ -142,6 +143,11 @@ export function StepFill(props: StepFillProps) {
      flavours; side by side, the left column (the box, its price, its note) before the right (the slider, the flavours). The grid
      places them the same either way (box.css). */
   const stacked = useStacked();
+  // the slider moves in the page when the layout switches (a rotation, a zoom): if it had focus, it gets it back, where it is now
+  useLayoutEffect(() => {
+    const id = takeFocusToRestore();
+    if (id) document.getElementById(id)?.focus({ preventScroll: true });
+  }, [stacked]);
   const sizing = (
     <div className={`box__sizing${rise}`} ref={sizeRef} style={order(0)} data-rise="">
       <SizeSlider box={box} t={t} onSize={on.size} onWarm={on.warm} />
