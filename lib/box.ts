@@ -6,7 +6,7 @@ import { sumFlavourPrices } from '@/lib/prices';
  * earlier box is an exact Undo snapshot. Nothing here renders, reads the clock or touches storage.
  */
 
-export const boxSizes = [6, 12, 24] as const;
+export const boxSizes = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24] as const;
 export type BoxSize = (typeof boxSizes)[number];
 
 export function isBoxSize(value: unknown): value is BoxSize {

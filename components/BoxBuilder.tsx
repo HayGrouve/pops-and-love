@@ -39,7 +39,7 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import { boxArt } from '@/lib/box-art';
+import { boxLayerFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
   boxFullNote,
@@ -81,7 +81,7 @@ interface CommitOptions {
 
 /** The chosen size's shadow and lip pictures, fetched as the size is chosen so the first pop has them (its box picture is in the page) */
 function preloadSize(size: BoxSize) {
-  for (const src of [boxArt[size].shadow, boxArt[size].rim]) new Image().src = src;
+  for (const src of boxLayerFiles(size)) new Image().src = src;
 }
 
 export interface BoxBuilderProps {

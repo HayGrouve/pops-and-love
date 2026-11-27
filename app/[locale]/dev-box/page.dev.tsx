@@ -1,0 +1,48 @@
+import { BoxPicture, boxVars } from '@/components/BoxPicture';
+import { flavourIds } from '@/dictionaries';
+import { boxSizes, isBoxSize } from '@/lib/box';
+import type { PopSize } from '@/lib/pop-size';
+import '@/components/box/box.css';
+
+/*
+ * Development only (a .dev.tsx page: `next dev` builds it, production builds leave it out, see app/[locale]/dev-error): every box
+ * picture, empty or filled with a mix of flavours and pop sizes, to look at the pictures of lib/box-art.ts.
+ *   /en/dev-box                          every size, empty and filled
+ *   /en/dev-box?size=14&fill=mcl         one size; fill: a letter per slot, cycled (m Mini, c Classic, l Large, . empty)
+ *   &flavour=raspberry                   one flavour throughout (else the six in turn)
+ */
+const LETTER: Record<string, PopSize> = { m: 'mini', c: 'classic', l: 'large' };
+
+export default async function DevBox({ searchParams }: { searchParams: Promise<{ size?: string; fill?: string; flavour?: string }> }) {
+  const { size: s, fill = 'mcl', flavour } = await searchParams;
+  const one = Number(s);
+  const sizes = isBoxSize(one) ? [one] : boxSizes;
+  const slotsFor = (size: number, pattern: string) =>
+    Array.from({ length: size }, (_, i) => {
+      const pop = LETTER[pattern[i % pattern.length]];
+      const f = flavourIds.find((id) => id === flavour) ?? flavourIds[(i * 7 + 3) % flavourIds.length];
+      return pop ? { flavour: f, size: pop } : null;
+    });
+  return (
+    <main style={{ padding: '24px 16px 80px', display: 'grid', gap: 48, overflowX: 'clip' }}>
+      {sizes.map((size) =>
+        (isBoxSize(one) ? [fill] : ['.', fill]).map((pattern) => (
+          <section key={`${size}-${pattern}`} data-dev-box={`${size}-${pattern === '.' ? 'empty' : 'filled'}`}>
+            <p style={{ marginBottom: 12, color: 'var(--muted)' }}>
+              {size} {pattern === '.' ? 'empty' : `filled (${pattern})`}
+            </p>
+            <div
+              style={{
+                ...boxVars(size),
+                width: 'min(100%, var(--cols) * 150px, var(--ratio) * 56vh)',
+                margin: '0 auto',
+              }}
+            >
+              <BoxPicture size={size} slots={slotsFor(size, pattern)} />
+            </div>
+          </section>
+        )),
+      )}
+    </main>
+  );
+}

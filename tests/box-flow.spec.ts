@@ -357,8 +357,8 @@ test.describe('the picture', { tag: '@desktop' }, () => {
       const pic = section(page).locator('.box__stage .boxpic');
       const rect = (await pic.boundingBox())!;
       expect(rect.width / rect.height).toBeCloseTo((x1 - x0) / (y1 - y0), 2);
-      const ratio = { 6: 1.45, 12: 1.32, 24: 1.5 }[size];
-      expect(Math.abs(rect.width / rect.height - ratio)).toBeLessThan(0.04); // #25 measured "about": the 24 is 1.47
+      const ratio = ({ 6: 1.45, 12: 1.32, 24: 1.5 } as Partial<Record<BoxSize, number>>)[size];
+      if (ratio) expect(Math.abs(rect.width / rect.height - ratio)).toBeLessThan(0.04); // #25 measured "about": the 24 is 1.47
       for (const layer of ['pop', 'shadow', 'rim']) {
         const items = pic.locator(`.boxpic__${layer}`);
         await expect(items).toHaveCount(size - 2);

@@ -133,7 +133,7 @@ export function StepFill(props: StepFillProps) {
       <div className={`box__stage${rise}`} ref={stageRef} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
         <BoxPicture
           size={box.size}
-          slots={box.slots}
+          slots={box.slots.map((flavour) => flavour && { flavour, size: 'classic' as const })}
           label={boxLabel(box, t)}
           onSlot={on.tapSlot}
           drops={drops}
@@ -247,7 +247,7 @@ export function StepDone({ s, box, t, locale, priceNote, mode, summaryRef, note,
   return (
     <div className="box__step box__done" data-step-view="3" data-present={present ?? undefined}>
       <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
-        <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
+        <BoxPicture size={box.size} slots={box.slots.map((flavour) => flavour && { flavour, size: 'classic' as const })} label={boxLabel(box, t)} className="box__pic" />
         <p className="box__bigprice">{formatPrice(popsCents(box), locale)}</p>
         <PriceNote text={priceNote} mode={mode} />
       </div>

@@ -3,18 +3,21 @@
 import type { CSSProperties, MouseEvent, PointerEvent } from 'react';
 import type { FlavourId } from '@/dictionaries';
 import type { BoxSize } from '@/lib/box';
-import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale } from '@/lib/box-art';
+import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale, type PopLayer } from '@/lib/box-art';
+import type { PopSize } from '@/lib/pop-size';
 
 /*
  * Create your box: the box, drawn the way lib/box-art.ts says (#26 "Laying it out"). A wrapper the size of the box itself, the box
- * picture hung over it, then for each filled slot its shadow, its pop and the hole's lip over the pop, every layer in percentages of
- * the picture, so the box scales smoothly to any width. Empty slots get nothing: the hole shows through. Server-renderable (no
- * hooks); the builder (components/BoxBuilder.tsx) passes a slot handler for the fill step.
+ * picture hung over it, then for each filled slot the layers its pop size has (lib/box-art.ts `pops`): a Classic's shadow under
+ * every pop, the pops, the rims over them (a Classic's lip, a Mini's deep hole), and a Large's cast shadow over everything. Every
+ * layer is in percentages of the picture, so the box scales smoothly to any width. Empty slots get nothing: the hole shows
+ * through. Server-renderable (no hooks); the builder (components/BoxBuilder.tsx) passes a slot handler for the fill step.
  *
- * Every layer is one element per filled slot, keyed by slot and flavour and marked with data-slot, so the drop and lift (#30,
- * components/box/motion.ts) animate exactly that slot's pop, shadow and lip: a pop listed in `drops` carries data-drop and its
- * stagger delay for as long as it stays, so a later render never restarts its drop. The pop's per-slot size comes from CSS `scale`
- * (slotScale), never `transform`, which stays free for that motion (spec ruling 8).
+ * Every layer is one element per filled slot, keyed by slot, flavour and pop size and marked with data-slot, so the drop and lift
+ * (#30, components/box/motion.ts) animate exactly that slot's pop, shadow and lip: a Large's cast is a .boxpic__shadow too (it
+ * softens on hover and settles in on a drop like any shadow), only placed after the rims. A pop listed in `drops` carries data-drop
+ * and its stagger delay for as long as it stays, so a later render never restarts its drop. The pop's per-slot size comes from CSS
+ * `scale` (slotScale), never `transform`, which stays free for that motion (spec ruling 8).
  */
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -46,14 +49,24 @@ function square(size: BoxSize, slot: number, side: number): CSSProperties {
   };
 }
 
-/** Which slot a point on the box falls in (a pop's disc around its slot centre), or null. Coordinates relative to the wrapper. */
+/** A cast's clip to the tray's opening (lib/box-art.ts `opening`): CSS inset() of the square of `side` on slot `slot`, drawn at
+    CSS `scale` k (the clip is in the image's own frame, so it is scaled back) */
+function openingClip(size: BoxSize, slot: number, side: number, k: number): string {
+  const art = boxArt[size];
+  const [cx, cy] = art.balls[slot];
+  const [ox0, oy0, ox1, oy1] = art.opening;
+  const inset = (v: number) => pct(Math.max(0, side / 2 - v / k) / side);
+  return `inset(${inset(cy - oy0)} ${inset(ox1 - cx)} ${inset(oy1 - cy)} ${inset(cx - ox0)})`;
+}
+
+/** Which slot a point on the box falls in (a Large pop's disc around its slot centre: the biggest), or null. Coordinates relative to the wrapper. */
 export function slotAt(size: BoxSize, x: number, y: number, width: number, height: number): number | null {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
   const px = x0 + (x / width) * w;
   const py = y0 + (y / height) * h;
   let best: number | null = null;
-  let bestD = art.ballR * 1.08;
+  let bestD = Math.max(art.ballR * 1.08, art.pops.large.r); // a Large's whole disc, just under half the pitch
   art.balls.forEach(([cx, cy], i) => {
     const d = Math.hypot(px - cx, py - cy);
     if (d < bestD) {
@@ -66,7 +79,8 @@ export function slotAt(size: BoxSize, x: number, y: number, width: number, heigh
 
 interface BoxPictureProps {
   size: BoxSize;
-  slots: readonly (FlavourId | null)[];
+  /** One entry per slot, in slot order (row by row from the top left): its pop, or null for an empty slot */
+  slots: readonly ({ flavour: FlavourId; size: PopSize } | null)[];
   /** The box's label (#27: one role="img" that sums it up). Without one the picture is decoration (the strip). */
   label?: string;
   /** A pointer tap on a filled slot's pop (the fill step). Clicks from assistive technology (detail 0) never reach it. */
@@ -81,8 +95,7 @@ interface BoxPictureProps {
 export function BoxPicture({ size, slots, label, onSlot, flat, drops, className }: BoxPictureProps) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
-  const filled = slots.flatMap((flavour, slot) => (flavour ? [{ slot, flavour }] : []));
-  const popSide = 2 * art.ballR * POP_SIDE_PER_BALL;
+  const filled = slots.flatMap((pop, slot) => (pop ? [{ slot, ...pop, key: `${slot}-${pop.flavour}-${pop.size}` }] : []));
 
   function click(e: MouseEvent<HTMLDivElement>) {
     // a screen reader's double-tap on the picture clicks its centre with detail 0: it must take out no pop (#27 item 3)
@@ -93,7 +106,7 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
   }
 
   /** The hover hint (#30 item 3; the stylesheet shows it to a mouse or trackpad only): the pop under the pointer lifts in CSS
-      (:hover), and its shadow, a layer below every pop, is marked here to soften with it */
+      (:hover), and its shadow, a layer below every pop (a Large's above), is marked here to soften with it */
   function hover(e: PointerEvent<HTMLDivElement>, on: boolean) {
     const slot = (e.target as Element).closest?.('.boxpic__pop')?.getAttribute('data-slot');
     if (slot) e.currentTarget.querySelector(`.boxpic__shadow[data-slot="${slot}"]`)?.toggleAttribute('data-hover', on);
@@ -105,6 +118,32 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
     if (delay === undefined) return {};
     return { 'data-drop': '', delay: !flat && delay > 0 ? { animationDelay: `${delay}ms` } : undefined };
   };
+
+  /** One layer (shadow, rim or a Large's cast) for every filled slot whose pop size has it */
+  const layer = (which: 'shadow' | 'rim' | 'cast') =>
+    filled.flatMap(({ slot, size: pop, key }) => {
+      const l: PopLayer | null = art.pops[pop][which];
+      if (!l) return [];
+      const k = l.follow && !flat ? slotScale[size][slot] : 1;
+      return [
+        <img
+          key={`${which}-${key}`}
+          className={which === 'rim' ? 'boxpic__rim' : 'boxpic__shadow'}
+          data-slot={slot}
+          data-drop={drop(slot)['data-drop']}
+          src={l.src}
+          style={{
+            ...square(size, slot, l.side),
+            ...(k !== 1 ? { scale: String(k) } : {}),
+            ...(which === 'cast' ? { clipPath: openingClip(size, slot, l.side, k) } : {}),
+            ...drop(slot).delay,
+          }}
+          alt=""
+          decoding="async"
+          draggable={false}
+        />,
+      ];
+    });
 
   return (
     <div
@@ -121,50 +160,31 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
         style={{ left: pct(-x0 / w), top: pct(-y0 / h), width: pct(art.width / w), height: pct(art.height / h) }}
       >
         <img className="boxpic__plate" src={art.picture} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
-        {filled.map(({ slot, flavour }) => (
-          <img
-            key={`shadow-${slot}-${flavour}`}
-            className="boxpic__shadow"
-            data-slot={slot}
-            data-drop={drop(slot)['data-drop']}
-            src={art.shadow}
-            style={{ ...square(size, slot, art.shadowSide), ...drop(slot).delay }}
-            alt=""
-            decoding="async"
-            draggable={false}
-          />
-        ))}
-        {filled.map(({ slot, flavour }) => (
-          <img
-            key={`pop-${slot}-${flavour}`}
-            className="boxpic__pop"
-            data-slot={slot}
-            data-flavour={flavour}
-            data-drop={drop(slot)['data-drop']}
-            src={popSrc[flavour][popVariant(size, slot)]}
-            style={
-              flat
-                ? square(size, slot, popSide)
-                : { ...square(size, slot, popSide), scale: String(slotScale[size][slot]), ...drop(slot).delay }
-            }
-            alt=""
-            decoding="async"
-            draggable={false}
-          />
-        ))}
-        {filled.map(({ slot, flavour }) => (
-          <img
-            key={`rim-${slot}-${flavour}`}
-            className="boxpic__rim"
-            data-slot={slot}
-            data-drop={drop(slot)['data-drop']}
-            src={art.rim}
-            style={{ ...square(size, slot, art.rimSide), ...drop(slot).delay }}
-            alt=""
-            decoding="async"
-            draggable={false}
-          />
-        ))}
+        {layer('shadow')}
+        {filled.map(({ slot, flavour, size: pop, key }) => {
+          const side = 2 * art.pops[pop].r * POP_SIDE_PER_BALL;
+          return (
+            <img
+              key={`pop-${key}`}
+              className="boxpic__pop"
+              data-slot={slot}
+              data-flavour={flavour}
+              data-pop-size={pop}
+              data-drop={drop(slot)['data-drop']}
+              src={popSrc[flavour][popVariant(size, slot)]}
+              style={
+                flat
+                  ? square(size, slot, side)
+                  : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...drop(slot).delay }
+              }
+              alt=""
+              decoding="async"
+              draggable={false}
+            />
+          );
+        })}
+        {layer('rim')}
+        {layer('cast')}
       </div>
     </div>
   );
