@@ -69,7 +69,8 @@ let craftOpening: (() => [number, number] | null) | null = null;
    #section in the address so back, forward and copied links work. Only clicks glide: a link opened with a #section, or Tab to
    something off screen, lands at once. Focus moves to the section too, so a keyboard or screen reader user carries on from there;
    preventScroll keeps it from jumping ahead of the glide. The guide (components/Guide.tsx) is the exception: pressed from the
-   keyboard it keeps focus, so the next Enter goes on to the next section (and its Tab goes into the section it brought you to).
+   keyboard it keeps focus here, so the next Enter goes on to the next section; Guide.tsx then sends a Tab from it to the
+   section it brought you to.
    A glide by the guide down into or through the craft pop's opening (craftOpening) is the script's own instead of the
    browser's quick one, so that the slicing can be seen on the way: the page moves at about three screens a second elsewhere,
    and takes the opening itself in craftPin.glide, the speed changing smoothly over a quarter of a screen either side of it; it

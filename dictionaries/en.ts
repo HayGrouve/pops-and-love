@@ -30,7 +30,7 @@ export const en: Dictionary = {
       flavours: 'Flavours',
       craft: 'How it’s made',
       how: 'How to order',
-      box: 'Your box',
+      box: 'Build a box',
       order: 'Contact us',
     },
   },

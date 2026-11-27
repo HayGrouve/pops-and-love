@@ -33,7 +33,7 @@ export const bg: Dictionary = {
       flavours: 'Вкусове',
       craft: 'Как се правят',
       how: 'Как да поръчаш',
-      box: 'Твоята кутия',
+      box: 'Подреди си кутия',
       order: 'Свържи се с нас',
     },
   },
