@@ -61,17 +61,22 @@ function reveal(): Cleanup | void {
   };
 }
 
-/** While the craft figure is pinned, the stretch of scroll over which its pop opens (craft() sets it), for glide() to take slowly */
+/** While the craft figure is pinned and its pictures are in, the stretch of scroll over which its pop opens (craft() sets it),
+    for glide() to take slowly */
 let craftOpening: (() => [number, number] | null) | null = null;
 
 /* In-page links glide to their section (and jump when motion is reduced), landing where scroll-margin-top says, and put the
    #section in the address so back, forward and copied links work. Only clicks glide: a link opened with a #section, or Tab to
    something off screen, lands at once. Focus moves to the section too, so a keyboard or screen reader user carries on from there;
-   preventScroll keeps it from jumping ahead of the glide.
-   A glide that would cross the craft pop's opening (craftOpening) is the script's own instead of the browser's quick one, so
-   that the slicing can be seen on the way: the page moves at about three screens a second elsewhere, and takes the opening
-   itself in craftPin.glide, the speed changing smoothly over a quarter of a screen either side of it; it gathers speed at the
-   start and settles at the end. A wheel, a touch, a key or a press stops it where it is: the visitor always has the page. */
+   preventScroll keeps it from jumping ahead of the glide. The guide (components/Guide.tsx) is the exception: pressed from the
+   keyboard it keeps focus, so the next Enter goes on to the next section (and its Tab goes into the section it brought you to).
+   A glide by the guide down into or through the craft pop's opening (craftOpening) is the script's own instead of the
+   browser's quick one, so that the slicing can be seen on the way: the page moves at about three screens a second elsewhere,
+   and takes the opening itself in craftPin.glide, the speed changing smoothly over a quarter of a screen either side of it; it
+   gathers speed at the start and settles at the end, and lands where the section is then (the page above it may have moved on
+   the way). Every other glide keeps the browser's pace: the nav's and the footer's links, and anything going up the page. A
+   wheel, a touch, a key, a press, or the page moved by anything else (the scrollbar) stops it where it is: the visitor always
+   has the page. */
 function glide(signal: AbortSignal) {
   let frame = 0;
   const halt = () => cancelAnimationFrame(frame);
@@ -84,8 +89,8 @@ function glide(signal: AbortSignal) {
     return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
   }
 
-  /** Glides from here to `y`, slowly over [a, b] */
-  function slow(y: number, [a, b]: [number, number]) {
+  /** Glides from here to `t`, at `y`, slowly over [a, b] */
+  function slow(t: HTMLElement, y: number, [a, b]: [number, number]) {
     const y0 = scrollY;
     const screen = innerHeight;
     const fast = 1000 / (3 * screen); // ms per pixel elsewhere
@@ -120,7 +125,14 @@ function glide(signal: AbortSignal) {
       return total - ramp(length - t, down);
     };
     const t0 = performance.now();
+    let wrote = y0;
     const step = (now: number) => {
+      // moved by something else since the last frame (a scrollbar drag fires no press): the visitor has it
+      if (Math.abs(scrollY - wrote) > 2) return (frame = 0);
+      if (now - t0 >= length) {
+        scrollTo(0, landing(t)); // where it is now
+        return (frame = 0);
+      }
       const s = along(now - t0);
       let lo = 0;
       let hi = N;
@@ -131,7 +143,8 @@ function glide(signal: AbortSignal) {
       }
       const f = (lo + (at[hi] > at[lo] ? (s - at[lo]) / (at[hi] - at[lo]) : 0)) / N;
       scrollTo(0, y0 + (y - y0) * Math.min(1, f));
-      frame = now - t0 < length ? requestAnimationFrame(step) : 0;
+      wrote = scrollY;
+      frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
   }
@@ -145,13 +158,19 @@ function glide(signal: AbortSignal) {
       if (!t) return;
       e.preventDefault();
       halt();
-      const opening = reducedMotion() ? null : craftOpening?.() ?? null;
+      const guide = a.classList.contains('guide');
+      const opening = guide && !reducedMotion() ? craftOpening?.() ?? null : null;
       const y = landing(t);
-      if (opening && Math.min(scrollY, y) < opening[1] && Math.max(scrollY, y) > opening[0]) slow(y, opening);
+      if (opening && y > scrollY && scrollY < opening[1] && y > opening[0]) slow(t, y, opening);
       else t.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
       if (location.hash !== a.hash) history.pushState(history.state, '', a.hash);
       if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
-      t.focus({ preventScroll: true });
+      // the guide, from the keyboard: focus stays on it
+      let keyed = false;
+      try {
+        keyed = guide && a.matches(':focus-visible');
+      } catch {}
+      if (!keyed) t.focus({ preventScroll: true });
     },
     { signal },
   );

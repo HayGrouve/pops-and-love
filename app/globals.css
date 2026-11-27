@@ -692,16 +692,18 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 @media print{.netbar{display:none}}
 
 /* ===== The guide (components/Guide.tsx): the "next section" link at the bottom right. Not part of the prototype. =====
-   Quiet, so it never competes with the one rose button on each screen: a small dark tab in the card's tone, a hairline round it,
+   Quiet, so it never competes with the one rose button on each screen: a small solid tab a step lighter than the card, a
+   hairline round it and a ring of the page's colour outside that, so it reads as lying on top of whatever passes under it
+   (the flavour card's frame lines included), not tangled in it;
    the page's 5px corners, its label in the condensed face in capitals like the edge pages' labels, and the down arrow in the
    accent. It stands on the gutter, clear of the home indicator (safe area). It fades and drops a few pixels away where it has
    nowhere to go (data-shown off), and a new label rises into place. Phones (on their side too, where the pinned craft section's
    note reaches the corner) show the arrow alone, a 44px square, the label
    opening out beside it for a moment when the target changes (data-peek) and while it has keyboard focus. */
-.guide{position:fixed;z-index:6;right:var(--gutter);bottom:calc(clamp(16px,2.2 * var(--u),32px) + env(safe-area-inset-bottom));display:inline-flex;align-items:center;min-height:44px;padding:0 13px 0 16px;border:1px solid var(--hairline);background:rgba(42,20,32,.86);color:var(--text);font-family:var(--label);font-size:16px;font-weight:700;letter-spacing:.12em;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 18px 36px -18px rgba(8,2,5,.9);border-radius:var(--radius);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);opacity:0;visibility:hidden;translate:0 10px;transition:opacity .35s var(--ease),translate .45s var(--ease),visibility 0s linear .45s,border-color .25s,padding .4s var(--ease)}
+.guide{position:fixed;z-index:6;right:var(--gutter);bottom:calc(clamp(16px,2.2 * var(--u),32px) + env(safe-area-inset-bottom));display:inline-flex;align-items:center;min-height:44px;padding:0 13px 0 16px;border:1px solid rgba(244,230,223,.22);background:#341a28;color:var(--text);font-family:var(--label);font-size:16px;font-weight:700;letter-spacing:.12em;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 0 0 4px var(--bg),0 18px 36px -14px rgba(8,2,5,.95);border-radius:var(--radius);opacity:0;visibility:hidden;translate:0 10px;transition:opacity .35s var(--ease),translate .45s var(--ease),visibility 0s linear .45s,border-color .25s,padding .4s var(--ease)}
 .guide[data-shown]{opacity:1;visibility:visible;translate:none;transition-delay:0s}
 .guide:hover{border-color:var(--control-border)}
-.guide__label{display:block;max-width:14em;margin-right:10px;overflow:hidden;padding-block:2px;transition:max-width .45s var(--ease),margin .45s var(--ease),opacity .3s}
+.guide__label{display:block;position:relative;top:1px;max-width:14em;margin-right:10px;overflow:hidden;padding-block:2px;transition:max-width .45s var(--ease),margin .45s var(--ease),opacity .3s} /* top: 1px, so its capitals sit level with the arrow */
 .guide .icon{width:18px;height:18px;color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){
   .guide__label{animation:guide-label .45s var(--ease) both}

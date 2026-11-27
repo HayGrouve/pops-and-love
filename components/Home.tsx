@@ -477,14 +477,14 @@ export function Home({ locale }: { locale: Locale }) {
       <Header t={t} locale={locale} />
       <main id="main">
         <Hero t={t} />
+        {/* Fixed at the bottom right; here in the page, right after the hero, so that Tab reaches it next */}
+        <Guide next={t.guide.next} steps={guideTargets(mode).map((id) => ({ id, label: t.guide.labels[id] }))} />
         <FlavourGuide t={t} />
         <Craft t={t} />
         {/* How to order first, so the steps are read before the box: building it and sending it is the last step */}
         <HowToOrder t={t} mode={mode} />
         <BoxSection t={t} locale={locale} />
         <Close t={t} mode={mode} />
-        {/* fixed at the bottom right; in main, as the page's own way through it (and inside a landmark) */}
-        <Guide next={t.guide.next} steps={guideTargets(mode).map((id) => ({ id, label: t.guide.labels[id] }))} />
       </main>
       <Footer t={t} locale={locale} />
     </>
