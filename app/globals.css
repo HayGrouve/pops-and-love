@@ -477,7 +477,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
    section is as above. Reduced motion takes the pin away through the script, not through a query here, so that it can keep
    what is on screen where it is as it lets go. */
 @media screen{
-  .craft.craft--pin{scroll-margin-top:calc(var(--craft-top,0px) - var(--runway) * var(--done) * var(--vh))}
+  .craft.craft--pin{scroll-margin-top:calc(var(--craft-top,0px) - var(--runway) * var(--done) * var(--vh));overflow-anchor:none} /* the browser's scroll anchoring never picks anything in it: what stands still there is the script's to keep in place */
   .craft--pin[data-pin=grid] .craft__in{position:sticky;top:var(--craft-top,0px)}
   .craft--pin[data-pin=grid]::after{content:"";display:block;height:calc(var(--runway) * var(--vh))}
   .craft--pin[data-pin=figure] .craft__fig{position:sticky;top:var(--craft-top,0px)}

@@ -1003,6 +1003,21 @@ test.describe('on a 390 by 844 phone', () => {
   });
 });
 
+test('a new height alone (a phone\'s toolbar) part of the way through the pinned stretch never scrolls the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/en');
+  await hydrated(page);
+  await craftAt(page, 1);
+  await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000');
+  await toCraft(page);
+  await page.evaluate(() => scrollBy(0, -0.25 * innerHeight)); // in the middle of the opening
+  const at = await stillFor(page, 10);
+  for (const height of [784, 904, 844]) {
+    await page.setViewportSize({ width: 390, height });
+    expect(await stillFor(page, 10), `at ${height}px tall`).toBe(at);
+  }
+});
+
 test('a new window part of the way through the pinned stretch keeps the visitor as far through it', async ({ page }) => {
   for (const [from, to] of [
     [{ width: 390, height: 844 }, { width: 844, height: 390 }],

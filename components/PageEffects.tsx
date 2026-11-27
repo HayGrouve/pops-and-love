@@ -704,8 +704,9 @@ function forgetBox() {
      rest. That stretch is the opening's pace: the slicing plays over the approach and most of the stretch, so it is slow and
      even, and it is complete with the figure centred, every label clear of the screen's edges. Only what fits is pinned: if
      the figure, or the grid beside it, is taller than the screen the section scrolls as it always did (below). --craft-top,
-     how far down the screen it stands, is written here. A new window part of the way through the stretch (a rotation, a
-     resize) keeps the visitor as far through it, whatever the stretch and the pinned box have become; pinning or letting go
+     how far down the screen it stands, is written here. A new window width part of the way through the stretch (a rotation,
+     a resize) keeps the visitor as far through it, whatever the stretch and the pinned box have become (a new height alone,
+     a phone's toolbar, never scrolls the page); pinning or letting go
      later (the window no longer fits it, the scrub given up) keeps the pinned box where it stands on screen.
    - --p is where the page is scrolled to, nothing else. It leaves 0 once a good half of the ball has come up on to the
      screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 `done` of the way through
@@ -784,7 +785,7 @@ function craft(): Cleanup | void {
   let requested = false; // the pictures have been asked for
   let span: [number, number] | null = null; // pinned: the scroll position it is pinned at, and the stretch
   let progress = NaN; // how far through the stretch the page was last scrolled (NaN: not in it)
-  let size = ''; // the window the measure is for
+  let wide = 0; // the window's width the measure is for
 
   const lid = document.createElement('img'); // its file is asked for in load()
   lid.className = 'craft__lid';
@@ -849,9 +850,11 @@ function craft(): Cleanup | void {
     const held = whole ? stage! : fig!; // the pinned box
     const tallness = whole ? grid : height;
     const place = !whole ? Math.max((tall - zone) / 2, TOP * tall) : alone ? (tall - grid) / 2 : Math.max((tall - height) / 2, TOP * tall);
-    const fresh = size !== `${innerWidth}x${innerHeight}`; // a new window since the last measure
+    // a new window since the last measure: a new width (a rotation, a resize). Not a new height alone: a phone's toolbar
+    // showing or hiding during a fling changes that, and a scroll then would stop the fling dead.
+    const fresh = wide !== innerWidth;
     const was = progress;
-    size = `${innerWidth}x${innerHeight}`;
+    wide = innerWidth;
     pin(tallness <= tall && place + zone <= tall ? (whole ? 'grid' : 'figure') : null, keep, place);
     if (section!.classList.contains('craft--pin')) {
       const holder = whole ? section! : runway!; // the box it is pinned in, the stretch after it
@@ -922,9 +925,9 @@ function craft(): Cleanup | void {
     frame = there ? 0 : requestAnimationFrame(update);
     fig!.style.setProperty('--p', p.toFixed(4));
   }
-  /** How far through the stretch the page is (only reading the scroll position; not while a new window awaits its measure) */
+  /** How far through the stretch the page is (only reading the scroll position; not while a new width awaits its measure) */
   function track() {
-    if (!span || size !== `${innerWidth}x${innerHeight}`) return;
+    if (!span || wide !== innerWidth) return;
     const f = (scrollY - span[0]) / span[1];
     progress = f >= 0 && f <= 1 ? f : NaN;
   }
@@ -1047,21 +1050,30 @@ function craft(): Cleanup | void {
   // #section by itself only before then. Moved: a wheel, a touch, a key, a press, or a scroll of more than a quarter of a
   // screen that is not one of these landings (a scrollbar drag).
   if (hashed && later(hashed)) {
+    const watching = new AbortController(); // these listeners, until the page has loaded and its fonts have come
+    run.signal.addEventListener('abort', () => watching.abort());
+    const on = { passive: true, signal: watching.signal };
     let moved = false;
     let wrote = scrollY;
     const mine = () => (wrote = scrollY);
-    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
-      addEventListener(type, () => (moved = true), { once: true, passive: true, signal: run.signal });
-    addEventListener('scroll', () => Math.abs(scrollY - wrote) > innerHeight / 4 && (moved = true), { passive: true, signal: run.signal });
-    const settle = () =>
-      requestAnimationFrame(() => {
-        if (run.signal.aborted || moved || location.hash !== `#${hashed.id}` || !nearby(hashed)) return;
-        hashed.scrollIntoView({ behavior: 'instant' });
-        mine();
-      });
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) addEventListener(type, () => (moved = true), { ...on, once: true });
+    addEventListener('scroll', () => Math.abs(scrollY - wrote) > innerHeight / 4 && (moved = true), on);
+    const land = () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          if (!watching.signal.aborted && !moved && location.hash === `#${hashed.id}` && nearby(hashed)) {
+            hashed.scrollIntoView({ behavior: 'instant' });
+            mine();
+          }
+          resolve();
+        }),
+      );
     mine();
-    if (document.readyState !== 'complete') addEventListener('load', settle, { once: true, signal: run.signal });
-    document.fonts?.ready.then(settle);
+    const loaded =
+      document.readyState === 'complete'
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => addEventListener('load', () => land().then(resolve), { once: true, signal: watching.signal }));
+    Promise.all([loaded, (document.fonts?.ready ?? Promise.resolve()).then(land)]).then(() => watching.abort());
   }
   addEventListener('scroll', track, { passive: true, signal: run.signal });
   // the window's size decides the pin and its place even while the figure is far off (watch() takes over near it)
