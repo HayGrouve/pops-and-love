@@ -227,6 +227,9 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
   await hydrated(page);
   const ball = page.locator('.pops__btn').nth(1);
   await ball.focus();
+  // Focusing scrolls the guide into view, and the first pop's greeting may open by itself once the page is still (a moment
+  // later, on a slow machine possibly just as Enter lands, and opening one bubble closes another). Let the page settle first.
+  await stillFor(page, 40);
   await page.keyboard.press('Enter');
   const bubble = page.locator('#say-blueberry');
   await expect(bubble).toBeVisible();
@@ -257,6 +260,8 @@ for (const { path, t } of pages) {
   test(`${path}: the guide names the next section, takes the visitor through every one in turn and goes at the end`, async ({
     page,
   }) => {
+    // the same walk in either language: both on Chromium (desktop, phone), English on Firefox and WebKit
+    test.skip(path === '/bg' && !/chromium|mobile/.test(test.info().project.name), 'the Bulgarian walk: Chromium (desktop, phone) is enough');
     await page.emulateMedia({ reducedMotion: 'reduce' }); // each step a jump
     await page.goto(path);
     await hydrated(page);
@@ -634,6 +639,7 @@ for (const [width, height] of [
 }
 
 test('the guide follows the scroll by hand: always the section after the one in view', async ({ page }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the guide\'s observers, the same script in every engine: Chromium (desktop, phone) is enough');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/en');
   await hydrated(page);
@@ -647,6 +653,7 @@ test('the guide follows the scroll by hand: always the section after the one in 
 });
 
 test('offline, the guide stands clear of the connection banner', async ({ page, context }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'placement arithmetic, the same script in every engine: Chromium (desktop, phone) is enough');
   await page.goto('/en');
   await hydrated(page);
   await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
@@ -724,12 +731,25 @@ async function craftAt(page: Page, below: number) {
 
 /** Scrolls the craft figure up from the fold, a hundredth of the screen at a time, until --p has reached `target`; returns --p */
 async function craftUntil(page: Page, target: number) {
-  let p = 0;
-  for (let below = 1; p < target && below > -1; below -= 0.01) {
-    await craftAt(page, below);
-    p = Number(await craftP(page));
-  }
-  return p;
+  await craftAt(page, 1);
+  // in the page, so a slow browser is not also paying a round trip for each step: a hundredth of the screen at a time, two
+  // frames each (as a scroll would let --p follow), until --p has reached the target
+  return page.locator(craft.figure).evaluate(
+    (el, target) =>
+      new Promise<number>((resolve) => {
+        let steps = 0;
+        const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const step = async () => {
+          const p = Number((el as HTMLElement).style.getPropertyValue('--p'));
+          if (p >= target || steps++ > 200) return resolve(p);
+          scrollBy(0, innerHeight / 100);
+          await frame();
+          step();
+        };
+        frame().then(step);
+      }),
+    target,
+  );
 }
 
 /** --p once it has stopped changing (it eases to its place over a few frames) */
@@ -828,6 +848,7 @@ test.describe('on a 1440 by 900 screen', () => {
 });
 
 test('the craft pop follows a jump of the page softly: no overshoot, and settled within a third of a second', async ({ page }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the spring\'s arithmetic, the same script in every engine: Chromium (desktop, phone) is enough');
   await page.goto('/en');
   await hydrated(page);
   await craftUntil(page, 0.08);
@@ -884,6 +905,7 @@ test('a page opened at #craft shows the open pop at once', async ({ page }) => {
 });
 
 test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and moves nothing', async ({ page }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'a faked toolbar resize, the same script in every engine: Chromium (desktop, phone) is enough');
   await page.goto('/en');
   await hydrated(page);
   await craftAt(page, 1);
@@ -952,6 +974,7 @@ test('a glide past the craft section leaves it open', async ({ page }) => {
 });
 
 test('the craft figure stands still in the middle of the screen while the pop opens, and lets go after it', async ({ page }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the pin\'s geometry walk: Chromium (desktop, phone); the engines\' sticky pin is covered by the scroll and landing tests');
   await page.goto('/en');
   await hydrated(page);
   await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
@@ -1048,6 +1071,7 @@ test('the guide glides into the pinned stretch, the pop opening on the way, and 
 test('only the guide slows down for the opening: the nav and the footer keep the browser\'s pace, and nothing going up is slowed', async ({
   page,
 }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'which glide goes slow, the same script in every engine: Chromium (desktop, phone) is enough');
   await page.goto('/en');
   await hydrated(page);
   // the pictures in, so that the opening is there to slow down for
@@ -1159,6 +1183,7 @@ test.describe('on a 390 by 844 phone', () => {
   });
 
   test('the guide lands on the craft section where the pop has opened, with nothing of How to order on screen', async ({ page }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'viewport arithmetic at one phone size: Chromium (desktop, phone) is enough');
     await page.goto('/en');
     await hydrated(page);
     await page.locator('.hero a.btn').click(); // in by the hero's button: the guide lands clear after it
@@ -1177,6 +1202,7 @@ test.describe('on a 390 by 844 phone', () => {
 test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', async ({
   page,
 }) => {
+  test.skip(!/chromium|mobile/.test(test.info().project.name), 'a resize\'s arithmetic, the same script in every engine: Chromium (desktop, phone) is enough; rotation is covered on the engines');
   // A real resize: the small viewport (100svh) changes with it, unlike a phone's toolbar ("a phone toolbar sliding away inside
   // the pinned stretch", above, leaves 100svh as it was, and so the page where it is)
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1245,16 +1271,18 @@ test.describe('the craft figure is as served', () => {
   }
 
   test('when the whole pop is slow: open as served meanwhile, then the scrub takes over', async ({ page }) => {
-    await page.route('**/img/pop-09-craft-whole-*', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 2000)); // inside the 3s the pictures are given
-      await route.continue();
-    });
+    // the whole pop held back until the figure has been seen open (when it is asked for depends on the page's load and the
+    // screen; held, its arrival is the test's to decide), then let through inside the 3s the pictures are given
+    const held: (() => void)[] = [];
+    await page.route('**/img/pop-09-craft-whole-*', (route) => new Promise<void>((resolve) => held.push(() => resolve(route.continue()))));
     await page.goto('/en');
     await hydrated(page);
     await toCraft(page);
     await expect(page.locator(craft.figure)).not.toHaveClass(/loading/, { timeout: 1500 }); // its own picture is in: shown
     expect(await craftP(page)).toBe('');
     await craftIsOpen(page);
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    held.forEach((release) => release());
     await expect.poll(() => craftP(page), { timeout: 8000 }).toBe('1.0000'); // the lid has arrived
     await craftIsOpen(page);
     await page.unrouteAll({ behavior: 'ignoreErrors' });

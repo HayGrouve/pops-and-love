@@ -61,6 +61,14 @@ function reveal(): Cleanup | void {
   };
 }
 
+/** The scroll position at which `t` lands: its top at its scroll-margin-top, as an in-page link means it. Not the browser's own
+    scrollIntoView, which also honours the page's scroll padding: the box builder's, there to keep a focused control clear of
+    its pinned strip, which must not put every section a strip's height short of where it belongs. */
+function landing(t: HTMLElement) {
+  const y = t.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(t).scrollMarginTop);
+  return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
+}
+
 /** While the craft figure is pinned and its pictures are in or on their way, the stretch of scroll over which its pop opens
     (craft() sets it), for glide() to take slowly */
 let craftOpening: (() => [number, number] | null) | null = null;
@@ -90,12 +98,6 @@ function glide(signal: AbortSignal) {
   };
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) addEventListener(type, halt, { passive: true, signal });
   signal.addEventListener('abort', halt);
-
-  /** The scroll position at which `t` lands, as scrollIntoView would put it */
-  function landing(t: HTMLElement) {
-    const y = t.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(t).scrollMarginTop);
-    return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
-  }
 
   /** Glides from here to `t`, at `y`, slowly over [a, b] */
   function slow(t: HTMLElement, y: number, [a, b]: [number, number]) {
@@ -176,7 +178,7 @@ function glide(signal: AbortSignal) {
       const opening = guide && !reducedMotion() ? craftOpening?.() ?? null : null;
       const y = landing(t);
       if (opening && y > scrollY && scrollY < opening[1] && y > opening[0]) slow(t, y, opening);
-      else t.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+      else scrollTo({ top: y, behavior: reducedMotion() ? 'instant' : 'smooth' });
       if (location.hash !== a.hash) history.pushState(history.state, '', a.hash);
       if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
       // the guide, from the keyboard: focus stays on it
@@ -292,6 +294,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
         key = false;
       }
       focused = key ? ((e.target as Element).parentNode as HTMLElement) : null;
+      if (key) greeted = true; // the visitor got there first, by keyboard: no greeting opens under them
       sync();
     },
     { signal },
@@ -564,7 +567,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
   /* The greeting: the first pop's bubble opens by itself, once per page view, so it is plain that the pops talk. It waits until
      most of the guide is in view (as the hints do), with that pop's ball wholly on screen and room for most of the bubble under
      it, and for the page to be still for 0.45s, so it never opens mid-glide or mid-swipe and is placed where the guide comes to
-     rest. Not if a bubble is already open or the visitor has pressed on the pops first. It moves no focus, says nothing to the
+     rest. Not if a bubble is already open or the visitor has pressed on the pops, or reached a ball from the keyboard, first. It moves no focus, says nothing to the
      live region (a screen reader finds it from the ball, which reads as expanded), and doesn't count as the visitor finding the
      bubbles, so the hints may still follow once it is closed. Once closed (or scrolled away) it stays closed. */
   function greet() {
@@ -1042,24 +1045,28 @@ function craft(): Cleanup | void {
 
   if (fig.getBoundingClientRect().top >= innerHeight) fig.classList.add('loading');
   section.append(probe);
-  // Pinned from now, where it fits. A page opened at a #section (this one or one after it) has already been scrolled to it, or
-  // near it (a browser may have moved it a little since, as the fonts came): if it is there, it is landed again once the pin
-  // has moved it (#craft: on to the end of the stretch, the pop open). Any other place the page starts at is one the browser
-  // kept from a pinned page (a reload, back, forward: a whole stretch away from where the section is now), and stays as it is.
+  // Pinned from now, where it fits, which makes the page a stretch taller: a page that starts part of the way down is put where
+  // it belongs, now and again as it finishes loading and its fonts arrive (each a frame later, once laid out), unless the
+  // visitor has moved it meanwhile (a wheel, a touch, a key, a press; for a #section also a scroll of more than a quarter of a
+  // screen that is not one of these landings, a scrollbar drag).
+  // - Opened afresh at a #section (this one or one after it: a link from elsewhere, an address typed): the browser scrolled to
+  //   it, perhaps before the fonts and pictures above had settled, and before the pin; it is landed again (#craft: on to where
+  //   the pop has opened).
+  // - A reload, back or forward: where the page was left, which is kept in the history entry as the page is left (history.state,
+  //   beside Next's own; no storage of any kind). Browsers restore a scroll position their own way around the pin's new height
+  //   (WebKit adds it again, as anchoring would), so the kept one is put back exactly, for the same window width.
+  // The kind of navigation tells the two apart (a distance from the section would not: a slow page moves a long way as its
+  // fonts come in).
   const hashed = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  const nearby = (el: HTMLElement) => {
-    const y = el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el).scrollMarginTop);
-    return Math.abs(Math.min(Math.max(0, y), document.documentElement.scrollHeight - innerHeight) - scrollY) < innerHeight / 4;
-  };
+  const visit = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? 'navigate';
+  const afresh = visit === 'navigate' || visit === 'prerender';
   const later = (el: HTMLElement) => el === section || !!(section.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-  const reland = !!hashed && later(hashed) && nearby(hashed);
+  const state = (history.state ?? {}) as { craftY?: number; craftW?: number };
+  const keptY = !afresh && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
+  const target = afresh && hashed && later(hashed) ? () => landing(hashed) : keptY !== null ? () => keptY : null;
   measure(false);
-  if (reland && section.classList.contains('craft--pin')) hashed!.scrollIntoView({ behavior: 'instant' });
-  // and again as the page finishes loading and its fonts arrive (each a frame later, once the page has laid itself out), if
-  // the visitor has not moved it meanwhile: what comes in above may have moved it, under a browser that scrolls to the
-  // #section by itself only before then. Moved: a wheel, a touch, a key, a press, or a scroll of more than a quarter of a
-  // screen that is not one of these landings (a scrollbar drag).
-  if (hashed && later(hashed)) {
+  if (target && section.classList.contains('craft--pin')) scrollTo({ top: target(), behavior: 'instant' });
+  if (target) {
     const watching = new AbortController(); // these listeners, until the page has loaded and its fonts have come
     run.signal.addEventListener('abort', () => watching.abort());
     const on = { passive: true, signal: watching.signal };
@@ -1067,12 +1074,13 @@ function craft(): Cleanup | void {
     let wrote = scrollY;
     const mine = () => (wrote = scrollY);
     for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) addEventListener(type, () => (moved = true), { ...on, once: true });
-    addEventListener('scroll', () => Math.abs(scrollY - wrote) > innerHeight / 4 && (moved = true), on);
+    // (not for a kept place: there the browser's own restoring scrolls by a stretch, and is what is undone)
+    if (keptY === null) addEventListener('scroll', () => Math.abs(scrollY - wrote) > innerHeight / 4 && (moved = true), on);
     const land = () =>
       new Promise<void>((resolve) =>
         requestAnimationFrame(() => {
-          if (!watching.signal.aborted && !moved && location.hash === `#${hashed.id}` && nearby(hashed)) {
-            hashed.scrollIntoView({ behavior: 'instant' });
+          if (!watching.signal.aborted && !moved && (keptY !== null || location.hash === `#${hashed?.id}`)) {
+            scrollTo({ top: target(), behavior: 'instant' });
             mine();
           }
           resolve();
@@ -1081,10 +1089,22 @@ function craft(): Cleanup | void {
     mine();
     const loaded =
       document.readyState === 'complete'
-        ? Promise.resolve()
+        ? land()
         : new Promise<void>((resolve) => addEventListener('load', () => land().then(resolve), { once: true, signal: watching.signal }));
-    Promise.all([loaded, (document.fonts?.ready ?? Promise.resolve()).then(land)]).then(() => watching.abort());
+    // a browser restoring a reloaded page may do so again a little after its load: once more, a moment later
+    const after = () => new Promise<void>((resolve) => window.setTimeout(() => land().then(resolve), 300));
+    Promise.all([loaded.then(after), (document.fonts?.ready ?? Promise.resolve()).then(land)]).then(() => watching.abort());
   }
+  // where the page is, kept in its history entry as it is left (for a reload, back or forward: see above)
+  addEventListener(
+    'pagehide',
+    () => {
+      try {
+        history.replaceState({ ...(history.state ?? {}), craftY: Math.round(scrollY), craftW: innerWidth }, '');
+      } catch {}
+    },
+    { signal: run.signal },
+  );
   addEventListener('scroll', track, { passive: true, signal: run.signal });
   // the window's size decides the pin and its place even while the figure is far off (watch() takes over near it)
   addEventListener(
@@ -1104,7 +1124,7 @@ function craft(): Cleanup | void {
   };
   for (const observer of [seen, reached]) observer.observe(fig);
   // a figure already close (a page opened part of the way down) asks at once; the WAIT for its pictures may already be running
-  const close = fig.getBoundingClientRect().top < 2.5 * innerHeight && fig.getBoundingClientRect().bottom > -1.5 * innerHeight;
+  const close = fig.getBoundingClientRect().top < 2 * innerHeight && fig.getBoundingClientRect().bottom > -innerHeight;
   if (close || document.readyState === 'complete') ahead.observe(fig);
   else addEventListener('load', () => ahead.observe(fig), { once: true, signal: run.signal });
   still.addEventListener('change', () => still.matches && stop(), { signal: run.signal });
