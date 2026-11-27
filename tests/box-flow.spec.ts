@@ -571,11 +571,12 @@ test.describe('layout', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await setSize(page, 12);
     await fillWith(page, 'en', 'lemon');
-    const list = section(page).locator('.box__flavours');
-    const before = (await list.boundingBox())!.y;
+    // where the list starts on the page (not on the screen: a key press on the slider may scroll it)
+    const listTop = () => section(page).locator('.box__flavours').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+    const before = await listTop();
     await setSize(page, 6);
     await expect(section(page).locator('.box__stage > .box__note')).toBeVisible();
-    expect(Math.round((await list.boundingBox())!.y)).toBe(Math.round(before));
+    expect(await listTop()).toBe(before);
   });
 
   for (const width of [360, 1024, 1440]) {
