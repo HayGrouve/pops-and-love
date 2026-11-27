@@ -264,10 +264,10 @@ for (const { path, t } of pages) {
     const link = page.locator('.guide');
     // on the first screen the hero's button is the one way in: the guide waits until it has gone
     await expect(link).toHaveAttribute('href', '#flavours');
-    await expect(link).toBeHidden();
+    await expect(link).not.toHaveAttribute('data-shown');
     await pastHeroButton(page);
     // by then the flavour guide may be in view already (a wide screen): the guide starts from wherever the page is
-    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('data-shown', '');
     const first = ids.indexOf((await link.getAttribute('href'))!.slice(1) as GuideTarget);
     expect(first).toBeGreaterThanOrEqual(0);
     expect(first).toBeLessThanOrEqual(1);
@@ -282,22 +282,23 @@ for (const { path, t } of pages) {
       await expect(link).toContainText(label, { useInnerText: false });
       // where the guide would sit on something (the box builder, the call section's button) it steps aside; the visitor
       // scrolls on by hand there
-      if (await link.isVisible()) {
+      if ((await link.getAttribute('data-shown')) === '') {
         await link.click();
         await expect(page).toHaveURL(new RegExp(`#${id}$`));
       } else {
-        await expect(link).not.toHaveAttribute('data-shown');
         await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView());
       }
       if (i < ids.length - 1) await expect(page.locator(`#${id}`)).toBeInViewport();
     }
-    // the call section: nowhere further to go
+    // the call section: nowhere further to go, and out of the tab order
+    await expect(link).toHaveAttribute('data-gone', '');
     await expect(link).toBeHidden();
+    await expect(link).toHaveAttribute('tabindex', '-1');
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     await expect(link).toBeHidden();
     // and back up past the hero it starts over
     await pastHeroButton(page);
-    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('data-shown', '');
     await expect(link).toHaveAttribute('href', `#${ids[first]}`);
   });
 }
@@ -307,72 +308,127 @@ async function pastHeroButton(page: Page) {
   await page.locator('.hero__cta').evaluate((el) => scrollTo(0, el.getBoundingClientRect().bottom + scrollY + 1));
 }
 
-test('the guide is reached by Tab right after the hero, and from the keyboard it keeps focus, section after section', async ({
+/** From the top of the page by keyboard alone: Tab from the hero's button to the guide, then Enter after Enter. After each
+    one, focus has stayed on the guide the whole way (sampled every frame until the page has settled), it names the next
+    section, and the live region says where it went. At the call section it goes, and focus goes to the section. */
+async function keyboardWalk(page: Page) {
+  const link = page.locator('.guide');
+  const ids = ['flavours', 'craft', 'how', ...((await page.locator('#box').count()) ? ['box'] : []), 'order'] as GuideTarget[];
+  await page.locator('.hero a.btn').focus(); // on screen, at the top
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  await expect(link).toBeVisible(); // stepped aside under the hero's button, but shown while it has focus
+  await expect(link).toHaveAttribute('href', '#flavours');
+  for (const [i, id] of ids.entries()) {
+    await expect(link).toHaveAttribute('href', `#${id}`);
+    // Enter, then focus watched every frame until the page has been still for half a second (armed first)
+    const watched = page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const seen: string[] = [];
+          let last = -1;
+          let still = 0;
+          const tick = () => {
+            const el = document.activeElement;
+            if (!el?.classList.contains('guide')) seen.push(el?.id || String(el?.className) || el?.localName || 'none');
+            still = scrollY === last ? still + 1 : 0;
+            last = scrollY;
+            if (still > 30) resolve(seen);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`#${id}$`), { timeout: 10_000 });
+    const last = i === ids.length - 1;
+    if (!last) {
+      expect(await watched, `focus left the guide on the way to #${id}`).toEqual([]);
+      await expect(link).toBeFocused();
+      await expect(link).toHaveAttribute('aria-label', /./);
+      await expect(link).toHaveAttribute('href', `#${ids[i + 1]}`, { timeout: 10_000 });
+    } else {
+      await watched;
+      // nowhere further: focus goes to the section in view
+      await expect(link).toHaveAttribute('data-gone', '');
+      await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('order');
+    }
+    await expect(page.locator('.guide + [aria-live]')).toHaveText(en.guide.labels[id]);
+  }
+}
+
+test('from the top, Tab after the hero\'s button reaches the guide, and Enter takes the keyboard through every section', async ({
   page,
 }, info) => {
   test.skip(!!info.project.use.hasTouch, 'no keyboard on the phone');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/en');
   await hydrated(page);
-  const link = page.locator('.guide');
-  const withBox = (await page.locator('#box').count()) > 0;
-  await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
-  await expect(link).toBeVisible();
-  // Tab from the hero's button (focused where it is, off screen) comes to the guide next
-  await page.locator('.hero a.btn').evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
-  await page.keyboard.press('Tab');
-  await expect(link).toBeFocused();
-  // Enter goes on, and focus stays for the next Enter
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#craft$/);
-  await expect(link).toBeFocused();
-  await expect(link).toHaveAttribute('aria-label', en.guide.next.replace('{label}', en.guide.labels.how));
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#how$/);
-  await expect(link).toBeFocused();
-  // Tab goes into the section it brought the visitor to
-  await page.keyboard.press('Tab');
-  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#how'))).toBe(true);
-  // and where it goes away with focus on it, focus goes to the section in view
-  if (withBox) {
-    await toCraft(page);
-    await expect(link).toBeVisible();
-    await link.focus();
-    await page.locator('#box').evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2));
-    await expect(link).toBeHidden();
-    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('how');
-  }
+  await keyboardWalk(page);
 });
 
-test('the guide never sits on the box builder, the craft note or the call section\'s button: a walk down the page', async ({ page }) => {
+for (const [width, height] of [
+  [1024, 768],
+  [1440, 900],
+] as const) {
+  test(`at ${width} by ${height}, with motion, the keyboard keeps focus on the guide through every glide`, async ({ page, browserName }, info) => {
+    test.skip(!!info.project.use.hasTouch || browserName !== 'chromium', 'the glides: desktop Chromium is enough');
+    await page.setViewportSize({ width, height });
+    await page.goto('/en');
+    await hydrated(page);
+    await keyboardWalk(page);
+  });
+}
+
+test('the guide never sits on the box builder, the craft note\'s words or the call section\'s button: a walk down the page', async ({
+  page,
+}) => {
   for (const [width, height, path] of [
     [844, 390, '/bg'],
+    [390, 844, '/bg'],
     [390, 844, '/en'],
     [1280, 720, '/en'],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(path);
     await hydrated(page);
-    const clashes = await page.evaluate(async () => {
+    const walk = await page.evaluate(async () => {
       const guide = document.querySelector<HTMLElement>('.guide')!;
+      const parts = (el: Element) => {
+        if (el.matches('.craft__note')) {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return [...range.getClientRects()];
+        }
+        if (el.matches('#box')) return [el.getBoundingClientRect()];
+        return [...el.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+      };
       const avoid = [...document.querySelectorAll('#box, .craft__note, .close__cta, .close__links')];
       const found: string[] = [];
-      const wait = () => new Promise((resolve) => setTimeout(resolve, 250));
+      let shownInCraft = 0;
+      const frames = (n: number) => new Promise<void>((resolve) => {
+        const tick = () => (--n <= 0 ? resolve() : requestAnimationFrame(tick));
+        requestAnimationFrame(tick);
+      });
       for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 3) {
         scrollTo(0, y);
-        await wait();
+        await frames(4); // the observers have had their say
         if (!guide.hasAttribute('data-shown')) continue;
-        // where it stands without its fade's few pixels, with its label as drawn
         const g = guide.getBoundingClientRect();
-        const top = guide.offsetTop;
-        for (const el of avoid) {
-          const r = el.getBoundingClientRect();
-          if (r.left < g.right && r.right > g.left && r.top < top + g.height && r.bottom > top) found.push(`${Math.round(scrollY)}: ${el.className || el.id}`);
-        }
+        const top = guide.offsetTop; // where it stands, without its fade's few pixels
+        const craft = document.querySelector('.craft')!.getBoundingClientRect();
+        if (craft.top < 0 && craft.bottom > innerHeight) shownInCraft++;
+        for (const el of avoid)
+          for (const r of parts(el))
+            if (r.width && r.left < g.right && r.right > g.left && r.top < top + g.height && r.bottom > top)
+              found.push(`${Math.round(scrollY)}: ${el.className || el.id}`);
       }
-      return found;
+      return { found, shownInCraft };
     });
-    expect(clashes, `${width}x${height} ${path}`).toEqual([]);
+    expect(walk.found, `${width}x${height} ${path}`).toEqual([]);
+    // and where the note's words leave its corner free, it shows over the pinned craft section (the note's block alone would
+    // have hidden it there)
+    if (width === 390) expect(walk.shownInCraft, `${width}x${height} ${path}`).toBeGreaterThan(0);
   }
 });
 
@@ -387,11 +443,12 @@ test('the guide follows the scroll by hand, and steps aside for the box builder'
   await page.locator('#craft').evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 0.2 * innerHeight));
   await expect(link).toHaveAttribute('href', '#how');
   if (!withBox) return;
-  // the builder's area across the guide's corner: the guide is gone, and out of the tab order
+  // the builder's area across the guide's corner: it steps aside (still in the tab order: it shows again on keyboard focus)
   const box = page.locator('.box__in');
   await box.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight / 2));
-  await expect(link).toBeHidden();
-  await expect(link).toHaveAttribute('tabindex', '-1');
+  await expect(link).not.toHaveAttribute('data-shown');
+  await expect(link).toHaveCSS('opacity', '0');
+  await expect(link).toHaveCSS('pointer-events', 'none');
 });
 
 test('without scripts there is no guide, and the hero still goes to the flavours', async ({ browser }) => {
