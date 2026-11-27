@@ -688,11 +688,13 @@ function forgetBox() {
    and writes one number on the figure, --p, from which the stylesheet draws everything: how far the lid has swung, how much of
    each callout is there.
    - The figure is pinned (.craft--pin, "Craft, pinned" in the CSS): once it has come up to the middle of the screen it stands
-     still there, beside its heading or (stacked) on its own, while the page scrolls on under it for lib/craft.ts's CRAFT_RUNWAY
-     (in the screen's height), then it scrolls away with the rest. That stretch is the opening's pace: the slicing plays over
-     the approach and most of the stretch, so it is slow and even, and it is complete with the figure centred, every label
-     clear of the screen's edges. Only what fits is pinned: if the figure, or the grid beside it, is taller than the screen
-     the section scrolls as it always did (below). --craft-top, how far down the screen it stands, is written here.
+     still there, with its heading (side by side, or stacked where the whole grid fits on the screen) or on its own (a phone),
+     while the page scrolls on under it for lib/craft.ts's CRAFT_RUNWAY (in the screen's height), then it scrolls away with the
+     rest. That stretch is the opening's pace: the slicing plays over the approach and most of the stretch, so it is slow and
+     even, and it is complete with the figure centred, every label clear of the screen's edges. Only what fits is pinned: if
+     the figure, or the grid beside it, is taller than the screen the section scrolls as it always did (below). --craft-top,
+     how far down the screen it stands, is written here. Pinning or letting go later (a new window size, the scrub given up)
+     keeps what is on screen where it is.
    - --p is where the page is scrolled to, nothing else. It leaves 0 once a good half of the ball has come up on to the
      screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 `done` of the way through
      the pinned stretch, which a link to #craft lands at the end of (the section's scroll-margin-top, the stretch less
@@ -707,8 +709,9 @@ function forgetBox() {
      phone's toolbar sliding away moves nothing.
    - It follows softly: --p is drawn towards its place like a weight on a spring that never overshoots, and has settled about
      a quarter of a second after the page stops. One softness for a wheel's notches, a trackpad and a finger.
-   - It costs one read of the scroll position per frame while the page is moving, and only while the figure is within half a
-     screen of the screen: an observer puts the listeners on and takes them off. The figure's place on the page is measured
+   - It costs one read of the scroll position per frame while the page is moving (and the figure's box, until --p is first
+     written), and only while the figure is within half a screen of the screen: an observer puts the listeners on and takes
+     them off. The figure's place on the page is measured
      when they go on, and when the window or the page above it changes size.
    - The pictures are asked for when the figure comes within a screen and a half: the whole pop only then, and the served one
      is made eager, since when a lazy picture is fetched is up to the browser. A figure still below the fold when this runs
@@ -729,8 +732,8 @@ function craft(): Cleanup | void {
   const last = parts?.querySelector<HTMLElement>('li:nth-child(2)');
   const section = fig?.closest<HTMLElement>('section');
   const heading = section?.querySelector<HTMLElement>('h2');
-  const stage = section?.querySelector<HTMLElement>('.craft__in'); // pinned side by side
-  const runway = fig?.parentElement; // .craft__run: the figure's own stretch, stacked
+  const stage = section?.querySelector<HTMLElement>('.craft__in'); // the grid: pinned whole where it fits
+  const runway = fig?.parentElement; // .craft__run: the figure's own stretch, where it is pinned alone
   const srcset = open?.parentElement?.dataset.whole;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!fig || !open || !parts || !last || !section || !heading || !stage || !runway || !srcset || still.matches) return;
@@ -743,7 +746,10 @@ function craft(): Cleanup | void {
   const LONG = 2; // and no more than this many times the ball's height (a tall screen starts later)
   const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
   const WAIT = 3000; // how long the pictures have once the figure is on screen
-  // stacked: the figure is pinned alone (the stylesheet's own query for the stacked craft section)
+  const STACKED_TOP = 0.08; // stacked with the heading, the least the top label is from the top edge, in the screen's height
+  const FOOT = 8; // and the least the grid's foot (the note) is from the bottom edge, in pixels
+  // stacked (the stylesheet's own query for the stacked craft section): the heading follows the figure, so the grid is pinned
+  // whole only where it fits on the screen, the figure alone elsewhere
   const stacked = matchMedia('(max-width: 699px), (max-width: 899px) and (orientation: portrait)');
   const run = new AbortController(); // this run's listeners: over on unmount, or when the scrub is given up
   const vars = getComputedStyle(fig);
@@ -760,6 +766,7 @@ function craft(): Cleanup | void {
   let then = 0; // when it was written
   let frame = 0;
   let clock = 0;
+  let sizing = 0;
 
   const lid = document.createElement('img'); // its file is asked for in load()
   lid.className = 'craft__lid';
@@ -778,21 +785,32 @@ function craft(): Cleanup | void {
     for (let box: HTMLElement | null = el; box; box = box.offsetParent as HTMLElement | null) y += box.offsetTop;
     return y;
   }
-  /** Pins the section or lets it go (it grows or shrinks by the stretch), keeping what is on screen where it is: the browser's
-      own scroll anchoring is held off for it, so that nothing is moved twice */
-  function pin(on: boolean) {
-    if (section!.classList.contains('craft--pin') === on) return;
+  /** Pins the grid or the figure alone ('grid', 'figure': data-pin, see the CSS), or lets it go (null). Pinned, the section is
+      the stretch taller. `keep`: hold what is on screen where it is, moving the page by the part of the stretch the visitor is
+      already past (none above the section, all of it below it, and in it as much as keeps the pinned box where it stands,
+      `stand` down the screen); the browser's own scroll anchoring is held off meanwhile, so nothing moves twice. Not on the
+      first pin, as the page starts: a page opened part of the way down (a reload, back, forward) has the scroll position the
+      browser kept, which was taken with the section pinned. */
+  function pin(how: 'grid' | 'figure' | null, keep: boolean, stand: number) {
+    const was = section!.classList.contains('craft--pin');
+    const holder = (how ?? section!.dataset.pin) === 'figure' ? runway! : section!; // the box it is (or was) pinned in
+    if (how) section!.dataset.pin = how;
+    if (was === !!how) return;
     const root = document.documentElement;
     const before = section!.offsetHeight;
-    const above = section!.getBoundingClientRect().top < 0; // the visitor is in it or past it: the page below it must not move
+    const top = holder.getBoundingClientRect().top;
     root.style.overflowAnchor = 'none';
-    section!.classList.toggle('craft--pin', on);
-    if (!on) section!.style.removeProperty('--craft-top');
-    if (above) scrollBy(0, section!.offsetHeight - before);
+    section!.classList.toggle('craft--pin', !!how);
+    if (!how) {
+      section!.style.removeProperty('--craft-top');
+      delete section!.dataset.pin;
+    }
+    const stretch = Math.abs(section!.offsetHeight - before);
+    if (keep) scrollBy(0, Math.sign(section!.offsetHeight - before) * Math.min(Math.max(stand - top, 0), stretch));
     requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
   }
-  /** Where --p starts and ends, and whether and where the figure is pinned */
-  function measure() {
+  /** Where --p starts and ends, and whether, what and where it pins. `keep`: see pin() */
+  function measure(keep = true) {
     const tall = probe.getBoundingClientRect().height;
     const box = fig!.getBoundingClientRect();
     const picture = open!.getBoundingClientRect();
@@ -803,15 +821,21 @@ function craft(): Cleanup | void {
     const height = fig!.offsetHeight;
     const start = tall - ball - VISIBLE * 2 * radius * width; // the figure's top edge on screen when --p leaves 0
 
-    // Pinned: the figure's top edge stands `place` down the screen (centred, the top label clear of the edge), the grid with it
-    // side by side. Only if the pinned box is no taller than the screen and all the figure shows fits on it from there.
+    // Pinned, the figure's top edge stands `place` down the screen: side by side, centred with the top label clear of the edge,
+    // the grid with it; stacked, at the top of the grid, the grid centred whole, where all of it fits with the top label
+    // STACKED_TOP down and its note FOOT clear of the bottom, else the figure alone, what it shows centred. Only if the pinned
+    // box is no taller than the screen and all the figure shows fits on it.
     const alone = stacked.matches;
-    const held = alone ? fig! : stage!; // the pinned box
-    const holder = alone ? runway! : section!; // and the box it is pinned in, the stretch after it
-    const place = Math.max((tall - (alone ? zone : height)) / 2, TOP * tall);
-    pin(held.offsetHeight <= tall && place + zone <= tall);
+    const grid = stage!.offsetHeight - (runway!.offsetHeight - height); // the grid without a stretch of the figure's own
+    const stackedPlace = Math.max((tall - grid) / 2, STACKED_TOP * tall);
+    const whole = !alone || stackedPlace + grid <= tall - FOOT;
+    const held = whole ? stage! : fig!; // the pinned box
+    const tallness = whole ? grid : height;
+    const place = !whole ? Math.max((tall - zone) / 2, TOP * tall) : alone ? stackedPlace : Math.max((tall - height) / 2, TOP * tall);
+    pin(tallness <= tall && place + zone <= tall ? (whole ? 'grid' : 'figure') : null, keep, place);
     if (section!.classList.contains('craft--pin')) {
-      const inside = alone ? 0 : fig!.offsetTop; // the figure's top edge in the grid (the pinned grid is its offsetParent)
+      const holder = whole ? section! : runway!; // the box it is pinned in, the stretch after it
+      const inside = whole ? fig!.offsetTop : 0; // the figure's top edge in the grid (its offsetParent: .craft__in is positioned)
       const stand = place - inside; // the pinned box's top edge on screen
       section!.style.setProperty('--craft-top', `${stand.toFixed(2)}px`);
       const rest = down(holder); // the pinned box's top edge on the page, where it rests before and after
@@ -835,7 +859,7 @@ function craft(): Cleanup | void {
   function aim() {
     return Math.min(1, Math.max(0, (scrollY - from) / (to - from)));
   }
-  /** Is any of the figure on screen? */
+  /** Is any of the figure on screen? (Asked only until --p is first written.) */
   function showing() {
     const box = fig!.getBoundingClientRect();
     return box.top < innerHeight && box.bottom > 0;
@@ -905,7 +929,8 @@ function craft(): Cleanup | void {
     clearTimeout(clock);
     ready = live = false;
     craftOpening = null;
-    pin(false);
+    cancelAnimationFrame(sizing);
+    pin(null, true, parseFloat(section!.style.getPropertyValue('--craft-top')) || 0);
     lid.remove();
     probe.remove();
     fig!.style.removeProperty('--p');
@@ -967,23 +992,46 @@ function craft(): Cleanup | void {
 
   if (fig.getBoundingClientRect().top >= innerHeight) fig.classList.add('loading');
   section.append(probe);
-  // Pinned from now, where it fits. A page opened at #craft has already been scrolled to the section's top edge: it goes on to
-  // where a link lands now, the end of the stretch, the pop open.
-  const atCraft = location.hash === '#craft' && Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) < 2;
-  measure();
-  if (atCraft && section.classList.contains('craft--pin')) section.scrollIntoView({ behavior: 'instant' });
+  // Pinned from now, where it fits. A page opened at a #section (this one or one after it) has already been scrolled to it, or
+  // near it (a browser may have moved it a little since, as the fonts came): if it is there, it is landed again once the pin
+  // has moved it (#craft: on to the end of the stretch, the pop open). Any other place the page starts at is one the browser
+  // kept from a pinned page (a reload, back, forward: a whole stretch away from where the section is now), and stays as it is.
+  const hashed = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  const nearby = (el: HTMLElement) => {
+    const y = el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el).scrollMarginTop);
+    return Math.abs(Math.min(Math.max(0, y), document.documentElement.scrollHeight - innerHeight) - scrollY) < innerHeight / 4;
+  };
+  const later = (el: HTMLElement) => el === section || !!(section.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const reland = !!hashed && later(hashed) && nearby(hashed);
+  measure(false);
+  if (reland && section.classList.contains('craft--pin')) hashed!.scrollIntoView({ behavior: 'instant' });
+  // and once more when the page has loaded, if the visitor has not moved it meanwhile: fonts and pictures coming in above may
+  // have moved it again, under a browser that scrolls to the #section by itself only before then
+  if (hashed && later(hashed) && document.readyState !== 'complete') {
+    let moved = false;
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+      addEventListener(type, () => (moved = true), { once: true, passive: true, signal: run.signal });
+    addEventListener(
+      'load',
+      () => {
+        if (!moved && location.hash === `#${hashed.id}` && section.classList.contains('craft--pin') && nearby(hashed))
+          hashed.scrollIntoView({ behavior: 'instant' });
+      },
+      { once: true, signal: run.signal },
+    );
+  }
   // the window's size decides the pin and its place even while the figure is far off (watch() takes over near it)
-  let sizing = 0;
   addEventListener(
     'resize',
     () => {
       if (near && ready) return;
       cancelAnimationFrame(sizing);
-      sizing = requestAnimationFrame(measure);
+      sizing = requestAnimationFrame(() => measure());
     },
     { passive: true, signal: run.signal },
   );
   craftOpening = () => {
+    if (!ready) return null; // a pop that is not opening yet is no reason to slow down
     measure();
     return section.classList.contains('craft--pin') ? [from, to] : null;
   };

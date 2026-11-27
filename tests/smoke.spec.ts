@@ -722,6 +722,107 @@ test('a glide into the craft section plays the opening slowly', async ({ page, b
   await expect(page).toHaveURL(/#craft$/);
 });
 
+test('the guide glides into the pinned stretch, the pop opening on the way, and on out of it to How to order', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
+  const link = page.locator('.guide');
+  await expect(link).toHaveAttribute('href', '#craft');
+  await expect.poll(() => craftP(page)).toBe('0.0000');
+  await link.click();
+  await expect(page).toHaveURL(/#craft$/);
+  await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('1.0000');
+  // landed where a link lands: the end of the stretch, the figure whole on screen, and the guide on to How to order
+  const landed = () =>
+    page.locator('.craft').evaluate((s) => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).scrollMarginTop)));
+  await expect.poll(landed, { timeout: 10_000 }).toBeLessThan(2);
+  await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
+  await expect(link).toHaveAttribute('href', '#how');
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/#how$/);
+  await expect(page.locator('#how-title')).toBeInViewport({ timeout: 10_000 });
+  await craftIsOpen(page); // and left open above
+});
+
+test('only the guide slows down for the opening: the nav and the footer keep the browser\'s pace, and nothing going up is slowed', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'timing: Chromium is enough');
+  await page.goto('/en');
+  await hydrated(page);
+  // the pictures in, so that the opening is there to slow down for
+  await toCraft(page);
+  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await page.evaluate(() => scrollTo(0, 0));
+  /** How long a click on `selector` takes to bring `section` to its landing */
+  const timed = (selector: string, section: string) =>
+    page.evaluate(
+      ([selector, section]) =>
+        new Promise<number>((resolve) => {
+          const t = document.querySelector<HTMLElement>(section)!;
+          const start = performance.now();
+          let still = 0;
+          let last = -1;
+          const tick = () => {
+            const off = Math.abs(t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop));
+            still = scrollY === last ? still + 1 : 0;
+            last = scrollY;
+            if (off < 3 && still > 3) return resolve(performance.now() - start);
+            requestAnimationFrame(tick);
+          };
+          document.querySelector<HTMLElement>(selector)!.click();
+          requestAnimationFrame(tick);
+        }),
+      [selector, section],
+    );
+  expect(await timed('.nav__actions a[href="#how"]', '#how')).toBeLessThan(2000); // down past the opening, by the nav
+  expect(await timed('.footer a[href="#flavours"]', '#flavours')).toBeLessThan(2000); // and back up, by the footer
+});
+
+test('a reload part of the way through the pinned stretch stays where it was', async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await craftAt(page, 1);
+  await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000'); // the pictures in
+  await craftUntil(page, 0.5);
+  const before = await craftRest(page);
+  const at = await page.evaluate(() => scrollY);
+  const figure = (await page.locator(craft.figure).boundingBox())!;
+  await page.reload();
+  await hydrated(page);
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 8000 }).toBe(Math.round(at));
+  await page.waitForTimeout(500); // anything the page would do on its own after starting
+  expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThan(2);
+  const after = (await page.locator(craft.figure).boundingBox())!;
+  expect(Math.abs(after.y - figure.y)).toBeLessThan(4); // the figure where it stood
+  await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
+  // --p: as it was, or (its pictures in only after the figure was on screen) the pop as served, open, which the script never
+  // closes by itself
+  const p = await craftRest(page);
+  expect(Number.isNaN(p) || p === 0 || Math.abs(p - before) < 0.15 || (await craftP(page)) === '').toBe(true);
+});
+
+for (const how of ['opened', 'reloaded'] as const) {
+  test(`a page ${how} at #how shows How to order`, async ({ page }) => {
+    if (how === 'opened') await page.goto('/en#how');
+    else {
+      await page.goto('/en');
+      await hydrated(page);
+      await page.locator('.nav__actions a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
+      await expect(page.locator('#how-title')).toBeInViewport();
+      await page.waitForTimeout(1500); // the glide over
+      await page.reload();
+    }
+    await hydrated(page);
+    await page.waitForTimeout(500);
+    await expect(page.locator('#how-title')).toBeInViewport();
+    const top = await page.locator('#how').evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(top)).toBeLessThan(80); // at the top of the screen, where a link lands it
+  });
+}
+
 test.describe('the craft figure is as served', () => {
   test.use({ serviceWorkers: 'block' }); // or the worker would answer for the pictures these tests hold back
 
@@ -736,8 +837,12 @@ test.describe('the craft figure is as served', () => {
       await page.goto('/en');
       await hydrated(page);
       await toCraft(page);
+      const figure = (await page.locator(craft.figure).boundingBox())!;
       await expect(page.locator(craft.lid)).toHaveCount(0, { timeout: 8000 }); // on screen, the pictures have 3s
       await craftIsServed(page);
+      // let go of where it stood: the page moved only as much as keeps the figure where it was on screen
+      const after = (await page.locator(craft.figure).boundingBox())!;
+      expect(Math.abs(after.y - figure.y)).toBeLessThan(4);
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   }
@@ -797,8 +902,12 @@ test.describe('the craft figure is as served', () => {
     await craftAt(page, 1);
     await expect.poll(() => craftP(page)).toBe('0.0000');
     await craftUntil(page, 0.15);
+    await toCraft(page); // part of the way through the pinned stretch
+    const figure = (await page.locator(craft.figure).boundingBox())!;
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await craftIsServed(page);
+    const after = (await page.locator(craft.figure).boundingBox())!;
+    expect(Math.abs(after.y - figure.y)).toBeLessThan(4); // unpinned where it stood, no jump
     // and nothing inside the figure is still moving (the figure's own rise belongs to the scroll reveal)
     const moving = () =>
       page.locator(craft.figure).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target !== el).length);
