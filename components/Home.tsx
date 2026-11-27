@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { Fragment } from 'react';
 import { preload } from 'react-dom';
-import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
+import { flavourIds, getDictionary, type Dictionary, type GuideTarget } from '@/dictionaries';
 import { craftPartVars, craftVars } from '@/lib/craft';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
@@ -13,6 +13,7 @@ import type { PagePath } from '@/lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, ORDER_CHANNELS, type OrderChannelId } from '@/lib/site';
 import { BoxSection } from './BoxSection';
 import { Flag } from './Flag';
+import { Guide } from './Guide';
 import { Icon, type IconName } from './Icon';
 /* The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork */
 import { LOGO_RATIO, logoSrc, logoSrcSet } from '@/lib/logo';
@@ -64,7 +65,8 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             alt="Pops and Love"
           />
         </a>
-        {/* The two ways into the page, in the middle of the bar (hidden on phones, where the hero's buttons right below do the same) */}
+        {/* The two ways into the page, in the middle of the bar (hidden on phones: the hero's button right below goes to the
+            flavours, and the guide button follows on from there) */}
         <div className="nav__actions">
           <a className="nav__link" href={`${home}#flavours`}>
             <Icon name="pop" />
@@ -120,14 +122,12 @@ function Hero({ t }: { t: Dictionary }) {
             </span>
           </h1>
           <p className="hero__sub">{t.hero.sub}</p>
+          {/* One way in: down to the flavours, with the nav's and footer's icon for them. Further down, the guide (Guide.tsx)
+              takes the visitor on, section by section. */}
           <p className="hero__cta">
-            <a className="btn" href="#how">
-              <Icon name="gift" />
+            <a className="btn" href="#flavours">
+              <Icon name="pop" />
               {t.hero.cta}
-            </a>
-            <a className="link" href="#flavours">
-              {t.hero.link}
-              <Icon name="arrow-down" />
             </a>
           </p>
         </div>
@@ -254,40 +254,46 @@ const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-09-craft-${state}-500
 function Craft({ t }: { t: Dictionary }) {
   return (
     // In reading order: the heading, the figure that explains it, the aside. The stylesheet stands them where they belong.
+    // .craft__in is the grid and .craft__run holds the figure: plain boxes as served. While the pop opens, PageEffects pins one of
+    // them to the middle of the screen (craft--pin: "Craft, pinned" in app/globals.css), the section a stretch of scroll taller.
     <section className="craft" id="craft" aria-labelledby="craft-title" style={craftVars() as Vars}>
-      <h2 id="craft-title" data-rise="" style={{ '--i': 1 } as Vars}>
-        <Lines lines={t.craft.title} />
-      </h2>
-      {/* The pop cut open, each of the three steps pointing at its part. This is the whole of it: PageEffects only ties how
-          far it is open to the scroll (--p), so without scripts nothing is missing. */}
-      <figure className="craft__fig" data-rise="">
-        {/* data-whole: the same pop before the cut; PageEffects lays the piece of it that comes away over this one */}
-        <div className="craft__pop" data-whole={craftSrcSet('whole')}>
-          <img
-            className="craft__open"
-            src="/img/pop-09-craft-open-500.webp"
-            srcSet={craftSrcSet('open')}
-            sizes={CRAFT_SIZES}
-            width={1000}
-            height={1600}
-            loading="lazy"
-            decoding="async"
-            alt={t.craft.alt}
-          />
+      <div className="craft__in">
+        <h2 id="craft-title" data-rise="" style={{ '--i': 1 } as Vars}>
+          <Lines lines={t.craft.title} />
+        </h2>
+        <div className="craft__run">
+          {/* The pop cut open, each of the three steps pointing at its part. This is the whole of it: PageEffects only ties how
+              far it is open to the scroll (--p), so without scripts nothing is missing. */}
+          <figure className="craft__fig" data-rise="">
+            {/* data-whole: the same pop before the cut; PageEffects lays the piece of it that comes away over this one */}
+            <div className="craft__pop" data-whole={craftSrcSet('whole')}>
+              <img
+                className="craft__open"
+                src="/img/pop-09-craft-open-500.webp"
+                srcSet={craftSrcSet('open')}
+                sizes={CRAFT_SIZES}
+                width={1000}
+                height={1600}
+                loading="lazy"
+                decoding="async"
+                alt={t.craft.alt}
+              />
+            </div>
+            <ol className="craft__parts" role="list">
+              {t.craft.parts.map((part, i) => (
+                <li key={part.name} style={craftPartVars(i) as Vars}>
+                  <p className="craft__name">{part.name}</p>
+                  <p className="craft__says">{part.note}</p>
+                </li>
+              ))}
+            </ol>
+          </figure>
         </div>
-        <ol className="craft__parts" role="list">
-          {t.craft.parts.map((part, i) => (
-            <li key={part.name} style={craftPartVars(i) as Vars}>
-              <p className="craft__name">{part.name}</p>
-              <p className="craft__says">{part.note}</p>
-            </li>
-          ))}
-        </ol>
-      </figure>
-      <p className="craft__note" data-rise="" style={{ '--i': 2 } as Vars}>
-        <Icon name="cake" />
-        <span>{t.craft.note}</span>
-      </p>
+        <p className="craft__note" data-rise="" style={{ '--i': 2 } as Vars}>
+          <Icon name="cake" />
+          <span>{t.craft.note}</span>
+        </p>
+      </div>
     </section>
   );
 }
@@ -471,6 +477,8 @@ export function Home({ locale }: { locale: Locale }) {
       <Header t={t} locale={locale} />
       <main id="main">
         <Hero t={t} />
+        {/* Fixed at the bottom right; here in the page, right after the hero, so that Tab reaches it next */}
+        <Guide next={t.guide.next} steps={guideTargets(mode).map((id) => ({ id, label: t.guide.labels[id] }))} />
         <FlavourGuide t={t} />
         <Craft t={t} />
         {/* How to order first, so the steps are read before the box: building it and sending it is the last step */}
@@ -481,4 +489,9 @@ export function Home({ locale }: { locale: Locale }) {
       <Footer t={t} locale={locale} />
     </>
   );
+}
+
+/** The sections the guide steps through, in page order: Create your box only where it renders */
+function guideTargets(mode: PriceMode): GuideTarget[] {
+  return mode === 'hidden' ? ['flavours', 'craft', 'how', 'order'] : ['flavours', 'craft', 'how', 'box', 'order'];
 }

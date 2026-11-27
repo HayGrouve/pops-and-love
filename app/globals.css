@@ -250,8 +250,10 @@ h1 span{display:block}
    beyond it, which would reach past the gutter on a phone) and nothing clips it on the left, where the piece that comes away
    goes (see Motion). Under the ball lies a disc in the card's tone, a fiftieth of the picture's width inside the ball's edge:
    it holds the ball's place until the picture is there, and the picture then covers it. */
-.craft{--share:.78;--col:calc(43 * var(--u));--cap:max(82 * var(--vh) - 205px,200px);--craft-img:min(var(--col),var(--cap) / .7);--craft-gap:calc(5.5 * var(--u));display:grid;grid-template:1fr auto auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap);margin-top:var(--space);padding-inline:var(--gutter)} /* --share: the picture's width in the figure's; --cap: the widest the picture may be on this screen (205px: the words over the ball, their line, and air), the figure then being that over .7, which leaves the words beside the ball room for their lines */
-.craft__fig{--show:1.25;--on-pop:var(--bg);grid-area:1/1/-1/2;align-self:center;display:grid;margin:0;container-type:inline-size}
+.craft{--share:.78;--col:calc(43 * var(--u));--cap:max(82 * var(--vh) - 205px,200px);--craft-img:min(var(--col),var(--cap) / .7);--craft-gap:calc(5.5 * var(--u));margin-top:var(--space);padding-inline:var(--gutter)} /* --share: the picture's width in the figure's; --cap: the widest the picture may be on this screen (205px: the words over the ball, their line, and air), the figure then being that over .7, which leaves the words beside the ball room for their lines */
+.craft__in{display:grid;grid-template:1fr auto auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap)}
+.craft__run{grid-area:1/1/-1/2;align-self:center}
+.craft__fig{--show:1.25;--on-pop:var(--bg);display:grid;margin:0;container-type:inline-size}
 .craft__fig > *{--pop:min(100cqw * var(--share),var(--cap));--x0:calc(100cqw - var(--pop) * var(--edge));grid-area:1/1;align-self:end} /* --x0: the picture's left edge, from the figure's */
 .craft__pop{position:relative;height:calc(var(--pop) * var(--show))}
 .craft__pop::before{content:"";position:absolute;top:calc(var(--pop) * (var(--ball-y) - var(--ball) / 2 + .02));left:calc(var(--x0) + var(--pop) * (var(--edge) - var(--ball) + .02));width:calc(var(--pop) * (var(--ball) - .04));aspect-ratio:1;border-radius:50%;background:var(--surface-1)}
@@ -463,6 +465,24 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .craft__parts li:nth-child(3)::before{clip-path:inset(calc(100% - 100% * var(--d)) -1px 0)}
   .craft__parts p{opacity:clamp(0,(var(--q) - var(--words-from)) / (1 - var(--words-from)),1)}
 }
+/* Craft, pinned (.craft--pin, which components/PageEffects.tsx sets; the pace is lib/craft.ts craftPin). So that the opening can
+   take a long, even stretch of scroll without the figure running off the screen, the script pins it in the middle of the screen
+   and the page scrolls on under it for --runway (in svh), then lets it go. data-pin says what stands still: the whole grid,
+   heading and figure together (side by side, and stacked where the two fit centred with room above and below), or the figure
+   alone (stacked on phones and portrait tablets, the heading and the note coming up after the stretch). --craft-top, written
+   by the script, is how far down the screen it stands: centred, everything it shows clear of both edges. A link to #craft
+   lands --done of the way through the stretch, where the pop has just opened, centred, with nothing of the next section on
+   screen yet (the negative scroll-margin-top: that much of the stretch, less that offset).
+   The script pins only what fits on the screen. With reduced motion, without scripts, or once the scrub is given up, the
+   section is as above. Reduced motion takes the pin away through the script, not through a query here, so that it can keep
+   what is on screen where it is as it lets go. */
+@media screen{
+  .craft.craft--pin{scroll-margin-top:calc(var(--craft-top,0px) - var(--runway) * var(--done) * var(--vh));overflow-anchor:none} /* the browser's scroll anchoring never picks anything in it: what stands still there is the script's to keep in place */
+  .craft--pin[data-pin=grid] .craft__in{position:sticky;top:var(--craft-top,0px)}
+  .craft--pin[data-pin=grid]::after{content:"";display:block;height:calc(var(--runway) * var(--vh))}
+  .craft--pin[data-pin=figure] .craft__fig{position:sticky;top:var(--craft-top,0px)}
+  .craft--pin[data-pin=figure] .craft__run::after{content:"";display:block;height:calc(var(--runway) * var(--vh))}
+}
 
 /* Short landscape screens (phones on their side): the headline is sized by height so the buttons stay above the fold,
    and the closing section is tightened so its headline, sentence, button and links share one screen */
@@ -519,8 +539,9 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .craft{--share:.72}
 }
 @media (max-width:699px),(max-width:899px) and (orientation:portrait){
-  .craft{--col:calc(100 * var(--u) - 2 * var(--gutter));grid-template:none / minmax(0,1fr)}
-  .craft__fig{grid-area:auto;order:-1;width:min(100%,var(--craft-img))}
+  .craft{--col:calc(100 * var(--u) - 2 * var(--gutter))}
+  .craft__in{grid-template:none / minmax(0,1fr)}
+  .craft__run{grid-area:auto;align-self:auto;order:-1;width:min(100%,var(--craft-img))}
   .craft__name{font-size:clamp(21px,3.4vw,28px)}
   .craft h2{grid-area:auto;margin-top:clamp(32px,8vw,48px);font-size:var(--h2)}
   .craft__note{grid-area:auto}
@@ -668,6 +689,53 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
   .netbar__dots i:nth-child(3){animation-delay:.3s}
 }
 @media print{.netbar{display:none}}
+
+/* ===== The guide (components/Guide.tsx): the "next section" link at the bottom right. Not part of the prototype. =====
+   Quiet, so it never competes with the one rose button on each screen: a small solid tab a step lighter than the card, a
+   hairline round it and a ring of the page's colour outside that, so it reads as lying on top of whatever passes under it, the
+   page's 5px corners, its label in the condensed face in capitals like the edge pages' labels, and the down arrow in the
+   accent. It stands 20px in from the gutter, so that it and its ring lie wholly inside the flavour card's frame line (10px in),
+   never across it, and clear of the home indicator (safe area). Its moves are few and calm: after its own step the script may
+   lift it a little (--lift, eased; at once with reduced motion) or fold it to the arrow alone (data-folded, a 44px square: the
+   label narrows from its own width, --w, and fades over the same time); scrolled by the visitor it only eases back home, and
+   at rest may fold, or fade away where even the arrow would lie on a control (data-faded, also once the call section's own
+   button is on screen). Faded, and on the first screen (data-shown off), it stays in the tab order and shows on keyboard
+   focus, like a skip link; with nowhere further to go (data-gone) it is gone altogether. A new label rises into place. Phones
+   (on their side too) show the arrow alone, the label opening out beside it for a moment when the target changes (data-peek)
+   where it has room (not data-crowded), and while it has keyboard focus. */
+.guide{position:fixed;z-index:6;right:calc(var(--gutter) + 20px);bottom:calc(clamp(16px,2.2 * var(--u),32px) + env(safe-area-inset-bottom));display:inline-flex;align-items:center;min-height:44px;padding:0 13px 0 16px;border:1px solid rgba(244,230,223,.22);background:#341a28;color:var(--text);font-family:var(--label);font-size:16px;font-weight:700;letter-spacing:.12em;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 0 0 4px var(--bg),0 18px 36px -14px rgba(8,2,5,.95);border-radius:var(--radius);opacity:0;pointer-events:none;translate:0 calc(10px - var(--lift,0px));transition:opacity .35s var(--ease),translate .5s var(--ease),visibility 0s linear .45s,border-color .25s,padding .3s var(--ease)}
+.guide[data-shown]:not([data-faded]),.guide:focus-visible{opacity:1;pointer-events:auto;translate:0 calc(-1 * var(--lift,0px));transition-delay:0s}
+.guide[data-shown][data-faded]{translate:0 calc(-1 * var(--lift,0px))} /* fades where it stands */
+.guide[data-gone]{visibility:hidden}
+.guide:hover{border-color:var(--control-border)}
+.guide__label{--gap:10px;display:block;position:relative;top:1px;max-width:var(--w,14em);margin-right:var(--gap);overflow:hidden;padding-block:2px;transition:max-width .3s var(--ease),margin .3s var(--ease),opacity .3s var(--ease)} /* top: 1px, so its capitals sit level with the arrow */
+.guide .icon{width:18px;height:18px;color:var(--accent)}
+.guide[data-folded]:not(:focus-visible){padding:0 12px}
+.guide[data-folded]:not(:focus-visible) .guide__label{max-width:0;margin-right:0;opacity:0}
+/* Folded, its label still opens for a moment the first time it shows (data-intro, where that covers no control:
+   data-intro-crowded), and under
+   a mouse that rests on it, as on keyboard focus */
+.guide[data-folded][data-intro]:not([data-intro-crowded]){padding:0 13px 0 16px}
+.guide[data-folded][data-intro]:not([data-intro-crowded]) .guide__label{max-width:var(--w,14em);margin-right:var(--gap);opacity:1}
+@media (hover:hover) and (pointer:fine){
+  .guide[data-folded]:hover{padding:0 13px 0 16px}
+  .guide[data-folded]:hover .guide__label{max-width:var(--w,14em);margin-right:var(--gap);opacity:1}
+}
+@media (prefers-reduced-motion:no-preference){
+  .guide__label{animation:guide-label .45s var(--ease) both}
+  .guide .icon{transition:translate .35s var(--ease)}
+  .guide:hover .icon{translate:0 3px} /* the arrow nods the way it goes, like the links' */
+}
+@media (prefers-reduced-motion:reduce){
+  .guide,.guide[data-shown],.guide[data-shown]:not([data-faded]){translate:0 calc(-1 * var(--lift,0px));transition-property:opacity,visibility,border-color}
+  .guide__label{transition:none} /* folding and opening at once too */
+}
+@keyframes guide-label{from{opacity:0;translate:0 5px}}
+@media (max-width:640px),(max-height:520px) and (orientation:landscape){ /* phones, upright or on their side */
+  .guide{padding:0 12px;font-size:15px}
+  .guide:is(:not([data-peek]),[data-crowded]):not(:focus-visible):not([data-intro]:not([data-intro-crowded])) .guide__label{max-width:0;margin-right:0;opacity:0}
+}
+@media print{.guide{display:none}}
 
 /* ===== Icons (components/Icon.tsx). Not part of the prototype; added so the eye can find its way down the page. =====
    One line set in currentColor, sized in em where it sits in text, so it follows the type at every width.

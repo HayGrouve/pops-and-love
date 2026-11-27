@@ -97,30 +97,34 @@ for (const locale of locales) {
   const t = getDictionary(locale);
 
   test.describe(`/${locale}`, () => {
-    test('nav and hero "Order a box" go to How to order, which Create your box follows', async ({ page, isMobile }) => {
+    test('the nav\'s "Order a box" goes to How to order, which Create your box follows; the hero\'s one button to the flavours', async ({
+      page,
+      isMobile,
+    }) => {
       await page.goto(`/${locale}`);
       const nav = page.locator('.nav__actions a', { hasText: t.nav.cta });
       await expect(nav).toHaveAttribute('href', '#how');
-      // the phone hides the nav's two links (the hero's buttons right below do the same); the hero's is the one it shows
+      // the phone hides the nav's two links (the hero's button right below goes to the flavours, and the guide on from there)
       if (isMobile) await expect(nav).toBeHidden();
       else await expect(nav).toBeVisible();
-      const hero = page.locator('.hero a.btn');
+      const hero = page.locator('.hero a');
+      await expect(hero).toHaveCount(1);
       await expect(hero).toHaveText(t.hero.cta);
-      await expect(hero).toHaveAttribute('href', '#how');
+      await expect(hero).toHaveAttribute('href', '#flavours');
       await expect(hero).toBeVisible();
-      // the hero's flavours link is unchanged; How to order is the two buttons and the footer's link, and nothing links past it to the box
-      await expect(page.locator('.hero a.link')).toHaveAttribute('href', '#flavours');
+      // How to order is the nav's link and the footer's; nothing skips past it to the box (the guide reaches the box only from
+      // How to order: at the top of the page it points to the flavours)
       await expect(page.locator('.footer a[href="#how"]')).toHaveCount(1);
-      await expect(page.locator('a[href="#how"]')).toHaveCount(3);
+      await expect(page.locator('a[href="#how"]')).toHaveCount(2);
       await expect(page.locator('a[href*="#box"]')).toHaveCount(0);
     });
 
-    test('"Order a box" lands on How to order: the hero\'s, and on desktop the nav\'s', async ({ page, isMobile }) => {
+    test('"Order a box" lands on How to order (the nav\'s, on desktop); the hero\'s button on the flavours', async ({ page, isMobile }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openBox(page, locale);
       await page.locator('.hero a.btn').click();
-      await expect(page).toHaveURL(new RegExp(`/${locale}#how$`));
-      await expect(page.locator('#how-title')).toBeInViewport();
+      await expect(page).toHaveURL(new RegExp(`/${locale}#flavours$`));
+      await expect(page.locator('#flavours-title')).toBeInViewport();
       if (isMobile) return;
       await page.evaluate(() => scrollTo(0, 0));
       await page.locator('.nav__actions a', { hasText: t.nav.cta }).click();

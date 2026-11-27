@@ -190,9 +190,9 @@ test.describe('targeted checks', () => {
     test(`/${locale}: nothing links to the Create your box section; "Order a box" still goes to How to order`, async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(page.locator('a[href*="#box"], [aria-controls="box"]')).toHaveCount(0);
-      // the nav's link is in the page on the phone too, only not shown (the hero's buttons stand in for it)
+      // the nav's link is in the page on the phone too, only not shown (the hero's one button goes to the flavours)
       await expect(page.locator('.nav__actions a[href="#how"]')).toHaveCount(1);
-      await expect(page.locator('.hero a.btn')).toHaveAttribute('href', '#how');
+      await expect(page.locator('.hero a.btn')).toHaveAttribute('href', '#flavours');
     });
 
     test(`/${locale}/privacy: the nav's "Order a box" goes to How to order`, async ({ page }) => {

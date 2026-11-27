@@ -21,9 +21,18 @@ export const en: Dictionary = {
     line1: 'Cake pops,',
     line2: 'made to order.',
     sub: 'Baked fresh for the day you choose, in 6\u00a0flavours.',
-    cta: 'Order a box',
-    link: 'See the flavours',
+    cta: 'See the flavours',
     alt: '8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase',
+  },
+  guide: {
+    next: 'Next: {label}',
+    labels: {
+      flavours: 'Flavours',
+      craft: 'How it’s made',
+      how: 'How to order',
+      box: 'Build a box',
+      order: 'Contact us',
+    },
   },
   flavours: {
     title: 'The flavour guide',
