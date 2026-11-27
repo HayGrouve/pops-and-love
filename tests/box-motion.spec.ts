@@ -79,23 +79,34 @@ test.describe('taps', { tag: '@desktop' }, () => {
     expect(rest).toEqual(['none', '1']);
   });
 
-  test('a − lifts out at once; a − during a drop leaves no pop in that slot once the motion ends', async ({ page }) => {
+  test('a − lifts out at once, every pop size with its own layers; a − during a drop leaves no pop in that slot once the motion ends', async ({
+    page,
+  }) => {
     await openBox(page, 'en');
     await setSize(page, 12);
     await finishAll(page);
-    // + and − in one task (the open flavour's Large): the pop is still dropping when it's taken out
-    await page.evaluate(() => {
-      const [add, take] = [...document.querySelectorAll<HTMLButtonElement>('#box .box__flavour:first-child .box__count button')].reverse();
-      add.click();
-      take.click();
-    });
-    await expect(page.locator(pops)).toHaveCount(0);
-    const lifting = await animations(page, `${stage} .boxpic__ghost`);
-    expect(lifting.filter((a) => a.slot === '0').map((a) => a.name).sort()).toEqual(['box-fade-out', 'box-lift', 'box-rim-lift', 'box-shadow-lift']);
-    expect(lifting.every((a) => a.delay <= 70)).toBe(true); // at once (the pop keeps its colour 70 ms before it fades)
-    await finishAll(page);
-    await expect(page.locator(`${stage} .boxpic__ghost`)).toHaveCount(0);
-    await expect(page.locator(`${pops}[data-slot="0"]`)).toHaveCount(0);
+    // what lifts with each pop size: a Mini has its deep hole (a rim) and no shadow, a Classic its shadow and lip, a Large its cast
+    // (drawn as a shadow over its neighbours) and no lip
+    const layers = {
+      mini: ['box-fade-out', 'box-lift', 'box-rim-lift'],
+      classic: ['box-fade-out', 'box-lift', 'box-rim-lift', 'box-shadow-lift'],
+      large: ['box-fade-out', 'box-lift', 'box-shadow-lift'],
+    };
+    for (const [i, size] of popSizes.entries()) {
+      // + and − in one task (the open flavour's): the pop is still dropping when it's taken out
+      await page.evaluate((i) => {
+        const buttons = document.querySelectorAll<HTMLButtonElement>('#box .box__flavour:first-child .box__count button');
+        buttons[2 * i + 1].click();
+        buttons[2 * i].click();
+      }, i);
+      await expect(page.locator(pops)).toHaveCount(0);
+      const lifting = await animations(page, `${stage} .boxpic__ghost`);
+      expect(lifting.filter((a) => a.slot === '0').map((a) => a.name).sort(), size).toEqual(layers[size]);
+      expect(lifting.every((a) => a.delay <= 70)).toBe(true); // at once (the pop keeps its colour 70 ms before it fades)
+      await finishAll(page);
+      await expect(page.locator(`${stage} .boxpic__ghost`)).toHaveCount(0);
+      await expect(page.locator(`${pops}[data-slot="0"]`)).toHaveCount(0);
+    }
   });
 
   test('ten quick + presses: ten pops and the tally at once, nothing queued, no control aria-disabled while moving', async ({ page }) => {
