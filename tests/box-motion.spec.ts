@@ -209,8 +209,8 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await plus(page, 'en', 'caramel').click({ force: true }); // aria-disabled on a full box, and still pressable: the box-full note
     await section(page).locator('.box__note--full').getByRole('button').click();
     const fading = await animations(page, `${stage} .boxpic--leaving`);
+    // one copy fading (read from the animations, in the same moment: a count afterwards races its 240 ms on a busy machine)
     expect(fading.map((a) => [a.name, a.duration])).toEqual([['box-fade-out', 240]]);
-    await expect(page.locator(`${stage} .boxpic--leaving`)).toHaveCount(1);
     const dropping = (await animations(page, pops)).filter((a) => a.name === 'box-drop');
     expect(dropping).toHaveLength(1);
     expect(dropping[0].delay).toBeGreaterThanOrEqual(240);

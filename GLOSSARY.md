@@ -15,7 +15,7 @@ One of the six flavours in the flavour guide; every pop has exactly one.
 _Avoid_: variant, type, colour
 
 **Pop size**:
-How big a pop is: Mini, Classic or Large (bg „Мини“, „Класически“, „Големи“). Every pop has exactly one; Classic is the standard pop. A pop takes one slot whatever its pop size.
+How big a pop is: Mini, Classic or Large (bg „Мини“, „Класически“, „Голям“; in a sentence lower case and agreeing in number: „1 голям“, „2 големи“). Every pop has exactly one; Classic is the standard pop, and what Fill and Mix use unless the visitor picks another size. A pop takes one slot whatever its pop size.
 _Avoid_: variant, portion, pop type
 
 ### Boxes
