@@ -6,27 +6,34 @@
  * and points down. Styles: "The guide" in app/globals.css.
  * - Its target is always the section after the one in view, so it stays right whichever way the visitor moves: by this link,
  *   the nav, or by hand. A section is in view once its top edge has come up past LINE of the screen (a link lands it at the top).
- * - It shows once the hero's own button has left the screen (on the first screen that button is the one way in), and stays
- *   until there is nowhere further to go (the call section, the foot of the page). It never hides to get out of the way.
- * - It never sits on words or on anything that can be pressed (OBSTACLES: the line boxes of the page's text, links, buttons
- *   and fields, the offline banner). If something is under its corner it first lifts, as little as clears it and no
- *   more than LIFT of the screen; if no lift clears it with its label, it folds to the arrow alone (its name unchanged) at the
- *   lowest clear place, within LIFT if it can, else anywhere up the screen's edge; only if there is none at all does the
- *   arrow stand where it covers least. It finds its place with the page at rest (REST without a scroll): while the page is
- *   being scrolled it holds still, words passing under it as under anything fixed, rather than ride up on each line that
- *   reaches it and drop back after, or flicker. On phones (upright or on their side) it is the arrow alone anyway, its label
- *   opening for a moment each time the target changes, and on focus, where the label has room.
- * - Its own glide changes nothing on the way: target, label and place are worked out again once the page has settled (SETTLE
- *   without a scroll), and then it moves to its clear place at once, so it is there, in view, wherever it lands.
+ * - It shows once the hero's own button has left the screen (on the first screen that button is the one way in). It fades
+ *   away once the call section's own button is on screen (it has arrived: a second "contact" button beside the real one would
+ *   only confuse), and is gone with nowhere further to go.
+ * Its place, kept calm. It is an opaque tab with a ring of the page's colour, so words passing under it as the page scrolls
+ * are no more trouble than under any floating button. What it must not rest on (the line boxes of the page's words, anything
+ * that can be pressed, the offline banner, the flavour card's frame line) is only looked at when it has come to rest:
+ * - After its own step (its glide, or a keyboard Enter; or a glide by any other in-page link, such as the hero's button), once
+ *   the page has settled: it lands clear. In order: as it stands; a
+ *   short lift (SHORT); folded to the arrow alone (its name unchanged) where it stands, or so lifted; a longer lift, but no more
+ *   than LIFT_MOST; else the arrow on words but never on a control (see landing()). It keeps AIR from words and controls, and more (BUILDER)
+ *   from the box builder's controls, so it never reads as one of them.
+ * - Scrolled by the visitor (a wheel, a finger, a key, the scrollbar: any scroll that is not its own glide), it never moves up
+ *   or down: if it was lifted it eases back to its home spot once, and stays there. Once the page has rested for REST it may
+ *   only change where it stands: folded to the arrow if its tab lies on words or a control, opened again only once its tab
+ *   would be clear by a margin (so it does not fold and open by turns), and faded away (still in the tab order, shown on
+ *   focus) while even the arrow lies on a control, until a scroll has moved the control away.
+ * - On phones (upright or on their side) it is the arrow alone anyway, its label opening for a moment when the target
+ *   changes, where the label has room, and on focus.
  * Keyboard and screen readers: it is a plain in-page link right after the hero, in the tab order while it has somewhere to go
  * (unseen until it has focus on the first screen, like a skip link). PageEffects's glide() takes the click (the address; the
  * glide, slowed down through the craft pop's opening). Pressed from the keyboard, focus stays on it, so Enter goes on section
- * by section, and once the page has settled a polite live region says where it went ("How it's made"). Tab from it after it
- * has moved the page goes into the section it brought you to (focus on the section, which the next Tab carries on from),
- * not back up to the flavours that follow the hero in the page. Only at the end does it leave the tab order, focus then going
- * to the section in view.
- * - Observers say which sections have passed the line, whether the hero's button and the foot of the page are on screen, and
- *   which OBSTACLES are on screen above its foot; only those are measured, and only while the page moves.
+ * by section (an Enter while its own glide is still going is ignored), and once the page has settled a polite live region
+ * says where it went ("How it's made"). Tab from it after it has moved the page goes on from the section it brought you to
+ * (focus is put on the section, and the Tab carries on from there to its first control), not back up to the flavours that
+ * follow the hero in the page. Only at the end does it leave the tab order, focus then going to the section in view.
+ * - Observers say which sections have passed the line, whether the hero's button, the call section's button and the foot of
+ *   the page are on screen, and which of what it must not rest on are on screen above its foot; only those, and only those
+ *   in the strip at the right where it stands, are measured, and only when it comes to rest.
  * - React's development mode runs the effect twice (mount, clean up, mount): everything it sets up is torn down in between.
  * An enhancement: nothing of it is in the served page, so without scripts there is nothing to break.
  */
@@ -39,29 +46,45 @@ import { Icon } from './Icon';
 const LINE = 0.4;
 /** How long a phone shows the label after the target changes, in milliseconds */
 const PEEK = 2600;
-/** How long the page must go without a scroll for a glide to count as over, in milliseconds */
+/** How long the page must go without a scroll for its own glide to count as over, in milliseconds */
 const SETTLE = 220;
-/** How long the page must go without a scroll for it to count as at rest, when the guide finds its place, in milliseconds */
-const REST = 160;
-/** The most it lifts, in the screen's height */
-const LIFT = 0.35;
-/** The air it keeps from what it avoids, in pixels */
-const AIR = 6;
+/** How long the page must go without a scroll by the visitor before it may fold, open or fade in place, in milliseconds */
+const REST = 700;
+/** A lift short enough to take before folding, in pixels */
+const SHORT = 48;
+/** The most it lifts: 120px, or less on a short screen (18% of its height) */
+const LIFT_MOST = () => Math.min(120, 0.18 * innerHeight);
+/** The air it keeps from words and controls, and from the box builder's controls, in pixels */
+const AIR = 12;
+const BUILDER = 28;
+/** How much clearer its tab must be than AIR before it opens out again after a fold, in pixels */
+const MARGIN = 8;
 /** Where it is the arrow alone (the stylesheet's query) */
 const COMPACT = '(max-width: 640px), (max-height: 520px) and (orientation: landscape)';
-/** What it must not sit on: anything that can be pressed, and the offline banner (their boxes), and words: the line boxes of
-    the text of every element in the page with words of its own (measured from the text itself, not the blocks: a column is
-    often far wider than its words) */
-const BOXES = 'main a[href]:not(.guide), main button, main input, main select, main textarea, footer a[href], .netbar__say';
-/** The elements with words of their own (a text node of their own that is not blank) */
+/** Things that can be pressed, and the offline banner: their boxes */
+const CONTROLS = 'main a[href]:not(.guide), main button, main input, main select, main textarea, footer a[href], .netbar__say';
+/** The elements with words of their own (a text node of their own that is not blank): their line boxes, measured from the
+    text itself, not the blocks (a column is often far wider than its words) */
 function wordy() {
   return [...document.querySelectorAll('main *, footer *')].filter(
     (el) => !el.closest('.guide') && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()),
   );
 }
+/** Seen at all: not hidden, not faded to nothing (the craft callouts before the pop opens), not a 1px screen-reader box. A
+    block about to rise into view (the scroll reveal's .wait) counts as seen: it will be there in a moment. */
+function seen(el: Element) {
+  const box = el.getBoundingClientRect();
+  if (box.width <= 1 || box.height <= 1) return false;
+  if (el.closest('.wait')) return true;
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const style = getComputedStyle(el);
+  return style.visibility !== 'hidden' && style.opacity !== '0';
+}
 
 type Step = { id: GuideTarget; label: string };
-type Box = { top: number; bottom: number; left: number; right: number };
+type Kind = 'words' | 'control' | 'frame';
+type Box = { top: number; bottom: number; left: number; right: number; air: number; kind: Kind };
+type Place = { lift: number; folded: boolean; faded: boolean };
 
 const never = () => () => {};
 
@@ -84,10 +107,11 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     const me = ref.current!;
     const sections = steps.map(({ id }) => document.getElementById(id));
     const passed = sections.map(() => false);
-    const near = new Set<Element>(); // OBSTACLES on screen
+    const near = new Set<Element>(); // what it must not rest on, on screen above its foot
     const compact = matchMedia(COMPACT);
     let current = -1; // the section in view
     let hero = true;
+    let arrived = false; // the call section's own button is on screen
     let end = false;
     let gliding = false;
     let going = -1; // where its own glide is going, from the keyboard (-1: not from the keyboard)
@@ -95,104 +119,136 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     let settle = 0;
     let shown: number | null = null; // the target it last showed
     let peeking = 0;
-    let frame = 0;
-    let place = { lift: 0, folded: false, shift: 0 }; // where it stands now
-    let moving = false; // the page is being scrolled (by hand): it holds its place until the page is at rest
-    let resting = 0;
+    let place: Place = { lift: 0, folded: false, faded: false };
+    let rest = 0;
+    let handScrolled = false; // the visitor has scrolled since its own last step
 
-    /** Its box at rest (from its layout, so neither a lift nor its fade counts), and its widths: the arrow alone, with its label */
+    /** Its box at home (from its layout, so neither a lift nor its fade counts), and its widths: the arrow alone, with its label */
     function corner() {
       const label = me.querySelector<HTMLElement>('.guide__label');
-      const margin = label ? parseFloat(getComputedStyle(label).marginRight) || 0 : 0;
-      const arrow = label ? me.offsetWidth - label.offsetWidth - margin : me.offsetWidth;
-      const gap = label ? parseFloat(getComputedStyle(label).getPropertyValue('--gap')) || 10 : 0; // its margin when open
+      const style = label ? getComputedStyle(label) : null;
+      const arrow = label ? me.offsetWidth - label.offsetWidth - (parseFloat(style!.marginRight) || 0) : me.offsetWidth;
+      const gap = style ? parseFloat(style.getPropertyValue('--gap')) || 0 : 0; // its margin when open
       return { top: me.offsetTop, bottom: me.offsetTop + me.offsetHeight, right: me.offsetLeft + me.offsetWidth, arrow, open: label ? arrow + label.scrollWidth + gap : arrow };
     }
-    /** The line boxes of the words and the boxes of the controls in its band */
-    function obstacles(): Box[] {
+    type Corner = ReturnType<typeof corner>;
+    /** What it must not rest on, in the strip at the right where it may stand (as wide as its open tab, and its air) */
+    function obstacles(c: Corner): Box[] {
+      const left = c.right - c.open - BUILDER;
+      const right = c.right + BUILDER;
       const found: Box[] = [];
-      const add = (r: DOMRect) => r.width > 1 && r.height > 1 && found.push(r);
+      const add = (r: DOMRect | Box, air: number, kind: Kind) =>
+        r.right - r.left > 1 && r.bottom - r.top > 0 && r.right > left && r.left < right && found.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, air, kind });
       for (const el of near) {
         if (!el.isConnected) continue;
-        if (el.matches(BOXES)) add(el.getBoundingClientRect());
-        if (getComputedStyle(el).visibility === 'hidden') continue;
+        const box = el.getBoundingClientRect();
+        if (box.right < left || box.left > right || !seen(el)) continue; // nowhere near its strip, or not seen: not measured
+        if (el.classList.contains('card')) {
+          // the flavour card's frame line (its ::before, inset from the card's edge): a line to rest clear of, not across
+          const inset = parseFloat(getComputedStyle(el, '::before').top) || 0;
+          const line = { left: box.left + inset, right: box.right - inset };
+          add({ ...line, top: box.top + inset, bottom: box.top + inset + 1, air: 0, kind: 'frame' }, AIR, 'frame');
+          add({ ...line, top: box.bottom - inset - 1, bottom: box.bottom - inset, air: 0, kind: 'frame' }, AIR, 'frame');
+          continue;
+        }
+        // a pop's ball in the flavour guide is pressed like the rest of its column (the whole column opens its bubble), so it
+        // counts as part of what it shows there, not as a control of its own the guide could hide
+        if (el.matches('.pops__btn')) add(box, AIR, 'words');
+        else if (el.matches(CONTROLS)) add(box, el.closest('#box') ? BUILDER : AIR, 'control');
         const range = document.createRange();
         for (const node of el.childNodes) {
           if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim()) continue;
           range.selectNodeContents(node);
-          for (const r of range.getClientRects()) add(r);
+          for (const r of range.getClientRects()) add(r, AIR, 'words');
         }
       }
       return found;
     }
-    /** How much it overlaps the obstacles, `width` wide and lifted by `lift` (and moved right by `shift`) */
-    function overlap(c: ReturnType<typeof corner>, width: number, lift: number, obs: Box[], shift = 0) {
-      const right = c.right + shift;
-      const left = right - width;
-      const top = c.top - lift - AIR;
-      const bottom = c.bottom - lift + AIR;
+    /** How much it overlaps the obstacles of these kinds, `width` wide and lifted by `lift`, keeping each one's air (and `extra`) */
+    function overlap(c: Corner, width: number, lift: number, obs: Box[], kinds: Kind[], extra = 0) {
+      const left = c.right - width;
       let sum = 0;
-      for (const r of obs) if (r.right > left && r.left < right) sum += Math.max(0, Math.min(bottom, r.bottom) - Math.max(top, r.top));
+      for (const r of obs) {
+        if (!kinds.includes(r.kind)) continue;
+        const air = r.air + extra;
+        if (r.right + air <= left || r.left - air >= c.right) continue;
+        sum += Math.max(0, Math.min(c.bottom - lift + air, r.bottom) - Math.max(c.top - lift - air, r.top));
+      }
       return sum;
     }
     /** The lifts worth trying, up to `most`: none, and each just clearing the top of something under it */
-    function lifts(c: ReturnType<typeof corner>, obs: Box[], most: number) {
-      return [0, ...obs.map((r) => c.bottom + AIR - r.top).filter((l) => l > 0 && l <= most)].sort((a, b) => a - b);
+    function lifts(c: Corner, obs: Box[], most: number) {
+      return [0, ...obs.map((r) => c.bottom + r.air - r.top).filter((l) => l > 0 && l <= most)].sort((a, b) => a - b);
     }
-    /** The least lift, up to `most`, at which it overlaps nothing `width` wide (null: none) */
-    function fit(c: ReturnType<typeof corner>, width: number, obs: Box[], most: number, shift = 0) {
-      return lifts(c, obs, most).find((l) => !overlap(c, width, l, obs, shift)) ?? null;
-    }
-    /** The place it should stand in now: with its label, lifted no more than LIFT of the screen; else the arrow alone, so
-        lifted, on its own edge or out in the gutter (8px from the screen's edge, or the safe area's: the stylesheet's
-        scroll-margin-right on it; words seldom reach there); else the arrow
-        alone at the lowest clear place anywhere up the screen, its edge then the gutter; else where it covers least */
-    function best(c: ReturnType<typeof corner>, obs: Box[]): typeof place {
+    /** Where it lands after its own step: clear of everything, preferring a fold to a long lift. Where nothing within reach
+        is clear, the arrow alone lies on words rather than on a control: at the place within reach where it covers least of
+        them; else, never on a control, at the nearest place up its edge clear of controls (the rare screen where a control
+        fills its corner, such as the box builder's cards on a phone on its side); else it fades where it stands. */
+    function landing(c: Corner, obs: Box[]): Place {
+      const all: Kind[] = ['words', 'control', 'frame'];
+      const most = LIFT_MOST();
       const folded = !compact.matches;
-      const within = LIFT * innerHeight;
-      const top = c.top - AIR; // the highest it can go: its top at the top of the screen
-      const edge = parseFloat(getComputedStyle(me).scrollMarginRight) || 8;
-      const gutter = Math.max(0, innerWidth - edge - c.right); // how far right the gutter is
-      if (!compact.matches) {
-        const open = fit(c, c.open, obs, within);
-        if (open !== null) return { lift: open, folded: false, shift: 0 };
+      const fits = (width: number, upTo: number, kinds = all) => lifts(c, obs, upTo).find((l) => !overlap(c, width, l, obs, kinds));
+      const tries: [boolean, number][] = compact.matches
+        ? [[true, 0], [true, SHORT], [true, most]]
+        : [[false, 0], [false, SHORT], [true, 0], [true, SHORT], [false, most], [true, most]];
+      for (const [fold, upTo] of tries) {
+        const lift = fits(fold ? c.arrow : c.open, upTo);
+        if (lift !== undefined) return { lift, folded: !compact.matches && fold, faded: false };
       }
-      for (const [most, shift] of [
-        [within, 0],
-        [within, gutter],
-        [top, 0],
-        [top, gutter],
-      ]) {
-        const lift = fit(c, c.arrow, obs, most, shift);
-        if (lift !== null) return { lift, folded, shift };
+      const clearOfControls = lifts(c, obs, most).filter((l) => !overlap(c, c.arrow, l, obs, ['control', 'frame']));
+      if (clearOfControls.length) {
+        const least = clearOfControls.reduce((a, b) => (overlap(c, c.arrow, b, obs, ['words']) < overlap(c, c.arrow, a, obs, ['words']) ? b : a));
+        return { lift: least, folded, faded: false };
       }
-      const least = lifts(c, obs, top).reduce((a, b) => (overlap(c, c.arrow, b, obs, gutter) < overlap(c, c.arrow, a, obs, gutter) ? b : a));
-      return { lift: least, folded, shift: gutter };
+      const up = fits(c.arrow, c.top - AIR, ['control', 'frame']);
+      if (up !== undefined) return { lift: up, folded, faded: false };
+      return { lift: 0, folded, faded: true };
     }
-    function stand(to: typeof place) {
+    /** At rest after the visitor's scroll: only in place (no lift), with a margin before it opens out again */
+    function inPlace(c: Corner, obs: Box[]): Place {
+      const lift = place.lift;
+      let folded = place.folded;
+      if (!compact.matches) {
+        if (!folded && overlap(c, c.open, lift, obs, ['words', 'control'])) folded = true;
+        else if (folded && !overlap(c, c.open, lift, obs, ['words', 'control'], MARGIN)) folded = false;
+      }
+      const faded = overlap(c, compact.matches || folded ? c.arrow : c.open, lift, obs, ['control']) > 0;
+      return { lift, folded, faded };
+    }
+    function stand(to: Place) {
       place = to;
       me.style.setProperty('--lift', `${Math.round(to.lift)}px`);
-      me.style.setProperty('--shift', `${Math.round(to.shift)}px`);
       me.toggleAttribute('data-folded', to.folded);
+      fade();
     }
-    /** Moves it to its clear place. Only with the page at rest: while it is being scrolled the guide holds still (words pass
-        under it as under anything fixed) rather than ride up on each line that reaches it and drop back after */
-    function clear() {
-      if (moving || gliding || me.hasAttribute('data-gone') || hero) return;
+    function fade() {
+      me.toggleAttribute('data-faded', place.faded || arrived);
+    }
+    /** The label's own width, so that folding and opening shrink and grow it from its real width at once */
+    function measureLabel() {
+      const label = me.querySelector<HTMLElement>('.guide__label');
+      if (label) label.style.setProperty('--w', `${label.scrollWidth}px`);
+    }
+    /** Finds its place, as its own step or the visitor's scroll allows */
+    function find() {
+      if (gliding || me.hasAttribute('data-gone') || hero) return;
       const c = corner();
-      const obs = obstacles();
-      const want = best(c, obs);
+      const obs = obstacles(c);
+      const want = handScrolled ? inPlace(c, obs) : landing(c, obs);
       // its label, on a phone, opens only where it has room
-      me.toggleAttribute('data-crowded', overlap(c, c.open, want.lift, obs) > 0);
-      if (want.lift !== place.lift || want.folded !== place.folded || want.shift !== place.shift) stand(want);
+      me.toggleAttribute('data-crowded', overlap(c, c.open, want.lift, obs, ['words', 'control']) > 0);
+      if (want.lift !== place.lift || want.folded !== place.folded || want.faded !== place.faded) stand(want);
     }
+    /** The visitor's scroll: home at once if lifted (eased), and nothing more until the page has rested */
     function scrolled() {
       if (gliding) return;
-      moving = true;
-      clearTimeout(resting);
-      resting = window.setTimeout(() => {
-        moving = false;
-        sync();
+      handScrolled = true;
+      if (place.lift) stand({ ...place, lift: 0 });
+      clearTimeout(rest);
+      rest = window.setTimeout(() => {
+        rest = 0;
+        find();
       }, REST);
     }
 
@@ -206,7 +262,8 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
       const to = at + 1 < steps.length && !end ? at + 1 : -1;
       // nowhere further to go, with focus on it: focus goes to the section in view, before it leaves the tab order
       if (to < 0 && document.activeElement === me) focusSection(sections[at] ?? null);
-      me.toggleAttribute('data-gone', to < 0); // at once, so clear() below knows
+      me.toggleAttribute('data-gone', to < 0);
+      fade();
       setTarget(to);
       setHidden(hero);
       if (!hero && to >= 0 && to !== shown) {
@@ -215,24 +272,23 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
         setPeek(true);
         clearTimeout(peeking);
         peeking = window.setTimeout(() => setPeek(false), PEEK);
+        requestAnimationFrame(measureLabel);
       }
-      clear();
-    }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), sync()));
     }
 
     /** Its own glide: nothing changes until the page has gone SETTLE without a scroll (or the glide could not start) */
     function settled() {
       gliding = false;
-      moved = true;
+      if (going >= 0 || document.activeElement === me) moved = true;
+      handScrolled = false;
       removeEventListener('scroll', waiting);
       // a frame later, once React has drawn the new label: then to its clear place at once
-      moving = false;
-      clearTimeout(resting);
       requestAnimationFrame(() => {
         sync();
-        requestAnimationFrame(() => clear());
+        requestAnimationFrame(() => {
+          measureLabel();
+          find();
+        });
       });
       if (going >= 0 && said.current) {
         // where it went, said once the page has settled: the live region is emptied first, so the same words are said again
@@ -246,22 +302,28 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
       clearTimeout(settle);
       settle = window.setTimeout(settled, SETTLE);
     }
+    /** A glide begins: nothing changes until it is over */
+    function begin() {
+      gliding = true;
+      clearTimeout(rest);
+      addEventListener('scroll', waiting, { passive: true });
+      clearTimeout(settle);
+      settle = window.setTimeout(settled, SETTLE + 400); // the glide's first frame is a frame away; no scroll at all: over
+    }
     handlers.current = {
       click(e) {
-        gliding = true;
+        if (gliding) return e.preventDefault(); // its own glide still going: this one is ignored, not a repeat of it
         let keyed = false;
         try {
           keyed = e.currentTarget.matches(':focus-visible');
         } catch {}
         going = keyed ? steps.findIndex(({ id }) => `#${id}` === e.currentTarget.hash) : -1;
-        addEventListener('scroll', waiting, { passive: true });
-        clearTimeout(settle);
-        settle = window.setTimeout(settled, SETTLE + 400); // the glide's first frame is a frame away; no scroll at all: over
+        begin();
       },
       key(e) {
-        // Tab after it has moved the page: into the section it brought you to, not back up to the flavours
+        // Tab after it has moved the page: on from the section it brought you to (the Tab itself carries on from there), not
+        // back up to the flavours
         if (e.key !== 'Tab' || e.shiftKey || !moved || current < 0 || !sections[current]) return;
-        e.preventDefault();
         focusSection(sections[current]);
       },
       focus() {
@@ -280,81 +342,108 @@ export function Guide({ steps, next }: { steps: Step[]; next: string }) {
     );
     sections.forEach((el) => el && line.observe(el));
 
-    // the hero's button, and the foot of the page
+    // the hero's button, the call section's button, and the foot of the page
     const screen = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (e.target.classList.contains('hero__cta')) hero = e.isIntersecting;
+          else if (e.target.classList.contains('close__cta')) arrived = e.isIntersecting;
           else end = e.intersectionRatio > 0.98 || (e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.bottom ?? innerHeight) + 2);
         }
         sync();
+        if (!hero) requestAnimationFrame(find);
       },
       { threshold: [0, 0.5, 0.98, 1] },
     );
     const cta = document.querySelector('.hero__cta');
-    const foot = document.querySelector('footer');
     if (cta) screen.observe(cta);
     else hero = false;
-    if (foot) screen.observe(foot);
+    for (const el of document.querySelectorAll('.close__cta, footer')) screen.observe(el);
 
-    // the OBSTACLES on screen above its foot (the arrow may go anywhere up the screen's edge; the whole width, for simplicity).
-    // Set up again for a new window; new ones (the box builder's steps, the offline banner) are watched as they come.
+    // what it must not rest on, on screen above its foot (the whole width; the strip is narrowed when measured). Set up again
+    // for a new window; new ones in the page (the box builder's steps) or the offline banner are watched as they come.
     let band: IntersectionObserver | null = null;
+    const watched = () => [...document.querySelectorAll(`${CONTROLS}, main .card`), ...wordy()];
     function watchBand() {
       band?.disconnect();
       near.clear();
-      const bottom = innerHeight - me.offsetTop - me.offsetHeight - 2 * AIR;
+      const bottom = innerHeight - me.offsetTop - me.offsetHeight - 2 * BUILDER;
       band = new IntersectionObserver(
         (entries) => {
           for (const e of entries) {
             if (e.isIntersecting) near.add(e.target);
             else near.delete(e.target);
           }
-          schedule();
         },
         { rootMargin: `0px 0px ${-Math.max(0, bottom)}px 0px` },
       );
-      for (const el of [...document.querySelectorAll(BOXES), ...wordy()]) band.observe(el);
+      for (const el of watched()) band.observe(el);
     }
     watchBand();
     let adding = 0;
     const added = new MutationObserver(() => {
       clearTimeout(adding);
       adding = window.setTimeout(() => {
-        for (const el of [...document.querySelectorAll(BOXES), ...wordy()]) band?.observe(el);
-        schedule();
-      }, 100);
+        for (const el of watched()) band?.observe(el);
+      }, 300);
     });
-    added.observe(document.body, { childList: true, subtree: true });
+    const main = document.querySelector('main');
+    if (main) added.observe(main, { childList: true, subtree: true });
+    const netbar = new MutationObserver(() => {
+      for (const el of document.querySelectorAll('.netbar__say')) band?.observe(el);
+      requestAnimationFrame(find); // the banner came or went: in place, at once
+    });
+    netbar.observe(document.body, { childList: true }); // the banner lives outside main
+    for (const el of document.querySelectorAll('.netbar')) netbar.observe(el, { childList: true, subtree: true });
     let sizing = 0;
     const resized = () => {
       cancelAnimationFrame(sizing);
       sizing = requestAnimationFrame(() => {
         watchBand();
+        measureLabel();
         sync();
+        clearTimeout(rest);
+        rest = window.setTimeout(() => {
+          rest = 0;
+          find();
+        }, REST);
       });
     };
     addEventListener('resize', resized, { passive: true });
     addEventListener('scroll', scrolled, { passive: true });
-    // words that move by themselves (rising into place as they scroll in, a bubble opening): looked at again once they have
-    const ended = (e: Event) => e.target !== me && schedule();
+    // words that move by themselves (rising into place as they scroll in, a bubble opening): looked at again once they have,
+    // unless the visitor is scrolling (then at rest, as ever)
+    const ended = (e: Event) => {
+      if (e.target === me || e.target instanceof Element && me.contains(e.target)) return;
+      if (!rest) requestAnimationFrame(find);
+    };
     document.addEventListener('transitionend', ended, { passive: true });
     document.addEventListener('animationend', ended, { passive: true });
+    // a glide by any other in-page link (the hero's button, the nav, the footer) is a step too, not the visitor's scroll: it
+    // lands clear the same way
+    const linked = (e: Event) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+      const m = e as globalThis.MouseEvent;
+      if (!a || a === me || m.button || m.metaKey || m.ctrlKey || m.shiftKey || m.altKey) return;
+      begin();
+    };
+    document.addEventListener('click', linked, { capture: true });
 
     return () => {
       clearTimeout(peeking);
       clearTimeout(settle);
-      clearTimeout(resting);
+      clearTimeout(rest);
       clearTimeout(adding);
-      cancelAnimationFrame(frame);
       cancelAnimationFrame(sizing);
       line.disconnect();
       screen.disconnect();
       band?.disconnect();
       added.disconnect();
+      netbar.disconnect();
       removeEventListener('scroll', scrolled);
       removeEventListener('scroll', waiting);
       removeEventListener('resize', resized);
+      document.removeEventListener('click', linked, { capture: true });
       document.removeEventListener('transitionend', ended);
       document.removeEventListener('animationend', ended);
       handlers.current = { click: () => {}, key: () => {}, focus: () => {} };

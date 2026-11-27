@@ -292,41 +292,57 @@ for (const [width, height] of walkSizes) {
   }
 }
 
-/** What of the page's words (their line boxes) and controls the guide's box lies on: none, where it has found its place */
+/** What of the page's words (their line boxes) and controls the guide's box lies on, and what it is doing: where it has found
+    its place after its own step, nothing. Only what is seen counts: not hidden, not faded to nothing (the craft callouts before
+    the pop opens), not a 1px screen-reader box. */
 function guideClashes(page: Page) {
   return page.evaluate(() => {
     const guide = document.querySelector<HTMLElement>('.guide')!;
     const g = guide.getBoundingClientRect();
     const hit = (r: DOMRect) => r.width > 1 && r.height > 1 && r.left < g.right && r.right > g.left && r.top < g.bottom && r.bottom > g.top;
-    const found: string[] = [];
+    const seen = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return box.width > 1 && box.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    };
+    const words: string[] = [];
+    const controls: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const el = node.parentElement;
-      if (!node.textContent!.trim() || !el || el.closest('.guide, script, style, noscript')) continue;
-      if (!el.checkVisibility({ visibilityProperty: true })) continue;
+      if (!node.textContent!.trim() || !el || el.closest('.guide, script, style, noscript') || !seen(el)) continue;
       range.selectNodeContents(node);
-      if ([...range.getClientRects()].some(hit)) found.push(`words: ${node.textContent!.trim().slice(0, 40)}`);
+      if ([...range.getClientRects()].some(hit)) words.push(node.textContent!.trim().slice(0, 40));
     }
-    for (const el of document.querySelectorAll('a[href], button, input, select, textarea')) {
-      if (el.closest('.guide') || !el.checkVisibility({ visibilityProperty: true })) continue;
-      if (hit(el.getBoundingClientRect())) found.push(`control: ${el.textContent!.trim().slice(0, 40) || el.className}`);
+    // (a pop's ball opens its bubble like the rest of its column: part of what the column shows, not a control on its own)
+    for (const el of document.querySelectorAll('a[href], button:not(.pops__btn), input, select, textarea')) {
+      if (el.closest('.guide') || !seen(el)) continue;
+      if (hit(el.getBoundingClientRect())) controls.push(el.textContent!.trim().slice(0, 40) || String(el.className));
     }
-    return found;
+    return {
+      words,
+      controls,
+      lift: parseFloat(guide.style.getPropertyValue('--lift')) || 0,
+      folded: guide.hasAttribute('data-folded'),
+      faded: guide.hasAttribute('data-faded'),
+      shown: guide.hasAttribute('data-shown'),
+    };
   });
 }
 
-/** From past the hero's button, the guide alone, step after step, to the call section: after each step it is there, in view,
-    and lies on nothing; at the call section it goes */
+/** In by the hero's button, then the guide alone, step after step, to the call section: after each step it is there, lifted no
+    more than its limit, on no control (and its tab on no words); once the call section's own button is on screen it has
+    arrived and fades */
 async function guideWalk(page: Page, t: typeof en) {
   const link = page.locator('.guide');
   const ids: GuideTarget[] = ['flavours', 'craft', 'how', ...((await page.locator('#box').count()) ? (['box'] as const) : []), 'order'];
-  await pastHeroButton(page);
-  // by then the flavour guide may be in view already (a wide screen): the guide starts from wherever the page is
+  const most = await page.evaluate(() => Math.min(120, 0.18 * innerHeight));
+  // in by the hero's button (a step: the guide lands clear after it, as after its own)
+  await page.locator('.hero a.btn').click();
+  await expect(page).toHaveURL(/#flavours$/);
   await expect(link).toHaveAttribute('data-shown', '');
   const first = ids.indexOf((await link.getAttribute('href'))!.slice(1) as GuideTarget);
-  expect(first).toBeGreaterThanOrEqual(0);
-  expect(first).toBeLessThanOrEqual(1);
+  expect(first).toBe(1); // the flavour guide in view: on to the craft section
   await expect(page.getByRole('link', { name: t.guide.next.replace('{label}', t.guide.labels[ids[first]]) })).toBeVisible();
   for (const [i, id] of ids.entries()) {
     if (i < first) continue;
@@ -334,13 +350,31 @@ async function guideWalk(page: Page, t: typeof en) {
     await expect(link).toHaveAttribute('href', `#${id}`);
     await expect(link).toHaveAttribute('aria-label', t.guide.next.replace('{label}', label));
     await expect(link).toContainText(label, { useInnerText: false });
+    if (id === 'order' && (await link.getAttribute('data-faded')) !== null) {
+      // the call section's own button is on screen already: the guide has arrived, and steps back for it
+      await expect(page.locator('.close__cta .btn')).toBeInViewport();
+      return;
+    }
     await expect(link).toHaveAttribute('data-shown', ''); // never stepped aside after its own step
+    await expect(link).not.toHaveAttribute('data-faded');
     await link.click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     if (i === ids.length - 1) break;
     await expect(page.locator(`#${id}`)).toBeInViewport();
     await expect(link).toHaveAttribute('href', `#${ids[i + 1]}`);
-    await expect.poll(() => guideClashes(page), { message: `after the step to #${id}` }).toEqual([]);
+    await expect
+      .poll(async () => {
+        const at = await guideClashes(page);
+        // arrived (the call button on screen) it fades. Otherwise: never on a control, lifted no more than its limit, and its
+        // tab (the label showing) never on words; the arrow alone may lie on words where nothing within that limit is clear
+        // (it is an opaque tab, and a longer lift would be the restless kind)
+        if (at.faded) return (await page.locator('.close__cta .btn').isVisible()) ? 'arrived' : 'faded';
+        // (the arrow alone may also go higher where a control fills its corner, such as the box builder's cards)
+        const open = !at.folded && (await page.evaluate(() => innerWidth > 640 && innerHeight > 520));
+        return at.controls.length || (open && (at.words.length || at.lift > most + 0.5)) ? JSON.stringify(at) : 'clear';
+      }, { message: `after the step to #${id}` })
+      .toMatch(/^(clear|arrived)$/);
+    if ((await link.getAttribute('data-faded')) !== null) return;
   }
   // the call section: nowhere further to go, and out of the tab order
   await expect(link).toHaveAttribute('data-gone', '');
@@ -351,7 +385,7 @@ async function guideWalk(page: Page, t: typeof en) {
   // and back up past the hero it starts over
   await pastHeroButton(page);
   await expect(link).toHaveAttribute('data-shown', '');
-  await expect(link).toHaveAttribute('href', `#${ids[first]}`);
+  await expect(link).toHaveAttribute('href', /^#(flavours|craft)$/);
 }
 
 /** Scrolls the hero's button just off the top of the screen */
@@ -428,17 +462,44 @@ test('from the top, Tab after the hero\'s button reaches the guide, and Enter ta
   await keyboardWalk(page);
 });
 
-test('Tab from the guide, after it has moved the page, goes into the section it brought the visitor to', async ({ page }, info) => {
+test('Tab from the guide, after it has moved the page, goes on from the section it brought the visitor to', async ({ page }, info) => {
   test.skip(!!info.project.use.hasTouch, 'no keyboard on the phone');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/en');
   await hydrated(page);
-  await keyboardWalk(page, 'how');
+  // How to order has nothing to press; Create your box, the step after it, does: one Tab reaches its first control
+  const box = (await page.locator('#box').count()) > 0;
+  await keyboardWalk(page, box ? 'box' : 'how');
   await expect(page.locator('.guide')).toBeFocused();
   const at = await page.evaluate(() => scrollY);
   await page.keyboard.press('Tab');
-  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#how'))).toBe(true);
-  expect(await page.evaluate(() => scrollY)).toBe(at); // not back up to the flavours
+  const section = box ? '#box' : '#how';
+  await expect
+    .poll(() => page.evaluate((section) => {
+      const el = document.activeElement;
+      return !!el?.closest(section) && el.matches('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    }, section))
+    .toBe(box);
+  expect(await page.evaluate(() => scrollY)).toBe(at); // not back up to the flavours, and nothing moved
+});
+
+test('an Enter while the guide\'s own glide is still going is ignored: it never repeats the same step', async ({ page, browserName }, info) => {
+  test.skip(!!info.project.use.hasTouch || browserName !== 'chromium', 'the glide: desktop Chromium is enough');
+  await page.goto('/en');
+  await hydrated(page);
+  await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
+  const link = page.locator('.guide');
+  await expect(link).toHaveAttribute('href', '#craft');
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter'); // at once, the glide just begun
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#craft$/);
+  await stillFor(page, 30);
+  await expect(page).toHaveURL(/#craft$/);
+  await expect(link).toHaveAttribute('href', '#how');
+  const landed = await page.locator('.craft').evaluate((s) => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).scrollMarginTop)));
+  expect(landed).toBeLessThan(2);
 });
 
 for (const [width, height] of [
@@ -454,30 +515,63 @@ for (const [width, height] of [
   });
 }
 
-test('scrolled by hand, the guide finds a place on nothing wherever the page comes to rest, and never hides on the way', async ({
-  page,
-  browserName,
-}, info) => {
-  test.skip(!!info.project.use.hasTouch || browserName !== 'chromium', 'the viewports: desktop Chromium is enough');
-  for (const [width, height, path] of [
-    [844, 390, '/bg'],
-    [390, 844, '/bg'],
-    [390, 844, '/en'],
-    [1280, 720, '/en'],
-  ] as const) {
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+] as const) {
+  test(`at ${width} by ${height}, scrolled slowly by hand, the guide holds still: it never moves up or down, and folds or fades only now and then`, async ({
+    page,
+    browserName,
+  }, info) => {
+    test.skip(!!info.project.use.hasTouch || browserName !== 'chromium', 'the wheel: desktop Chromium is enough');
     await page.setViewportSize({ width, height });
-    await page.goto(path);
+    await page.goto('/en');
     await hydrated(page);
-    await pastHeroButton(page);
-    const link = page.locator('.guide');
-    const bottom = await page.evaluate(() => document.querySelector('#order')!.getBoundingClientRect().top + scrollY - innerHeight);
-    for (let y = await page.evaluate(() => scrollY); y < bottom; y += height / 3) {
-      await page.evaluate((y) => scrollTo(0, y), y);
-      await expect(link, `${width}x${height} ${path} at ${Math.round(y)}`).toHaveAttribute('data-shown', '');
-      await expect.poll(() => guideClashes(page), { message: `${width}x${height} ${path} at rest at ${Math.round(y)}` }).toEqual([]);
+    // in by the hero's button, a step by the guide (it may land lifted), then the visitor's wheel: it eases home once and
+    // stays there
+    await page.locator('.hero a.btn').click();
+    await expect(page).toHaveURL(/#flavours$/);
+    await expect(page.locator('.guide')).not.toHaveAttribute('data-faded');
+    await page.locator('.guide').click();
+    await expect(page).toHaveURL(/#craft$/);
+    await stillFor(page, 40);
+    // every change of its place, from now on, frame by frame
+    await page.evaluate(() => {
+      const g = document.querySelector<HTMLElement>('.guide')!;
+      const log: string[] = [];
+      let last = '';
+      const tick = () => {
+        const now = `${g.style.getPropertyValue('--lift') || '0px'}|${g.hasAttribute('data-folded')}|${g.hasAttribute('data-faded')}`;
+        if (now !== last) log.push(now);
+        last = now;
+        requestAnimationFrame(tick);
+      };
+      tick();
+      (window as unknown as { guideLog: string[] }).guideLog = log;
+    });
+    await page.mouse.move(width / 2, height / 2);
+    const end = await page.evaluate(() => document.querySelector('#order')!.getBoundingClientRect().top + scrollY - innerHeight);
+    // a slow wheel: three notches, a pause to read, again, down to the call section
+    for (let rounds = 0; rounds < 60 && (await page.evaluate(() => scrollY)) < end; rounds++) {
+      for (let notch = 0; notch < 3; notch++) {
+        await page.mouse.wheel(0, 100);
+        await page.waitForTimeout(80);
+      }
+      await page.waitForTimeout(900); // at rest: it may fold or fade in place, never move
+      const at = await guideClashes(page);
+      if (at.shown && !at.faded) {
+        expect(at.controls, `on a control at ${await page.evaluate(() => Math.round(scrollY))}`).toEqual([]);
+        if (!at.folded && width > 640) expect(at.words, `its tab on words at ${await page.evaluate(() => Math.round(scrollY))}`).toEqual([]);
+      }
     }
-  }
-});
+    const log = await page.evaluate(() => (window as unknown as { guideLog: string[] }).guideLog);
+    const lifts = [...new Set(log.map((entry) => entry.split('|')[0]))];
+    // home at the first notch (if its step had lifted it), and there from then on
+    expect(lifts.filter((lift) => lift !== '0px').length, log.join(' ')).toBeLessThanOrEqual(1);
+    expect(log.slice(1).every((entry) => entry.startsWith('0px|')), log.join(' ')).toBe(true);
+    expect(log.length, log.join(' ')).toBeLessThanOrEqual(10); // folds and fades now and then, not at every line
+  });
+}
 
 test('the guide follows the scroll by hand: always the section after the one in view', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -501,8 +595,10 @@ test('offline, the guide stands clear of the connection banner', async ({ page, 
   await page.evaluate(() => dispatchEvent(new Event('offline')));
   const banner = page.locator('.netbar__say');
   await expect(banner).toBeVisible();
+  // clear of it, or (scrolled there by hand, where it never lifts) faded away where it stands
   await expect
     .poll(async () => {
+      if ((await page.locator('.guide').getAttribute('data-faded')) !== null) return false;
       const [g, b] = [(await page.locator('.guide').boundingBox())!, (await banner.boundingBox())!];
       return g.x < b.x + b.width && g.x + g.width > b.x && g.y < b.y + b.height && g.y + g.height > b.y;
     })
@@ -854,7 +950,7 @@ test('a glide into the craft section plays the opening slowly', async ({ page, b
 test('the guide glides into the pinned stretch, the pop opening on the way, and on out of it to How to order', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
+  await page.locator('.hero a.btn').click(); // in by the hero's button: the guide lands clear after it
   const link = page.locator('.guide');
   await expect(link).toHaveAttribute('href', '#craft');
   await expect.poll(() => craftP(page)).toBe('0.0000');
@@ -990,7 +1086,7 @@ test.describe('on a 390 by 844 phone', () => {
   test('the guide lands on the craft section where the pop has opened, with nothing of How to order on screen', async ({ page }) => {
     await page.goto('/en');
     await hydrated(page);
-    await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
+    await page.locator('.hero a.btn').click(); // in by the hero's button: the guide lands clear after it
     const link = page.locator('.guide');
     await expect(link).toHaveAttribute('href', '#craft');
     await link.click();
@@ -1003,7 +1099,11 @@ test.describe('on a 390 by 844 phone', () => {
   });
 });
 
-test('a new height alone (a phone\'s toolbar) part of the way through the pinned stretch never scrolls the page', async ({ page }) => {
+test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', async ({
+  page,
+}) => {
+  // A real resize: the small viewport (100svh) changes with it, unlike a phone's toolbar (see the toolbar test above, which
+  // leaves it as it was and the page where it is)
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/en');
   await hydrated(page);

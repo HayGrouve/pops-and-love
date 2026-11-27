@@ -80,7 +80,9 @@ let craftOpening: (() => [number, number] | null) | null = null;
    has the page. */
 function glide(signal: AbortSignal) {
   let frame = 0;
-  const halt = () => {
+  const halt = (e?: Event) => {
+    // Enter or Space on the guide while its own glide goes on: the guide ignores the press, and the glide goes on too
+    if (e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('.guide')) return;
     cancelAnimationFrame(frame);
     delete document.documentElement.dataset.glide;
   };
