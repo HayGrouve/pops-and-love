@@ -5,6 +5,7 @@ import {
   addPop,
   boxSizes,
   canGoTo,
+  DEFAULT_SHORTCUT_SIZE,
   changeSize,
   clearBox,
   emptyBox,
@@ -14,9 +15,9 @@ import {
   isBoxSize,
   mixRest,
   nextSize,
+  openingStep,
   popCounts,
   reachableSteps,
-  shortcutSize,
   sizeUpAndAdd,
   staggerDelays,
   startBox,
@@ -195,12 +196,8 @@ test.describe('changing size', () => {
 });
 
 test.describe('shortcuts', () => {
-  test('they use the newest pop’s pop size, or Classic in an empty box', () => {
-    expect(shortcutSize(emptyBox(6))).toBe('classic');
-    expect(shortcutSize(boxOf(6, 'Rm', 'Ll'))).toBe('large');
-    expect(shortcutSize(boxOf(6, 'Ll', 'Rm'))).toBe('mini');
-    // the newest is by add order, not by slot: a Large into the gap at slot 0 is the newest
-    expect(shortcutSize(add(takeOutSlot(boxOf(6, R, 'Bm'), 0), 'Vl'))).toBe('large');
+  test('they fill and mix in Classic until the visitor picks another pop size', () => {
+    expect(DEFAULT_SHORTCUT_SIZE).toBe('classic');
   });
 
   test('"Fill the rest with Lemon" fills every empty slot with Lemon, in the pop size given', () => {
@@ -285,13 +282,10 @@ test.describe('what is active when', () => {
     });
   });
 
-  test('the step bar: filling always; "Your box" once reached, and only with a full box', () => {
-    const part = boxOf(6, R);
-    const full = boxOf(6, ...times(R, 6));
-    expect(reachableSteps(emptyBox(6), 'fill')).toEqual(['fill']);
-    expect(reachableSteps(full, 'fill')).toEqual(['fill']);
-    expect(reachableSteps(full, 'done')).toEqual(['fill', 'done']);
-    expect(reachableSteps(part, 'done')).toEqual(['fill']);
+  test('the step bar: filling always; "Your box" whenever the box is full, as "See your box"', () => {
+    expect(reachableSteps(emptyBox(6))).toEqual(['fill']);
+    expect(reachableSteps(boxOf(6, R))).toEqual(['fill']);
+    expect(reachableSteps(boxOf(6, ...times(R, 6)))).toEqual(['fill', 'done']);
   });
 });
 
@@ -316,11 +310,15 @@ test.describe('stagger', () => {
 });
 
 test.describe('where the builder may go', () => {
-  test('canGoTo: filling always; "Your box" once reached with a full box, or the first time for a full box', () => {
-    expect(canGoTo(emptyBox(6), 'fill', 'fill')).toBe(true);
-    expect(canGoTo(boxOf(6, R), 'fill', 'done')).toBe(false);
-    expect(canGoTo(boxOf(6, ...times(R, 6)), 'fill', 'done')).toBe(true);
-    expect(canGoTo(boxOf(6, ...times(R, 5)), 'done', 'done')).toBe(false);
+  test('canGoTo: filling always; "Your box" for a full box', () => {
+    expect(canGoTo(emptyBox(6), 'fill')).toBe(true);
+    expect(canGoTo(boxOf(6, R), 'done')).toBe(false);
+    expect(canGoTo(boxOf(6, ...times(R, 6)), 'done')).toBe(true);
+  });
+  test('openingStep, the one rule: "Your box" only for a full box that had reached it', () => {
+    expect(openingStep(boxOf(6, ...times(R, 6)), 'done')).toBe('done');
+    expect(openingStep(boxOf(6, ...times(R, 6)), 'fill')).toBe('fill');
+    expect(openingStep(boxOf(6, ...times(R, 5)), 'done')).toBe('fill');
   });
   test('stepForBox: "Your box" only for a full box that reached it; else filling', () => {
     expect(stepForBox(boxOf(6, R), 'done', 'done')).toBe('fill');

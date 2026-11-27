@@ -175,6 +175,22 @@ test.describe('taps', { tag: '@desktop' }, () => {
     const step = await animations(page, `${stage} .boxpic--leaving`);
     expect(step.map((a) => [a.name, a.duration])).toEqual([['box-fade-out', 240]]);
     await finishAll(page);
+    // a fast drag, every step in one go: one fading copy at a time, never a stack of them
+    const copies = await page.evaluate(() => {
+      const range = document.getElementById('box-size') as HTMLInputElement;
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      const seen: number[] = [];
+      for (const v of ['10', '12', '14', '16', '18', '20', '22', '24']) {
+        set.call(range, v);
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        seen.push(document.querySelectorAll('#box .box__stage > .boxpic--leaving').length);
+      }
+      return seen;
+    });
+    expect(Math.max(...copies)).toBeLessThanOrEqual(1);
+    await finishAll(page);
+    await page.keyboard.press('Home');
+    await finishAll(page);
     await setSize(page, 12);
     await fillWith(page, 'en', 'lemon');
     await finishAll(page);

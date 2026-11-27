@@ -57,7 +57,7 @@ test.describe('WhatsApp', () => {
       [bg, 'bg'],
     ] as const) {
       const summary = boxSummary(box, t, locale) as string;
-      expect(summary).toContain('×');
+      expect(summary).toContain('€');
       const url = new URL(whatsappUrl(summary));
       expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/359878837052');
       expect(url.searchParams.get('text')).toBe(summary);

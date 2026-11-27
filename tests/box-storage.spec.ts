@@ -152,6 +152,37 @@ test('a record from the three-step flow (version 1) comes back, its pops Classic
   await expect(heading(page)).toHaveText(doneHeading(6));
 });
 
+test('a pop size no longer on the menu: only its pops come out, with their own line', async ({ page }) => {
+  const t = words('en');
+  await openBox(page, 'en');
+  await page.evaluate((key) => {
+    const slots = [['raspberry', 'classic'], ['lemon', 'huge'], ['lemon', 'mini'], null, null, null];
+    localStorage.setItem(key, JSON.stringify({ v: 2, size: 6, slots, order: [0, 1, 2], step: 'fill', changed: Date.now() }));
+  }, SAVED_BOX_KEY);
+  await page.reload();
+  await expect(section(page).locator('.box__note--restored')).toContainText(t.box.offMenu.sizes);
+  expect(await drawnPops(page)).toEqual(['raspberry:classic', 'lemon:mini']);
+});
+
+test('a version-1 record written by another tab (the three-step flow still open there) comes in migrated, and is kept', async ({
+  context,
+}) => {
+  const t = words('en');
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await openBox(a, 'en');
+  await openBox(b, 'en');
+  // tab A plays an old tab: it writes the old record; tab B hears the storage event
+  await a.evaluate((key) => {
+    const slots = ['raspberry', 'lemon', 'lemon', null, null, null];
+    localStorage.setItem(key, JSON.stringify({ v: 1, size: 6, slots, order: [0, 1, 2], step: 2, changed: Date.now() }));
+  }, SAVED_BOX_KEY);
+  await expect(b.locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'raspberry', 'lemon', 'lemon'), t));
+  // B rewrote it as version 2, and it stays
+  await expect.poll(async () => JSON.parse((await record(b)) ?? 'null')?.v).toBe(2);
+  expect(JSON.parse((await record(b))!).slots[0]).toEqual(['raspberry', 'classic']);
+});
+
 test('a record with a flavour no longer on the menu: those pops are gone, the gaps stay, filling', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
@@ -172,7 +203,7 @@ for (const [name, value] of [
   ['garbage', '{not json'],
   ['an unknown version', JSON.stringify({ v: 9, size: 6, slots: [['lemon', 'classic'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
   ['an unknown size', JSON.stringify({ v: 2, size: 7, slots: [['lemon', 'classic']], order: [0], step: 'fill', changed: 1 })],
-  ['an unknown pop size', JSON.stringify({ v: 2, size: 6, slots: [['lemon', 'huge'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
+  ['a pop size that isn’t a word', JSON.stringify({ v: 2, size: 6, slots: [['lemon', 'Huge 2'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
 ] as const) {
   test(`${name}: an empty box of 6, the record deleted, no console error`, async ({ page }) => {
     const errors = await noConsoleErrors(page);

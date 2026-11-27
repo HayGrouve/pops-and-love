@@ -1,5 +1,6 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { popsCents, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
+import { DEFAULT_SHORTCUT_SIZE, popsCents, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
+import type { PopSize } from '@/lib/pop-size';
 import type { Drops, Entry } from './motion';
 
 /* The builder's state (components/BoxBuilder.tsx): plain data, changed only through its commit(). */
@@ -43,6 +44,8 @@ export interface State {
   restored: string | null;
   /** "Fill the rest with…" open */
   chooser: boolean;
+  /** The pop size the shortcuts fill and mix with: Classic until the visitor picks another (shown on the shortcuts) */
+  shortcutSize: PopSize;
   /** The price flash, a new key for every change */
   flash: { text: string; up: boolean; key: number } | null;
   /** "Your box"'s visible note after Send, Copy or a failed copy (plain text; #box-live says it) */
@@ -64,6 +67,7 @@ export const start: State = {
   resizedFrom: null,
   restored: null,
   chooser: false,
+  shortcutSize: DEFAULT_SHORTCUT_SIZE,
   flash: null,
   said: null,
   change: null,

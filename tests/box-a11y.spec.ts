@@ -13,7 +13,7 @@ import {
   flavourButtonName,
   mixRestMessage,
   popMessage,
-  sizeDownNote,
+  sizeDownMessage,
   sizeName,
   sizesGroupLabel,
   sizeUpMessage,
@@ -156,9 +156,9 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
       await add(page, locale, large('lemon'), large('lemon'));
       box = boxOf(12, large('lemon'), large('lemon'));
       await fillWith(page, locale, 'raspberry');
-      // the newest pop is a Large, so the fill is too
-      const full = filledWith(box, 'raspberry', 'large');
-      await expect(live(page)).toHaveText(fillRestMessage(box, full, large('raspberry'), t, locale)!);
+      // the shortcuts fill in Classic, whatever was added last
+      const full = filledWith(box, 'raspberry', 'classic');
+      await expect(live(page)).toHaveText(fillRestMessage(box, full, { flavour: 'raspberry', size: 'classic' }, t, locale)!);
 
       await plus(page, locale, 'lemon', 'mini').click({ force: true });
       await expect(live(page)).toHaveText(boxFullNote(full, t));
@@ -166,7 +166,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
       const after = sizeUpAndAdd(full, 'lemon', 'mini')!;
       await expect(live(page)).toHaveText(sizeUpMessage(after, mini('lemon'), t, locale));
 
-      const mixed = mixRest(after, 'mini').box;
+      const mixed = mixRest(after, 'classic').box;
       await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
       await expect(live(page)).toHaveText(mixRestMessage(after, mixed, t, locale)!);
 
@@ -177,11 +177,35 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
 
       await setSize(page, 6);
       const down = changeSize(mixed, 6);
-      await expect(live(page)).toHaveText(sizeDownNote(6, down.removed, t)!);
+      await expect(live(page)).toHaveText(sizeDownMessage(6, down.removed, t)!);
       await section(page).getByRole('button', { name: t.box.undo }).click();
       await expect(live(page)).toHaveText(undoMessage('size', mixed, t, locale));
+      // moving to "Your box" takes the last step's words out of the region: the heading says where we are
+      await seeYourBox(page, locale).click();
+      await expect(live(page)).toHaveText('');
     });
   }
+
+  test('down then straight back up, inside the 400 ms: nothing about pops coming out is said, as nothing came out', async ({ page }) => {
+    await openBox(page, 'en');
+    await setSize(page, 12);
+    await fillWith(page, 'en', 'lemon');
+    await expect(live(page)).not.toHaveText('');
+    const said = await recordLive(page);
+    await slider(page).focus();
+    await page.evaluate(() => {
+      const range = document.getElementById('box-size') as HTMLInputElement;
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      for (const v of ['10', '12']) {
+        set.call(range, v);
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    await expect(slider(page)).toHaveValue('12');
+    await page.waitForTimeout(700);
+    expect(await said()).toEqual([]);
+    await expect(live(page)).toHaveText('');
+  });
 
   test('five quick + presses give one message, with the final state', async ({ page }) => {
     const t = words('en');
@@ -299,7 +323,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(toggle).toHaveAttribute('aria-controls', 'box-chooser');
-    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(6, 'raspberry'), t) })).toBeVisible();
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(6, 'raspberry'), 'classic', t) })).toBeVisible();
   });
 
   test('no disabled attribute anywhere in the builder; inactive controls are aria-disabled and stay focusable', async ({ page }) => {
@@ -314,7 +338,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
   });
 
-  test('targets: −/+, the discs and the bin 44×44; the slider, the flavours, the step bar and the finish buttons 44 tall', async ({
+  test('targets: −/+, the discs and the bin 44×44; the slider, the flavours, the pop size choice, the notes’ buttons, the step bar and the finish buttons 44 tall', async ({
     page,
   }) => {
     const t = words('en');
@@ -326,7 +350,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
       // a step's hit area is its whole pill (the button's ::after covers it)
       return {
         square: [...box('.box__count button'), ...box('#box-chooser button'), ...box('.box__clear')],
-        tall: [...box('.box__range'), ...box('.box__flavourbtn'), ...box('.box__steps li')],
+        tall: [...box('.box__range'), ...box('.box__flavourbtn'), ...box('.box__seg'), ...box('.box__steps li')],
         counts: box('.box__count button').length,
       };
     });
@@ -337,6 +361,25 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     }
     for (const r of sizes.tall) expect(r.height).toBeGreaterThanOrEqual(44);
     await section(page).locator('#box-chooser button').first().click();
+    // the box-full note's button, and the size-down note's Undo: 44 tall, clear of their words
+    const clearOfWords = async (note: string) => {
+      const [words, button] = await section(page)
+        .locator(note)
+        .evaluate((el) =>
+          [el.querySelector('span')!, el.querySelector('button')!].map((child) => {
+            const r = child.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom, height: r.height, left: r.left, right: r.right };
+          }),
+        );
+      expect(button.height, note).toBeGreaterThanOrEqual(44);
+      // on its own line under the words, or beside them: never over them
+      expect(button.top >= words.bottom - 0.5 || button.left >= words.right - 0.5, note).toBe(true);
+    };
+    await plus(page, 'en', 'raspberry').click({ force: true });
+    await clearOfWords('.box__note--full');
+    await section(page).locator('.box__note--full button').click(); // a box of 8 with 7 in it
+    await setSize(page, 6); // one comes out
+    await clearOfWords('.box__sizing > .box__note');
     await seeYourBox(page, 'en').click();
     const finish = await section(page).locator('.box__alt .box__ghost').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     expect(finish).toHaveLength(3);

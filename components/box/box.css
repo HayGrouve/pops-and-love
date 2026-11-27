@@ -37,7 +37,8 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps button:focus-visible{outline:none}
 .box__steps button:focus-visible::after{outline:2px solid var(--accent);outline-offset:3px}
 .box__steps b{color:var(--accent);font:900 20px/1 var(--display);font-synthesis:none}
-.box__steps small{font:500 14px/1 var(--body)}
+.box__steps small{font:500 14px/1 var(--body);font-variant-numeric:tabular-nums}
+.box__steps li:first-child small{min-width:5ch} /* "0/6" to "14/24": the pill keeps its width */
 .box__steps li:not(.is-off):hover{color:var(--text)}
 .box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
 .box__steps li.is-current{color:var(--text)}
@@ -47,9 +48,10 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 /* Notes: the restored line and the undo notes (one slot: under the slider while filling, atop the right-hand column on "Your box")
    and the box-full note (under its flavour). Plain text with one small framed button (Undo and Start over with their icons before
    the words); a rose edge like the bubbles' strip */
-.box__note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;width:fit-content;max-width:min(62ch,100%);margin-top:16px;padding:10px 16px;background:var(--surface-1);font-size:16px;line-height:1.45;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
-.box__note--full{margin:0 12px 12px}
-.box__notebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-block:-4px;padding:4px 12px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;width:fit-content;max-width:min(62ch,100%);margin-top:16px;padding:10px 16px;background:var(--surface-1);font-size:16px;line-height:1.45;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
+/* the box-full note sits inside the open flavour, which already has the rose edge: framed instead, on the page's ground */
+.box__note--full{margin:0 12px 12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--hairline)}
+.box__notebtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__notebtn:has(.icon){padding-left:9px}
 .box__notebtn .icon{width:17px;height:17px}
 .box__notebtn:hover{background:rgba(244,230,223,.08)}
@@ -108,7 +110,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 /* "sample price" beside a stand-in price (lib/prices.ts popPrices), "includes sample prices" under a sum with one in it: a small rose
    tag, real text, so screen readers say it after the price */
 .box__samplemark{display:inline-block;margin-left:7px;padding:2px 5px 1px;color:var(--accent);font:700 13px/1.2 var(--label);letter-spacing:.03em;white-space:nowrap;vertical-align:1px;box-shadow:inset 0 0 0 1px rgba(225,147,156,.6);border-radius:var(--radius)}
-.box__tally .box__samplemark,.box__done .box__stage > .box__samplemark{display:table;margin:8px auto 0}
+.box__tally .box__samplemark,.box__done .box__stage > .box__samplemark{display:block;width:fit-content;margin:8px auto 0}
 .box__tallyafter{white-space:nowrap}
 /* The price flash: just above and to the right of the tally's end, clear of the box, gone after 1.8s; rose for more, muted for less */
 .box__flash{position:absolute;left:calc(100% + 8px);bottom:55%;color:var(--accent);font:700 20px/1 var(--label);white-space:nowrap;pointer-events:none;animation:box-flash 1.8s linear forwards}
@@ -120,18 +122,20 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__flavours{border-top:1px solid var(--hairline)}
 .box__flavour{border-bottom:1px solid var(--hairline)}
 .box__flavour.is-open{background:var(--surface-1);box-shadow:inset 3px 0 0 var(--accent)}
-.box__flavourbtn{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:14px;width:100%;min-height:64px;padding:6px 12px 6px 12px;border-radius:var(--radius)}
+.box__flavourbtn{display:grid;grid-template-columns:auto minmax(0,1fr) var(--stepper);align-items:center;column-gap:14px;width:100%;min-height:64px;padding:6px 12px;border-radius:var(--radius)}
 .box__flavourbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .box__flavour:not(.is-open) .box__flavourbtn:hover{background:rgba(244,230,223,.05)}
 .box__disc{width:50px;height:50px;filter:drop-shadow(0 5px 6px rgba(5,1,3,.55))}
 .box__name span{display:block;font:700 clamp(21px,1.6 * var(--u),24px)/1.05 var(--label)}
 .box__name > small{display:block;margin-top:4px;color:var(--muted);font-size:15px;line-height:1.2}
-.box__total{min-width:24px;font:700 22px/1 var(--label);text-align:right}
-.box__chev{width:20px;height:20px;color:var(--muted)}
+/* the total and the chevron share the last column, as wide as a stepper: the total over the steppers' counts, the chevron over their + */
+.box__flavours{--stepper:120px}
+.box__total{grid-area:1/3;justify-self:center;font:700 22px/1 var(--label);font-variant-numeric:tabular-nums}
+.box__chev{grid-area:1/3;justify-self:end;width:20px;height:20px;margin-right:12px;color:var(--muted)}
 .box__flavourbtn[aria-expanded=true] .box__chev{transform:rotate(180deg);color:var(--text)}
 .box__popsizes{padding:0 12px 10px}
 .box__popsizes[hidden]{display:none}
-.box__sizerow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:56px;padding-block:3px;border-top:1px solid var(--hairline);cursor:pointer}
+.box__sizerow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:56px;padding-block:3px;border-top:1px solid var(--hairline)}
 .box__popdisc{display:grid;place-items:center;width:50px;height:44px}
 .box__popdisc img{width:calc(44px * var(--s));height:auto;filter:drop-shadow(0 4px 5px rgba(5,1,3,.5))}
 .box__popname span{display:block;font:700 20px/1.05 var(--label)}
@@ -139,9 +143,22 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__count{display:flex;align-items:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__count button{display:grid;place-items:center;width:44px;height:44px;font-size:24px;line-height:1;border-radius:var(--radius)}
 .box__count button:not([aria-disabled=true]):hover{background:rgba(244,230,223,.08)}
-.box__count button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.box__count button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px} /* inside the button: never over the stepper's frame */
 .box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
-.box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label)}
+.box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label);font-variant-numeric:tabular-nums}
+/* The shortcuts' pop size: a legend, then three equal segments (native radios over them), the chosen one framed in rose */
+.box__fillsize{min-width:0;margin:16px 0 0;padding:0;border:0}
+.box__fillsize legend{margin-bottom:6px;padding:0;color:var(--muted);font-size:15px}
+.box__segs{display:flex}
+.box__seg{position:relative;flex:1 1 0;min-width:0}
+.box__seg + .box__seg{margin-left:-1px}
+.box__seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.box__seg span{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--muted);font-size:15px;font-weight:600;text-align:center;box-shadow:inset 0 0 0 1px var(--control-border)}
+.box__seg:first-child span{border-radius:var(--radius) 0 0 var(--radius)}
+.box__seg:last-child span{border-radius:0 var(--radius) var(--radius) 0}
+.box__seg input:checked + span{position:relative;z-index:1;color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
+.box__seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.box__seg input:not(:checked):hover + span{color:var(--text)}}
 /* The box's tools, one row: Fill and Mix as two equal buttons, then the bin (Clear), which becomes Undo once the box is cleared,
    square at the row's end; the chooser opens under them. The icon buttons show their name in a tip on hover and keyboard focus. */
 .box__shortcuts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:stretch;gap:8px;margin-top:16px} /* at most two lines a button, in either language */
@@ -190,10 +207,14 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 @media (max-width:899px){
   .box__fill,.box__done{grid-template-columns:minmax(0,1fr)}
   .box__fill{grid-template-areas:"size" "stage" "panel";grid-template-rows:auto}
-  .box__fill .box__sizing{margin-bottom:24px}
+  /* the first screen holds the heading, the slider, the box, its price and the open flavour's first stepper (clear of the pinned
+     button): the box filling is kept to a quarter of the screen's height, "Your box" shows it full width */
+  .box__fill .box__sizing{margin-bottom:14px}
   .box__stage{--hmax:200vh;margin-inline:auto}
-  .box__fill .box__stage{position:relative}
-  .box__panel{margin-top:20px}
+  .box__fill .box__stage{--hmax:24vh;position:relative;top:auto} /* not the wide layout's sticky offset, which would push it 20px into the flavours */
+  .box__fill .box__tally{margin-top:10px}
+  .box__fill .box__pricenote{margin-top:4px;font-size:14px;line-height:1.35}
+  .box__panel{margin-top:14px}
   .box__send{margin-top:24px}
   .box__next{position:sticky;bottom:0;z-index:3;margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -12px 18px -14px rgba(5,1,3,.9)}
   html:has(.box__in[data-step="fill"]){scroll-padding:var(--box-strip-h,112px) 0 calc(84px + env(safe-area-inset-bottom))}
@@ -206,6 +227,11 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__strip .box__tallytext b{font-size:26px}
   .box__stripnote{margin-top:6px;font-size:13px;line-height:1.35}
   .box__flash{right:0;bottom:calc(100% + 4px);left:auto} /* no room beside the tally on a narrow screen: above its end */
+}
+/* Forced colours (Windows High Contrast): the slider's own ring is gone with the thumb's shadow, so an outline round the input */
+@media (forced-colors:active){
+  .box__range:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
+  .box__seg input:checked + span{outline:2px solid Highlight;outline-offset:-2px}
 }
 @media (max-width:640px){
   .box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}

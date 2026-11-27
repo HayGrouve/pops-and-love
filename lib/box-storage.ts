@@ -1,6 +1,5 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { isBoxSize, isEmpty, isFull, isPopSize, type Box, type Slot, type Step } from '@/lib/box';
-import type { PopSize } from '@/lib/pop-size';
+import { isBoxSize, isEmpty, isPopSize, openingStep, type Box, type Slot, type Step } from '@/lib/box';
 import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 
 /**
@@ -17,6 +16,13 @@ import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
  * per slot and steps numbered 1 to 3. A version-1 record is migrated, not dropped: its pops become Classic (the only pop size there
  * was), its size is still a valid one, step 3 becomes "Your box" and steps 1 and 2 filling; it is rewritten as version 2 with its
  * time kept.
+ *
+ * A known gap, left as it is: a tab still running the three-step flow's code (opened before the deploy and never reloaded) reads any
+ * record other than version 1 as a bad record and deletes it, on load and on every storage event. So while such a tab is open
+ * beside a tab on the new code, the new tab's first save is deleted by the old one, and the deletion reaches the new tab as an
+ * emptied box. Writing the box back would not help: the old tab deletes again on the next event, so the two would bounce the record
+ * between them, and a deletion from an old tab can't be told from a real "Start over" in another new tab. It needs a tab left open
+ * across the deploy and a second tab, and costs that one box at that moment; a reload of the old tab ends it.
  */
 
 export { SAVED_BOX_KEY };
@@ -27,6 +33,8 @@ export const SAVED_BOX_MS = 24 * 60 * 60 * 1000;
 const CLOCK_SLACK_MS = 5 * 60 * 1000;
 /** What a flavour id looks like (lib/flavours ids): lower-case words joined by hyphens. Anything else in a slot is a bad record. */
 const FLAVOUR_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/** What a pop size id looks like (lib/pop-size): one lower-case word. One no longer on the menu takes only its pop out. */
+const POP_SIZE_ID = /^[a-z]+$/;
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -47,10 +55,12 @@ export interface RestoredBox extends SavedBox {
   step: Step;
   /** Ids of flavours the record held that are no longer on the menu, in slot order; their pops came out, leaving gaps */
   removed: string[];
+  /** Pops of a pop size no longer on the menu came out too (leaving gaps), so the box isn't quite as it was left */
+  droppedSizes: boolean;
 }
 
-/** A stored slot: a flavour id (perhaps one no longer on the menu) and a pop size, or empty */
-type StoredSlot = readonly [string, PopSize] | null;
+/** A stored slot: a flavour id and a pop size id (either perhaps no longer on the menu), or empty */
+type StoredSlot = readonly [string, string] | null;
 
 /** The record as stored */
 interface SavedBoxRecord {
@@ -108,11 +118,6 @@ export function clearSavedBox(storage: StorageLike): void {
   remove(storage);
 }
 
-/** The step a restored box opens on: "Your box" only for a full box that reached it */
-export function restoredStep(box: Box, furthest: Step): Step {
-  return furthest === 'done' && isFull(box) ? 'done' : 'fill';
-}
-
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const isFlavourId = (value: unknown): value is string => typeof value === 'string' && FLAVOUR_ID.test(value);
 
@@ -132,7 +137,8 @@ function isRecord(value: unknown): value is SavedBoxRecord {
   const { slots } = r;
   if (!Array.isArray(slots) || slots.length !== r.size) return false;
   const slotOk = (slot: unknown) =>
-    slot === null || (Array.isArray(slot) && slot.length === 2 && isFlavourId(slot[0]) && isPopSize(slot[1]));
+    slot === null ||
+    (Array.isArray(slot) && slot.length === 2 && isFlavourId(slot[0]) && typeof slot[1] === 'string' && POP_SIZE_ID.test(slot[1]));
   if (!slots.every(slotOk)) return false;
   return orderFits(r.order, (i) => slots[i] != null, slots.filter((slot) => slot !== null).length);
 }
@@ -182,12 +188,13 @@ export function storedChange(storage: StorageLike): number | null {
  * Reads the saved box at `now`. Reading never restarts the clock.
  * - None saved, or storage throws: null.
  * - Expired (24 h or more since the last change), a last change more than 5 min in the future, unreadable JSON, or a record that
- *   doesn't hold together (version, size, slots, pop sizes, add order, step): deleted, null. The section opens on an empty box.
+ *   doesn't hold together (version, size, slots, add order, step): deleted, null. The section opens on an empty box.
  * - A version-1 record (the three-step flow) is migrated (see the top of the file) and rewritten as version 2, keeping its time.
  * - Pops of flavours no longer in `menu` come out, leaving gaps. Their ids are listed in `removed` (in slot order), the box opens on
  *   the fill step, and the record is rewritten without them, keeping its time. If every pop was off the menu, the box comes back
  *   empty (still on the fill step, so the visitor sees why) and the record is deleted, as for any empty box. An id the dictionaries
  *   can't name makes box-text's offMenuLine return null; the UI then shows the plain restored line.
+ * - Pops of a pop size no longer on the menu come out the same way (`droppedSizes`), and the box opens on the fill step.
  */
 export function loadBox(storage: StorageLike, now: number, menu: readonly string[] = flavourIds): RestoredBox | null {
   let raw: string | null;
@@ -212,19 +219,27 @@ export function loadBox(storage: StorageLike, now: number, menu: readonly string
   const { record } = read;
 
   const removed: string[] = [];
+  let droppedSizes = false;
   const slots = record.slots.map((slot): Slot => {
     if (slot === null) return null;
     const [id, size] = slot;
-    if (menu.includes(id)) return { flavour: id as FlavourId, size };
-    if (!removed.includes(id)) removed.push(id);
-    return null;
+    if (!menu.includes(id)) {
+      if (!removed.includes(id)) removed.push(id);
+      return null;
+    }
+    if (!isPopSize(size)) {
+      droppedSizes = true;
+      return null;
+    }
+    return { flavour: id as FlavourId, size };
   });
   const box: Box = { size: record.size, slots, order: record.order.filter((i) => slots[i] !== null) };
   const furthest = record.step;
-  if (removed.length > 0) {
+  const changed = removed.length > 0 || droppedSizes;
+  if (changed) {
     if (isEmpty(box)) remove(storage);
     else write(storage, toRecord({ box, furthest }, record.changed));
   } else if (read.migrated) write(storage, toRecord({ box, furthest }, record.changed));
 
-  return { box, furthest, step: removed.length > 0 ? 'fill' : restoredStep(box, furthest), removed };
+  return { box, furthest, step: changed ? 'fill' : openingStep(box, furthest), removed, droppedSizes };
 }

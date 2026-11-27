@@ -96,12 +96,8 @@ export function nextSize(size: BoxSize): BoxSize | null {
   return boxSizes[boxSizes.indexOf(size) + 1] ?? null;
 }
 
-/** The pop size the shortcuts (Fill the rest, Mix the rest evenly) use: the newest pop's, so they carry on with what was being
-    added, or Classic in an empty box */
-export function shortcutSize(box: Box): PopSize {
-  const newest = box.order.at(-1);
-  return (newest !== undefined && box.slots[newest]?.size) || 'classic';
-}
+/** The pop size the shortcuts (Fill the rest, Mix evenly) use until the visitor picks another: Classic, the standard pop */
+export const DEFAULT_SHORTCUT_SIZE: PopSize = 'classic';
 
 /* -- Prices -- */
 
@@ -259,25 +255,28 @@ export function activeControls(box: Box): ActiveControls {
   };
 }
 
-/**
- * The steps the step bar can jump to: filling always; "Your box" once reached and only while the box is full. `furthest` is the
- * furthest step reached.
- */
-export function reachableSteps(box: Box, furthest: Step): Step[] {
-  return furthest === 'done' && isFull(box) ? ['fill', 'done'] : ['fill'];
+/** The steps the step bar can jump to: filling always, "Your box" whenever the box is full (as "See your box" does) */
+export function reachableSteps(box: Box): Step[] {
+  return isFull(box) ? ['fill', 'done'] : ['fill'];
 }
 
-/** Whether the builder may go to `step` now: a step already reached, or "Your box" the first time for a full box ("See your box") */
-export function canGoTo(box: Box, furthest: Step, step: Step): boolean {
-  return reachableSteps(box, furthest).includes(step) || (step === 'done' && isFull(box));
+/** Whether the builder may go to `step` now */
+export function canGoTo(box: Box, step: Step): boolean {
+  return reachableSteps(box).includes(step);
 }
 
 /**
- * The step a builder can stay on once its box has changed under it (another tab, a restored record): "Your box" only while the box
- * is full and that step was reached; otherwise filling.
+ * The one rule for which step a box can be shown on without the visitor asking: "Your box" only for a full box that had reached it
+ * (`furthest`), else filling. A saved box reopens on it; a box changed under the builder (another tab) stays on "Your box" only if
+ * the builder was there and this allows it.
  */
+export function openingStep(box: Box, furthest: Step): Step {
+  return furthest === 'done' && isFull(box) ? 'done' : 'fill';
+}
+
+/** The step a builder can stay on once its box has changed under it (another tab): see openingStep */
 export function stepForBox(box: Box, furthest: Step, step: Step): Step {
-  return step === 'done' && isFull(box) && furthest === 'done' ? 'done' : 'fill';
+  return step === 'done' ? openingStep(box, furthest) : 'fill';
 }
 
 /* -- Stagger (#30 "Many pops at once") -- */

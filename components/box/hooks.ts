@@ -38,7 +38,7 @@ export function useHydrated() {
 }
 
 /** One polite live region (#27 item 10): emptied at once, set once the presses stop for ANNOUNCE_MS, so a burst says only its last
-    message, and every message carries the whole state */
+    message, and every message carries the whole state. An empty text only empties it, cancelling a message about to be said. */
 export function useAnnouncer() {
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -47,6 +47,7 @@ export function useAnnouncer() {
     if (!region) return;
     region.textContent = '';
     clearTimeout(timer.current);
+    if (!text) return;
     timer.current = window.setTimeout(() => {
       region.textContent = text;
     }, ANNOUNCE_MS);

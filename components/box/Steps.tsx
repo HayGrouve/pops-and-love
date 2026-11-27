@@ -1,7 +1,17 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { activeControls, hasSamplePrice, isFull, popCounts, popsCents, type Box, type BoxSize } from '@/lib/box';
+import {
+  activeControls,
+  hasSamplePrice,
+  isFull,
+  popCounts,
+  popsCents,
+  type ActiveControls,
+  type Box,
+  type BoxSize,
+  type PopCounts,
+} from '@/lib/box';
 import { popSrc } from '@/lib/box-art';
 import {
   addLabel,
@@ -82,6 +92,7 @@ export interface StepFillProps {
   on: {
     size: (size: BoxSize) => void;
     toggleFlavour: (flavour: FlavourId) => void;
+    shortcutSize: (size: PopSize) => void;
     add: (flavour: FlavourId, size: PopSize) => void;
     takeOut: (flavour: FlavourId, size: PopSize) => void;
     tapSlot: (slot: number) => void;
@@ -109,6 +120,9 @@ export function StepFill(props: StepFillProps) {
   const box = s.box;
   const full = isFull(box);
   const fullNote = s.note?.kind === 'full' ? s.note : null;
+  // worked out once per render, for every flavour and the tools
+  const counts = popCounts(box);
+  const active = activeControls(box);
   return (
     <div className="box__step box__fill" data-step-view="fill">
       <div className={`box__sizing${rise}`} ref={sizeRef} style={order(0)} data-rise="">
@@ -129,6 +143,8 @@ export function StepFill(props: StepFillProps) {
               box={box}
               t={t}
               locale={locale}
+              counts={counts[flavour]}
+              active={active}
               open={s.open === flavour}
               plusRef={plusRef}
               on={on}
@@ -140,6 +156,9 @@ export function StepFill(props: StepFillProps) {
         <Shortcuts
           box={box}
           t={t}
+          active={active}
+          size={s.shortcutSize}
+          onSize={on.shortcutSize}
           open={s.chooser}
           canUndo={s.note?.kind === 'clear'}
           onToggle={on.toggleChooser}
@@ -181,6 +200,9 @@ const discScale: Record<PopSize, number> = { mini: 0.62, classic: 0.8, large: 1 
 interface FlavourProps {
   flavour: FlavourId;
   box: Box;
+  /** This flavour's pops in the box, by pop size, and what is active (StepFill works both out once) */
+  counts: PopCounts[FlavourId];
+  active: ActiveControls;
   t: BoxWords;
   locale: Locale;
   open: boolean;
@@ -196,10 +218,8 @@ interface FlavourProps {
  * with the rose edge and shows its three pop sizes, each with its little disc, its price (and "sample price" beside a stand-in) and a
  * − count + stepper. Closed, it shows how many of it are in the box, and by pop size on the line under its name.
  */
-function Flavour({ flavour, box, t, locale, open, plusRef, on, children }: FlavourProps) {
-  const counts = popCounts(box)[flavour];
+function Flavour({ flavour, box, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popSizes.reduce((sum, size) => sum + counts[size], 0);
-  const active = activeControls(box);
   const line = sizeCountLine(flavour, box, t);
   const panel = `box-sizes-${flavour}`;
   return (
@@ -221,14 +241,9 @@ function Flavour({ flavour, box, t, locale, open, plusRef, on, children }: Flavo
         {popSizes.map((size) => {
           const { price, sample } = popPriceText(flavour, size, locale);
           return (
-            /* a pointer tap on the row adds one; its only controls are − and + (#27 item 2) */
-            <div
-              key={size}
-              className="box__sizerow"
-              onClick={(e) => {
-                if (e.detail !== 0 && !(e.target as Element).closest('button')) on.add(flavour, size);
-              }}
-            >
+            /* only − and + act: the row under its flavour is a quiet second level, and a tap target as wide as the screen beside a
+               stepper adds pops by accident while scrolling a phone */
+            <div key={size} className="box__sizerow">
               <span className="box__popdisc" aria-hidden="true">
                 <img
                   src={popSrc[flavour][0]}

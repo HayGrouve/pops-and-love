@@ -2,7 +2,7 @@
    next/image would wrap each layer and re-derive sizes the layout already fixes. */
 import type { CSSProperties, MouseEvent, PointerEvent } from 'react';
 import type { FlavourId } from '@/dictionaries';
-import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale, type PictureSize as BoxSize } from '@/lib/box-art';
+import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale, type PictureSize } from '@/lib/box-art';
 import type { PopSize } from '@/lib/pop-size';
 
 /*
@@ -22,20 +22,20 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 const pct = (value: number) => `${Number((value * 100).toFixed(4))}%`;
 
 /** The box rectangle's size inside its picture, px */
-function boxRect(size: BoxSize) {
+function boxRect(size: PictureSize) {
   const [x0, y0, x1, y1] = boxArt[size].box;
   return { x0, y0, w: x1 - x0, h: y1 - y0 };
 }
 
 /** The custom properties a box's CSS sizes it by: its ratio, columns and rows (landscape on every screen, #25) */
-export function boxVars(size: BoxSize): Vars {
+export function boxVars(size: PictureSize): Vars {
   const { w, h } = boxRect(size);
   const { cols, rows } = boxArt[size];
   return { '--ratio': Number((w / h).toFixed(5)), '--cols': cols, '--rows': rows };
 }
 
 /** A square layer of `side` px centred on slot `slot`, in percentages of the picture */
-function square(size: BoxSize, slot: number, side: number): CSSProperties {
+function square(size: PictureSize, slot: number, side: number): CSSProperties {
   const art = boxArt[size];
   const [cx, cy] = art.balls[slot];
   return {
@@ -47,7 +47,7 @@ function square(size: BoxSize, slot: number, side: number): CSSProperties {
 }
 
 /** Which slot a point on the box falls in (a pop's disc around its slot centre), or null. Coordinates relative to the wrapper. */
-export function slotAt(size: BoxSize, x: number, y: number, width: number, height: number): number | null {
+export function slotAt(size: PictureSize, x: number, y: number, width: number, height: number): number | null {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
   const px = x0 + (x / width) * w;
@@ -65,7 +65,7 @@ export function slotAt(size: BoxSize, x: number, y: number, width: number, heigh
 }
 
 interface BoxPictureProps {
-  size: BoxSize;
+  size: PictureSize;
   slots: readonly ({ flavour: FlavourId; size: PopSize } | null)[];
   /** The box's label (#27: one role="img" that sums it up). Without one the picture is decoration (the strip). */
   label?: string;

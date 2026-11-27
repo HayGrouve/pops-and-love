@@ -1,4 +1,5 @@
-import { staggerDelays } from '@/lib/box';
+import { staggerDelays, type Box } from '@/lib/box';
+import { pictureOf } from './picture';
 import type { SlotChange, State } from './state';
 
 /*
@@ -168,7 +169,8 @@ export function planMotion(
       // a size change on the same step (the slider, "Make it a box of 14", an Undo): every pop is laid in afresh under the old box's
       // fading copy; pops that come in with it (the "Make it a box of 14" pop, the pops an Undo brings back) drop once it is over
       drops = new Map();
-      if (moving) {
+      // nothing to crossfade when the drawn box is the same picture with the same pops (TEMP: an 8 and a 10 share the 12's)
+      if (moving && !samePicture(before.box, next.box)) {
         resized = captureBox(stage);
         const added = next.box.order.length - before.box.order.length;
         if (added > 0) drops = new Map(dropDelays(next.box.order.slice(-added), CROSSFADE_MS));
@@ -198,9 +200,15 @@ export function planMotion(
   };
 }
 
+/** Whether two boxes are drawn exactly alike: the same picture, the same pop in every slot */
+function samePicture(a: Box, b: Box) {
+  const [pa, pb] = [pictureOf(a), pictureOf(b)];
+  return pa.size === pb.size && pa.slots.every((pop, i) => pop?.flavour === pb.slots[i]?.flavour && pop?.size === pb.slots[i]?.size);
+}
+
 /** Before a render that changes the box size on the same step: a copy of the big box as drawn now, and where it is */
 export function captureBox(stage: HTMLElement | null) {
-  const pic = stage?.querySelector<HTMLElement>(':scope > .boxpic');
+  const pic = stage?.querySelector<HTMLElement>(':scope > .boxpic:not(.boxpic--leaving)');
   if (!stage || !pic) return null;
   const copy = pic.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('.boxpic__ghost').forEach((ghost) => ghost.remove());
@@ -216,9 +224,11 @@ export function captureBox(stage: HTMLElement | null) {
   return { copy, rect: pic.getBoundingClientRect() };
 }
 
-/** After the render: the old box's copy lies over the new box exactly where the old one was drawn, and fades out (0.24 s) */
+/** After the render: the old box's copy lies over the new box exactly where the old one was drawn, and fades out (0.24 s). A copy
+    still fading from the step before goes first, so a fast drag never stacks them. */
 export function playCrossfade(captured: ReturnType<typeof captureBox>, stage: HTMLElement | null) {
   if (!captured || !stage?.isConnected) return;
+  stage.querySelectorAll(':scope > .boxpic--leaving').forEach((old) => old.remove());
   const { copy, rect } = captured;
   const at = stage.getBoundingClientRect();
   Object.assign(copy.style, {

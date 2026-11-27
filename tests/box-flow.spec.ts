@@ -74,8 +74,8 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       await expect(slider(page)).toHaveAttribute('aria-valuetext', sizeName(6, t));
       await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(6, t));
       await expect(tallyText(page)).toHaveText(tally(emptyBox(6), t, locale));
-      // the from-price is a Mini's, a stand-in: marked
-      await expect(section(page).locator('.box__stage .box__tally .box__samplemark')).toHaveText(sampleMark('total', t));
+      // the from-price is the owner's (a Classic): no sample marker
+      await expect(section(page).locator('.box__stage .box__samplemark')).toHaveCount(0);
       await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
       await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(prices.confirmed ? 'live' : 'sample', t)!);
       // no size cards any more
@@ -88,7 +88,7 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       await expect(rows).toHaveCount(3);
       for (const [i, size] of popSizes.entries()) {
         const { price, sample } = popPriceText('raspberry', size, locale);
-        await expect(rows.nth(i).locator('.box__popname > span')).toHaveText(t.box.popSizes[size]);
+        await expect(rows.nth(i).locator('.box__popname > span')).toHaveText(t.box.popSizes[size].label);
         await expect(rows.nth(i).locator('.box__popname > small')).toHaveText(sample ? price + sampleMark('price', t) : price);
         await expect(rows.nth(i).locator('.box__n')).toHaveText('0');
       }
@@ -159,10 +159,12 @@ test.describe('filling', () => {
     await expect(section(page).locator('#box-sizes-raspberry')).toBeHidden();
     await expect(flavourButton(page, 'raspberry')).toHaveAccessibleName('Raspberry, 1 in the box');
     await expect(flavourButton(page, 'raspberry').locator('.box__total')).toHaveText('1');
-    await expect(flavourButton(page, 'raspberry').locator('.box__name small')).toHaveText(`1 ${t.box.popSizes.classic}`);
+    await expect(flavourButton(page, 'raspberry').locator('.box__name small')).toHaveText(`1 ${t.box.popSizes.classic.one}`);
 
-    // a tap on a size row (not on its buttons) adds one of that size
+    // a tap on a size row's name or price does nothing: only − and + act
     await section(page).locator('#box-sizes-lemon .box__sizerow').nth(popSizes.indexOf('large')).locator('.box__popname').click();
+    await expect(tallyText(page)).toHaveText(tally(boxOf(12, 'raspberry'), t, 'en'));
+    await plus(page, 'en', 'lemon', 'large').click();
     box = boxOf(12, 'raspberry', large('lemon'));
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     await expect(flash).toHaveText(priceFlash(370, 'en')!);
@@ -254,17 +256,23 @@ test.describe('a full box', () => {
 });
 
 test.describe('shortcuts', { tag: '@desktop' }, () => {
-  test('Fill opens six discs and fills in the newest pop’s size; Mix fills evenly; Clear empties and becomes Undo in its place', async ({
+  test('Fill and Mix use Classic until another pop size is picked, shown on the tools; Fill opens six discs; Mix fills evenly; Clear empties and becomes Undo in its place', async ({
     page,
   }) => {
     const t = words('en');
     await openBox(page, 'en');
     await setSize(page, 12);
     await add(page, 'en', mini('lemon'));
+    // a Mini added doesn't change what the shortcuts use: Classic, shown checked
+    const sizes = section(page).getByRole('group', { name: t.box.shortcuts.size });
+    await expect(sizes.getByRole('radio', { name: t.box.popSizes.classic.label })).toBeChecked();
     await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
     const chooser = section(page).locator('#box-chooser');
     await expect(chooser.getByRole('button')).toHaveCount(6);
-    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, mini('lemon')), t) })).toBeVisible();
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, mini('lemon')), 'classic', t) })).toBeVisible();
+    // pick Mini: the chooser's line says so
+    await sizes.getByRole('radio', { name: t.box.popSizes.mini.label }).check();
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, mini('lemon')), 'mini', t) })).toBeVisible();
     await chooser.getByRole('button', { name: t.flavours.items.blueberry.name }).click();
     await expect(section(page).locator('.box__stage .boxpic__pop[data-flavour="blueberry"][data-pop-size="mini"]')).toHaveCount(11);
 
@@ -282,9 +290,15 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
     await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
 
-    // Mix the rest evenly from a part-filled box, in Classic (the newest pop left is a Classic)
+    // Mix the rest evenly from a part-filled box, in the size still picked (Mini), then back to Classic
     await section(page).locator('.box__clear').click();
     await add(page, 'en', ...Array<FlavourId>(6).fill('blueberry'));
+    await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
+    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'mini').box));
+    await section(page).locator('.box__clear').click();
+    await section(page).locator('.box__shortcuts').getByRole('button', { name: t.box.undo }).click();
+    for (let i = 0; i < 6; i++) await section(page).locator('.box__stage .boxpic__pop[data-pop-size="mini"]').first().click();
+    await sizes.getByRole('radio', { name: t.box.popSizes.classic.label }).check();
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
     const mixed = mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'classic').box;
     expect(await drawnPops(page)).toEqual(popsOf(mixed));
@@ -310,7 +324,7 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
     const before = boxOf(12, ...pops);
     await setSize(page, 6);
     const note = section(page).locator('.box__sizing > .box__note');
-    await expect(note).toContainText(sizeDownNote(6, changeSize(before, 6).removed, t)!);
+    await expect(note).toContainText(sizeDownNote(changeSize(before, 6).removed, t)!);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(6);
     // the note sits under the slider: the slider never moved
     expect((await note.boundingBox())!.y).toBeGreaterThan((await slider(page).boundingBox())!.y);
@@ -332,7 +346,7 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
 });
 
 test.describe('step bar', { tag: '@desktop' }, () => {
-  test('two steps: "Your box" is aria-disabled until a full box reaches it, then it jumps both ways', async ({ page }) => {
+  test('two steps: "Your box" is aria-disabled until the box is full, then it jumps both ways', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await expect(section(page).locator('.box__steps button')).toHaveCount(2);
@@ -341,7 +355,11 @@ test.describe('step bar', { tag: '@desktop' }, () => {
     await stepButton(page, 2).click({ force: true });
     await expect(heading(page)).toHaveText(fillHeading('en'));
     await fillWith(page, 'en', 'lemon');
-    await expect(stepButton(page, 2)).toHaveAttribute('aria-disabled', 'true');
+    // a full box: the tab goes there as "See your box" does
+    await expect(stepButton(page, 2)).not.toHaveAttribute('aria-disabled');
+    await stepButton(page, 2).click();
+    await expect(heading(page)).toHaveText(stepHeading('done', emptyBox(6), t));
+    await stepButton(page, 1).click();
     await seeYourBox(page, 'en').click();
     await expect(heading(page)).toHaveText(stepHeading('done', emptyBox(6), t));
     await stepButton(page, 1).click();

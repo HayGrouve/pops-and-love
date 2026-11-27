@@ -32,11 +32,11 @@ import {
   isFull,
   mixRest,
   popCounts,
-  shortcutSize,
   sizeUpAndAdd,
   stepForBox,
   takeOutPop,
   takeOutSlot,
+  type Box,
   type BoxSize,
   type Step,
 } from '@/lib/box';
@@ -52,6 +52,7 @@ import {
   popMessage,
   priceFlash,
   priceNoteText,
+  sizeDownMessage,
   sizeDownNote,
   sizeUpMessage,
   stepHeading,
@@ -79,6 +80,8 @@ interface CommitOptions {
   focus?: 'heading' | HTMLElement | null;
   /** A change from another tab: not saved back, not announced, no flash */
   remote?: boolean;
+  /** The box the price flash counts from, when not the one just before (a slider drag: the box before it began) */
+  flashFrom?: Box;
 }
 
 export interface BoxBuilderProps {
@@ -117,7 +120,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
-      const delta = cents(next.box) - cents(before.box);
+      const delta = cents(next.box) - cents(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
         // the flash says what a change cost; none from another tab, and none as the box empties (it shows the from-price then)
         const flash =
@@ -168,7 +171,9 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         const store = storage();
         if (store) saveBox(store, { box: next.box, furthest: next.furthest }, { now: options.at ?? Date.now(), changed: !!options.changed });
       }
-      if (options.say && !options.remote) announce(options.say);
+      // a commit that says something, or says nothing on purpose (null: a change that leaves nothing to say), replaces whatever was
+      // about to be said, so a quick ArrowLeft then ArrowRight never speaks the note the first press would have
+      if ('say' in options && !options.remote) announce(options.say ?? '');
     },
     [announce, locale],
   );
@@ -176,7 +181,9 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   /* -- The saved box: restored once hydrated, quietly, on its step (#29); other tabs followed, silently -- */
   useSavedBox(
     (saved: RestoredBox) => {
-      const line = (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) || t.box.restored;
+      const line =
+        (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) ||
+        (saved.droppedSizes ? t.box.offMenu.sizes : t.box.restored);
       const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, restored: line };
       // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;
@@ -277,11 +284,12 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     if (size === s.box.size) return;
     const base = s.resizedFrom ?? s.box;
     const change = changeSize(base, size);
-    const text = sizeDownNote(size, change.removed, t);
+    const text = sizeDownNote(change.removed, t);
     preloadPicture(size);
     commit(
       { ...changed(s, change.box), resizedFrom: base, note: text ? { kind: 'size', text, undo: base } : null },
-      { changed: true, say: text },
+      // the flash counts from where the drag began; #box-live says the fuller words (or nothing, ending a note about to be said)
+      { changed: true, say: sizeDownMessage(size, change.removed, t), flashFrom: base },
     );
   }
 
@@ -295,11 +303,16 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     commit({ ...ref.current, chooser: false }, { focus: fillButton.current });
   }
 
-  /** "Fill the rest with…" a flavour, in the pop size the shortcuts use (lib/box shortcutSize: the newest pop's, else Classic) */
+  /** The shortcuts' pop size choice (Classic until changed) */
+  function chooseShortcutSize(size: PopSize) {
+    commit({ ...ref.current, shortcutSize: size });
+  }
+
+  /** "Fill the rest with…" a flavour, in the shortcuts' pop size */
   function fill(flavour: FlavourId) {
     const s = ref.current;
     if (isFull(s.box)) return;
-    const size = shortcutSize(s.box);
+    const size = s.shortcutSize;
     const { box } = fillRest(s.box, flavour, size);
     commit(changed(s, box), {
       changed: true,
@@ -311,7 +324,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   function mix() {
     const s = ref.current;
     if (isFull(s.box)) return;
-    const { box } = mixRest(s.box, shortcutSize(s.box));
+    const { box } = mixRest(s.box, s.shortcutSize);
     commit(changed(s, box), { changed: true, say: mixRestMessage(s.box, box, t, locale) });
   }
 
@@ -347,7 +360,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   /** The step bar and "See your box": filling, or "Your box" for a full box */
   function goTo(step: Step) {
     const s = ref.current;
-    if (step === s.step || !canGoTo(s.box, s.furthest, step)) return;
+    if (step === s.step || !canGoTo(s.box, step)) return;
     sending.cancel();
     commit(
       {
@@ -360,7 +373,8 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
         chooser: false,
         said: null,
       },
-      { focus: 'heading' },
+      // nothing to say: the heading takes focus and says where we are; and what was said on the last step goes with it
+      { focus: 'heading', say: null },
     );
   }
 
@@ -470,6 +484,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           on={{
             size: resize,
             toggleFlavour,
+            shortcutSize: chooseShortcutSize,
             add,
             takeOut,
             tapSlot,

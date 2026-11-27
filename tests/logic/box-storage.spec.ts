@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, type FlavourId } from '../../dictionaries';
-import { addPop, clearBox, emptyBox, takeOutSlot, type Box, type BoxSize, type Pop } from '../../lib/box';
-import { clearSavedBox, loadBox, restoredStep, SAVED_BOX_KEY, saveBox, type StorageLike } from '../../lib/box-storage';
+import { addPop, clearBox, emptyBox, openingStep as restoredStep, takeOutSlot, type Box, type BoxSize, type Pop } from '../../lib/box';
+import { clearSavedBox, loadBox, SAVED_BOX_KEY, saveBox, type StorageLike } from '../../lib/box-storage';
 import type { PopSize } from '../../lib/pop-size';
 
 /*
@@ -74,7 +74,7 @@ test.describe('write then read', () => {
       step: 'fill',
       changed: T,
     });
-    expect(loadBox(storage, T + HOUR)).toEqual({ box, furthest: 'fill', step: 'fill', removed: [] });
+    expect(loadBox(storage, T + HOUR)).toEqual({ box, furthest: 'fill', step: 'fill', removed: [], droppedSizes: false });
   });
 
   test('every box size from 6 to 24 round-trips', () => {
@@ -106,6 +106,7 @@ test.describe('a version-1 record (the three-step flow) is migrated, not dropped
       furthest: 'fill',
       step: 'fill',
       removed: [],
+      droppedSizes: false,
     });
     expect(record(storage)).toEqual({
       v: 2,
@@ -123,6 +124,19 @@ test.describe('a version-1 record (the three-step flow) is migrated, not dropped
     expect(loadBox(storage, T)).toMatchObject({ furthest: 'done', step: 'done' });
     plant(storage, { v: 1, size: 6, slots: [R, _, _, _, _, _], order: [0], step: 1, changed: T });
     expect(loadBox(storage, T)).toMatchObject({ furthest: 'fill', step: 'fill' });
+  });
+
+  test('step 3 with a box that isn’t full (a hand-edited or half-saved record) opens on filling', () => {
+    const storage = new FakeStorage();
+    plant(storage, { v: 1, size: 6, slots: [R, R, _, _, _, _], order: [0, 1], step: 3, changed: T });
+    expect(loadBox(storage, T)).toMatchObject({ furthest: 'done', step: 'fill' });
+  });
+
+  test('a last change in the future is a bad record, as for version 2', () => {
+    const storage = new FakeStorage();
+    plant(storage, { v: 1, size: 6, slots: [R, _, _, _, _, _], order: [0], step: 2, changed: T + 6 * MINUTE });
+    expect(loadBox(storage, T)).toBeNull();
+    expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
   });
 
   test('a box of 24 keeps its size', () => {
@@ -264,12 +278,35 @@ test.describe('a flavour no longer on the menu', () => {
   });
 });
 
+test.describe('a pop size no longer on the menu', () => {
+  test('only its pops come out, leaving gaps; the box opens on filling; the record is rewritten without them', () => {
+    const storage = new FakeStorage();
+    plant(storage, v2({ slots: [stored(R), stored(L, 'huge' as PopSize), stored(C, 'mini'), _, _, _], order: [0, 1, 2], step: 'done' }));
+    const restored = loadBox(storage, T + HOUR);
+    expect(restored).toEqual({
+      box: { size: 6, slots: [pop(R), _, pop(C, 'mini'), _, _, _], order: [0, 2] },
+      furthest: 'done',
+      step: 'fill',
+      removed: [],
+      droppedSizes: true,
+    });
+    expect(record(storage)).toEqual(v2({ slots: [stored(R), _, stored(C, 'mini'), _, _, _], order: [0, 2], step: 'done' }));
+  });
+
+  test('every pop of an unknown size: an empty box, the record deleted', () => {
+    const storage = new FakeStorage();
+    plant(storage, v2({ slots: [stored(R, 'huge' as PopSize), _, _, _, _, _] }));
+    expect(loadBox(storage, T)).toMatchObject({ box: emptyBox(6), droppedSizes: true });
+    expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
+  });
+});
+
 test.describe('a flavour no longer on the menu: edge cases', () => {
   test('every pop off the menu: an empty box on the fill step, the record deleted', () => {
     const storage = new FakeStorage();
     plant(storage, v2({ slots: [stored(L), stored(L), _, _, _, _], order: [0, 1] }));
     const restored = loadBox(storage, T + HOUR, flavourIds.filter((id) => id !== 'lemon'));
-    expect(restored).toEqual({ box: emptyBox(6), furthest: 'fill', step: 'fill', removed: ['lemon'] });
+    expect(restored).toEqual({ box: emptyBox(6), furthest: 'fill', step: 'fill', removed: ['lemon'], droppedSizes: false });
     expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
   });
 
@@ -295,7 +332,7 @@ test.describe('bad records are deleted silently, and the section opens on an emp
     ['no time', v2({ changed: undefined })],
     ['a slot that isn’t a flavour id', v2({ slots: [[7, 'classic'], _, _, _, _, _] })],
     ['a slot that is a bare flavour id (version 1’s shape)', v2({ slots: [R, _, _, _, _, _] })],
-    ['an unknown pop size', v2({ slots: [stored(R, 'huge' as PopSize), _, _, _, _, _] })],
+    ['a pop size id that isn’t a word', v2({ slots: [stored(R, 'Huge size' as PopSize), _, _, _, _, _] })],
     ['a slot with no pop size', v2({ slots: [[R], _, _, _, _, _] })],
     ['an empty box', v2({ slots: [_, _, _, _, _, _], order: [] })],
     ['a slot id that isn’t shaped like a flavour id', v2({ slots: [stored('__proto__'), _, _, _, _, _] })],
