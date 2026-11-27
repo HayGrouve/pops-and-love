@@ -38,7 +38,7 @@ BUILD = PASS not in ('alone', 'catch')
 R = 2.0
 CELL = 2 * R / 0.9
 GAP = 0.26
-MARGIN = 0.14      # insert edge to the first cell
+MARGIN = 0.36      # insert edge to the first cell: room for a Large (1.13x) to clear the wall
 T = 0.25           # the insert: a board this thick
 HOLE = 0.90 * R    # the die-cut hole, narrower than the ball: the lip overlaps the ball's edge
 DISH, DISH_W = 0.12, 0.45   # round each hole the board is pressed down this deep, over this width
@@ -51,7 +51,7 @@ VP = P * math.sqrt(3) / 2 if cfg.get('stagger') else P   # and from row to row
 IW = cols * CELL + (cols - 1) * GAP + 2 * MARGIN
 IH = CELL + (rows - 1) * VP + 2 * MARGIN
 W, H = IW + 2 * WALL, IH + 2 * WALL
-BEV = 0.09         # the rounded lip of each hole (the insert's bevel)
+BEV = 0.12         # the rounded lip of each hole (the insert's bevel)
 
 def ball_z(r):
     """Where a ball of radius r sits: its centre's height over the insert's top, cm"""
@@ -151,7 +151,7 @@ if BUILD:   # the box (the 'alone' pass has none)
         bpy.ops.mesh.primitive_cylinder_add(vertices=160, radius=HOLE, depth=1, location=(x, y, 0))
         holes.append(bpy.context.object)
     boolean(ins, joined(holes))
-    bevel(ins, BEV, 4)
+    bevel(ins, BEV, 6)
     # under each hole a card sleeve, open at both ends, and below them a dark board: an empty slot reads as a deep, round hole
     SLEEVE = 3.0
     sl = []
@@ -239,12 +239,15 @@ if BUILD:   # the box (the 'alone' pass has none)
             pos = N.new('ShaderNodeSeparateXYZ')
             Lk.new(geo.outputs['Position'], pos.inputs['Vector'])
             fold = ramp(pos.outputs['Z'], RIM - 0.16, RIM - 0.02)
-            streak = ramp(noise(0.9, 2, 0.5, geo.outputs['Position']), 0.38, 0.62)
-            rub = math_node('MULTIPLY', fold, math_node('MAXIMUM', math_node('MULTIPLY', streak, 0.6), math_node('MULTIPLY', near, 0.9)))
+            streak = ramp(noise(0.9, 1, 0.3, geo.outputs['Position']), 0.42, 0.62)
+            rub = math_node('MULTIPLY', fold, math_node('MAXIMUM', math_node('MULTIPLY', streak, 0.25), math_node('MULTIPLY', near, 0.5)))
             edge = math_node('MAXIMUM', edge, rub)
         wear = edge
-        lift = math_node('ADD', math_node('MULTIPLY', wear, 5.0), 1)   # up to 6x paler where worn (still a dark grey)
+        lift = math_node('ADD', math_node('MULTIPLY', wear, 3.5 if corners else 5.0), 1)   # paler where worn (still a dark grey)
         k = math_node('MULTIPLY', drift, lift)
+        if core:   # the board's own fine grain: a faint matte mottle, a few px across, in its tone and (below) its surface
+            grain = noise(18, 3, 0.65)
+            k = math_node('MULTIPLY', k, math_node('ADD', math_node('MULTIPLY', grain, 0.36), 0.82))
         tint = N.new('ShaderNodeMix')
         tint.data_type, tint.blend_type = 'RGBA', 'MULTIPLY'
         tint.inputs['Factor'].default_value = 1
@@ -278,7 +281,7 @@ if BUILD:   # the box (the 'alone' pass has none)
                 d = dr if d is None else math_node('MINIMUM', d, dr)
             bump = N.new('ShaderNodeBump')
             bump.inputs['Distance'].default_value = DISH
-            Lk.new(ramp(d, HOLE, HOLE + DISH_W), bump.inputs['Height'])
+            Lk.new(math_node('ADD', ramp(d, HOLE, HOLE + DISH_W), math_node('MULTIPLY', grain, 0.12)), bump.inputs['Height'])
             Lk.new(nm.outputs['Normal'], bump.inputs['Normal'])
             Lk.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
         else:
