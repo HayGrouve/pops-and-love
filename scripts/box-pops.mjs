@@ -2,6 +2,7 @@
 //
 //   node scripts/box-pops.mjs        writes public/img/box-* and lib/box-art.ts
 //   ONLY=12,14 node scripts/box-pops.mjs    just those boxes, for trying things (see the run at the end)
+//   POPS_ONLY=/some/folder node scripts/box-pops.mjs    just the pops, as lossless PNGs in that folder, to look at
 //
 // What it writes (public/img; every name carries a hash of the file, since /img is cached for a year):
 //   box-<n>-<hash>.webp          the empty box of n (any even number from 6 to 24, BOXES: a grid or a honeycomb) seen straight
@@ -73,7 +74,10 @@ const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(
 const VARIANTS = 5;                         // see popVariant in lib/box-art.ts: no two pops near each other share a picture
 const SPECKLE_TURN = [0, 72, 144, 216, 288]; // degrees, per variant
 const TONE = [1, 0.97, 1.03, 0.985, 1.015];  // the coating's brightness, per variant
-const POP_D = 256;                  // px across: 2x the biggest slot's pop (#25: about 133 css px x 0.9 at most, so 240)
+const POP_D = 380;                  // px across: a Large is up to about 150 css px, so 2x DPR (round 3: 256 was soft on a retina)
+const MIRROR_BLEND = 0.3;           // how wide the pops' two halves are blended across the light's axis (see pop)
+const POP_WEBP = { quality: 86, alphaQuality: 90, smartSubsample: true, effort: 6 }; // the pops' WebP: high enough, with sharp
+// YUV, that the smooth coating keeps no blocks or streaks (78 left them in the saturated reds)
 const POP_PAD = 2;                  // transparent margin round the ball
 const LIGHT = { el: 50, az: 125 };  // the sun, degrees: elevation, and azimuth from right towards the top of the picture
 const SHEEN = { k: 0.06, p: 10 };   // the pops' satin sheen: strength (linear) and spread
@@ -118,10 +122,11 @@ const POP_SIZES = {
 };
 const SHADOW_HALF = 2.6;                       // the Classic's shadow image reaches 2.6 pop radii each way
 const RIM_HALF = 1.1;                          // its rim image (and the Mini's) 1.1
-const CAST_HALF = 3.4;
-const CATCH_HIGH = 1.0;                        // cm: over the neighbours' holes the Large's shadow is caught this high (their pops' tops)                         // the Large's cast shadow 3.4: it falls well down and to the right
+const CAST_HALF = 3.4;                         // the Large's cast shadow 3.4: it falls well down and to the right
+const CATCH_HIGH = 0.4;                        // cm: over the neighbours' holes the Large's shadow is caught this high (see largeCast)
 const LIP_BEVEL = 0.12;                        // cm: the rounded lip of each hole (BEV in box-picture.py)
-const MINI_RING = 0.5;                         // the Mini's ring keeps half the empty hole's light (see miniRim)
+const MINI_RING = 0.85;                        // the Mini's ring keeps this much of the empty hole's lit floor (see miniRim)
+const MINI_WALL = 0.02;                        // linear: the hole's far wall, just under the lip, catching the sun round a Mini
 const MINI_DEEP = { k: 0.1, edge: 0.2 };       // and the ball itself, down in the hole, a little darker, most at its edge
 const LARGE_SIDE = 0.36;                       // a Large's shadow side: the darkening away from the sun at its limb (see largeCast)
 
@@ -473,12 +478,13 @@ function pop(SPK, shade, guide, turnLight, n, turn, tone) {
     // the guide's colour for this surface direction once the light is turned: read the fit at the direction turned the other way
     let gu = u * k * cl - v * k * sl, gv = u * k * sl + v * k * cl;
     // the fit is good over the guide pop's upper half; its lower half has the neck and stick (left out of the fit), so there the
-    // colour is read at the mirror image across the light's axis (a ball's shading is symmetric about it)
+    // colour is read at the mirror image across the light's axis (a ball's shading is symmetric about it). Blended across the axis
+    // over MIRROR_BLEND (a hard switch left a crease along it, where the two halves' slopes meet)
     const ax = Math.cos(guide), ay = Math.sin(guide), dot = gu * ax + gv * ay, mu = 2 * dot * ax - gu, mv = 2 * dot * ay - gv;
-    if (mv < gv) [gu, gv] = [mu, mv];
+    const t = ss(gv - mv, -MIRROR_BLEND, MIRROR_BLEND), c0s = shade(gu, gv), c1s = shade(mu, mv);
     const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
     const spec = SHEEN.k * Math.max(0, u * H[0] + v * H[1] + nz * H[2]) ** SHEEN.p;
-    const c = shade(gu, gv), j = y * S + x;
+    const c = c0s.map((a, ch) => a + (c1s[ch] - a) * t), j = y * S + x;
     const f = tone * (1 - 0.25 * ss(rho, 0.96, 1)) * (1 - 0.14 * ss(rho, 0.5, 1));
     for (let ch = 0; ch < 3; ch++) out[j * 4 + ch] = toS(c[ch] * at(ch, sx, sy) * f + spec);
     out[j * 4 + 3] = Math.round(cov * 255);
@@ -502,8 +508,12 @@ async function makePops() {
   for (const f of FLAVOURS) {
     files[f] = [];
     for (let v = 0; v < VARIANTS; v++) {
-      const buf = await pop(SPK, shades[f], guide, turnLight, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v])
-        .webp({ quality: 78, alphaQuality: 90, effort: 6 }).toBuffer();
+      const img = pop(SPK, shades[f], guide, turnLight, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v]);
+      if (process.env.POPS_ONLY) {   // POPS_ONLY=<folder>: each pop as a lossless PNG there, to look at; nothing else is made
+        await img.png().toFile(`${process.env.POPS_ONLY}/${f}-${v}.png`);
+        continue;
+      }
+      const buf = await img.webp(POP_WEBP).toBuffer();
       const e = await emit(`box-pop-${f}-${v}-`, buf);
       files[f].push(e.src);
       bytes += e.bytes;
@@ -616,8 +626,8 @@ function contactShade(Ct, Al, W, bx, by, r, k, keep = 0) {
 // shadow in them, the lip clear of the ball, the board), opaque to just past a Classic's edge and fading after, as the Classic's
 // rim does; on the ball, the shade the box casts on it (the lip's shadow across its sunlit side) and the hole's own darkness
 // (MINI_DEEP). In the ring round the ball the render is all but black (the ball blocks the light into the hole); the ring keeps
-// MINI_RING of what the empty hole shows there instead, where that is lighter, so it reads as the same hole: dark at the upper
-// left, its far side catching a little light at the lower right.
+// MINI_RING of what the empty hole shows there instead, where that is lighter: light off the floor round the ball, so it reads as
+// the same hole, dark at the upper left, its far side catching the light at the lower right.
 function miniRim(P, E, shade, W, bx, by, R, rM, lipIn) {
   const cx = Math.round(bx), cy = Math.round(by), Q = Math.round(RIM_HALF * R), rs = 2 * Q, rim = Buffer.alloc(rs * rs * 4);
   for (let y = 0; y < rs; y++) for (let x = 0; x < rs; x++) {
@@ -626,11 +636,17 @@ function miniRim(P, E, shade, W, bx, by, R, rM, lipIn) {
     const out = Math.min(1, Math.max(0, d - rM + 0.5));          // outside the ball, antialiased
     const aO = out * (1 - ss(d / R, 1.03, 1.08));
     const rho = Math.min(1, d / rM);
-    const aC = (1 - out) * (1 - (1 - shade(px, py)) * (1 - MINI_DEEP.k - MINI_DEEP.edge * ss(rho, 0.55, 1)));
+    const onBall = 1 - Math.min(1, Math.max(0, d - rM - 0.5));  // the ball's shade reaches a pixel past its edge, so the edge's
+    // antialiased pixels are shaded like the rest (unshaded, they drew a light line along the top, where the lip's shadow is)
+    const aC = onBall * (1 - (1 - shade(px, py)) * (1 - MINI_DEEP.k - MINI_DEEP.edge * ss(rho, 0.55, 1)));
     const a = aO + (1 - aO) * aC;
     const ring = 1 - ss(d, lipIn - 2, lipIn + 1);                // inside the hole's opening
+    // the far wall under the lip, on the side away from the sun, catching it: the ring's outer half, most at the lower right
+    const away = ((px - bx) * -SUN[0] + (py - by) * -SUN[1]) / (Math.max(d, 1e-6) * Math.hypot(SUN[0], SUN[1]));
+    const wall = MINI_WALL * ring * Math.max(0, away) ** 1.5 * ss(d, rM + 0.35 * (lipIn - rM), lipIn - 1);
     for (let c = 0; c < 3; c++) {
-      const v = Math.max(P.C[c][i], MINI_RING * ring * E.C[c][i]);
+      // the floor the empty hole shows there (its lit far side: the ring's lower right), and the wall
+      const v = Math.max(P.C[c][i], MINI_RING * ring * E.C[c][i]) + wall * [1, 0.93, 0.9][c];
       rim[o + c] = a > 0 ? toS((v * aO) / a) : 0;
     }
     rim[o + 3] = Math.round(255 * Math.min(1, a));
@@ -644,8 +660,9 @@ function miniRim(P, E, shade, W, bx, by, R, rM, lipIn) {
 // terminator), so it reads as a ball sitting up in the light, not a disc. The shadow is the 'catch' render (the ball over a
 // flat shadow catcher, no holes: clean, and what a neighbour's pop catches is a smooth part of it), scaled to match the shadow
 // the box render shows on the bare board round the ball (least squares over the board; the holes' dark depths are left out). Over
-// the other holes, where a neighbour's pop stands up to its top, the shadow is caught CATCH_HIGH up: shorter, nearer the ball, as
-// it lands on a pop's top, not a bite out of its side.
+// the other holes, where a neighbour's pop stands up, the shadow is caught a little higher (CATCH_HIGH), blended in broadly: a
+// touch shorter there, never a hole cut in it, as one picture shades whatever stands next to the Large (a pop of any size, an
+// empty hole, or no slot at all).
 async function largeCast(E, P, Cr, Ch, meta, probe, R, rL, lipOut) {
   const [bx, by] = meta.balls[probe], cx = Math.round(bx), cy = Math.round(by);
   const S = Math.round(CAST_HALF * R), side = 2 * S;
@@ -666,7 +683,7 @@ async function largeCast(E, P, Cr, Ch, meta, probe, R, rL, lipOut) {
     const j = y * side + x, X = cx - S + x, Y = cy - S + y, d = Math.hypot(X + 0.5 - bx, Y + 0.5 - by);
     const inPic = X >= 0 && Y >= 0 && X < E.W && Y < E.H, i = Y * E.W + X;
     const near = Math.min(...others.map(([ox, oy]) => Math.hypot(X + 0.5 - ox, Y + 0.5 - oy)));
-    const up = 1 - ss(near, 0.9 * lipOut, 1.02 * rL);   // 1 over a neighbour's hole, 0 on the board between
+    const up = 1 - ss(near, 0.5 * lipOut, 1.3 * rL);    // most over a neighbour's hole, none on the board between
     const loss = inPic ? Math.min(1, k * (Cr.A[i] + (Ch.A[i] - Cr.A[i]) * up)) : 0;
     const a = (1 - (1 - loss) ** (1 / 2.2)) * (1 - ss(d / R, CAST_HALF - 0.5, CAST_HALF - 0.05));
     const cov = Math.min(1, Math.max(0, (d - rL) / 1.5 + 0.5)); // outside the ball, feathered
@@ -728,7 +745,9 @@ async function makeBox(n) {
     for (let c = 0; c < 3; c++) raw[i * 4 + c] = a > 0 ? toS((E.C[c][i] * E.A[i]) / a) : 0;
     raw[i * 4 + 3] = Math.round(255 * a * (d < fade ? ss(d, 0, fade) : 1));
   }
-  const picBuf = await sharp(raw, { raw: { width: E.W, height: E.H, channels: 4 } }).webp({ quality: 80, alphaQuality: 80, effort: 6 }).toBuffer();
+  // (quality 88 with sharp YUV: the board's faint grain and dark gradients showed blocks at 80)
+  const picBuf = await sharp(raw, { raw: { width: E.W, height: E.H, channels: 4 } })
+    .webp({ quality: 88, alphaQuality: 80, smartSubsample: true, effort: 6 }).toBuffer();
 
   const [bx, by] = meta.balls[PROBE], cx = Math.round(bx), cy = Math.round(by), R = meta.ballR;
 
@@ -739,15 +758,18 @@ async function makeBox(n) {
     const X = cx - S + x, Y = cy - S + y;
     if (X < 0 || Y < 0 || X >= E.W || Y >= E.H) continue;
     const i = Y * E.W + X;
+    // where the empty box is near black (deep in the holes) the ratio is render noise: it fades out there smoothly (a hard cut
+    // drew a faint contour line round the pop)
     let ratio = 1;
-    if (E.A[i] > 0.99 && P.A[i] > 0.99 && E.Y[i] > 0.004) ratio = Math.min(1, P.Y[i] / E.Y[i]);
+    if (E.A[i] > 0.99 && P.A[i] > 0.99 && E.Y[i] > 1e-4) ratio = 1 + (Math.min(1, P.Y[i] / E.Y[i]) - 1) * ss(E.Y[i], 0.002, 0.006);
     // only the probe's own shadow: faded out well before the neighbouring holes (whose dark depths are mostly render noise here)
     const far = 1 - ss(Math.hypot(X + 0.5 - bx, Y + 0.5 - by) / R, 1.7, 2.3);
     alpha[y * side + x] = (1 - ratio ** (1 / 2.2)) * far;
   }
   const a8 = Buffer.alloc(side * side * 2);
-  for (let i = 0; i < side * side; i++) a8[i * 2 + 1] = Math.round(255 * Math.min(1, Math.max(0, alpha[i])));
-  const shadowBuf = await sharp(a8, { raw: { width: side, height: side, channels: 2 } }).blur(0.8).resize(side / 2, side / 2)
+  // what darkens by under 1.5% is let go: render noise, it read as a faint grain over the board
+  for (let i = 0; i < side * side; i++) a8[i * 2 + 1] = Math.round(255 * Math.min(1, Math.max(0, (alpha[i] - 0.015) / 0.985)));
+  const shadowBuf = await sharp(a8, { raw: { width: side, height: side, channels: 2 } }).blur(1.6).resize(side / 2, side / 2)
     .webp({ quality: 85, alphaQuality: 85, effort: 6 }).toBuffer();
 
   // the rim, laid over the pop, in three bands outwards from the ball's centre:
@@ -817,11 +839,12 @@ async function makeBox(n) {
     opening: meta.opening.map(r1), ballR: r1(R),
     holeR: r1(lipIn), balls: meta.balls.map(([x, y]) => [r1(x), r1(y)]), variant: variants(rows, stagger),
     pops: {
-      mini: { r: r1(rM), shadow: null, rim: { src: files.miniRim.src, side: rs, follow: true }, cast: null },
+      mini: { r: r1(rM), clip: { r: r1(rM), follow: true }, shadow: null, rim: { src: files.miniRim.src, side: rs, follow: true }, cast: null },
       classic: {
-        r: r1(R), shadow: { src: files.shadow.src, side, follow: false }, rim: { src: files.rim.src, side: rs, follow: false }, cast: null,
+        r: r1(R), clip: { r: r1(lipIn + bev / 2), follow: false },
+        shadow: { src: files.shadow.src, side, follow: false }, rim: { src: files.rim.src, side: rs, follow: false }, cast: null,
       },
-      large: { r: r1(rL), shadow: null, rim: null, cast: { src: files.largeCast.src, side: castSide, follow: true } },
+      large: { r: r1(rL), clip: null, shadow: null, rim: null, cast: { src: files.largeCast.src, side: castSide, follow: true } },
     },
     picture: files.picture.src,
   };
@@ -847,6 +870,7 @@ mkdirSync(WORK, { recursive: true });
 await textures();
 const t00 = Date.now();
 const pops = await makePops();
+if (process.env.POPS_ONLY) process.exit(0);
 const only = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
 const boxes = {};
 for (const n of Object.keys(BOXES).map(Number)) {
@@ -883,7 +907,8 @@ writeFileSync(
      from the box's \`pops\` entry for that slot's pop size; empty slots get none, and show the empty hole:
      1. ALL the shadows (a Classic's: its shadow into and round its hole; the file is half size, being soft),
      2. ALL the pops (2 * r * POP_SIDE_PER_BALL wide, r the pop size's; CSS \`scale\` from slotScale, never \`transform\`; a
-        layer marked \`follow\` takes the same scale, its edge being the ball's),
+        layer marked \`follow\` takes the same scale, its edge being the ball's), each clipped to its \`clip\` circle where it has
+        one (CSS clip-path, in the pop's own frame: its radius over the slot's scale unless it follows),
      3. ALL the rims (a Classic's: the hole's lip over its pop's edge; a Mini's: the hole round it, deep and dark, the lip clear of
         it, and the lip's shade across its sunlit side),
      4. ALL the casts (a Large's: its shadow down and to the right over the board and its neighbours, its own ball cut out),
@@ -909,6 +934,10 @@ export interface PopLayer {
 export interface PopArt {
   /** The pop's radius, px of the picture: its image is 2 * r * POP_SIDE_PER_BALL wide */
   r: number;
+  /** The pop is clipped to a circle of radius r (px of the picture) round its slot: a Classic to halfway over the lip, a Mini to its
+      own edge, where its rim takes over; \`follow\`: the radius takes the slot's scale too. Null: no clip (a Large). Without it, at
+      phone size a resampled pop's edge reached past the lip and showed as a hairline of its colour. */
+  clip: { r: number; follow: boolean } | null;
   /** Layer 1, under every pop */
   shadow: PopLayer | null;
   /** Layer 3, over every pop */

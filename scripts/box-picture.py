@@ -254,7 +254,7 @@ if BUILD:   # the box (the 'alone' pass has none)
         Lk.new(col.outputs['Color'], tint.inputs['A'])
         scale_rgb = N.new('ShaderNodeVectorMath')
         scale_rgb.operation = 'SCALE'
-        scale_rgb.inputs[0].default_value = (0.0055, 0.0040, 0.0047)
+        scale_rgb.inputs[0].default_value = (0.0065, 0.0047, 0.0055)   # soft-touch black, a shade off true black (shadows on it read)
         Lk.new(k, scale_rgb.inputs['Scale'])
         Lk.new(scale_rgb.outputs['Vector'], tint.inputs['B'])
         if core:   # the board's grey core on the cut lip of each hole: where the face turns sideways

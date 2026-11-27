@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
 import { boxSizes, mixRest, takeOutFlavour, changeSize, type BoxSize } from '../lib/box';
@@ -378,6 +379,41 @@ test.describe('the picture', { tag: '@desktop' }, () => {
           expect(Math.abs(c.y - (rect.y + ((by - y0) / (y1 - y0)) * rect.height)), `${layer} ${c.slot} y`).toBeLessThanOrEqual(1);
         }
       }
+    });
+  }
+});
+
+/* A Classic's lip hides the edge of its pop. At phone size the picture's percentages land on fractions of a device pixel and a
+   resampled pop's edge spreads, so nothing but a clip on the pop itself can keep its colour inside the lip: look for raspberry red
+   in a ring just outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes. */
+test.describe('the picture on a phone', { tag: '@desktop' }, () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  for (const size of [22, 24] as const) {
+    test(`box of ${size}: no pop shows outside its hole's lip`, async ({ page }) => {
+      const art = boxArt[size];
+      const [x0, y0, x1] = art.box;
+      await openBox(page, 'en');
+      await choose(page, 'en', size);
+      await fillWith(page, 'en', 'raspberry');
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+      const pic = section(page).locator('.box__stage .boxpic');
+      await pic.scrollIntoViewIfNeeded();
+      const { data, info } = await sharp(await pic.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const scale = info.width / (x1 - x0); // device px of the screenshot per px of the picture
+      const red: string[] = [];
+      art.balls.forEach(([bx, by], slot) => {
+        const cx = (bx - x0) * scale, cy = (by - y0) * scale;
+        // from just outside the lip to past where any pop could reach
+        const r0 = art.ballR * 1.0 * scale, r1 = art.ballR * 1.12 * scale;
+        for (let y = Math.floor(cy - r1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1); x <= cx + r1; x++) {
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          if (d < r0 || d > r1 || x < 0 || y < 0 || x >= info.width || y >= info.height) continue;
+          const i = (y * info.width + x) * 3, [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+          if (r - Math.max(g, b) > 28) red.push(`slot ${slot} (${x}, ${y}): ${r},${g},${b}`);
+        }
+      });
+      expect(red.slice(0, 8), `${red.length} pop-coloured pixels outside the lips`).toEqual([]);
     });
   }
 });

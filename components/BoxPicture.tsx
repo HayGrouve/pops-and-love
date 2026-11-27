@@ -162,7 +162,12 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
         <img className="boxpic__plate" src={art.picture} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
         {layer('shadow')}
         {filled.map(({ slot, flavour, size: pop, key }) => {
-          const side = 2 * art.pops[pop].r * POP_SIDE_PER_BALL;
+          const { r, clip } = art.pops[pop];
+          const side = 2 * r * POP_SIDE_PER_BALL;
+          const k = flat ? 1 : slotScale[size][slot];
+          // its clip circle (a Classic's lip, a Mini's own edge), in the pop's own frame: so no pop pixel shows past its lip at any
+          // size or pixel ratio (the lip's layer alone left a hairline of the pop's colour on a phone)
+          const clipPath = clip ? `circle(${pct((clip.follow ? clip.r : clip.r / k) / side)} at 50% 50%)` : undefined;
           return (
             <img
               key={`pop-${key}`}
@@ -174,8 +179,8 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
               src={popSrc[flavour][popVariant(size, slot)]}
               style={
                 flat
-                  ? square(size, slot, side)
-                  : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...drop(slot).delay }
+                  ? { ...square(size, slot, side), clipPath }
+                  : { ...square(size, slot, side), scale: String(k), clipPath, ...drop(slot).delay }
               }
               alt=""
               decoding="async"
