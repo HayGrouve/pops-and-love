@@ -949,10 +949,12 @@ test.describe('on a tall screen', () => {
         return !!img && img.complete && img.naturalWidth > 0;
       }, selector);
     await craftAt(page, 2.3); // 1.3 screens under the fold: 2340px, further than any browser fetches a lazy picture from
-    await expect.poll(fetched(craft.lid)).toBe(true);
-    await expect.poll(fetched('.craft__open')).toBe(true);
+    // asked for once the page has loaded (a slow machine may take a while to get there, and to decode them): on their state,
+    // with room for that
+    await expect.poll(fetched(craft.lid), { timeout: 15_000 }).toBe(true);
+    await expect.poll(fetched('.craft__open'), { timeout: 15_000 }).toBe(true);
     await craftAt(page, 1);
-    await expect.poll(() => craftP(page)).toBe('0.0000'); // and the scrub is on when the visitor gets there
+    await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000'); // and the scrub is on when the visitor gets there
     await toCraft(page);
     await expect.poll(() => craftP(page)).toBe('1.0000');
     await craftIsOpen(page);
@@ -1112,15 +1114,16 @@ test('a reload part of the way through the pinned stretch stays where it was', a
   await hydrated(page);
   await craftAt(page, 1);
   await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000'); // the pictures in
-  await craftUntil(page, 0.5);
+  await toCraft(page);
+  await page.evaluate(() => scrollBy(0, -0.3 * innerHeight)); // in the middle of the opening, the figure pinned
   const before = await craftRest(page);
-  const at = await page.evaluate(() => scrollY);
+  const at = await stillFor(page, 10);
   const figure = (await page.locator(craft.figure).boundingBox())!;
   await page.reload();
   await hydrated(page);
   // where it was, and staying there (the same for a quarter of a second, well after the page has started)
-  await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 8000 }).toBe(Math.round(at));
-  await expect.poll(() => stillFor(page, 15)).toBe(Math.round(at));
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 8000 }).toBe(at);
+  expect(await stillFor(page, 15)).toBe(at);
   const after = (await page.locator(craft.figure).boundingBox())!;
   expect(Math.abs(after.y - figure.y)).toBeLessThan(4); // the figure where it stood
   await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
@@ -1130,17 +1133,19 @@ test('a reload part of the way through the pinned stretch stays where it was', a
   expect(p === '' || Math.abs(Number(p) - before) < 0.15).toBe(true);
 });
 
-/** The scroll position once it has not changed for `frames` frames running */
+/** The scroll position once it has not changed for `frames` frames running (or, a page that never comes to rest, where it is
+    after five seconds: the assertion that follows then says what is wrong, rather than a test timeout) */
 function stillFor(page: Page, frames: number) {
   return page.evaluate(
     (frames) =>
       new Promise<number>((resolve) => {
         let last = -1;
         let same = 0;
+        const began = performance.now();
         const tick = () => {
           same = scrollY === last ? same + 1 : 0;
           last = scrollY;
-          if (same >= frames) resolve(Math.round(scrollY));
+          if (same >= frames || performance.now() - began > 5000) resolve(Math.round(scrollY));
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);

@@ -17,11 +17,11 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
-  check:
-    # The status check is called "ci": the name branch protection would require
-    name: ci
+  # Lint, types and the browserless logic tests: a minute, beside the browser tests
+  static:
+    name: lint, types, logic
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -44,6 +44,29 @@ jobs:
       # tests/logic/: plain functions, no browser and no build, so a wrong sum fails in seconds
       - name: Logic tests
         run: pnpm exec playwright test -c playwright.logic.config.ts
+
+  # The browser tests, in two halves run side by side (Playwright's --shard: each runs every project, half the tests), so the
+  # whole suite on all three engines stays well inside the time limit. Each half builds both sites itself (cached, seconds).
+  browser:
+    name: browser tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm's version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
 
       # Both builds' caches: .next (sample) and .next-hidden (hidden)
       - name: Restore the Next.js build cache
@@ -91,12 +114,23 @@ jobs:
 
       # playwright.config.ts starts `pnpm start` on each build: 3100 sample, 3101 hidden
       - name: Browser tests
-        run: pnpm exec playwright test
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Keep the traces of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  # The status check is called "ci": the name branch protection would require. It passes only when every job above has.
+  check:
+    name: ci
+    needs: [static, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed
+        run: test "${{ needs.static.result }}" = success && test "${{ needs.browser.result }}" = success
