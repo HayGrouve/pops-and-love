@@ -49,14 +49,14 @@ function square(size: BoxSize, slot: number, side: number): CSSProperties {
   };
 }
 
-/** A cast's clip to the tray's opening (lib/box-art.ts `opening`): CSS inset() of the square of `side` on slot `slot`, drawn at
-    CSS `scale` k (the clip is in the image's own frame, so it is scaled back) */
-function openingClip(size: BoxSize, slot: number, side: number, k: number): string {
+/** A cast's clip to the box (lib/box-art.ts `box`: its shadow runs on up the inner wall, never onto the page): CSS inset() of the
+    square of `side` on slot `slot`, drawn at CSS `scale` k (the clip is in the image's own frame, so it is scaled back) */
+function castClip(size: BoxSize, slot: number, side: number, k: number): string {
   const art = boxArt[size];
   const [cx, cy] = art.balls[slot];
-  const [ox0, oy0, ox1, oy1] = art.opening;
+  const [bx0, by0, bx1, by1] = art.box;
   const inset = (v: number) => pct(Math.max(0, side / 2 - v / k) / side);
-  return `inset(${inset(cy - oy0)} ${inset(ox1 - cx)} ${inset(oy1 - cy)} ${inset(cx - ox0)})`;
+  return `inset(${inset(cy - by0)} ${inset(bx1 - cx)} ${inset(by1 - cy)} ${inset(cx - bx0)})`;
 }
 
 /** Which slot a point on the box falls in (a Large pop's disc around its slot centre: the biggest), or null. Coordinates relative to the wrapper. */
@@ -135,7 +135,7 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
           style={{
             ...square(size, slot, l.side),
             ...(k !== 1 ? { scale: String(k) } : {}),
-            ...(which === 'cast' ? { clipPath: openingClip(size, slot, l.side, k) } : {}),
+            ...(which === 'cast' ? { clipPath: castClip(size, slot, l.side, k) } : {}),
             ...drop(slot).delay,
           }}
           alt=""
@@ -162,7 +162,13 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
         <img className="boxpic__plate" src={art.picture} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
         {layer('shadow')}
         {filled.map(({ slot, flavour, size: pop, key }) => {
-          const side = 2 * art.pops[pop].r * POP_SIDE_PER_BALL;
+          const { r, clip } = art.pops[pop];
+          const side = 2 * r * POP_SIDE_PER_BALL;
+          const k = flat ? 1 : slotScale[size][slot];
+          // its clip circle (a hair inside a Classic's own edge, a Mini's edge), in the pop's own frame: so no resampled pop pixel
+          // shows past its lip at any size or pixel ratio (the lip's layer alone left a hairline of the pop's colour on a phone). Set
+          // as --clip, which the stylesheet applies to the pop (box.css); a lifting copy has none and rises whole.
+          const clipVar: Vars = clip ? { '--clip': `circle(${pct((clip.follow ? clip.r : clip.r / k) / side)} at 50% 50%)` } : {};
           return (
             <img
               key={`pop-${key}`}
@@ -174,8 +180,8 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
               src={popSrc[flavour][popVariant(size, slot)]}
               style={
                 flat
-                  ? square(size, slot, side)
-                  : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...drop(slot).delay }
+                  ? { ...square(size, slot, side), ...clipVar }
+                  : { ...square(size, slot, side), scale: String(k), ...clipVar, ...drop(slot).delay }
               }
               alt=""
               decoding="async"
