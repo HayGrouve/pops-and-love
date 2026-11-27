@@ -6,6 +6,7 @@
  * Headings that break onto set lines are arrays of lines; the last line of a heading is the italic phrase that lands it.
  */
 
+import type { PopSize } from '@/lib/pop-size';
 import type { OrderChannelId } from '@/lib/site';
 
 export const flavourIds = ['raspberry', 'blueberry', 'caramel', 'strawberry', 'vanilla', 'lemon'] as const;
@@ -183,43 +184,60 @@ export interface StatusCopy {
  * name from `flavours.items`. Each placeholder appears in the string where the sentence needs it.
  */
 export interface BoxCopy {
-  /** The size card's name, and the box picture's label before the colon: "Box of {size}" */
+  /** The box size in words, the slider's value and the box picture's label before the colon: "Box of {size}" */
   sizeName: string;
-  /** The size card's from-price: "from {price}" (the exact price alone when every flavour costs the same) */
-  from: string;
-  /** The label of the group of size cards */
-  sizeGroup: string;
-  /** The tag on the current size's card when coming back to step 1 */
-  yourBoxTag: string;
-  /** Without scripts, under the plain list of sizes */
+  /** The tally while the box is empty (spec ruling 7): the range of an all-Classic box, "{price} in Classic" ("€15.00–17.40 in
+      Classic"); the slider above already names the size */
+  inClassic: string;
+  /** The box size slider's label */
+  sizeLabel: string;
+  /** Before hydration and without scripts: what a box holds, in a sentence */
+  sizesLine: string;
+  /** Without scripts, under that sentence */
   noScript: string;
   /** In sample price mode, in place of the price note (rose) */
   sample: string;
+  /** The small marker beside a price that is a stand-in (lib/prices.ts popPrices), and beside a sum that includes one */
+  sampleMark: { price: string; total: string };
   /** The price note in live price mode: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
   priceNote: { vat: string; noVat: string };
+  /**
+   * The pop sizes' words. `label` names a size on its own (a size row, the shortcuts' size choice): "Mini", "Голям". `one` and
+   * `many` are the words in a sentence and after a number, for one pop and for several: en keeps them as names ("1 Large",
+   * "2 Large"); bg agrees in number and writes them in lower case („1 голям“, „2 големи“).
+   */
+  popSizes: Record<PopSize, { label: string; one: string; many: string }>;
+  /** A flavour and what of it is in the box, in the box summary and the picture's label: "{flavour}: {sizes}", the sizes one
+      sizeCount each, joined by ", " ("Raspberry: 1 Mini, 3 Classic") */
+  flavourSizes: string;
+  /** What joins two flavours' parts in the picture's label: "; " */
+  flavourJoin: string;
   steps: {
     /** The step bar's nav label */
     aria: string;
-    /** The step bar's visible labels */
-    labels: [string, string, string];
-    /** A step bar button's name: "Step {n}: {label}", then its detail once there is one */
+    /** The step bar's visible labels: filling, "Your box" */
+    labels: [string, string];
+    /** A step bar button's name: "Step {n}: {label}", then its detail */
     name: string;
-    /** The hidden detail after each label: the size, the count, the box price */
-    detail: [string, string, string];
-    /** Each step's <h2> */
-    headings: [string, string, string];
+    /** The hidden detail after each label: the count, the box price */
+    detail: [string, string];
+    /** Each step's <h2>; "Your box" names the size */
+    headings: [string, string];
   };
-  /** A flavour row's price: "{price} each" */
-  each: string;
-  /** The flavour row's + and − buttons */
+  /** A flavour's button (it shows and hides its pop sizes): its name with what of it is in the box, "{flavour}, {n} in the box" */
+  flavourInBox: string;
+  /** A number of pops of one pop size, the size agreeing with the number: "{count} {size}" ("1 Large", „2 големи“); a collapsed
+      flavour's line joins them with " · " */
+  sizeCount: string;
+  /** The group of a flavour's pop sizes: "{flavour} sizes" */
+  sizesGroup: string;
+  /** A pop size's + and − buttons: "Add a {size} {flavour}", the size in its `one` form */
   add: string;
   takeOut: string;
-  /** The box picture's label: "{name}: {parts}", the parts "3 Raspberry, 2 Lemon, 7 empty" */
+  /** The box picture's label: "{name}. {parts}", the parts "Raspberry: 3 Classic; Lemon: 2 Mini; 7 empty" */
   label: { pops: string; empty: string; emptyOne: string };
-  /** The visible tally under the box on step 2 */
+  /** The visible tally under the box on the fill step */
   tally: {
-    /** While the box is empty (spec ruling 7): the size card's text */
-    empty: string;
     soFar: string;
     full: string;
   };
@@ -230,16 +248,23 @@ export interface BoxCopy {
   shortcuts: {
     fillRest: string;
     mixRest: string;
+    /** Mix's accessible name when the visible label is shortened to fit (it starts with the label) */
+    mixRestName: string;
     clear: string;
-    /** The disc chooser's visible line, which labels its group */
+    /** The disc chooser's visible line, which labels its group, with the pop size the fill uses: "Fill the last {n} with {size}" */
     fillLast: string;
     fillLastOne: string;
+    /** The legend of the pop size choice the shortcuts fill and mix with (Classic unless changed) */
+    size: string;
   };
   undo: string;
   /** What #box-live says, and the undo notes' text */
   live: {
+    /** After + or −: "{flavour}: {count} {size} in the box." (the size agreeing with the count), "{flavour}: no {size} in the box." */
     inBox: string;
     noneInBox: string;
+    /** After the price in a message when it includes a stand-in price: " (includes sample prices)" */
+    sampleSuffix: string;
     /** The state after a sentence: count, size and price so far, or the box price */
     soFar: string;
     full: string;
@@ -248,20 +273,24 @@ export interface BoxCopy {
     nowSize: string;
     filled: string;
     filledOne: string;
+    /** "The last {n} are mixed evenly, all {size}." */
     mixed: string;
     cleared: string;
     clearedOne: string;
     backAsItWas: string;
     backToSize: string;
+    /** What #box-live says when a size down took pops out (the note shows the short words below): "A box of {size} holds {size},
+        so your newest {n} came out.", and for one pop, which it names: "… came out: {flavour}, {pop}." */
     sizeDown: string;
     sizeDownOne: string;
-    /** One flavour in the size-down list: "{count} {flavour}" */
-    sizeDownPops: string;
+    /** The size-down undo note's own words, short: "{n} pops came out", "1 pop came out" */
+    sizeDownNote: { one: string; many: string };
     /** "Start over"'s undo note (spec ruling 11) */
     startedOver: string;
   };
-  /** The box-full note: with the next size up offered, on a 24, and its button */
-  boxFull: { offer: string; last: string; button: string };
+  /** The box-full note: shown short when its button offers the next size up (`offer`), and on a 24 (`last`); what #box-live
+      says for it, the offer in words (`said`); and its button */
+  boxFull: { offer: string; said: string; last: string; button: string };
   /** The saved box (#29): the restored line and its link */
   restored: string;
   startOver: string;
@@ -271,7 +300,13 @@ export interface BoxCopy {
    * article („Лимонът“); en lists none. When a flavour leaves the menu (and so `flavours.items`), add or keep its entry here in every
    * language, so the line can still name it.
    */
-  offMenu: { one: { m: string; f: string }; many: string; names: Record<string, { name: string; gender: 'm' | 'f' }> };
+  offMenu: {
+    one: { m: string; f: string };
+    many: string;
+    names: Record<string, { name: string; gender: 'm' | 'f' }>;
+    /** When pops of a pop size no longer on the menu came out (and no flavour did) */
+    sizes: string;
+  };
   finish: {
     send: string;
     whatsapp: string;
@@ -288,9 +323,12 @@ export interface BoxCopy {
   summary: {
     greeting: string;
     size: string;
+    /** One flavour's line: "{flavour}: {sizes}" (flavourSizes' sizes) */
     line: string;
     price: string;
     priceNoVat: string;
+    /** After the price line while any price in the box is a stand-in */
+    sampleNote: string;
     date: string;
     delivery: string;
   };

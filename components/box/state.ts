@@ -1,58 +1,73 @@
-import type { FlavourId } from '@/dictionaries';
-import { popsCents, type Box, type Step } from '@/lib/box';
+import { flavourIds, type FlavourId } from '@/dictionaries';
+import { DEFAULT_SHORTCUT_SIZE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
+import type { PopSize } from '@/lib/pop-size';
 import type { Drops, Entry } from './motion';
 
 /* The builder's state (components/BoxBuilder.tsx): plain data, changed only through its commit(). */
 
 export type Note =
-  /** The box-full note, after the row whose + was pressed */
-  | { kind: 'full'; flavour: FlavourId }
-  /** The size-down undo note, at the top of step 2's flavour column */
+  /** The box-full note, under the flavour whose + was pressed; `pop` is the pop that didn't fit */
+  | { kind: 'full'; pop: Pop }
+  /** The size-down undo note, under the box size slider. `undo` is the box from before the slider started moving (State
+      `resizedFrom`), so Undo puts back the size it had then. */
   | { kind: 'size'; text: string; undo: Box }
   /** Clear's undo: the bin becomes Undo, and `text` shows once under the tools (and is announced) */
   | { kind: 'clear'; text: string; undo: Box }
-  /** "Start over"'s undo note, under the step-1 heading (spec ruling 11); `changed` is the saved box's last change, kept for Undo */
+  /** "Start over"'s undo note (spec ruling 11); `changed` is the saved box's last change, kept for Undo */
   | { kind: 'start-over'; text: string; undo: { box: Box; step: Step; furthest: Step; changed: number | null } };
 
 /**
- * What the last commit did to the slots, for motion (slice 5): the slots that gained a pop, and the pops that left (with their
- * flavour, so a lift-out can draw a copy of a pop no longer in the box). A new key per commit that changed the box.
+ * What the last commit did to the slots, for motion (slice 5): the slots that gained a pop, and the pops that left (with the pop,
+ * so a lift-out can draw a copy of a pop no longer in the box). A new key per commit that changed the box.
  */
 export interface SlotChange {
   key: number;
   added: number[];
-  removed: { slot: number; flavour: FlavourId }[];
+  removed: { slot: number; pop: Pop }[];
 }
 
 export interface State {
-  /** Null until a size is chosen */
-  box: Box | null;
+  box: Box;
   step: Step;
   /** The furthest step reached */
   furthest: Step;
+  /** The flavour whose pop sizes are showing (one at a time), or none */
+  open: FlavourId | null;
   note: Note | null;
+  /**
+   * The box as it was before the slider started moving, while it is the only thing that has changed the box since: each new size is
+   * worked out from it, so going down and back up again puts back the pops the way down took out, and a size note's Undo goes back
+   * to it. Any other change to the box ends it.
+   */
+  resizedFrom: Box | null;
   /** The saved box's line ("Your box is where you left it." or the off-menu line), until the first change or "Start over" */
   restored: string | null;
   /** "Fill the rest with…" open */
   chooser: boolean;
+  /** The pop size the shortcuts fill and mix with: Classic until the visitor picks another (shown on the shortcuts) */
+  shortcutSize: PopSize;
   /** The price flash, a new key for every change */
   flash: { text: string; up: boolean; key: number } | null;
-  /** Step 3's visible note after Send, Copy or a failed copy (plain text; #box-live says it) */
+  /** "Your box"'s visible note after Send, Copy or a failed copy (plain text; #box-live says it) */
   said: string | null;
   change: SlotChange | null;
   /** The pops dropping in and their delays (components/box/motion.ts): a slot keeps its entry while its pop stays on this step */
   drops: Drops;
-  /** How the step on screen came in (the morph, an instant swap, or quietly), for step 3's settle; set at each step change */
+  /** How the step on screen came in (the morph, an instant swap, or quietly), for "Your box"'s settle; set at each step change */
   entry: Entry;
 }
 
+/** The section as it opens: an empty box of 6, filling, with the first flavour's pop sizes showing */
 export const start: State = {
-  box: null,
-  step: 1,
-  furthest: 1,
+  box: startBox,
+  step: 'fill',
+  furthest: 'fill',
+  open: flavourIds[0],
   note: null,
+  resizedFrom: null,
   restored: null,
   chooser: false,
+  shortcutSize: DEFAULT_SHORTCUT_SIZE,
   flash: null,
   said: null,
   change: null,
@@ -60,17 +75,18 @@ export const start: State = {
   entry: null,
 };
 
-export const cents = (box: Box | null) => (box ? popsCents(box) : 0);
+const samePop = (a: Slot | undefined, b: Slot | undefined) => a?.flavour === b?.flavour && a?.size === b?.size;
 
 /** The slots a change filled and emptied, in the same box size (a size change lays every pop in again: no slot-by-slot change) */
-export function slotChange(before: Box | null, after: Box | null, key: number): SlotChange | null {
-  if (!before || !after || before === after || before.size !== after.size) return null;
+export function slotChange(before: Box, after: Box, key: number): SlotChange | null {
+  if (before === after || before.size !== after.size) return null;
   const added: number[] = [];
   const removed: SlotChange['removed'] = [];
-  after.slots.forEach((flavour, slot) => {
+  after.slots.forEach((pop, slot) => {
     const was = before.slots[slot];
-    if (was && was !== flavour) removed.push({ slot, flavour: was });
-    if (flavour && was !== flavour) added.push(slot);
+    if (samePop(was, pop)) return;
+    if (was) removed.push({ slot, pop: was });
+    if (pop) added.push(slot);
   });
   return { key, added, removed };
 }

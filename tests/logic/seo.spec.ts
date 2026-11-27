@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
 import { pageDictionary } from '../../lib/page-copy';
-import { flavourPrices } from '../../lib/prices';
+import { classicPrices } from '../../lib/prices';
 import { decimalPrice, flavourOffers } from '../../lib/seo';
 
 /*
@@ -33,7 +33,7 @@ test.describe('the offers builder', () => {
       for (const id of flavourIds) {
         // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
         expect(Object.keys(offers![id]).sort()).toEqual(['@type', 'price', 'priceCurrency']);
-        expect(offers![id].price).toBe(decimalPrice(flavourPrices[id].cents));
+        expect(offers![id].price).toBe(decimalPrice(classicPrices[id].cents));
         expect(offers![id].price).not.toMatch(/[€,\s]/);
       }
     });
@@ -85,10 +85,10 @@ test.describe('the meta descriptions', () => {
 
   test('the exact flag-on strings (#28)', () => {
     expect(pageDictionary('en', 'sample').meta.description).toBe(
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6, 12 or 24 and see the price as you go.',
+      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
     );
     expect(pageDictionary('bg', 'sample').meta.description).toBe(
-      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия с 6, 12 или 24 броя и виж цената, докато избираш.',
+      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.',
     );
     expect(pageDictionary('en', 'live').privacy.meta.description).toBe(
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
