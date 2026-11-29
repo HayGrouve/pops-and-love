@@ -206,7 +206,7 @@ interface StripRefs {
  *   pinned button or off screen), never both at once;
  * - the strip's height, measured as it changes, is `--box-strip-h` on the root, which the stylesheet's scroll padding uses, so a
  *   focused control never hides under it (WCAG 2.4.11). The padding holds only while the builder is on screen (`data-box-near`
- *   on the root): the whole page's in-page links (the nav, the guide, a #section opened from outside) land where they should
+ *   on the root): the whole page's in-page links (the nav, the hero's button, a #section opened from outside) land where they should
  *   everywhere else, not a strip's height short of it.
  * `active` is the fill step; `note` changes whenever the box-full note comes or goes.
  */

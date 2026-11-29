@@ -69,102 +69,12 @@ function landing(t: HTMLElement) {
   return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
 }
 
-/** While the craft figure is pinned and its pictures are in or on their way, the stretch of scroll over which its pop opens
-    (craft() sets it), for glide() to take slowly */
-let craftOpening: (() => [number, number] | null) | null = null;
-
 /* In-page links glide to their section (and jump when motion is reduced), landing where scroll-margin-top says, and put the
    #section in the address so back, forward and copied links work. Only clicks glide: a link opened with a #section, or Tab to
    something off screen, lands at once. Focus moves to the section too, so a keyboard or screen reader user carries on from there;
-   preventScroll keeps it from jumping ahead of the glide. The guide (components/Guide.tsx) is the exception: pressed from the
-   keyboard it keeps focus here, so the next Enter goes on to the next section; Guide.tsx then sends a Tab from it to the
-   section it brought you to.
-   A glide by the guide down into or through the craft pop's opening (craftOpening) is the script's own instead of the
-   browser's quick one, so that the slicing can be seen on the way: the page moves at about three screens a second elsewhere,
-   and takes the opening itself in craftPin.glide, the speed changing smoothly over a quarter of a screen either side of it; it
-   gathers speed at the start and settles at the end, and lands where the section is then (the page above it may have moved on
-   the way). Every other glide keeps the browser's pace: the nav's and the footer's links, and anything going up the page. A
-   wheel, a touch, a key, a press, or the page moved by anything else (the scrollbar) stops it where it is: the visitor always
-   has the page. */
+   preventScroll keeps it from jumping ahead of the glide. The glide is the browser's own, so the visitor can always take the
+   page back mid-way. */
 function glide(signal: AbortSignal) {
-  let frame = 0;
-  const halt = (e?: Event) => {
-    // Enter on the guide while its own glide goes on: the guide ignores the press (its click handler calls preventDefault,
-    // which this file's click listener below sees because React's listener, on the root inside the document, runs before a
-    // listener on the document itself), and the glide goes on too. Any other key (Space scrolls the page) stops it.
-    if (e instanceof KeyboardEvent && e.key === 'Enter' && e.target instanceof Element && e.target.closest('.guide')) return;
-    cancelAnimationFrame(frame);
-    delete document.documentElement.dataset.glide;
-  };
-  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) addEventListener(type, halt, { passive: true, signal });
-  signal.addEventListener('abort', halt);
-
-  /** Glides from here to `t`, at `y`, slowly over [a, b] */
-  function slow(t: HTMLElement, y: number, [a, b]: [number, number]) {
-    const y0 = scrollY;
-    const screen = innerHeight;
-    const fast = 1000 / (3 * screen); // ms per pixel elsewhere
-    const crawl = Math.max(fast, craftPin.glide / Math.max(1, b - a)); // and over the opening
-    const soft = screen / 4;
-    const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-    // how slow the page is at each place: crawl over [a, b], fast beyond `soft` from it, smooth in between
-    const cost = (p: number) => {
-      const inside = Math.min(smooth((p - a + soft) / soft), smooth((b + soft - p) / soft));
-      return fast + (crawl - fast) * inside;
-    };
-    // the time it takes to each of N steps along the way, at that pace
-    const N = 400;
-    const at: number[] = [0];
-    for (let i = 1; i <= N; i++) at.push(at[i - 1] + cost(y0 + ((y - y0) * (i - 0.5)) / N) * (Math.abs(y - y0) / N));
-    const total = at[N];
-    // gathering speed over `up` and settling over `down` (half-cosine ramps), each as if half its time were at full pace
-    let up = 450;
-    let down = 700;
-    if (total < (up + down) / 2) {
-      const k = (2 * total) / (up + down);
-      up *= k;
-      down *= k;
-    }
-    const length = total + (up + down) / 2;
-    const ramp = (t: number, r: number) => t / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * t) / r);
-    const along = (t: number) => {
-      if (t <= 0) return 0;
-      if (t >= length) return total;
-      if (t < up) return ramp(t, up);
-      if (t <= length - down) return up / 2 + (t - up);
-      return total - ramp(length - t, down);
-    };
-    const t0 = performance.now();
-    let wrote = y0;
-    const root = document.documentElement;
-    const done = () => {
-      delete root.dataset.glide;
-      return (frame = 0);
-    };
-    root.dataset.glide = 'slow'; // while it lasts (the tests read it)
-    const step = (now: number) => {
-      // moved by something else since the last frame (a scrollbar drag fires no press): the visitor has it
-      if (Math.abs(scrollY - wrote) > 2) return done();
-      if (now - t0 >= length) {
-        scrollTo(0, landing(t)); // where it is now
-        return done();
-      }
-      const s = along(now - t0);
-      let lo = 0;
-      let hi = N;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        if (at[mid] <= s) lo = mid;
-        else hi = mid;
-      }
-      const f = (lo + (at[hi] > at[lo] ? (s - at[lo]) / (at[hi] - at[lo]) : 0)) / N;
-      scrollTo(0, y0 + (y - y0) * Math.min(1, f));
-      wrote = scrollY;
-      frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-  }
-
   document.addEventListener(
     'click',
     (e) => {
@@ -173,20 +83,10 @@ function glide(signal: AbortSignal) {
       const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
       if (!t) return;
       e.preventDefault();
-      halt();
-      const guide = a.classList.contains('guide');
-      const opening = guide && !reducedMotion() ? craftOpening?.() ?? null : null;
-      const y = landing(t);
-      if (opening && y > scrollY && scrollY < opening[1] && y > opening[0]) slow(t, y, opening);
-      else scrollTo({ top: y, behavior: reducedMotion() ? 'instant' : 'smooth' });
+      scrollTo({ top: landing(t), behavior: reducedMotion() ? 'instant' : 'smooth' });
       if (location.hash !== a.hash) history.pushState(history.state, '', a.hash);
       if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
-      // the guide, from the keyboard: focus stays on it
-      let keyed = false;
-      try {
-        keyed = guide && a.matches(':focus-visible');
-      } catch {}
-      if (!keyed) t.focus({ preventScroll: true });
+      t.focus({ preventScroll: true });
     },
     { signal },
   );
@@ -194,7 +94,7 @@ function glide(signal: AbortSignal) {
 
 /* Flavours: which pop is up, and its speech bubble (see the CSS). A pop is up while its bubble is open, else while the keyboard
    has focused its ball, else while the mouse is over its column (ball, stick, name or note). The mouse counts only by moving
-   there: a page scrolling or gliding under a still pointer lifts nothing, and a scroll lets a hovered pop down, so the guide
+   there: a page scrolling or gliding under a still pointer lifts nothing, and a scroll lets a hovered pop down, so a glide
    always arrives quiet. A click or tap anywhere in a column, or Enter on its ball, opens its bubble; another column moves it
    there; the same column, the ×, a click elsewhere or Esc close it. The script opens it itself (not popovertarget's default) so
    it is placed before it paints; popovertarget stays for the free light dismiss and the link between button and bubble.
@@ -720,8 +620,7 @@ function forgetBox() {
      the pinned stretch, which is where a link to #craft lands (the section's scroll-margin-top: that much of the stretch,
      less --craft-top), the open pop centred and nothing of the next section yet on screen. Between the two it follows the scroll, both ways; before and after it stays put. So a glide past the
      section leaves it open, and scrolling back up closes the pop again. Nothing is timed, and nothing holds back the wheel or
-     a finger: the page always scrolls as the visitor scrolls it. A glide by the guide down through the opening is slowed
-     (glide()).
+     a finger: the page always scrolls as the visitor scrolls it.
    - Not pinned, --p reaches 1 once the visitor is in the section: beside the heading, the figure in the middle of the screen;
      stacked over the heading, all the figure shows (from the words over the ball down to the ball's foot or the last note
      beside it) in the middle of it. Never with the top label nearer the screen's top edge than TOP of its height, and never
@@ -735,7 +634,7 @@ function forgetBox() {
      them off. The figure's place on the page is measured when they go on, and when the window or the page above it changes
      size.
    - The pictures are asked for once the page has loaded and the figure is within three screens: the whole pop only then (in
-     time for a glide by the guide from the flavours to see it open), and the served one
+     time for a glide from the flavours to see it open), and the served one
      is made eager, since when a lazy picture is fetched is up to the browser. A figure still below the fold when this runs
      waits unseen until its own picture has decoded (.loading: pictures and callouts hidden, a disc holding the ball's place),
      so no callout ever points at an empty space; then it fades in.
@@ -789,7 +688,6 @@ function craft(): Cleanup | void {
   let frame = 0;
   let clock = 0;
   let sizing = 0;
-  let requested = false; // the pictures have been asked for
   let stale = false; // a new small-viewport height awaits its measure
   let span: [number, number] | null = null; // pinned: the scroll position it is pinned at, and the stretch
   let progress = NaN; // how far through the stretch the page was last scrolled (NaN: not in it)
@@ -979,7 +877,6 @@ function craft(): Cleanup | void {
     cancelAnimationFrame(frame);
     clearTimeout(clock);
     ready = live = false;
-    craftOpening = null;
     cancelAnimationFrame(sizing);
     pin(null, true, parseFloat(section!.style.getPropertyValue('--craft-top')) || 0);
     lid.remove();
@@ -1002,12 +899,11 @@ function craft(): Cleanup | void {
     }).then(() => img.decode().catch(() => {})); // a decode the browser drops is no reason to hold anything back
   }
   /** The figure is three screens away (once the page has loaded, so as not to hold up the first screen, unless it is close
-      already): both pictures are asked for now, well before a glide by the guide could reach them */
+      already): both pictures are asked for now, well before a glide could reach them */
   const ahead = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       ahead.disconnect();
-      requested = true;
       open.loading = 'eager';
       lid.sizes = open.sizes;
       lid.srcset = srcset;
@@ -1117,11 +1013,6 @@ function craft(): Cleanup | void {
     },
     { passive: true, signal: run.signal },
   );
-  craftOpening = () => {
-    if (!ready && !requested) return null; // a pop that is not opening, nor about to, is no reason to slow down
-    measure();
-    return section.classList.contains('craft--pin') ? [from, to] : null;
-  };
   for (const observer of [seen, reached]) observer.observe(fig);
   // a figure already close (a page opened part of the way down) asks at once; the WAIT for its pictures may already be running
   const close = fig.getBoundingClientRect().top < 2 * innerHeight && fig.getBoundingClientRect().bottom > -innerHeight;
