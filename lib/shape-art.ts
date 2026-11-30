@@ -62,14 +62,14 @@ export const shapeMetrics: Record<ShapeId, ShapeMetrics> = {
   },
   cakesicle: {
     width: 180,
-    height: 437,
+    height: 436,
     widthCm: 5,
-    heightCm: 12.139,
-    headTop: 0.165,
-    headBottom: 8.272,
-    headLeft: 0.177,
-    headRight: 4.823,
-    stickEnd: 11.989,
+    heightCm: 12.111,
+    headTop: 0.16,
+    headBottom: 8.269,
+    headLeft: 0.176,
+    headRight: 4.824,
+    stickEnd: 11.961,
     axisX: 2.5
   }
 };
@@ -85,20 +85,20 @@ export const shapeSrc: Record<ShapeId, Record<FlavourId, string>> = {
     lemon: '/img/shape-cakepop-lemon-2f2de1f7.webp'
   },
   disc: {
-    raspberry: '/img/shape-disc-raspberry-231c4e96.webp',
-    blueberry: '/img/shape-disc-blueberry-924c34cc.webp',
-    caramel: '/img/shape-disc-caramel-bc276a28.webp',
-    strawberry: '/img/shape-disc-strawberry-a0c9c783.webp',
-    vanilla: '/img/shape-disc-vanilla-f9373526.webp',
-    lemon: '/img/shape-disc-lemon-50ec04ec.webp'
+    raspberry: '/img/shape-disc-raspberry-345894be.webp',
+    blueberry: '/img/shape-disc-blueberry-eed53b48.webp',
+    caramel: '/img/shape-disc-caramel-e15279a2.webp',
+    strawberry: '/img/shape-disc-strawberry-678a412f.webp',
+    vanilla: '/img/shape-disc-vanilla-6b94cc9c.webp',
+    lemon: '/img/shape-disc-lemon-961d93f8.webp'
   },
   cakesicle: {
-    raspberry: '/img/shape-cakesicle-raspberry-edf525ed.webp',
-    blueberry: '/img/shape-cakesicle-blueberry-c7ffaf76.webp',
-    caramel: '/img/shape-cakesicle-caramel-ac673b94.webp',
-    strawberry: '/img/shape-cakesicle-strawberry-19a4b684.webp',
-    vanilla: '/img/shape-cakesicle-vanilla-d1f3c606.webp',
-    lemon: '/img/shape-cakesicle-lemon-f3e0f803.webp'
+    raspberry: '/img/shape-cakesicle-raspberry-d40266bb.webp',
+    blueberry: '/img/shape-cakesicle-blueberry-86081f17.webp',
+    caramel: '/img/shape-cakesicle-caramel-71b0c07b.webp',
+    strawberry: '/img/shape-cakesicle-strawberry-871e4128.webp',
+    vanilla: '/img/shape-cakesicle-vanilla-a5bb04cb.webp',
+    lemon: '/img/shape-cakesicle-lemon-534aa048.webp'
   }
 };
 

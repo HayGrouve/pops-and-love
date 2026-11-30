@@ -16,7 +16,7 @@
 // this script are removed at the end, after everything is written.
 //
 // The shapes, in cm (the owner's sizes, near enough): the cake pop a ball about 3.8 cm across on a white paper stick; the disc a
-// flat round 6.5 cm across and 1.5 cm thick, seen front-on, on the same stick; the cakesicle a bar 5 x 8 cm, 2 cm thick, round
+// flat round 6.5 cm across and 1.4 cm thick, seen front-on, on the same stick; the cakesicle a bar 5 x 8 cm, 2 cm thick, round
 // at the top, on a flat pale wooden stick, turned a little so its thickness shows. Each is a signed distance, ray-marched
 // (orthographic), so one coating can be laid on any shape.
 //
@@ -26,14 +26,14 @@
 // the upper left as in the box, with the same satin sheen and edge darkening; the speckles are real ones cut out of the guide's
 // source photo (design/assets/img/pop-flavour-source-crop.jpg), scattered evenly over the visible surface at the guide's density
 // and laid on its tangent plane (thinned a little to the box pops' density at this scale). On top of that, per shape:
-//   - the disc's face is flat, so it is shaded flat (an even gradient towards the sun, no ball's highlight) with one large, very
-//     soft window reflection off to the top left; its rounded edge is a deeper shade of the same coating (RIM, worked out in
-//     OKLab per flavour: a warm gold on Lemon), lighter on the sunny side and darker away from it, where a pale coating takes a
-//     cool tint (Vanilla's goes grey-blue, not grey), coming in softly over the outer part of the curve, so it reads as the
-//     edge of a coated disc, not a coin or an outline;
+//   - the disc is real geometry (a rounded cylinder) lit exactly as the cake pop is, by the same fit, sheen and edge darkening:
+//     its rim is just the rounded edge turning away, lit at the top left and shaded at the bottom right as the ball is; its flat
+//     face, which the fit alone would leave one colour, takes the same light as a flat glossy surface does (faceLight: a gentle
+//     slope from top left to bottom right and the softbox's broad soft reflection in its upper-left third);
 //   - the cakesicle's cross-section is one smooth oval, its arch the same oval turned round the top, so it shades as a rounded
 //     bar (not a flat face and a bevel), rolled off from a third of the way across to the shaded right edge, with one soft
 //     window streak down its left side and a faint one along its right edge, and a little hand-dipped collar at the stick;
+//     the flat wooden stick's end is rounded right round, with a soft shade down its right side and a short contact shadow;
 //   - the disc and the cakesicle are brought to their flavour's box pop colour (matchBox): their own lighting made them paler;
 //   - the sticks (white paper, pale wood) are lit by the same sun, with the head's soft shadow and a firmer contact shadow where
 //     they go in, and cut off cleanly. The cakesicle's wooden stick shows about half the bar's length, as in the owner's photo.
@@ -318,23 +318,6 @@ function lightAngle(shade) {
   return Math.atan2(y, x);
 }
 
-// ---- OKLab (Björn Ottosson's), from and to linear sRGB: the disc's rim is the face's colour made deeper in it
-function toLab([r, g, b]) {
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
-}
-function fromLab([L, a, b]) {
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => Math.max(0, v));
-}
-// lightness and chroma as factors, hue turned by h degrees
-function deeper(c, { L, C, h }) {
-  const [l, a, b] = toLab(c), ch = Math.hypot(a, b) * C, hu = Math.atan2(b, a) + rad(h);
-  return fromLab([l * L, ch * Math.cos(hu), ch * Math.sin(hu)]);
-}
-
 // ---- Signed distances, cm. Object space: x right, y down (the stick goes +y), z towards the camera; the head's centre at 0.
 const len2 = (x, y) => Math.hypot(x, y);
 const len3 = (x, y, z) => Math.hypot(x, y, z);
@@ -356,7 +339,7 @@ const ellipsoid = (x, y, z, a, b, c) => (len3(x / a, y / b, z / c) - 1) * Math.m
 // The cakesicle's bar: 5 cm wide, 8 cm tall (y -4 to 4), 2 cm thick, round at the top. Its cross-section is one smooth oval
 // (a superellipse, exponent p), not a flat face with a bevelled edge (which shaded as a plateau with a bright band round it:
 // soap, or a 3D icon); the arch is the same oval turned round the top's centre, so the top meets the sides without a seam
-const BAR = { w: 2.5, H: 1.0, mid: -1.5, bot: 4, p: 2.0, round: 0.9 };
+const BAR = { w: 2.5, H: 1.0, mid: -1.5, bot: 4, p: 2.0, round: 0.45 };
 const smax = (a, b, k) => -smin(-a, -b, k);
 const barHead = (x, y, z) => {
   const { w, mid, bot, p, round } = BAR;
@@ -375,26 +358,28 @@ const SHAPES = {
     head: (x, y, z) => smin(len3(x, y, z) - BALL_R, capsuleY(x, y, z, 1.4, 2.12, 0.27), 0.5),
     stickD: (x, y, z) => rodY(x, y, z, 1.0, BALL_R + STICK, 0.2),
   },
-  // the disc: a flat round 6.5 cm across and 1.5 cm thick, front-on and perfectly round (a 3/4 view read as an egg or a balloon
-  // at 40 px), its edge rounded, shaded flat (flatFace)
+  // the disc: a rounded cylinder, 6.5 cm across and 1.4 cm thick, its edge rounded with a 0.6 cm radius, front-on and perfectly
+  // round (a 3/4 view read as an egg or a balloon at 40 px), lit exactly as the cake pop is (see face in main): its rim is just
+  // the rounded edge turning away, so it takes the ball's own light and shade, with no painted band
   disc: {
-    yaw: 0, pitch: 0, stick: 'paper', flatFace: { R: 3.25, tone: 0.86 }, matchBox: true,
-    head: (x, y, z) => smin(extrude(len2(x, y) - 3.25, z, 0.75, 0.56), capsuleY(x, y, z, 2.9, 3.62, 0.26), 0.4),
+    yaw: 0, pitch: 0, stick: 'paper', matchBox: true, face: { R: 3.25 },
+    head: (x, y, z) => smin(extrude(len2(x, y) - 3.25, z, 0.7, 0.6), capsuleY(x, y, z, 2.9, 3.62, 0.26), 0.4),
     stickD: (x, y, z) => rodY(x, y, z, 2.0, 3.25 + STICK, 0.2),
   },
   // the cakesicle: the bar, with a soft collar of coating where the flat wooden stick goes in
   cakesicle: {
     yaw: -24, pitch: -8, stick: 'wood', matchBox: true,
     bar: {
-      roll: { right: 0.4, left: 0.1 }, n0: -0.1,
+      roll: { right: 0.4, left: 0.1 }, n0: -0.1, under: 0.18,
       streak: { k: 0.06, x: -1.2, w: 0.45, y0: -3.9, y1: 3.8 },
       back: { k: 0.025, x: 2.3, w: 0.13, y0: -2.8, y1: 3.4 },
     },
     head: (x, y, z) => smin(barHead(x, y, z), ellipsoid(x, y - BAR.bot + 0.04, z, 0.72, 0.2, 0.36), 0.25),
+    // the flat wooden stick, 1 cm wide and 0.22 cm thick, its end rounded right round (radius half its width), its edges eased
     stickD: (x, y, z) => {
-      const by = BAR.bot + WOOD_STICK, bx = 0.5, bz = 0.11, y0 = BAR.bot - 1;
-      const qx = Math.abs(x) - bx + 0.08, qy = Math.abs(y - (y0 + by) / 2) - (by - y0) / 2 + 0.08, qz = Math.abs(z) - bz + 0.05;
-      return Math.min(Math.max(qx, qy, qz), 0) + len3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) - 0.08;
+      const end = BAR.bot + WOOD_STICK - 0.5;
+      const d2 = y > end ? len2(x, y - end) - 0.5 : Math.max(Math.abs(x) - 0.5, BAR.bot - 1 - y);
+      return extrude(d2, z, 0.11, 0.05);
     },
   },
 };
@@ -473,7 +458,7 @@ function geometry(shape) {
         t += Math.max(h, 0.02);
       }
       shadow[i] = 0.25 + 0.75 * clamp01(s);
-      ao[i] = shape.stick === 'wood' ? 0.42 + 0.58 * ss(headV(p), 0.0, 1.1) : 0.4 + 0.6 * ss(headV(p), 0.0, 0.8);
+      ao[i] = shape.stick === 'wood' ? 0.3 + 0.7 * ss(headV(p), 0.0, 0.5) : 0.4 + 0.6 * ss(headV(p), 0.0, 0.8);
     }
   }
   // in cm from the picture's top left corner
@@ -565,46 +550,25 @@ function coating(shade, guide, turnLight, nx, ny, nz) {
   return [0, 1, 2].map((ch) => ({ c: (c0[ch] + (c1[ch] - c0[ch]) * t) * f, spec }));
 }
 
-// ---- The disc's flat face: a face turned to the camera has one colour from the fit (the ball's centre), so it gets an even
-// gradient towards the sun, and a window's reflection: one large, very soft ellipse off to the top left, never a spot, as a
-// glossy coating shows (without it the face read chalky, printed). Its rounded edge is the same coating a shade deeper (RIM,
-// per flavour, in OKLab: never greyed or browned, which made coins of Vanilla and Lemon), lighter where it turns to the sun
-// and darker where it turns away (to `shade`; a pale coating's shadow side takes a cool tint, the sky's, rather than going
-// grey). The deepening comes in over the outer part of the curve only, softly, so a pale disc's edge turns over rather than
-// reading as an outline.
-const RIM = {
-  default: { L: 0.86, C: 1.1, h: 0, shade: 0.62 },
-  // a light ivory, just deep enough to show the edge (dimmed and yellowed it went khaki), its shadow side a cool grey-blue
-  vanilla: { L: 0.95, C: 1.0, h: 0, shade: 0.8, cool: { srgb: [169, 177, 196], k: 1 } },
-  lemon: { L: 0.9, C: 1.12, h: -12, shade: 0.79 },        // a warm gold: towards orange and kept light, not olive or ochre
-  raspberry: { L: 0.88, C: 1.0, h: 0, shade: 0.62 },      // already near the edge of sRGB: deeper, not more colourful
-  strawberry: { L: 0.9, C: 1.1, h: 0, shade: 0.74 },
-};
-const WINDOW = { x: -0.34, y: -0.4, rx: 0.5, ry: 0.32, turn: -38, k: 0.033 };   // in R, from the centre; k in linear light
+// ---- The disc's face under the ball's light. The fit gives a surface its colour by its normal, so on a ball the softbox's broad
+// reflection and the fall of the light across it come with the curve; a flat face has one normal and would come out one flat
+// colour (it read as a cookie, or printed). So the face gets those two from the same light, as a flat glossy surface shows them:
+// the value slopes gently from the top left to the bottom right (FACE.slope either way of the middle), and the softbox, a broad
+// soft light up and to the left of the camera, shows as one broad soft reflection in the face's upper-left third, found by
+// mirroring the view ray off the surface (the camera FACE.eye cm away, a hair of perspective), so it slides off as the edge
+// turns away and is never a spot. The rim needs nothing: it is the rounded edge turning away, lit and shaded by the fit.
+const FACE = { slope: 0.08, eye: 14, box: [-1.15, -1.3], width: 0.12, k: 0.07 };
 const SUN2 = (() => { const l = Math.hypot(SUN[0], SUN[1]); return [SUN[0] / l, SUN[1] / l]; })();
-function flatFace({ R, tone }, rim, p, n, face, deep, speck) {
-  const along = (p[0] * SUN2[0] + p[1] * SUN2[1]) / R;            // -1 away from the sun .. 1 towards it
-  const grad = tone * (1 + 0.1 * along);                          // tone: the face as dark on average as the ball's
-  const ca = Math.cos(rad(WINDOW.turn)), sa = Math.sin(rad(WINDOW.turn));
-  const wx = p[0] / R - WINDOW.x, wy = p[1] / R - WINDOW.y;
-  const e = Math.hypot((wx * ca + wy * sa) / WINDOW.rx, (-wx * sa + wy * ca) / WINDOW.ry);
-  const win = WINDOW.k * (1 - ss(e, 0.15, 1.25));
-  const turned = 1 - Math.max(0, n[2]);                            // 0 on the face, up to 1 at the very edge
-  const t = ss(turned, 0.06, 0.6);                                 // the face's colour deepening over the curve
-  // the edge's light: 1 face on, darker as it turns from the sun, a little lighter as it turns to it
-  const sunDot = (n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) / SUN[2];
-  const lit = Math.min(1.12, Math.max(0, sunDot)), edge = ss(turned, 0.04, 0.5);
-  const light = 1 + (rim.shade + (1 - rim.shade) * lit - 1) * edge;
-  // the coating's own satin sheen (as on the ball), the same over face and edge
-  const spec = SHEEN.k * Math.max(0, n[0] * HL[0] + n[1] * HL[1] + n[2] * HL[2]) ** SHEEN.p;
-  let c = face.map((v, ch) => (v * grad * (1 - t) + deep[ch] * tone * t) * light);
-  if (rim.cool) {
-    const k = rim.cool.k * ss(turned, 0.02, 0.3) * clamp01(1.3 * (1 - lit)), cool = rim.cool.srgb.map((v) => LUT[v]);
-    c = c.map((v, ch) => v + (cool[ch] - v) * k);
-  }
-  return c.map((v, ch) => v * speck[ch] + spec + win * (1 - t));
+const BOX = (() => { const v = [FACE.box[0], FACE.box[1], FACE.eye], l = Math.hypot(...v); return v.map((c) => c / l); })();
+function faceLight(R, p, n, c) {
+  const along = -(p[0] * SUN2[0] + p[1] * SUN2[1]) / R;           // -1 at the top left (towards the sun) .. 1 at the bottom right
+  const v = [-p[0], -p[1], FACE.eye - p[2]], vl = Math.hypot(...v);
+  const vn = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) / vl;
+  const r = n.map((nc, k) => 2 * vn * nc - v[k] / vl);            // the view ray mirrored off the surface
+  const ang = Math.acos(Math.min(1, r[0] * BOX[0] + r[1] * BOX[1] + r[2] * BOX[2]));
+  const refl = FACE.k * Math.exp(-(ang * ang) / (2 * FACE.width ** 2));
+  return c.map((v) => v * (1 - FACE.slope * along) + refl);
 }
-
 
 // ---- The sticks: white paper (a satin roll) and pale wood (a flat stick, its grain along it)
 const PAPER = [0.78, 0.755, 0.71];
@@ -711,10 +675,6 @@ async function main() {
     files[name] = {};
     const speck = [0, 0, 0];
     for (const f of FLAVOURS) {
-      // the flat face's colour (the ball's, face on) and its rim's
-      const face = coating(shades[f], guide, turnLight, 0, 0, 1).map((v) => v.c);
-      const deep = deeper(face, RIM[f] || RIM.default);
-      if (process.env.DEBUG) { const lch = (c) => { const [l, a, b] = toLab(c); return [l.toFixed(3), Math.hypot(a, b).toFixed(3), ((Math.atan2(b, a) * 180) / Math.PI).toFixed(0)].join(' '); }; console.log(`${f} face LCh ${lch(face)} rim ${lch(deep)} srgb ${face.map(toS)} -> ${deep.map(toS)}`); }
       const out = Buffer.alloc(g.W * g.H * 4), coat = new Float32Array(g.W * g.H);
       for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
         let r = 0, gg = 0, b = 0, hits = 0, coated = 0;
@@ -727,9 +687,9 @@ async function main() {
           if (kd === 1) {
             coated++;
             speckleAt(sk, p, speck);
-            if (shape.flatFace) c = flatFace(shape.flatFace, RIM[f] || RIM.default, p, n, face, deep, speck);
-            else {
-              c = coating(shades[f], guide, turnLight, n[0], n[1], n[2]).map((v, ch) => v.c * speck[ch] + v.spec);
+            c = coating(shades[f], guide, turnLight, n[0], n[1], n[2]).map((v, ch) => v.c * speck[ch] + v.spec);
+            if (shape.face) c = faceLight(shape.face.R, p, n, c);
+            {
               if (shape.bar) {
                 // The bar's light: the fit is a ball's, and the sun nearly frontal, so across the oval's flatter middle it barely
                 // changes (it read as a flat face with a bevel). So it is rolled off across the bar by the normal's turn in the
@@ -739,12 +699,18 @@ async function main() {
                 // the right edge.
                 const { roll, n0, streak, back } = shape.bar, o = toObj(p), on = toObj(n);
                 const m = 1 - roll.right * Math.max(0, on[0] - n0) - roll.left * Math.max(0, n0 - on[0]);
+                // the underside, turning down and away, is lifted a little, so the bottom doesn't sit in a dark band (pillowy)
+                const lift = 1 + shape.bar.under * ss(on[1], 0.25, 0.9);
                 const along = (s) => ss(o[1], s.y0, s.y0 + 2.2) * (1 - ss(o[1], s.y1 - 2.4, s.y1));
                 const band = (s) => s.k * Math.exp(-((o[0] - s.x) ** 2) / (2 * s.w * s.w)) * along(s);
-                c = c.map((v) => v * m + band(streak) + band(back));
+                c = c.map((v) => v * m * lift + band(streak) + band(back));
               }
             }
-          } else c = stickColour(shape.stick, p, n, g.shadow[i], g.ao[i]);
+          } else {
+            c = stickColour(shape.stick, p, n, g.shadow[i], g.ao[i]);
+            // the flat wooden stick: a soft shade down its right side, away from the sun
+            if (shape.stick === 'wood') { const k = 1 - 0.26 * ss(toObj(p)[0], 0.0, 0.5); c = c.map((v) => v * k); }
+          }
           r += c[0]; gg += c[1]; b += c[2]; hits++;
         }
         if (!hits) continue;
