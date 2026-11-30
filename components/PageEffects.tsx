@@ -387,11 +387,13 @@ function flavours(signal: AbortSignal): Cleanup | void {
      then one every 5-7s. While the greeting's bubble is open they go on beside it, the first only once it has been open 2.5s,
      so the two don't arrive together.
      Which: a pop whose ball is on screen and whose little bubble, with its tail, is on screen, at least 8px clear of every line of
-     words (heading, intro, names, notes; line by line, so a short last line leaves room beside it) and at least 12px clear of the
-     greeting's bubble and its tail while that is open. On phones that rules out a pop whose bubble would sit on the notes above
-     it; on a desktop, the middle pops, whose bubbles would sit on the intro. It is chosen at random from the pops that fit and
-     have not yet had their say (the greeted pop has had its say, its words were shown). One that has already hinted stands in
-     only when every pop yet to have its say has its ball on screen and is ruled out there; while one of them is only off screen
+     words (heading, intro, names, notes; line by line, so a short last line leaves room beside it), at least 12px clear of the
+     greeting's bubble and its tail while that is open, and clear of the other pops' balls. The bubble goes above the ball where
+     that fits; where it doesn't (on the stacked layouts, the narrow band under the notes of the row above; on a desktop, the
+     intro over the middle pops) it tries the ball's shoulder (see the CSS), the side towards the middle of the pops first, then
+     the other. It is chosen at random from the pops that fit and have not yet had their say (the greeted pop has had its say,
+     its words were shown). One that has already hinted stands in only when every pop yet to have its say has its ball on
+     screen and is ruled out there; while one of them is only off screen
      (on a phone, further up or down the guide) the hints wait for the visitor to scroll to it instead. A stand-in is never the
      pop that hinted last, never the greeted pop while its greeting is open, and no pop hints more than twice. While no pop fits,
      they look again every 0.7s, and after three misses in a row every 2.5s.
@@ -460,30 +462,41 @@ function flavours(signal: AbortSignal): Cleanup | void {
     }
     lis.sort((a, b) => Number(done.has(a)) - Number(done.has(b))); // stable: still random within each
     let away = false; // a pop yet to have its say has its ball off screen: wait for it rather than repeat one
+    const balls = lis.map((l) => button(l).getBoundingClientRect());
+    const c = pops!.getBoundingClientRect();
+    const mid = c.left + c.width / 2;
     for (let i = 0; i < lis.length && !li; i++) {
       if (lis[i] === last || lis[i] === auto || (times.get(lis[i]) ?? 0) >= 2) continue;
       const fresh = !done.has(lis[i]);
       if (!fresh && away) break;
-      const r = button(lis[i]).getBoundingClientRect();
+      const r = balls[i];
       if (r.top < 0 || r.bottom > vh) {
         away ||= fresh;
         continue;
       }
-      const p = document.createElement('span');
-      p.className = 'peep';
-      p.setAttribute('aria-hidden', 'true');
-      p.innerHTML = '<i></i><i></i><i></i>';
-      p.style.animation = 'none';
-      lis[i].appendChild(p);
-      const q = p.getBoundingClientRect();
-      const t = getComputedStyle(p, '::before');
-      const tail = new DOMRect(q.left + parseFloat(t.left), q.top + parseFloat(t.top), parseFloat(t.width), parseFloat(t.height));
-      const clear = ([k, c]: [DOMRect, number]) =>
-        [q, tail].every((b) => b.right <= k.left - c || b.left >= k.right + c || b.bottom <= k.top - c || b.top >= k.bottom + c);
-      if (q.top >= 0 && q.left >= 0 && q.right <= vw && tail.bottom <= vh && keep.every(clear)) {
-        li = lis[i];
-        peep = p;
-      } else p.remove();
+      // over the ball, else on its shoulder: the side towards the middle of the pops first (the gap between two columns), then
+      // the other; clear of the other pops' balls as well
+      const keepHere = keep.concat(balls.filter((_, j) => j !== i).map((b): [DOMRect, number] => [b, 0]));
+      const toward = r.left + r.width / 2 < mid ? 'r' : 'l';
+      for (const spot of ['', 'peep--' + toward, 'peep--' + (toward === 'r' ? 'l' : 'r')]) {
+        const p = document.createElement('span');
+        p.className = spot ? 'peep ' + spot : 'peep';
+        p.setAttribute('aria-hidden', 'true');
+        p.innerHTML = '<i></i><i></i><i></i>';
+        p.style.animation = 'none';
+        lis[i].appendChild(p);
+        const q = p.getBoundingClientRect();
+        const t = getComputedStyle(p, '::before');
+        const tail = new DOMRect(q.left + parseFloat(t.left), q.top + parseFloat(t.top), parseFloat(t.width), parseFloat(t.height));
+        const clear = ([k, c]: [DOMRect, number]) =>
+          [q, tail].every((b) => b.right <= k.left - c || b.left >= k.right + c || b.bottom <= k.top - c || b.top >= k.bottom + c);
+        if (q.top >= 0 && q.left >= 0 && q.right <= vw && tail.bottom <= vh && keepHere.every(clear)) {
+          li = lis[i];
+          peep = p;
+          break;
+        }
+        p.remove();
+      }
     }
     if (!li || !peep) return later(++misses > 3 ? 2500 : 700);
     misses = 0;

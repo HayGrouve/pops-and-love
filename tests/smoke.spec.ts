@@ -250,7 +250,9 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
      (d) never the greeted pop while its greeting is open
      (e) never the same pop twice running
      (f) no pop more than twice
-     (g) a pop that has had its say (hinted, or greeted) only when no new pop fitted and none was merely off screen
+     (g) a pop that has had its say (hinted, or greeted) only when no new pop fitted (above its ball or on either shoulder)
+         and none was merely off screen
+     (h) never over another pop's ball
    Rule, and the test that fails if it breaks (the checker runs in all of them):
      2.5s after the greeting opens before the first hint ............ "hints wait 2.5s after the greeting opens…"
      (c) the greeting's bubble ........................................ "hints wait 2.5s…" (600px: the next pops' dots sit near it)
@@ -266,6 +268,8 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
      (g) wait while a new pop is off screen, below or above ............. "five hints…" (phone), "a new pop above the top…"
      five at most ....................................................... "five hints…"
      retry every 2.5s after three misses ................................ "a new pop above the top…"
+     the shoulder, where the spot above the ball has no room ........... "a phone reaches five different pops…"
+     (h) the shoulder kept off the next column's ball .................. "a phone reaches five different pops…", "hints wait 2.5s…"
      pauses: a pop pointed at or reached by keyboard, the greeting
        pointed at or focused, and 2.5s after the mouse leaves ........... "while the greeting is open, the visitor…"
      a pop coming forward ends a hint, the greeting's as it opens ....... "the greeting opening ends a hint that is showing"
@@ -275,6 +279,8 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
 type Box = { left: number; top: number; right: number; bottom: number };
 type Hint = {
   flavour: string;
+  spot: '' | 'r' | 'l'; // above the ball, or on its right or left shoulder
+  balls: Box[]; // the other pops' balls
   at: number;
   greeting: boolean;
   peep: Box[]; // the little bubble and its tail
@@ -285,10 +291,10 @@ type Hint = {
   freshFit: string[];
   freshAway: string[];
 };
-type Notes = { hints: Hint[]; greetedAt: number | null; tries: number[] };
+type Notes = { hints: Hint[]; greetedAt: number | null; tries: number[]; random?: number };
 
-/** Notes every hint as it shows (a little bubble that stays in place: the ones tried and taken back go in the same task, and are
-    noted as tries). Each is measured as the page draws it at rest: the little bubble and its tail (::before), every line of
+/** Notes every hint as it shows (a little bubble that stays in place: the ones tried and taken back go in the same task), and
+    each look for one (`tries`: the script draws on Math.random as it orders the pops). Each is measured as the page draws it at rest: the little bubble and its tail (::before), every line of
     words (Range client rects), the greeting's bubble and tail (::before; the bubbles appear without their grow-in here), and,
     of the other pops yet to have their say (hinted, or `greeted`), which had their ball off screen and which would have fitted
     by rules (a) to (c). Also when the greeting opened, stamped as it begins to open (beforetoggle), as the script stamps it.
@@ -298,7 +304,11 @@ function noteHints({ greeted, random }: { greeted: string[]; random: number | nu
   const w = window as unknown as { notes: Notes };
   w.notes = { hints: [], greetedAt: null, tries: [] };
   let seed = 7;
-  Math.random = random === null ? () => (seed = (seed * 16807) % 2147483647) / 2147483647 : () => random;
+  const draw = random === null ? () => (seed = (seed * 16807) % 2147483647) / 2147483647 : () => random;
+  Math.random = () => {
+    if (w.notes.tries.at(-1) !== Date.now()) w.notes.tries.push(Date.now()); // each look draws (its order of the pops)
+    return w.notes.random ?? draw(); // a test may change the constant part of the way through
+  };
   const box = (r: Box): Box => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
   const gap = (a: Box, b: Box) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
   const flavour = (li: Element) => li.querySelector('.pops__btn')!.getAttribute('aria-controls')!.slice(4);
@@ -330,10 +340,7 @@ function noteHints({ greeted, random }: { greeted: string[]; random: number | nu
     for (const r of records)
       for (const n of r.addedNodes) {
         if (!(n instanceof HTMLElement) || !n.classList.contains('peep') || n.dataset.probe) continue;
-        if (!n.isConnected) {
-          if (w.notes.tries.at(-1) !== Date.now()) w.notes.tries.push(Date.now());
-          continue;
-        }
+        if (!n.isConnected) continue; // one tried and taken back
         const vw = document.documentElement.clientWidth;
         const vh = innerHeight;
         const lines: Box[] = [];
@@ -350,6 +357,13 @@ function noteHints({ greeted, random }: { greeted: string[]; random: number | nu
           shapes[0].right <= vw &&
           shapes[1].bottom <= vh &&
           shapes.every((s) => lines.every((l) => gap(s, l) >= 8 - 0.01) && said.every((g) => gap(s, g) >= 12 - 0.01));
+        const ballsBut = (li: Element) =>
+          Array.from(document.querySelectorAll('.pops > li'))
+            .filter((o) => o !== li)
+            .map((o) => box(o.querySelector('.pops__btn')!.getBoundingClientRect()));
+        const balls = Array.from(document.querySelectorAll('.pops > li'))
+          .filter((li) => li !== n.parentElement)
+          .map((li) => box(li.querySelector('.pops__btn')!.getBoundingClientRect()));
         const done = new Set([...greeted, ...w.notes.hints.map((h) => h.flavour)]);
         const fresh = Array.from(document.querySelectorAll('.pops > li')).filter((li) => li !== n.parentElement && !done.has(flavour(li)));
         const off = (li: Element) => {
@@ -359,16 +373,22 @@ function noteHints({ greeted, random }: { greeted: string[]; random: number | nu
         const freshFit = fresh
           .filter((li) => {
             if (off(li)) return false;
-            const p = n.cloneNode(true) as HTMLElement;
-            p.dataset.probe = '1';
-            li.appendChild(p);
-            const shapes = peep(p);
-            p.remove();
-            return fits(shapes);
+            return ['peep', 'peep peep--r', 'peep peep--l'].some((spot) => {
+              const p = n.cloneNode(true) as HTMLElement;
+              p.className = spot;
+              p.dataset.probe = '1';
+              li.appendChild(p);
+              const shapes = peep(p);
+              p.remove();
+              const others = ballsBut(li);
+              return fits(shapes) && shapes.every((s) => others.every((b) => gap(s, b) >= -0.01));
+            });
           })
           .map(flavour);
         w.notes.hints.push({
           flavour: flavour(n.parentElement!),
+          spot: n.classList.contains('peep--r') ? 'r' : n.classList.contains('peep--l') ? 'l' : '',
+          balls,
           at: Date.now(),
           greeting: !!greeting,
           peep: peep(n),
@@ -402,6 +422,7 @@ function expectRules(hints: Hint[], greeted: string[]) {
       expect(Math.min(...h.peep.map((s) => gap(s, h.said[1]))), `${what}: (c) clear of its tail`).toBeGreaterThanOrEqual(12 - 0.01);
     }
     if (h.greeting) expect(greeted, `${what}: (d) the greeted pop, while greeting`).not.toContain(h.flavour);
+    expect(Math.min(...h.balls.flatMap((b) => h.peep.map((s) => gap(s, b)))), `${what}: (h) over another pop's ball`).toBeGreaterThanOrEqual(-0.01);
     if (i) expect(h.flavour, `${what}: (e) twice running`).not.toBe(flavours[i - 1]);
     expect(flavours.slice(0, i + 1).filter((f) => f === h.flavour).length, `${what}: (f) more than twice`).toBeLessThanOrEqual(2);
     if ([...greeted, ...flavours.slice(0, i)].includes(h.flavour)) {
@@ -591,7 +612,7 @@ test('a short last line leaves room beside it', async ({ page }, info) => {
   expect(lines[0].right).toBeGreaterThan(dots.right);
   const hints = await hintsUntil(page, 5);
   expectRules(hints, []);
-  expect(hints.map((h) => h.flavour)).toContain('strawberry');
+  expect(hints.find((h) => h.flavour === 'strawberry')?.spot).toBe(''); // over its ball, beside the short line (not on a shoulder)
 });
 
 test('a pop\'s dots keep their tail clear of the words too', async ({ page }, info) => {
@@ -623,11 +644,15 @@ test('a pop\'s dots keep their tail clear of the words too', async ({ page }, in
 
 test('no pop hints more than twice: with two that fit, four hints and then none', async ({ page }, info) => {
   test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
-  // At 1160px wide, beside the greeting, only two pops' dots fit (the others meet the intro or the greeting), all on screen,
-  // so they stand in for each other.
-  await page.setViewportSize({ width: 1160, height: 768 });
-  await toTheGuide(page);
-  const hints = await jumps(page, 10);
+  // At 940px wide (the six in a row, at their smallest), beside the greeting, only two pops' dots fit anywhere (the others meet
+  // the intro, the greeting or a neighbour's ball, over the ball and on both shoulders), all on screen, so they stand in for
+  // each other.
+  await page.setViewportSize({ width: 940, height: 768 });
+  // In page order the two hint in turn; then, with 0.5, the pops are tried in the order 1 6 2 5 3 4: the last of the two first.
+  await toTheGuide(page, { random: 0.9999 });
+  expect(await jumps(page, 2)).toHaveLength(2);
+  await page.evaluate(() => ((window as unknown as { notes: Notes }).notes.random = 0.5));
+  const hints = await jumps(page, 8);
   expectRules(hints, ['raspberry']);
   const counts = hints.map((h) => hints.filter((o) => o.flavour === h.flavour).length);
   expect(Math.max(...counts)).toBe(2); // the fixture is as meant: a pop did come again
@@ -656,14 +681,19 @@ test('a new pop above the top of the screen is waited for; after three misses th
   expect(await hintsSoFar(page)).toHaveLength(hints.length);
 });
 
-test('on a 390px phone the second pop\'s dots would sit too close to the intro: it never hints', async ({ page }, info) => {
-  test.skip(!info.project.use.hasTouch || !/mobile/.test(info.project.name), 'a phone\'s layout');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await toTheGuide(page, { random: 0.9999 }); // in page order: the second pop is the first tried after the greeted one
-  const hints = await hintsUntil(page, 5, ['raspberry', 'blueberry']);
-  expectRules(hints, ['raspberry']);
-  expect(hints.map((h) => h.flavour)).not.toContain('blueberry');
-});
+/* On a phone the spot above most balls is too tight (the notes of the row above); the shoulder takes it: scrolling down the
+   guide after the greeting, the other five pops each hint once, with no stand-in. */
+for (const width of [390, 412]) {
+  test(`a phone reaches five different pops, on their shoulders where the spot above has no room (${width}px)`, async ({ page }, info) => {
+    test.skip(!info.project.use.hasTouch || !/mobile/.test(info.project.name), 'a phone\'s layout');
+    await page.setViewportSize({ width, height: 844 });
+    await toTheGuide(page);
+    const hints = await hintsUntil(page, 5, ['raspberry'], 24);
+    expectRules(hints, ['raspberry']);
+    expect(new Set(hints.map((h) => h.flavour)).size).toBe(5);
+    expect(hints.filter((h) => h.spot).length).toBeGreaterThan(0);
+  });
+}
 
 test('the greeting opening ends a hint that is showing', async ({ page }, info) => {
   test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
