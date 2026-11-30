@@ -242,12 +242,12 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
 
 /* -- Hints: a pop hops and types • • • now and then, until the visitor opens a bubble -- */
 
-type Hint = { flavour: string; greeting: boolean; overGreeting: boolean; freshFit: string[] };
+type Hint = { flavour: string; greeting: boolean; overGreeting: boolean; freshFit: string[]; freshAway: string[] };
 
 /** Notes every hint as it shows (a little bubble that stays in place: the ones tried and taken back go in the same task): its
-    pop, whether the greeting was open then, whether the hint, with its tail, lay over that bubble or its tail, and which pops
-    that had not yet had their say (hinted, or `greeted`) would have fitted then, by the same rules: ball on screen, little
-    bubble on screen, over no words and clear of the greeting */
+    pop, whether the greeting was open then, whether the hint, with its tail, lay over that bubble or its tail, and, of the other
+    pops that had not yet had their say (hinted, or `greeted`), which had their ball off screen and which would have fitted then,
+    by the same rules: ball on screen, little bubble on screen, over no words and clear of the greeting */
 function noteHints(greeted: string[]) {
   const w = window as unknown as { hints: Hint[] };
   w.hints = [];
@@ -285,10 +285,14 @@ function noteHints(greeted: string[]) {
         }
         const peep = place(n);
         const done = new Set([...greeted, ...w.hints.map((h) => h.flavour)]);
-        const freshFit = Array.from(document.querySelectorAll('.pops > li'))
-          .filter((li) => li !== n.parentElement && !done.has(flavour(li)))
+        const fresh = Array.from(document.querySelectorAll('.pops > li')).filter((li) => li !== n.parentElement && !done.has(flavour(li)));
+        const off = (li: Element) => {
+          const r = li.querySelector('.pops__btn')!.getBoundingClientRect();
+          return r.top < 0 || r.bottom > innerHeight;
+        };
+        const freshFit = fresh
           .filter((li) => {
-            if (li.querySelector('.pops__btn')!.getBoundingClientRect().bottom > innerHeight) return false;
+            if (off(li)) return false;
             const p = n.cloneNode(true) as HTMLElement;
             li.appendChild(p);
             const q = place(p);
@@ -301,6 +305,7 @@ function noteHints(greeted: string[]) {
           greeting: !!greeting,
           overGreeting: keep.slice(words).some((k) => meets(k, peep)),
           freshFit,
+          freshAway: fresh.filter(off).map(flavour),
         });
       }
   }).observe(document, { childList: true, subtree: true });
@@ -353,7 +358,8 @@ test('hints play beside the greeting, while it is open: never over it or its tai
 /* Five, then no more: pops not yet hinted first, wherever one fits; only when none does, one that has hinted again, never the
    same pop twice running and never the greeted pop while its greeting is open. On a desktop the middle pops' hints would sit on
    the intro (caramel's at any width, strawberry's below 1536px), so after a greeting at 1280px only three pops are new and two
-   hint again; without a greeting, on a 1600px screen, five of the six fit and none repeats. A phone moves on down the guide. */
+   hint again; without a greeting, on a 1600px screen, five of the six fit and none repeats. On a phone the pops further down
+   are only off screen: the hints wait for them, and once scrolled to they hint, so five different pops. */
 for (const greet of [true, false]) {
   test(`five hints, then no more: new pops first, never one twice running (${greet ? 'after a greeting' : 'without a greeting'})`, async ({
     page,
@@ -368,12 +374,14 @@ for (const greet of [true, false]) {
     flavours.slice(1).forEach((f, i) => expect(f).not.toBe(flavours[i])); // never twice running
     expect(hints.filter((h) => h.flavour === 'raspberry' && h.greeting)).toEqual([]);
     expect(hints.filter((h) => h.overGreeting)).toEqual([]);
-    // a pop hints again only when no new one fitted
+    // a pop hints again only when every new one is on screen and ruled out there, none merely off screen
     hints.forEach((h, i) => {
-      if (flavours.slice(0, i).includes(h.flavour)) expect(h.freshFit, `hint ${i + 1}, ${h.flavour} again`).toEqual([]);
+      if (!flavours.slice(0, i).includes(h.flavour)) return;
+      expect(h.freshFit, `hint ${i + 1}, ${h.flavour} again`).toEqual([]);
+      expect(h.freshAway, `hint ${i + 1}, ${h.flavour} again`).toEqual([]);
     });
     if (desktop && greet) expect(new Set(flavours).size).toBeLessThan(5); // the fallback did play
-    if (desktop && !greet) expect(new Set(flavours).size).toBe(5);
+    else expect(new Set(flavours).size).toBe(5); // a phone, scrolled down the guide, reaches the pops lower down
     // and that was all, however long the visitor stays
     await page.clock.fastForward(7000);
     await page.clock.fastForward(7000);

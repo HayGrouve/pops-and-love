@@ -362,8 +362,10 @@ function flavours(signal: AbortSignal): Cleanup | void {
      and only from a pop whose ball is on screen and whose little bubble has room above it without covering any words (on phones
      that rules out a pop whose bubble would sit on the notes above it; on a desktop, the middle pops, whose bubbles would sit on
      the intro). It is chosen at random from the pops that fit and have not yet had their say (the greeted pop has had its say,
-     its words were shown); only when none of those fits does one that has already hinted stand in, never the same pop twice
-     running and never the greeted pop while its greeting is open. They stop after five, or once every pop has had its say,
+     its words were shown). One that has already hinted stands in only when every pop yet to have its say has its ball on screen
+     and its little bubble is ruled out there (by words, the top of the screen or the greeting), never the same pop twice running
+     and never the greeted pop while its greeting is open; while one of them is only off screen (on a phone, further down the
+     guide) the hints wait for the visitor to scroll to it instead. They stop after five, or once every pop has had its say,
      whichever comes first: after a greeting, five hints are the other five pops once each where they fit. They go on while the
      greeting's bubble is open, never over it or its tail. None while the guide is out of view or the tab hidden, within 0.8s of
      a scroll (so never during a glide: the guide still arrives quiet), while the mouse is over the pops or while the visitor has
@@ -391,7 +393,8 @@ function flavours(signal: AbortSignal): Cleanup | void {
     if (document.hidden || Date.now() - moved < 800) return later(700);
     // A pop whose ball is on screen and whose little bubble, tried in place and measured (with its tail, before it shows), lands
     // on screen, over no words (heading, intro, names, notes) and clear of the greeting's bubble and its tail while that is open;
-    // tried in random order, those that have not had their say first, never the last to hint or the greeted pop while greeting.
+    // tried in random order, those that have not had their say first, never the last to hint or the greeted pop while greeting,
+    // and one that has hinted only if none yet to have its say is merely off screen.
     const vh = innerHeight;
     const ink = document.createRange();
     const keep: DOMRect[] = [];
@@ -418,8 +421,16 @@ function flavours(signal: AbortSignal): Cleanup | void {
       [lis[i], lis[j]] = [lis[j], lis[i]];
     }
     lis.sort((a, b) => Number(done.has(a)) - Number(done.has(b))); // stable: still random within each
+    let away = false; // a pop yet to have its say has its ball off screen: wait for it rather than repeat one
     for (let i = 0; i < lis.length && !li; i++) {
-      if (lis[i] === last || lis[i] === auto || button(lis[i]).getBoundingClientRect().bottom > vh) continue;
+      if (lis[i] === last || lis[i] === auto) continue;
+      const fresh = !done.has(lis[i]);
+      if (!fresh && away) break;
+      const r = button(lis[i]).getBoundingClientRect();
+      if (r.top < 0 || r.bottom > vh) {
+        away ||= fresh;
+        continue;
+      }
       const p = document.createElement('span');
       p.className = 'peep';
       p.setAttribute('aria-hidden', 'true');
