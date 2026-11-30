@@ -235,6 +235,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
   // Hints (declared here, used by sync above and the bubbles below)
   let hints = 0;
   const done = new Set<Element>(); // the pops that have had their say: hinted, or greeted
+  let last: HTMLElement | null = null;
   let cur: HTMLElement | null = null;
   let timer = 0;
   let seen = false;
@@ -359,16 +360,16 @@ function flavours(signal: AbortSignal): Cleanup | void {
   /* Hints (see the CSS): now and then a pop hops and types • • • above its ball, to show that the pops talk. The first comes 1.2s
      after most of the guide is in view (most of the screen, on a phone, where the guide is taller than it), then one every 5-7s,
      and only from a pop whose ball is on screen and whose little bubble has room above it without covering any words (on phones
-     that rules out a pop whose bubble would sit on the notes above it). Each pop hints once at most, chosen at random from those
-     that fit and have not yet had their say; the greeted pop has had its say, its words were shown. A pop that never fits is
-     waited for, never stood in for by one that has hinted. So five at most per page view, and fewer only if the pops left never
-     fit (on a desktop, the middle ones, whose bubbles would sit on the intro): after a greeting the other five each hint once;
-     without one, five of the six. They go on while the greeting's bubble is
-     open, never over it or its tail. None while the guide is out of view or the tab hidden, within 0.8s of a scroll (so never
-     during a glide: the guide still arrives quiet), while the mouse is over the pops or while the visitor has a pop up (lifted,
-     reached from the keyboard or opened); and none ever again once the visitor has opened a bubble (the greeting doesn't count),
-     remembered on this device where storage allows, else for this page view. They lift nothing and dim nothing; a pop the visitor
-     brings forward ends one at once. */
+     that rules out a pop whose bubble would sit on the notes above it; on a desktop, the middle pops, whose bubbles would sit on
+     the intro). It is chosen at random from the pops that fit and have not yet had their say (the greeted pop has had its say,
+     its words were shown); only when none of those fits does one that has already hinted stand in, never the same pop twice
+     running and never the greeted pop while its greeting is open. They stop after five, or once every pop has had its say,
+     whichever comes first: after a greeting, five hints are the other five pops once each where they fit. They go on while the
+     greeting's bubble is open, never over it or its tail. None while the guide is out of view or the tab hidden, within 0.8s of
+     a scroll (so never during a glide: the guide still arrives quiet), while the mouse is over the pops or while the visitor has
+     a pop up (lifted, reached from the keyboard or opened); and none ever again once the visitor has opened a bubble (the
+     greeting doesn't count), remembered on this device where storage allows, else for this page view. They lift nothing and dim
+     nothing; a pop the visitor brings forward ends one at once. */
   try {
     seen = localStorage.getItem('pops-talked') === '1';
   } catch {}
@@ -388,9 +389,9 @@ function flavours(signal: AbortSignal): Cleanup | void {
     // the visitor is at the pops: give them a moment once they leave (the greeting's pop being up is not the visitor)
     if (over || focused || (up && up !== auto)) return later(2500);
     if (document.hidden || Date.now() - moved < 800) return later(700);
-    // A pop that has not had its say, whose ball is on screen and whose little bubble, tried in place and measured (with its tail,
-    // before it shows), lands on screen, over no words (heading, intro, names, notes) and clear of the greeting's bubble and its
-    // tail while that is open; tried in random order.
+    // A pop whose ball is on screen and whose little bubble, tried in place and measured (with its tail, before it shows), lands
+    // on screen, over no words (heading, intro, names, notes) and clear of the greeting's bubble and its tail while that is open;
+    // tried in random order, those that have not had their say first, never the last to hint or the greeted pop while greeting.
     const vh = innerHeight;
     const ink = document.createRange();
     const keep: DOMRect[] = [];
@@ -416,8 +417,9 @@ function flavours(signal: AbortSignal): Cleanup | void {
       const j = Math.floor(Math.random() * (i + 1));
       [lis[i], lis[j]] = [lis[j], lis[i]];
     }
+    lis.sort((a, b) => Number(done.has(a)) - Number(done.has(b))); // stable: still random within each
     for (let i = 0; i < lis.length && !li; i++) {
-      if (done.has(lis[i]) || button(lis[i]).getBoundingClientRect().bottom > vh) continue;
+      if (lis[i] === last || lis[i] === auto || button(lis[i]).getBoundingClientRect().bottom > vh) continue;
       const p = document.createElement('span');
       p.className = 'peep';
       p.setAttribute('aria-hidden', 'true');
@@ -441,6 +443,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
     const shown = peep;
     cur = shown;
     done.add(li);
+    last = li;
     hints++;
     window.setTimeout(() => {
       if (cur === shown) unhint();

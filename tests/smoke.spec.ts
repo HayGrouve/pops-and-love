@@ -242,41 +242,66 @@ test('a flavour pop opens from the keyboard', async ({ page }, info) => {
 
 /* -- Hints: a pop hops and types • • • now and then, until the visitor opens a bubble -- */
 
-type Hint = { flavour: string; greeting: boolean; overGreeting: boolean };
+type Hint = { flavour: string; greeting: boolean; overGreeting: boolean; freshFit: string[] };
 
 /** Notes every hint as it shows (a little bubble that stays in place: the ones tried and taken back go in the same task): its
-    pop, whether the greeting was open then, and whether the hint, with its tail, lay over that bubble or its tail */
-function noteHints() {
+    pop, whether the greeting was open then, whether the hint, with its tail, lay over that bubble or its tail, and which pops
+    that had not yet had their say (hinted, or `greeted`) would have fitted then, by the same rules: ball on screen, little
+    bubble on screen, over no words and clear of the greeting */
+function noteHints(greeted: string[]) {
   const w = window as unknown as { hints: Hint[] };
   w.hints = [];
-  const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
+  const meets = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const flavour = (li: Element) => li.querySelector('.pops__btn')!.getAttribute('aria-controls')!.slice(4);
+  function place(p: HTMLElement) {
+    p.style.animation = 'none'; // its place, not its pop-in
+    const q = p.getBoundingClientRect();
+    p.style.animation = '';
+    return box(q.left, q.top, q.right, q.bottom + 16); // with its tail
+  }
   new MutationObserver((records) => {
     for (const r of records)
       for (const n of r.addedNodes) {
         if (!(n instanceof HTMLElement) || !n.classList.contains('peep') || !n.isConnected) continue;
-        const li = n.parentElement!;
-        const ball = li.querySelector('.pops__btn')!;
-        const say = document.getElementById(ball.getAttribute('aria-controls')!)!;
         const greeting = document.querySelector('#say-raspberry:popover-open') as HTMLElement | null;
-        n.style.animation = 'none'; // its place, not its pop-in
-        const q = n.getBoundingClientRect();
-        n.style.animation = '';
-        const peep = box(q.left, q.top, q.right, q.bottom + 16);
-        let overGreeting = false;
+        const keep: Box[] = [];
+        const ink = document.createRange();
+        document.querySelectorAll('.card h2, .card__intro, .pops h3, .pops p').forEach((el) => {
+          ink.selectNodeContents(el);
+          keep.push(ink.getBoundingClientRect());
+        });
+        const words = keep.length;
         if (greeting) {
           // where place() put it: its box (it may still be growing in) and its tail, 30px wide, --reach long
           const x = parseFloat(greeting.style.left);
           const y = parseFloat(greeting.style.top);
-          const w = greeting.offsetWidth;
           const h = greeting.offsetHeight;
           const reach = parseFloat(greeting.style.getPropertyValue('--reach'));
           const tx = x + parseFloat(greeting.style.getPropertyValue('--tail')) - (greeting.dataset.lean === 'l' ? 30 : 0);
-          const tail = greeting.dataset.tail === 'top' ? box(tx, y - reach, tx + 30, y) : box(tx, y + h, tx + 30, y + h + reach);
-          overGreeting = [box(x, y, x + w, y + h), tail].some(
-            (b) => b.left < peep.right && b.right > peep.left && b.top < peep.bottom && b.bottom > peep.top,
-          );
+          keep.push(box(x, y, x + greeting.offsetWidth, y + h));
+          keep.push(greeting.dataset.tail === 'top' ? box(tx, y - reach, tx + 30, y) : box(tx, y + h, tx + 30, y + h + reach));
         }
-        w.hints.push({ flavour: say.id.replace('say-', ''), greeting: !!greeting, overGreeting });
+        const peep = place(n);
+        const done = new Set([...greeted, ...w.hints.map((h) => h.flavour)]);
+        const freshFit = Array.from(document.querySelectorAll('.pops > li'))
+          .filter((li) => li !== n.parentElement && !done.has(flavour(li)))
+          .filter((li) => {
+            if (li.querySelector('.pops__btn')!.getBoundingClientRect().bottom > innerHeight) return false;
+            const p = n.cloneNode(true) as HTMLElement;
+            li.appendChild(p);
+            const q = place(p);
+            p.remove();
+            return q.top > 0 && !keep.some((k) => meets(k, q));
+          })
+          .map(flavour);
+        w.hints.push({
+          flavour: flavour(n.parentElement!),
+          greeting: !!greeting,
+          overGreeting: keep.slice(words).some((k) => meets(k, peep)),
+          freshFit,
+        });
       }
   }).observe(document, { childList: true, subtree: true });
 }
@@ -304,7 +329,7 @@ async function hintsUntil(page: Page, n: number, skip: string[] = [], rounds = 1
 
 async function toTheGuide(page: Page, greet: boolean) {
   await page.clock.install();
-  await page.addInitScript(noteHints);
+  await page.addInitScript(noteHints, greet ? ['raspberry'] : []);
   await page.goto('/en');
   await hydrated(page);
   // a press on the pops before the guide is in view (no click: nothing opens) means no greeting
@@ -325,22 +350,30 @@ test('hints play beside the greeting, while it is open: never over it or its tai
   expect(await page.evaluate(() => localStorage.getItem('pops-talked'))).toBeNull(); // the greeting doesn't count
 });
 
-/* Five at most, each pop once. On a desktop the middle pops' hints would sit on the intro (caramel's at any width, strawberry's
-   below 1536px), so fewer than five ever fit there after a greeting, and the hints wait for them; without a greeting, on a screen
-   that wide, five of the six fit. A phone, scrolled, fits all but the first. */
+/* Five, then no more: pops not yet hinted first, wherever one fits; only when none does, one that has hinted again, never the
+   same pop twice running and never the greeted pop while its greeting is open. On a desktop the middle pops' hints would sit on
+   the intro (caramel's at any width, strawberry's below 1536px), so after a greeting at 1280px only three pops are new and two
+   hint again; without a greeting, on a 1600px screen, five of the six fit and none repeats. A phone moves on down the guide. */
 for (const greet of [true, false]) {
-  test(`each pop hints once, five at most: ${greet ? 'after a greeting, the other five' : 'without a greeting, five of the six'}`, async ({
+  test(`five hints, then no more: new pops first, never one twice running (${greet ? 'after a greeting' : 'without a greeting'})`, async ({
     page,
   }, info) => {
     test.skip(!/chromium|mobile/.test(info.project.name), 'timing and choice, the same script in every engine: Chromium (desktop, phone) is enough');
-    test.skip(greet && !info.project.use.hasTouch, 'on a desktop fewer than five fit after a greeting: the phone covers it');
-    if (!info.project.use.hasTouch) await page.setViewportSize({ width: 1600, height: 900 });
+    const desktop = !info.project.use.hasTouch;
+    if (desktop && !greet) await page.setViewportSize({ width: 1600, height: 900 });
     await toTheGuide(page, greet);
     const hints = await hintsUntil(page, 5, greet ? ['raspberry'] : []);
     const flavours = hints.map((h) => h.flavour);
     expect(flavours).toHaveLength(5);
-    expect(new Set(flavours).size).toBe(5);
-    if (greet) expect(flavours).not.toContain('raspberry');
+    flavours.slice(1).forEach((f, i) => expect(f).not.toBe(flavours[i])); // never twice running
+    expect(hints.filter((h) => h.flavour === 'raspberry' && h.greeting)).toEqual([]);
+    expect(hints.filter((h) => h.overGreeting)).toEqual([]);
+    // a pop hints again only when no new one fitted
+    hints.forEach((h, i) => {
+      if (flavours.slice(0, i).includes(h.flavour)) expect(h.freshFit, `hint ${i + 1}, ${h.flavour} again`).toEqual([]);
+    });
+    if (desktop && greet) expect(new Set(flavours).size).toBeLessThan(5); // the fallback did play
+    if (desktop && !greet) expect(new Set(flavours).size).toBe(5);
     // and that was all, however long the visitor stays
     await page.clock.fastForward(7000);
     await page.clock.fastForward(7000);
