@@ -111,6 +111,11 @@ export function SizeSlider({ box, t, onSize, onWarm }: { box: Box; t: BoxWords; 
 
 /** How long the hint stays once the pointer has left both "Your box" and the hint, ms: time to move from one to the other */
 const HINT_LEAVE_MS = 150;
+/** The hint beside the pills: its gap to them, and the room it keeps clear of the heading's last word, px (box.css has the gap) */
+const HINT_GAP = 8;
+const HINT_AIR = 16;
+/** The heading and the step bar side by side (box.css .box__head) */
+const WIDE = '(min-width: 900px)';
 
 /**
  * The step bar (#25, #27 item 4): two steps, filling and "Your box". It is the way back from "Your box", and shows from the start
@@ -120,8 +125,8 @@ const HINT_LEAVE_MS = 150;
  * detail, but stays focusable and answers: a hover, focus, click or tap shows a small hint, how many pops are still to go ("5 more
  * pops to go", the words the pinned button used to carry), which is its description (aria-describedby) and, on a click, is said in
  * #box-live (`onHint`). The hint can be hovered itself (WCAG 1.4.13): it goes once the pointer has left both the pill and the hint
- * for HINT_LEAVE_MS, and on blur, Escape or a tap anywhere else. Wide screens open it above the pills (under them when the pills
- * are at the very top of the screen), phones under them (box.css).
+ * for HINT_LEAVE_MS, and on blur, Escape (wherever focus is) or a tap anywhere else. It opens beside the pills where the heading
+ * leaves room, else under them.
  * The hint's open or not is the one bit of state these parts keep: it never changes the box.
  */
 export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: Rise; onStep: (step: Step) => void; onHint: (text: string) => void }) {
@@ -135,14 +140,53 @@ export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: R
   const shown = off && (hover || held);
   const leaving = useRef(0);
   useEffect(() => () => clearTimeout(leaving.current), []);
-  /* above the pills unless that is off the top of the screen (the section scrolled up to its step bar): then under them */
+  /* Where it shows, worked out as it opens: beside the pills, to their left, where the heading leaves room for it on its line (wide
+     screens, the heading and the pills side by side); otherwise on a line of its own under the pills (phones, and wide screens
+     where the heading's words reach too close, as in bg up to about 1400px). Set on the element, not in state: nothing else
+     depends on it. While it shows, and a moment after, the page keeps its scroll as it is (no scroll anchoring): a hint that opens
+     under the pills moves the heading down, and the browser would otherwise scroll the pills away to keep the heading still. */
   const hint = useRef<HTMLParagraphElement>(null);
-  const [below, setBelow] = useState(false);
   useLayoutEffect(() => {
     const el = hint.current;
     if (!shown || !el) return;
-    const pills = el.parentElement!.getBoundingClientRect();
-    setBelow(pills.top < el.offsetHeight + 16);
+    // anchoring off and the hint beside before anything is measured: a layout with the hint under the pills, even one only read
+    // here, would have the browser scroll to keep the heading still
+    const root = document.documentElement;
+    root.setAttribute('data-box-hint', '');
+    el.dataset.place = 'beside';
+    const pills = el.parentElement!.querySelector('ol')!.getBoundingClientRect();
+    const heading = el.closest('.box__head')?.querySelector('h2');
+    let fits = false;
+    if (heading && matchMedia(WIDE).matches) {
+      const words = document.createRange();
+      words.selectNodeContents(heading);
+      const end = Math.max(...[...words.getClientRects()].map((r) => r.right));
+      fits = pills.left - end >= el.offsetWidth + HINT_GAP + HINT_AIR;
+    }
+    el.dataset.place = fits ? 'beside' : 'under';
+    // under the pills beside the heading, the bar grows and its row centres it again: it is held where it was
+    const bar = el.parentElement!;
+    const lift = fits ? 0 : pills.top - bar.querySelector('ol')!.getBoundingClientRect().top;
+    if (Math.abs(lift) > 0.5) bar.style.top = `${lift}px`;
+    return () => {
+      bar.style.removeProperty('top');
+      // the hint's line goes with the next render: anchoring stays off until that layout is done
+      window.setTimeout(() => {
+        if (!document.querySelector('.box__hint:not([hidden])')) root.removeAttribute('data-box-hint');
+      }, 200);
+    };
+  }, [shown]);
+  /* Escape closes it wherever focus is (WCAG 1.4.13: a hover-opened hint too) */
+  useEffect(() => {
+    if (!shown) return;
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      clearTimeout(leaving.current);
+      setHeld(false);
+      setHover(false);
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
   }, [shown]);
   useEffect(() => {
     if (!held) return;
@@ -166,14 +210,6 @@ export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: R
       leaving.current = window.setTimeout(() => setHover(false), HINT_LEAVE_MS);
     },
   };
-  const escape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && (held || hover)) {
-      e.preventDefault();
-      clearTimeout(leaving.current);
-      setHeld(false);
-      setHover(false);
-    }
-  };
   return (
     <nav className={`box__steps${rise}`} aria-label={t.box.steps.aria}>
       <ol role="list">
@@ -195,7 +231,6 @@ export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: R
                 }}
                 onFocus={ok ? undefined : () => setHeld(true)}
                 onBlur={ok ? undefined : () => setHeld(false)}
-                onKeyDown={ok ? undefined : escape}
               >
                 <b>{i + 1}</b> <span>{t.box.steps.labels[i]}</span>
               </button>
@@ -206,7 +241,7 @@ export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: R
         })}
       </ol>
       {off && (
-        <p className="box__hint" id="box-step-hint" role="tooltip" hidden={!shown} data-below={below ? '' : undefined} ref={hint} {...pointer}>
+        <p className="box__hint" id="box-step-hint" role="tooltip" hidden={!shown} ref={hint} {...pointer}>
           {hintText}
         </p>
       )}
