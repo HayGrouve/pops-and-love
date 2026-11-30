@@ -124,6 +124,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
 
   function sync() {
     const li = open || focused || hover;
+    if (auto && (focused || hover)) unhint(); // the greeting keeps its pop up: a pop the visitor lifts still ends a hint at once
     if (li === up) return;
     if (up) up.classList.remove('up');
     if (li) {
@@ -233,7 +234,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
 
   // Hints (declared here, used by sync above and the bubbles below)
   let hints = 0;
-  let last: HTMLElement | null = null;
+  const done = new Set<Element>(); // the pops that have had their say: hinted, or greeted
   let cur: HTMLElement | null = null;
   let timer = 0;
   let seen = false;
@@ -243,6 +244,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
   // The greeting (declared here for cleanup, set up below)
   let greeted = false;
   let greeting = false;
+  let auto: HTMLElement | null = null; // the greeted pop, while the bubble the greeting opened stays open
   let greetTimer = 0;
 
   function cleanup() {
@@ -329,11 +331,13 @@ function flavours(signal: AbortSignal): Cleanup | void {
         live.textContent = '';
         if (state === 'open') {
           open = li;
+          auto = greeting ? li : null;
           desc.textContent = words(say);
           if (!greeting) found();
         } else {
           back = say.contains(document.activeElement);
           if (open === li) open = null;
+          if (auto === li) auto = null;
           pops.querySelectorAll('.hush').forEach((l) => l.classList.remove('hush'));
         }
         b.setAttribute('aria-expanded', String(state === 'open'));
@@ -354,12 +358,17 @@ function flavours(signal: AbortSignal): Cleanup | void {
 
   /* Hints (see the CSS): now and then a pop hops and types • • • above its ball, to show that the pops talk. The first comes 1.2s
      after most of the guide is in view (most of the screen, on a phone, where the guide is taller than it), then one every 5-7s,
-     never the same pop twice running, and only one whose ball is on screen and whose little bubble has room above it without
-     covering any words (on phones that rules out a pop whose bubble would sit on the notes above it), four at most per page view.
-     None while the guide is out of view or the tab hidden, within 0.8s of a scroll (so never during a glide: the guide still
-     arrives quiet), while the mouse is over the pops or while a pop is up; and none ever again once a bubble has been opened
-     (remembered on this device where storage allows, else for this page view). They lift nothing and dim nothing; a pop coming
-     forward ends one at once. */
+     and only from a pop whose ball is on screen and whose little bubble has room above it without covering any words (on phones
+     that rules out a pop whose bubble would sit on the notes above it). Each pop hints once at most, chosen at random from those
+     that fit and have not yet had their say; the greeted pop has had its say, its words were shown. A pop that never fits is
+     waited for, never stood in for by one that has hinted. So five at most per page view, and fewer only if the pops left never
+     fit (on a desktop, the middle ones, whose bubbles would sit on the intro): after a greeting the other five each hint once;
+     without one, five of the six. They go on while the greeting's bubble is
+     open, never over it or its tail. None while the guide is out of view or the tab hidden, within 0.8s of a scroll (so never
+     during a glide: the guide still arrives quiet), while the mouse is over the pops or while the visitor has a pop up (lifted,
+     reached from the keyboard or opened); and none ever again once the visitor has opened a bubble (the greeting doesn't count),
+     remembered on this device where storage allows, else for this page view. They lift nothing and dim nothing; a pop the visitor
+     brings forward ends one at once. */
   try {
     seen = localStorage.getItem('pops-talked') === '1';
   } catch {}
@@ -373,29 +382,42 @@ function flavours(signal: AbortSignal): Cleanup | void {
   }
   function later(ms: number) {
     clearTimeout(timer);
-    if (!seen && hints < 4 && inView) timer = window.setTimeout(hint, ms);
+    if (!seen && hints < 5 && done.size < pops!.children.length && inView) timer = window.setTimeout(hint, ms);
   }
   function hint() {
-    if (up || over) return later(2500); // the visitor is at the pops: give them a moment once they leave
+    // the visitor is at the pops: give them a moment once they leave (the greeting's pop being up is not the visitor)
+    if (over || focused || (up && up !== auto)) return later(2500);
     if (document.hidden || Date.now() - moved < 800) return later(700);
-    // A pop whose ball is on screen and whose little bubble, tried in place and measured (with its tail, before it shows), lands
-    // on screen and over no words (heading, intro, names, notes); tried in random order.
+    // A pop that has not had its say, whose ball is on screen and whose little bubble, tried in place and measured (with its tail,
+    // before it shows), lands on screen, over no words (heading, intro, names, notes) and clear of the greeting's bubble and its
+    // tail while that is open; tried in random order.
     const vh = innerHeight;
     const ink = document.createRange();
-    const text: DOMRect[] = [];
+    const keep: DOMRect[] = [];
     const lis = Array.from(pops!.children) as HTMLElement[];
     let li: HTMLElement | null = null;
     let peep: HTMLElement | null = null;
     card.querySelectorAll('h2, .card__intro, .pops h3, .pops p').forEach((el) => {
       ink.selectNodeContents(el);
-      text.push(ink.getBoundingClientRect());
+      keep.push(ink.getBoundingClientRect());
     });
+    if (auto) {
+      // where place() put it (its box may still be growing in), and its tail: 30px wide, from the bubble's edge to its ball
+      const say = bubble(auto);
+      const x = parseFloat(say.style.left);
+      const y = parseFloat(say.style.top);
+      const h = say.offsetHeight;
+      const reach = parseFloat(say.style.getPropertyValue('--reach')) || 0;
+      const tx = x + parseFloat(say.style.getPropertyValue('--tail')) - (say.dataset.lean === 'l' ? 30 : 0);
+      keep.push(new DOMRect(x, y, say.offsetWidth, h));
+      keep.push(new DOMRect(tx, say.dataset.tail === 'top' ? y - reach : y + h, 30, reach));
+    }
     for (let i = lis.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [lis[i], lis[j]] = [lis[j], lis[i]];
     }
     for (let i = 0; i < lis.length && !li; i++) {
-      if (lis[i] === last || button(lis[i]).getBoundingClientRect().bottom > vh) continue;
+      if (done.has(lis[i]) || button(lis[i]).getBoundingClientRect().bottom > vh) continue;
       const p = document.createElement('span');
       p.className = 'peep';
       p.setAttribute('aria-hidden', 'true');
@@ -404,7 +426,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
       lis[i].appendChild(p);
       const q = p.getBoundingClientRect();
       const foot = q.bottom + 16;
-      if (q.top > 0 && text.every((t) => t.right <= q.left || t.left >= q.right || t.bottom <= q.top || t.top >= foot)) {
+      if (q.top > 0 && keep.every((t) => t.right <= q.left || t.left >= q.right || t.bottom <= q.top || t.top >= foot)) {
         li = lis[i];
         peep = p;
       } else p.remove();
@@ -418,7 +440,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
     }
     const shown = peep;
     cur = shown;
-    last = li;
+    done.add(li);
     hints++;
     window.setTimeout(() => {
       if (cur === shown) unhint();
@@ -467,9 +489,10 @@ function flavours(signal: AbortSignal): Cleanup | void {
   /* The greeting: the first pop's bubble opens by itself, once per page view, so it is plain that the pops talk. It waits until
      most of the guide is in view (as the hints do), with that pop's ball wholly on screen and room for most of the bubble under
      it, and for the page to be still for 0.45s, so it never opens mid-glide or mid-swipe and is placed where the guide comes to
-     rest. Not if a bubble is already open or the visitor has pressed on the pops, or reached a ball from the keyboard, first. It moves no focus, says nothing to the
-     live region (a screen reader finds it from the ball, which reads as expanded), and doesn't count as the visitor finding the
-     bubbles, so the hints may still follow once it is closed. Once closed (or scrolled away) it stays closed. */
+     rest. Not if a bubble is already open or the visitor has pressed on the pops, or reached a ball from the keyboard, first. It
+     moves no focus, says nothing to the live region (a screen reader finds it from the ball, which reads as expanded), and doesn't
+     count as the visitor finding the bubbles: the hints go on beside it, from the other pops. Once closed (or scrolled away) it
+     stays closed. */
   function greet() {
     clearTimeout(greetTimer);
     if (greeted) return;
@@ -500,6 +523,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
     speak = false;
     (say.showPopover as (options?: { source?: HTMLElement }) => void)({ source: button(first) });
     greeting = false;
+    done.add(first); // its words are out: no hint for it
     place(true);
   }
   addEventListener(
