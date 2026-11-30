@@ -393,6 +393,16 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
    Reduced motion: no hop; the bubble fades in and out and its dots only glow in turn. */
 .peep{position:relative;z-index:2;grid-area:1/1;align-self:start;justify-self:start;display:flex;gap:5px;margin:calc(var(--by) - var(--ball) * .5 - var(--w) * .045 - 18px) 0 0 calc(var(--bx) - 18px);padding:13px 14px 11px;translate:0 -100%;background:var(--text);box-shadow:0 10px 22px -10px rgba(8,2,5,.8);pointer-events:none;transform-origin:18px calc(100% + 14px);border-radius:var(--radius)}
 .peep::before{content:"";position:absolute;top:calc(100% - 1px);left:18px;width:14px;height:15px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+/* The shoulder: where the spot above the ball has no room (on the stacked layouts, the narrow band under the notes of the row
+   above), the little bubble comes off the ball's upper side instead, out towards the gap beside it: .peep--r on its right, .peep--l
+   on its left. Lowered so that its tail's tip, at the corner nearest the ball, lands just inside the ball's edge (it may overlap
+   the ball a little: it is coming off the pop); the script keeps it off the neighbouring pops' balls. Same look, same pop-in from
+   the tail's tip; with reduced motion it fades, as the other does. */
+.peep.peep--r,.peep.peep--l{margin-top:calc(var(--by) - var(--ball) * .3 - 15px)}
+.peep.peep--r{margin-left:calc(var(--bx) + var(--ball) * .3 - 4px);transform-origin:4px calc(100% + 14px)}
+.peep.peep--l{margin-left:calc(var(--bx) - var(--ball) * .3 + 4px);translate:-100% -100%;transform-origin:calc(100% - 4px) calc(100% + 14px)}
+.peep.peep--r::before{left:4px}
+.peep.peep--l::before{left:auto;right:4px;clip-path:polygon(0 0,100% 0,100% 100%)}
 .peep::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--surface-1),var(--surface-1)) top/100% 3px no-repeat;background:linear-gradient(var(--t),var(--t)) top/100% 3px no-repeat,linear-gradient(var(--surface-1),var(--surface-1)) top/100% 3px no-repeat}
 .peep i{width:6px;height:6px;border-radius:50%;background:var(--bg);opacity:.3}
 .peep i:nth-child(2){animation-delay:.15s}
@@ -428,6 +438,9 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 @media (max-width:640px){ /* phones: smaller, to fit the ~45px between a row's notes (or the intro) and the next row's balls */
   .peep{gap:4px;margin:calc(var(--by) - var(--ball) * .5 - var(--w) * .045 - 13px) 0 0 calc(var(--bx) - 14px);padding:9px 10px 8px;transform-origin:14px calc(100% + 11px)}
   .peep::before{left:14px;width:10px;height:11px}
+  .peep.peep--r,.peep.peep--l{margin-top:calc(var(--by) - var(--ball) * .3 - 11px)}
+  .peep.peep--r{transform-origin:4px calc(100% + 10px)}
+  .peep.peep--l{transform-origin:calc(100% - 4px) calc(100% + 10px)}
   .peep i{width:5px;height:5px}
 }
 /* Craft: the pop opens with the scroll (components/PageEffects.tsx). The section is complete as served, the open pop and its
