@@ -100,15 +100,9 @@ export function flavourButtonName(flavour: FlavourId, counts: PopCounts[FlavourI
 }
 
 /** A collapsed flavour's line as its parts, from its counts by pop shape (lib/box popCounts): ["2 cake pops", "1 cakesicle"], none
-    with none in the box. The page draws each part whole and the dots between them (components/box/Steps.tsx) */
+    with none in the box. The page draws each part whole and the dots between them (components/box/Steps.tsx, box.css) */
 export function shapeCountParts(counts: PopCounts[FlavourId], t: BoxWords): string[] {
   return popShapes.filter((shape) => counts[shape] > 0).map((shape) => shapeCount(shape, counts[shape], t));
-}
-
-/** A collapsed flavour's line as one string: "2 cake pops · 1 cakesicle", or null with none in the box */
-export function shapeCountLine(counts: PopCounts[FlavourId], t: BoxWords): string | null {
-  const parts = shapeCountParts(counts, t);
-  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 /** The group of a flavour's pop shapes: "Raspberry shapes", „Форми – Малина“ */

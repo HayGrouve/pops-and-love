@@ -195,9 +195,10 @@ export interface BoxCopy {
   /** The price note in live price mode: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
   priceNote: { vat: string; noVat: string };
   /**
-   * The pop shapes' words (#54). `label` names a shape on its own (a shape row, the shortcuts' shape choice): "Cake pop", „Близалка“.
-   * `one` and `many` are the words in a sentence and after a number, for one pop and for several, in lower case: "1 disc",
-   * "2 discs"; „1 близалка“, „2 близалки“, „2 кейк попс“. Every count is written in digits, and 1 takes `one`, any other `many`.
+   * The pop shapes' words (#54). `label` names a shape on its own (a shape's column in the menu, the shortcuts' shape choice):
+   * "Cake pop", „Близалка“. `one` and `many` are the words in a sentence and after a number, for one pop and for several, in lower
+   * case: "1 disc", "2 discs"; „1 близалка“, „2 близалки“, „2 кейк попс“. Every count is written in digits, and 1 takes `one`, any
+   * other `many`.
    */
   popShapes: Record<PopShape, { label: string; one: string; many: string }>;
   /** A flavour and what of it is in the box, in the box summary and the picture's label: "{flavour}: {shapes}", the shapes one
@@ -221,7 +222,7 @@ export interface BoxCopy {
       {shapes}", the shapes one shapeCount each, joined by ", " ("Raspberry, 3 in the box: 2 cake pops, 1 disc") */
   flavourInBox: string;
   /** A number of pops of one pop shape, the word agreeing with the number: "{count} {shape}" ("1 disc", „2 ескимота“); a collapsed
-      flavour's line joins them with " · " */
+      flavour's line shows them one after another, the " · " between them drawn by the stylesheet (components/box/box.css) */
   shapeCount: string;
   /** The group of a flavour's pop shapes: "{flavour} shapes" */
   shapesGroup: string;

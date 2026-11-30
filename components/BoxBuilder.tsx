@@ -71,9 +71,14 @@ import { slotChange, start, type State } from './box/state';
 import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
 
-/** Every size's box picture and its pops' shadow and lip (about 25 KB a picture), fetched once: as the slider is about to be used
-    (focus or a pointer down), so a first fast drag on a slow network never shows pops without their tray, or as "Make it a box of
-    14" is pressed, so the pop it puts in drops with its shadow and lip */
+/** One box size's picture and its pops' shadow and lip, fetched as "Make it a box of 14" is pressed, so the pop it puts in drops
+    with its shadow and lip */
+function preloadBox(size: BoxSize) {
+  for (const src of boxFiles(size)) new Image().src = src;
+}
+
+/** Every size's box picture and its pops' shadow and lip (about 25 KB a picture), fetched once, as the slider is about to be used
+    (focus or a pointer down), so a first fast drag on a slow network never shows pops without their tray */
 let warmed = false;
 function preloadAllSizes() {
   if (warmed) return;
@@ -277,7 +282,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const { pop } = s.note;
     const box = sizeUpAndAdd(s.box, pop.flavour, pop.shape);
     if (!box) return;
-    preloadAllSizes();
+    preloadBox(box.size);
     commit(changed(s, box), {
       changed: true,
       say: sizeUpMessage(box, pop, t, locale),

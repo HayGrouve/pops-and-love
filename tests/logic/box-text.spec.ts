@@ -34,7 +34,6 @@ import {
   priceFlash,
   priceNoteText,
   sampleMark,
-  shapeCountLine,
   shapeCountParts,
   shapesGroupLabel,
   shapeWord,
@@ -277,7 +276,7 @@ test.describe('live region: adding and taking out', () => {
 
   test('every Bulgarian count, each shape a noun of its own gender (кейк поп m, близалка f, ескимо n), and the English', () => {
     const line = (shape: 'cakepop' | 'disc' | 'cakesicle', n: number, t: typeof en) =>
-      shapeCountLine({ cakepop: 0, disc: 0, cakesicle: 0, [shape]: n }, t);
+      shapeCountParts({ cakepop: 0, disc: 0, cakesicle: 0, [shape]: n }, t)[0];
     const counts = [1, 2, 5, 21];
     expect(counts.map((n) => line('cakepop', n, bg))).toEqual(['1 кейк поп', '2 кейк попс', '5 кейк попс', '21 кейк попс']);
     expect(counts.map((n) => line('disc', n, bg))).toEqual(['1 близалка', '2 близалки', '5 близалки', '21 близалки']);
@@ -647,13 +646,12 @@ test.describe('the fill step’s labels', () => {
     expect(flavourButtonName(L, counts.lemon, en)).toBe('Lemon, 1 in the box: 1 cake pop');
     expect(flavourButtonName(B, counts.blueberry, en)).toBe('Blueberry');
     expect(flavourButtonName(R, counts.raspberry, bg)).toBe('Малина, 3 в кутията: 2 кейк попс, 1 ескимо');
+    // the closed line's parts, small to large, each "count shape" (the page draws the dots between them)
     expect(shapeCountParts(counts.raspberry, en)).toEqual(['2 cake pops', '1 cakesicle']);
+    expect(shapeCountParts(counts.raspberry, bg)).toEqual(['2 кейк попс', '1 ескимо']);
+    expect(shapeCountParts(popCounts(boxOf(12, cakesicle(R), cakesicle(R))).raspberry, bg)).toEqual(['2 ескимота']);
+    expect(shapeCountParts(popCounts(boxOf(12, disc(R), R, cakesicle(R))).raspberry, bg)).toEqual(['1 кейк поп', '1 близалка', '1 ескимо']);
     expect(shapeCountParts(counts.blueberry, en)).toEqual([]);
-    expect(shapeCountLine(counts.raspberry, en)).toBe('2 cake pops · 1 cakesicle');
-    expect(shapeCountLine(counts.raspberry, bg)).toBe('2 кейк попс · 1 ескимо');
-    expect(shapeCountLine(popCounts(boxOf(12, cakesicle(R), cakesicle(R))).raspberry, bg)).toBe('2 ескимота');
-    expect(shapeCountLine(popCounts(boxOf(12, disc(R), R, cakesicle(R))).raspberry, bg)).toBe('1 кейк поп · 1 близалка · 1 ескимо');
-    expect(shapeCountLine(counts.blueberry, en)).toBeNull();
     expect(shapesGroupLabel(R, en)).toBe('Raspberry shapes');
     expect(shapesGroupLabel(R, bg)).toBe('Форми – Малина');
   });
