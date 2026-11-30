@@ -261,13 +261,14 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
         <img className="box__disc" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
         <span className="box__name" aria-hidden="true">
           <span>{t.flavours.items[flavour].name}</span>
-          {/* PROTOTYPE (#51): each part kept whole; the line breaks only between them */}
+          {/* PROTOTYPE (#51): each part kept whole, its " ·" glued on after a no-break space, a plain space after it: the line
+              breaks only after a dot, never before one or inside a part */}
           {line && !open && (
             <small>
-              {line.split(' · ').map((part, i) => (
+              {line.split(' · ').map((part, i, all) => (
                 <Fragment key={part}>
-                  {i > 0 && ' · '}
-                  <i className="proto-part">{part}</i>
+                  {i > 0 && ' '}
+                  <i className="proto-part">{i < all.length - 1 ? `${part}\u00a0·` : part}</i>
                 </Fragment>
               ))}
             </small>

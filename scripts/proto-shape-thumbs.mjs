@@ -25,8 +25,8 @@ const SHEEN = { k: 0.06, p: 10 };
 const PX_PER_CM = 30;
 const SS = 3;                 // samples per pixel each way
 const BALL_R = 1.9;           // cm: the round pop (about 3.8 cm across); the speckles' scale and density are set by it
-const STICK = 5.0;            // cm of paper stick under the round pop and the disc: about 1.3x the ball's width, ending crisply
-const WOOD_STICK = 3.0;       // cm of the cakesicle's wooden stick
+const STICK = 4.6;            // cm of paper stick under the round pop and the disc: about 1.2x the ball's width, ending crisply
+const WOOD_STICK = 3.0;       // cm of the cakesicle's wooden stick below the bar (over 30% of its length)
 const WEBP = { quality: 88, alphaQuality: 92, smartSubsample: true, effort: 6 };
 // ---------------------------------------------------------------- COPIED from scripts/hero-bouquet.mjs (PR #19), unchanged
 const LUT = Float32Array.from({ length: 256 }, (_, i) => {
@@ -369,7 +369,7 @@ const SHAPES = {
   // the cakesicle: a tall bar, rounded top, softly rounded bottom corners, 5 cm wide, 8 cm tall, 2 cm thick, its face a little
   // domed; a flat pale wooden stick
   cakesicle: {
-    yaw: -24, pitch: -8, stick: 'wood',
+    yaw: -24, pitch: -8, stick: 'wood', satin: { x: -0.9, y: -1.6, sx: 1.1, sy: 1.9, k: 0.045 },
     head: (x, y, z) => {
       const w = 2.5, mid = -1.5, bot = 4;
       // the 2D outline: a half-disc on top of a rectangle with rounded bottom corners (its top corners far up, out of the way)
@@ -454,7 +454,8 @@ function geometry(shape) {
         t += Math.max(h, 0.02);
       }
       shadow[i] = 0.25 + 0.75 * Math.max(0, Math.min(1, s));
-      ao[i] = 0.55 + 0.45 * ss(headV(p), 0.0, 0.6);
+      // round 3: a firmer contact shadow where the stick goes into the coating
+      ao[i] = 0.4 + 0.6 * ss(headV(p), 0.0, 0.8);
     }
   }
   return { W, H, X0, Y0, kind, P, Nn, shadow, ao, headBottom: y1, headTop: y0 };
@@ -538,14 +539,17 @@ function coating(shade, guide, turnLight, nx, ny, nz) {
 // gradient towards the sun and a broad soft sheen up towards it, as a flat glossy coating catches the light; and its rim, where
 // the surface turns away (the rounded edge), a band darker than the face, so it reads as the edge of a coin
 const SUN2 = (() => { const l = Math.hypot(SUN[0], SUN[1]); return [SUN[0] / l, SUN[1] / l]; })();
+// round 3: the rim's shade is a deeper, warmer version of the flavour's own colour (darkening to grey made Vanilla's rim grey
+// and Lemon's brass: metal coins), reached by mixing towards it, not by multiplying the colour down
+const rimShade = (c) => c.map((v, ch) => Math.pow(v, 1.5) * 0.78 * [1.03, 0.93, 0.8][ch]);
 function flatFace({ R, rim, tone }, p, n, c) {
   const along = (p[0] * SUN2[0] + p[1] * SUN2[1]) / R;            // -1 away from the sun .. 1 towards it
   const grad = tone * (1 + 0.1 * along);                          // tone: the face as dark on average as the ball's
   const sx = p[0] - 0.38 * R * SUN2[0], sy = p[1] - 0.38 * R * SUN2[1];
-  const sheen = 0.035 * Math.exp(-(sx * sx + sy * sy) / (2 * (0.42 * R) ** 2));
+  const sheen = 0.05 * Math.exp(-(sx * sx + sy * sy) / (2 * (0.45 * R) ** 2));
   const turned = 1 - Math.max(0, n[2]);                            // 0 on the face, up to 1 at the very edge
-  const edge = 1 - rim * ss(turned, 0.004, 0.16);
-  return c.map((v) => v * grad * edge + sheen * (1 - ss(turned, 0.0, 0.1)));
+  const t = (rim / 0.45) * ss(turned, 0.004, 0.16), deep = rimShade(c);
+  return c.map((v, ch) => (v * grad) * (1 - t) + deep[ch] * t + sheen * (1 - ss(turned, 0.0, 0.1)));
 }
 
 // ---- The sticks: white paper (a satin roll) and pale wood (a flat stick, its grain along it)
@@ -598,6 +602,12 @@ async function main() {
             speckleAt(sk, p, tmp);
             c = co.map((v, ch) => v.c * tmp[ch] + v.spec);
             if (shape.flatFace) c = flatFace(shape.flatFace, p, n, c);
+            if (shape.satin) {
+              // round 3: a soft, long satin sheen down the bar's face (it read a little like clay), no hotspot
+              const { x: hx, y: hy, sx, sy, k } = shape.satin;
+              const sh = k * Math.exp(-((p[0] - hx) ** 2) / (2 * sx * sx) - ((p[1] - hy) ** 2) / (2 * sy * sy)) * ss(n[2], 0.6, 0.95);
+              c = c.map((v) => v + sh);
+            }
           } else c = stickColour(shape.stick, p, n, g.shadow[i], g.ao[i]);
           r += c[0]; gg += c[1]; b += c[2]; hits++;
         }
