@@ -22,6 +22,21 @@ type Cleanup = () => void;
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** The craft pop has been opened by the scroll once this visit (sessionStorage: this tab, until it is closed) */
+const CRAFT_OPENED_KEY = 'pops-craft-opened';
+function craftOpenedBefore() {
+  try {
+    return sessionStorage.getItem(CRAFT_OPENED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function rememberCraftOpened() {
+  try {
+    sessionStorage.setItem(CRAFT_OPENED_KEY, '1');
+  } catch {}
+}
+
 /* Scroll reveal. Everything is visible by default. A block is hidden only while it is still fully below the fold and about
    to scroll in, rises once it is inside, and a timer shows it anyway if that never happens. Anything on screen is left alone. */
 function reveal(): Cleanup | void {
@@ -721,8 +736,13 @@ function forgetBox() {
      screen (VISIBLE: enough to see the lid begin, long before the whole pop is there) and reaches 1 `done` of the way through
      the pinned stretch, which is where a link to #craft lands (the section's scroll-margin-top: that much of the stretch,
      less --craft-top), the open pop centred and nothing of the next section yet on screen. Between the two it follows the scroll, both ways; before and after it stays put. So a glide past the
-     section leaves it open, and scrolling back up closes the pop again. Nothing is timed, and nothing holds back the wheel or
-     a finger: the page always scrolls as the visitor scrolls it.
+     section leaves it open. Nothing is timed, and nothing holds back the wheel or a finger: the page always scrolls as the
+     visitor scrolls it.
+   - Once per visit: the first time --p comes up from below 1 to 1 the pop stays open (scrolling back up no longer closes it),
+     and the visit remembers it (sessionStorage). Once the figure is away from the screen and the scroll has come to rest, the
+     pin lets go (keeping what is on screen where it is), and the figure is as served for the rest of the page view; a page
+     opened later in the visit (a reload, another link to the site in the same tab) starts with it as served, open and
+     unpinned, so the visitor scrolls through the slicing only once.
    - Not pinned, --p reaches 1 once the visitor is in the section: beside the heading, the figure in the middle of the screen;
      stacked over the heading, all the figure shows (from the words over the ball down to the ball's foot or the last note
      beside it) in the middle of it. Never with the top label nearer the screen's top edge than TOP of its height, and never
@@ -762,12 +782,14 @@ function craft(): Cleanup | void {
   if (!fig || !open || !parts || !last || !section || !heading || !stage || !runway || !srcset || still.matches) return;
   if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
   if (!CSS.supports('clip-path', 'inset(1px 2px 3px 4px round 5px 0 0 5px)') || !CSS.supports('opacity', 'clamp(0, 1 / 2, 1)')) return;
+  if (craftOpenedBefore()) return; // seen open once this visit: as served
 
   const VISIBLE = 0.55; // how much of the ball's height is on screen when --p leaves 0
   const TOP = 0.12; // the least the top label is from the screen's top edge when --p reaches 1, in the screen's height
   const SHORT = 0.3; // the way from 0 to 1 in the screen's height: no less than this (a short screen starts earlier),
   const LONG = 2; // and no more than this many times the ball's height (a tall screen starts later)
   const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
+  const REST = 250; // opened, the scroll has rested this long (ms) with the figure away from the screen: the pin lets go
   const WAIT = 3000; // how long the pictures have once the figure is on screen
   const CLEAR = 0.11; // stacked, the heading is pinned with the figure only where the two fit with this much clear above and
   // below, in the screen's height (a portrait tablet's heading is too tall for that, and the figure is pinned alone there)
@@ -785,6 +807,9 @@ function craft(): Cleanup | void {
   let ready = false; // both pictures are in, decoded
   let live = false; // --p is being written
   let p = 1; // --p as last written (unwritten, the stylesheet takes it for 1: the served state)
+  let below = false; // --p has been written below 1 in this page view
+  let opened = false; // and has since come up to 1: open for good (once per visit)
+  let leaving = 0; // the timer that lets go once the scroll rests with the figure away from the screen
   let speed = 0; // how fast it is changing, per millisecond
   let then = 0; // when it was written
   let frame = 0;
@@ -899,8 +924,9 @@ function craft(): Cleanup | void {
     to = top - end - 1; // a pixel early: places on the page are whole pixels here, and a link must land on 1, not .999
     from = to - Math.max(Math.min(start - end, LONG * 2 * radius * width), SHORT * tall);
   }
-  /** --p for where the page is */
+  /** --p for where the page is (1 for good once it has been opened) */
   function aim() {
+    if (opened) return 1;
     return Math.min(1, Math.max(0, (scrollY - from) / (to - from)));
   }
   /** Is any of the figure on screen? (Asked only until --p is first written.) */
@@ -936,6 +962,17 @@ function craft(): Cleanup | void {
     then = now ?? 0;
     frame = there ? 0 : requestAnimationFrame(update);
     fig!.style.setProperty('--p', p.toFixed(4));
+    if (p < 1) below = true;
+    else if (below && !opened) {
+      opened = true;
+      rememberCraftOpened();
+    }
+  }
+  /** Open for good and away from the screen: as served once the scroll has rested (REST) there, so letting go of the pin
+      never moves the page under a moving finger or a fling */
+  function letGo() {
+    clearTimeout(leaving);
+    if (opened && !near) leaving = window.setTimeout(() => !near && stop(), REST);
   }
   /** How far through the stretch the page is (only reading the scroll position; not while a new window awaits its measure:
       the resize listener below marks one) */
@@ -978,6 +1015,7 @@ function craft(): Cleanup | void {
     removeEventListener('resize', resized);
     cancelAnimationFrame(frame);
     clearTimeout(clock);
+    clearTimeout(leaving);
     ready = live = false;
     cancelAnimationFrame(sizing);
     pin(null, true, parseFloat(section!.style.getPropertyValue('--craft-top')) || 0);
@@ -1031,6 +1069,7 @@ function craft(): Cleanup | void {
     (entries) => {
       near = entries[entries.length - 1].isIntersecting;
       if (ready) watch();
+      letGo();
     },
     { rootMargin: '50% 0px' },
   );
@@ -1097,6 +1136,7 @@ function craft(): Cleanup | void {
   addEventListener(
     'pagehide',
     () => {
+      if (opened) stop(); // the next page view starts unpinned (above): where the page is, without the stretch
       try {
         history.replaceState({ ...(history.state ?? {}), craftY: Math.round(scrollY), craftW: innerWidth }, '');
       } catch {}
@@ -1104,6 +1144,7 @@ function craft(): Cleanup | void {
     { signal: run.signal },
   );
   addEventListener('scroll', track, { passive: true, signal: run.signal });
+  addEventListener('scroll', letGo, { passive: true, signal: run.signal });
   // the window's size decides the pin and its place even while the figure is far off (watch() takes over near it)
   addEventListener(
     'resize',

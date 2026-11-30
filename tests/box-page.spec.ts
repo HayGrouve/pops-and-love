@@ -39,8 +39,8 @@ const copy = {
       'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
     privacyDescription:
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
-    four: 'Four things may be saved in your browser',
-    allFour: 'You can delete all four at any time',
+    five: 'Five things may be saved in your browser',
+    allFive: 'You can delete all five at any time',
     messages:
       'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
     popsBox:
@@ -58,8 +58,8 @@ const copy = {
       'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.',
     privacyDescription:
       'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
-    four: 'само четири неща',
-    allFour: 'Можеш да изтриеш и четирите',
+    five: 'само пет неща',
+    allFive: 'Можеш да изтриеш и петте',
     messages:
       'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената, датата и как искаш да получиш поръчката. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
     popsBox:
@@ -271,18 +271,19 @@ for (const locale of locales) {
   });
 
   test.describe(`/${locale}/privacy`, () => {
-    test('the saved box, "four things", and the messages-and-calls paragraph after the email one', { tag: '@desktop' }, async ({ page }) => {
+    test('the saved box, "five things", and the messages-and-calls paragraph after the email one', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       const main = page.locator('main');
       const body = plain(await main.innerText());
-      expect(body).toContain(c.four);
-      expect(body).toContain(c.allFour);
-      expect(body).not.toMatch(locale === 'en' ? /Three things|all three/ : /само три неща|и трите/);
+      expect(body).toContain(c.five);
+      expect(body).toContain(c.allFive);
+      expect(body).not.toMatch(locale === 'en' ? /Four things|all four/ : /само четири неща|и четирите/);
       // the items in order: the saved box after pops-talked
       expect(await texts(page, 'main dl dt')).toEqual([
         'NEXT_LOCALE',
         'pops-talked',
         'pops-box',
+        'pops-craft-opened',
         locale === 'en' ? 'Offline copies' : 'Офлайн копия',
       ]);
       await expect(page.locator('main dl dt').nth(2).locator('code')).toHaveText('pops-box');

@@ -158,7 +158,7 @@ test.describe('targeted checks', () => {
     });
   }
 
-  test('storage after loading, scrolling to the end and opening a bubble: only pops-talked, nothing in session storage', async ({
+  test('storage after loading, scrolling to the end and opening a bubble: only pops-talked, and in session storage only pops-craft-opened', async ({
     page,
   }, info) => {
     await page.goto('/en');
@@ -171,7 +171,7 @@ test.describe('targeted checks', () => {
     await expect(page.locator('#say-blueberry')).toBeVisible();
     const stored = await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }));
     expect(stored.local.filter((key) => key !== 'pops-talked')).toEqual([]);
-    expect(stored.session).toEqual([]);
+    expect(stored.session.filter((key) => key !== 'pops-craft-opened')).toEqual([]); // the pop scrolled open, if the scroll played it
   });
 
   test('a saved box left from before is deleted (#29 item 15)', async ({ page }) => {
@@ -209,15 +209,15 @@ test.describe('targeted checks', () => {
     });
   }
 
-  test('the privacy notice says "Three things may be saved", with no saved box and no messages paragraph', async ({ page }) => {
+  test('the privacy notice says "Four things may be saved", with no saved box and no messages paragraph', async ({ page }) => {
     await page.goto('/en/privacy');
-    await expect(page.locator('main')).toContainText('Three things may be saved in your browser');
-    await expect(page.locator('main')).toContainText('You can delete all three');
+    await expect(page.locator('main')).toContainText('Four things may be saved in your browser');
+    await expect(page.locator('main')).toContainText('You can delete all four');
     await expect(page.locator('main')).not.toContainText('pops-box');
     await expect(page.locator('main')).not.toContainText('Viber');
     await page.goto('/bg/privacy');
-    await expect(page.locator('main')).toContainText('само три неща');
-    await expect(page.locator('main')).toContainText(/и\s+трите/);
+    await expect(page.locator('main')).toContainText('само четири неща');
+    await expect(page.locator('main')).toContainText(/и\s+четирите/);
     await expect(page.locator('main')).not.toContainText('pops-box');
     await expect(page.locator('main')).not.toContainText('Viber');
   });

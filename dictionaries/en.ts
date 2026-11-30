@@ -325,7 +325,7 @@ export const en: Dictionary = {
         id: 'storage',
         title: 'Cookies and storage',
         body: [
-          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Three things may be saved in your browser, only so the site works the way you expect:',
+          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Four things may be saved in your browser, only so the site works the way you expect:',
           [
             {
               name: 'NEXT_LOCALE',
@@ -336,12 +336,16 @@ export const en: Dictionary = {
               body: 'A note in your browser’s local storage that you have opened one of the flavours’ speech bubbles, so the little hints stop. It never leaves your device.',
             },
             {
+              name: 'pops-craft-opened',
+              body: 'A note in your browser’s session storage that you have scrolled the cake pop in “Rolled, dipped and finished by hand” open, so it stays open for the rest of your visit. It’s deleted when you close the tab and never leaves your device.',
+            },
+            {
               name: 'Offline copies',
               plain: true,
               body: 'Copies of the pages you’ve opened (and of the page shown when you’re offline), and of the site’s fonts, images and scripts. They are kept in your browser’s Cache Storage, only on your device, so those pages can still open without a connection, and they are replaced when the site updates.',
             },
           ],
-          'You can delete all three at any time in your browser’s settings.',
+          'You can delete all four at any time in your browser’s settings.',
         ],
       },
       {
@@ -381,12 +385,12 @@ export const en: Dictionary = {
         'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
       storage: {
         intro:
-          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Four things may be saved in your browser, only so the site works the way you expect:',
+          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Five things may be saved in your browser, only so the site works the way you expect:',
         item: {
           name: 'pops-box',
           body: 'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
         },
-        outro: 'You can delete all four at any time in your browser’s settings.',
+        outro: 'You can delete all five at any time in your browser’s settings.',
       },
       messages: {
         many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carry those conversations under their own privacy policies.',

@@ -11,7 +11,7 @@ import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
  * - the home meta description (`meta.descriptionBox`), which the head, og:description, twitter:description and the JSON-LD's
  *   Bakery and WebPage descriptions all follow;
  * - How to order's three steps (`how.stepsBox`) and the call section's heading and sentence (`close.box`);
- * - the privacy notice (`privacy.box`): its meta description, the saved box in "Cookies and storage" with "Four things", and the
+ * - the privacy notice (`privacy.box`): its meta description, the saved box in "Cookies and storage" with "Five things", and the
  *   messages-and-calls paragraph in "Orders and messages".
  * Server code only (buildPriceMode reads VERCEL_ENV).
  */
@@ -29,7 +29,7 @@ export function pageDictionary(locale: Locale, mode: PriceMode = buildPriceMode(
 
 /**
  * The privacy notice with Create your box. "Cookies and storage" is its counting sentence, the list of items and the closing
- * sentence: the two sentences count four, and the saved box (`pops-box`) goes in after `pops-talked`, the other localStorage entry.
+ * sentence: the two sentences count five, and the saved box (`pops-box`) goes in after `pops-talked`, the other localStorage entry.
  * "Orders and messages" gains the messages-and-calls paragraph after the email one (its first).
  */
 export function privacyWithBox(t: Dictionary, locale: Locale, channels: readonly OrderChannel[] = ORDER_CHANNELS): PrivacyCopy {

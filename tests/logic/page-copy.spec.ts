@@ -9,8 +9,8 @@ import { ORDER_CHANNELS } from '../../lib/site';
  */
 
 const counts = {
-  en: [['Three things', 'Four things'], ['all three', 'all four']],
-  bg: [['три неща', 'четири неща'], ['и трите', 'и четирите']],
+  en: [['Four things', 'Five things'], ['all four', 'all five']],
+  bg: [['четири неща', 'пет неща'], ['и четирите', 'и петте']],
 } as const;
 
 for (const locale of ['en', 'bg'] as const) {
@@ -34,8 +34,8 @@ for (const locale of ['en', 'bg'] as const) {
     expect(withBox.body[0]).toBe(t.privacy.box.storage.intro);
     expect(withBox.body.at(-1)).toBe(t.privacy.box.storage.outro);
     const items = withBox.body.find((block): block is PrivacyItem[] => Array.isArray(block))!;
-    expect(items.map((item) => item.name)).toEqual(['NEXT_LOCALE', 'pops-talked', 'pops-box', items[3].name]);
-    expect(items).toHaveLength(4);
+    expect(items.map((item) => item.name)).toEqual(['NEXT_LOCALE', 'pops-talked', 'pops-box', 'pops-craft-opened', items[4].name]);
+    expect(items).toHaveLength(5);
 
     const orders = t.privacy.sections.find((section) => section.id === 'orders')!;
     const ordersWithBox = p.sections.find((section) => section.id === 'orders')!;

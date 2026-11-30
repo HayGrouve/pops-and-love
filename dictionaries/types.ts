@@ -148,7 +148,7 @@ export interface PrivacyCopy {
   sections: { id?: 'storage' | 'orders'; title: string; body: (string | PrivacyItem[])[] }[];
   /**
    * What changes once Create your box shows (sample and live price modes, lib/page-copy.ts; #24, #28, #29):
-   * the meta description's last words; in "Cookies and storage", the sentences that count the items ("Four things", "all four")
+   * the meta description's last words; in "Cookies and storage", the sentences that count the items ("Five things", "all five")
    * and the saved box's item after pops-talked; in "Orders and messages", after the email paragraph, the messages-and-calls
    * paragraph, which names the order channels (lib/box-text.ts channelsPrivacyParagraph fills {channels} and {carriers}).
    */
