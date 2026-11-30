@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
 import { addPop, emptyBox, fillRest, type Box, type BoxSize, type Pop } from '../lib/box';
 import { addLabel, takeOutLabel } from '../lib/box-text';
+import { SAVED_BOX_KEY, saveBox } from '../lib/box-storage';
 import type { Locale } from '../lib/i18n';
 import type { PopShape } from '../lib/pop-shape';
 
@@ -22,6 +23,19 @@ export const stepButton = (page: Page, step: 1 | 2) => page.locator('#box .box__
 export const slider = (page: Page) => page.locator('#box-size');
 /** The big box on screen (not the fading copy a size change leaves over it for a moment) */
 export const bigBox = (page: Page) => page.locator('#box .box__stage > .boxpic:not(.boxpic--leaving)');
+
+/** Saves `box` as the builder saves one (lib/box-storage), into the page's storage before it loads: the page opens on it, with
+    the restored line */
+export async function savedBeforeLoad(page: Page, box: Box) {
+  const saved = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => saved.get(k) ?? null,
+    setItem: (k: string, v: string) => void saved.set(k, v),
+    removeItem: (k: string) => void saved.delete(k),
+  };
+  saveBox(storage, { box, furthest: 'fill' }, { now: Date.now(), changed: true });
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SAVED_BOX_KEY, saved.get(SAVED_BOX_KEY)!] as const);
+}
 
 /** Opens the home page and waits for the builder to hydrate (the step bar appears with it) */
 export async function openBox(page: Page, locale: Locale = 'en') {

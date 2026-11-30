@@ -391,23 +391,43 @@ test.describe('semantics', { tag: '@desktop' }, () => {
 test.describe('phone, 360×740', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  /* The lineup (#51 variant C) stands taller than the rows it replaced: the first screen holds the open flavour's three shapes
-     and their names, and the steppers under them are a short scroll away. */
-  test('the first screen: with the step bar at the top, the open flavour’s shapes and their names are clear of the pinned button', async ({
+  /* The lineup (#51 variant C) stands taller than the rows it replaced. With the step bar at the top of a 360×740 screen, the
+     first screen holds, in en, the open flavour's three shapes and their names; in bg (its heading and price note take more lines)
+     the open flavour's row and the top of its three pictures. The steppers are a short scroll below either way. */
+  const firstScreen = (page: Page) =>
+    page.evaluate(() => {
+      scrollTo({ top: document.querySelector('#box .box__steps')!.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+      const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+      const open = document.querySelector('#box .box__flavour.is-open')!;
+      return {
+        bar: rect(document.querySelector('#box .box__next')!),
+        row: rect(open.querySelector('.box__flavourbtn')!),
+        pictures: [...open.querySelectorAll('.box__stand img')].map(rect),
+        names: [...open.querySelectorAll('.box__shapename > span')].map(rect),
+      };
+    });
+
+  test('the first screen, en: with the step bar at the top, the open flavour’s shapes and their names are clear of the pinned button', async ({
     page,
   }) => {
     await openBox(page, 'en');
-    await page.evaluate(() => scrollTo({ top: document.querySelector('#box .box__steps')!.getBoundingClientRect().top + scrollY, behavior: 'instant' }));
-    const [next, ...shown] = await page.evaluate(() =>
-      [document.querySelector('#box .box__next')!, ...document.querySelectorAll('#box .box__flavour.is-open :is(.box__stand img, .box__shapename > span)')].map(
-        (el) => el.getBoundingClientRect().toJSON() as DOMRect,
-      ),
-    );
-    expect(shown).toHaveLength(6);
-    for (const r of shown) {
-      expect(r.bottom).toBeLessThanOrEqual(next.top);
+    const { bar, pictures, names } = await firstScreen(page);
+    expect(pictures).toHaveLength(3);
+    for (const r of [...pictures, ...names]) {
+      expect(r.bottom).toBeLessThanOrEqual(bar.top);
       expect(r.top).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  test('the first screen, bg: the open flavour’s row and the top of its pictures are clear of the pinned button', async ({ page }) => {
+    await openBox(page, 'bg');
+    const { bar, row, pictures } = await firstScreen(page);
+    expect(row.top).toBeGreaterThanOrEqual(0);
+    expect(row.bottom).toBeLessThanOrEqual(bar.top);
+    expect(pictures).toHaveLength(3);
+    // the tallest picture's top, at least a fifth of it in view
+    const tallest = pictures.reduce((a, b) => (b.height > a.height ? b : a));
+    expect(tallest.top + tallest.height / 5).toBeLessThanOrEqual(bar.top);
   });
 
   test('the step tabs share the row evenly', async ({ page }) => {

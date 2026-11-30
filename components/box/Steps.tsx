@@ -261,7 +261,7 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
           shows is drawn for the eyes */}
       <button type="button" className="box__flavourbtn" aria-expanded={open} aria-controls={panel} onClick={() => on.toggleFlavour(flavour)}>
         <span className="sr-only">{flavourButtonName(flavour, counts, t)}</span>
-        <img className="box__disc" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
+        <img className="box__ball" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
         <span className="box__name" aria-hidden="true">
           <span>{t.flavours.items[flavour].name}</span>
           {/* each "count shape" whole, the dots drawn between them (box.css): a line never starts or ends with one */}
