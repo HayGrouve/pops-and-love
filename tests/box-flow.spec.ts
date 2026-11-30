@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
 import { boxSizes, changeSize, emptyBox, mixRest, takeOutPop, type BoxSize } from '../lib/box';
-import { boxArt, boxLayerFiles, popSrc } from '../lib/box-art';
+import { boxArt, boxFiles, popSrc } from '../lib/box-art';
 import {
   boxFullMessage,
   boxFullNote,
@@ -674,8 +674,7 @@ test.describe('images', { tag: '@desktop' }, () => {
     expect(asked.has(boxArt[24].picture)).toBe(false);
     // focus on the slider (or a pointer down on it): every size's picture and layers, so a fast first drag never waits on a tray
     await slider(page).focus();
-    await expect.poll(() => boxSizes.filter((size) => !asked.has(boxArt[size].picture)).length).toBe(0);
-    await expect.poll(() => boxSizes.flatMap((size) => boxLayerFiles(size)).filter((src) => !asked.has(src)).length).toBe(0);
+    await expect.poll(() => boxSizes.flatMap((size) => boxFiles(size)).filter((src) => !asked.has(src)).length).toBe(0);
   });
 });
 

@@ -42,7 +42,7 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import { boxArt, boxLayerFiles } from '@/lib/box-art';
+import { boxFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
   boxFullMessage,
@@ -71,19 +71,14 @@ import { slotChange, start, type State } from './box/state';
 import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
 
-/** A box size's layer pictures (shadows, lips), fetched as the size is chosen so its first pop has them (its box
-    picture is in the page) */
-function preloadSize(size: BoxSize) {
-  for (const src of boxLayerFiles(size)) new Image().src = src;
-}
-
-/** Every size's box picture and layers (about 25 KB a picture), fetched once, as the slider is about to be used (focus or a
-    pointer down), so a first fast drag on a slow network never shows pops without their tray */
+/** Every size's box picture and its pops' shadow and lip (about 25 KB a picture), fetched once: as the slider is about to be used
+    (focus or a pointer down), so a first fast drag on a slow network never shows pops without their tray, or as "Make it a box of
+    14" is pressed, so the pop it puts in drops with its shadow and lip */
 let warmed = false;
 function preloadAllSizes() {
   if (warmed) return;
   warmed = true;
-  for (const size of boxSizes) for (const src of [boxArt[size].picture, ...boxLayerFiles(size)]) new Image().src = src;
+  for (const size of boxSizes) for (const src of boxFiles(size)) new Image().src = src;
 }
 
 interface CommitOptions {
@@ -282,7 +277,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const { pop } = s.note;
     const box = sizeUpAndAdd(s.box, pop.flavour, pop.shape);
     if (!box) return;
-    preloadSize(box.size);
+    preloadAllSizes();
     commit(changed(s, box), {
       changed: true,
       say: sizeUpMessage(box, pop, t, locale),
@@ -302,7 +297,6 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const base = s.resizedFrom ?? s.box;
     const change = changeSize(base, size);
     const text = sizeDownNote(change.removed, t);
-    preloadSize(size);
     commit(
       { ...changed(s, change.box), resizedFrom: base, note: text ? { kind: 'size', text, undo: base } : null },
       // the flash counts from where the drag began; #box-live says the fuller words (or nothing, ending a note about to be said)

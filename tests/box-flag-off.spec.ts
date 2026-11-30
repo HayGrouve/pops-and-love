@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boxSizes } from '../lib/box';
-import { boxArt, boxLayerFiles, popSrc } from '../lib/box-art';
+import { boxFiles, popSrc } from '../lib/box-art';
 import { SAVED_BOX_KEY } from '../lib/box-storage';
 import { prices } from '../lib/prices';
 import { flavourIds } from '../dictionaries';
@@ -138,7 +138,7 @@ test.describe('targeted checks', () => {
       await expect(page.locator('footer')).toBeInViewport();
       await expect(page.locator('#box, #box-live, #box-title')).toHaveCount(0);
       const pictures = new Set<string>([
-        ...boxSizes.flatMap((size) => [boxArt[size].picture, ...boxLayerFiles(size)]),
+        ...boxSizes.flatMap((size) => boxFiles(size)),
         ...flavourIds.flatMap((id) => popSrc[id]),
       ]);
       expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-'))).toEqual([]);
