@@ -441,8 +441,6 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .peep.peep--r,.peep.peep--l{margin-top:calc(var(--by) - var(--ball) * .3 - 11px)}
   .peep.peep--r{transform-origin:4px calc(100% + 10px)}
   .peep.peep--l{transform-origin:calc(100% - 4px) calc(100% + 10px)}
-  .peep.peep--r::before{left:4px}
-  .peep.peep--l::before{left:auto;right:4px}
   .peep i{width:5px;height:5px}
 }
 /* Craft: the pop opens with the scroll (components/PageEffects.tsx). The section is complete as served, the open pop and its

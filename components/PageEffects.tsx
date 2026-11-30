@@ -391,12 +391,13 @@ function flavours(signal: AbortSignal): Cleanup | void {
      greeting's bubble and its tail while that is open, and clear of the other pops' balls. The bubble goes above the ball where
      that fits; where it doesn't (on the stacked layouts, the narrow band under the notes of the row above; on a desktop, the
      intro over the middle pops) it tries the ball's shoulder (see the CSS), the side towards the middle of the pops first, then
-     the other. It is chosen at random from the pops that fit and have not yet had their say (the greeted pop has had its say,
-     its words were shown). One that has already hinted stands in only when every pop yet to have its say has its ball on
-     screen and is ruled out there; while one of them is only off screen
-     (on a phone, further up or down the guide) the hints wait for the visitor to scroll to it instead. A stand-in is never the
-     pop that hinted last, never the greeted pop while its greeting is open, and no pop hints more than twice. While no pop fits,
-     they look again every 0.7s, and after three misses in a row every 2.5s.
+     the other. Of the pops that fit and have not yet had their say (the greeted pop has had its say, its words were shown) it
+     is the one nearest the top of the screen, the next to leave it as the page scrolls on, and at random between two in the
+     same row. One that has already hinted stands in only when every pop yet to have its say has its ball on screen and is ruled
+     out there; while one of them is only off screen (on a phone, further up or down the guide) the hints wait for the visitor
+     to scroll to it instead. A stand-in is chosen at random, never the pop that hinted last, never the greeted pop while its
+     greeting is open, and no pop hints more than twice. When no pop fits they look again 0.7s later; from the third miss in a
+     row, 2.5s later, until one fits or the guide comes back into view.
      How many: five at most per page view, or until every pop has had its say, whichever comes first (after a greeting, the other
      five once each where they fit); fewer if nothing allowed fits.
      Pauses: none while the guide is out of view or the tab hidden, within 0.8s of a scroll (so never during a glide: the guide
@@ -418,7 +419,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
   }
   function later(ms: number) {
     clearTimeout(timer);
-    // (every pop having had its say only decides with five pops or fewer: with six, the fifth hint stops them first)
+    // five hints, or (spec) every flavour once: with six pops the five come first
     if (!seen && hints < 5 && done.size < pops!.children.length && inView) timer = window.setTimeout(hint, ms);
   }
   function hint() {
@@ -431,10 +432,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
     // 2.5s after the greeting opened (while it is open) and after the mouse left the pops or the greeting
     const wait = Math.max(say ? greetedAt : 0, gone) + 2500 - Date.now();
     if (wait > 0) return later(wait);
-    // A pop whose ball is on screen and whose little bubble, tried in place and measured with its tail before it shows, lands on
-    // screen and clear of the words and the greeting; tried in random order, those that have not had their say first, never the
-    // last to hint, the greeted pop while greeting or a pop that has hinted twice, and one that has hinted only if none yet to
-    // have its say is merely off screen.
+    // which pop, and where (the Which paragraph above): each tried in place and measured with its tail before it shows
     const vw = document.documentElement.clientWidth;
     const vh = innerHeight;
     const ink = document.createRange();
@@ -460,11 +458,13 @@ function flavours(signal: AbortSignal): Cleanup | void {
       const j = Math.floor(Math.random() * (i + 1));
       [lis[i], lis[j]] = [lis[j], lis[i]];
     }
-    lis.sort((a, b) => Number(done.has(a)) - Number(done.has(b))); // stable: still random within each
+    // new pops first, by row from the top of the screen (offsetTop: where they rest, whatever their rise), then the rest;
+    // stable, so still random within a row and among the rest
+    lis.sort((a, b) => Number(done.has(a)) - Number(done.has(b)) || (done.has(a) ? 0 : a.offsetTop - b.offsetTop));
     let away = false; // a pop yet to have its say has its ball off screen: wait for it rather than repeat one
     const balls = lis.map((l) => button(l).getBoundingClientRect());
-    const c = pops!.getBoundingClientRect();
-    const mid = c.left + c.width / 2;
+    const row = pops!.getBoundingClientRect();
+    const mid = row.left + row.width / 2;
     for (let i = 0; i < lis.length && !li; i++) {
       if (lis[i] === last || lis[i] === auto || (times.get(lis[i]) ?? 0) >= 2) continue;
       const fresh = !done.has(lis[i]);
@@ -488,8 +488,10 @@ function flavours(signal: AbortSignal): Cleanup | void {
         const q = p.getBoundingClientRect();
         const t = getComputedStyle(p, '::before');
         const tail = new DOMRect(q.left + parseFloat(t.left), q.top + parseFloat(t.top), parseFloat(t.width), parseFloat(t.height));
-        const clear = ([k, c]: [DOMRect, number]) =>
-          [q, tail].every((b) => b.right <= k.left - c || b.left >= k.right + c || b.bottom <= k.top - c || b.top >= k.bottom + c);
+        const clear = ([k, gap]: [DOMRect, number]) =>
+          [q, tail].every(
+            (b) => b.right <= k.left - gap || b.left >= k.right + gap || b.bottom <= k.top - gap || b.top >= k.bottom + gap,
+          );
         if (q.top >= 0 && q.left >= 0 && q.right <= vw && tail.bottom <= vh && keepHere.every(clear)) {
           li = lis[i];
           peep = p;
@@ -498,7 +500,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
         p.remove();
       }
     }
-    if (!li || !peep) return later(++misses > 3 ? 2500 : 700);
+    if (!li || !peep) return later(++misses >= 3 ? 2500 : 700);
     misses = 0;
     peep.style.animation = '';
     if (motion) {
@@ -547,7 +549,10 @@ function flavours(signal: AbortSignal): Cleanup | void {
         const e = es[0];
         const was = inView;
         inView = e.intersectionRect.height >= 0.6 * Math.min(e.boundingClientRect.height, innerHeight);
-        if (inView && !was) later(hints ? 2500 : 1200);
+        if (inView && !was) {
+          misses = 0;
+          later(hints ? 2500 : 1200);
+        }
         else if (!inView) {
           clearTimeout(timer);
           unhint();
