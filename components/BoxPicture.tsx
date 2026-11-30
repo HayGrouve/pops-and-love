@@ -95,7 +95,10 @@ interface BoxPictureProps {
 export function BoxPicture({ size, slots, label, onSlot, flat, drops, className }: BoxPictureProps) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
-  const filled = slots.flatMap((pop, slot) => (pop ? [{ slot, ...pop, key: `${slot}-${pop.flavour}-${pop.size}` }] : []));
+  // PROTOTYPE (#51): the box shows every pop as the same round pop at the Classic size, whatever its shape (decided)
+  const filled = slots.flatMap((pop, slot) =>
+    pop ? [{ slot, flavour: pop.flavour, size: 'classic' as PopSize, key: `${slot}-${pop.flavour}-${pop.size}` }] : [],
+  );
 
   function click(e: MouseEvent<HTMLDivElement>) {
     // a screen reader's double-tap on the picture clicks its centre with detail 0: it must take out no pop (#27 item 3)

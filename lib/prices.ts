@@ -28,12 +28,14 @@ const sample = (cents: number): PopPrice => ({ cents, placeholder: true });
  * place of sample(…); the "sample price" markers go by themselves.
  */
 export const popPrices: Record<FlavourId, Record<PopSize, PopPrice>> = {
-  raspberry: { mini: sample(220), classic: owner(290), large: sample(410) },
-  blueberry: { mini: sample(180), classic: owner(250), large: sample(370) },
-  caramel: { mini: sample(220), classic: owner(290), large: sample(410) },
-  strawberry: { mini: sample(180), classic: owner(250), large: sample(370) },
-  vanilla: { mini: sample(180), classic: owner(250), large: sample(370) },
-  lemon: { mini: sample(180), classic: owner(250), large: sample(370) },
+  // PROTOTYPE (#51): mini = the round cake pop at today's Classic price; classic = the disc (+€0.60, sample); large = the cakesicle
+  // (+€1.20, sample)
+  raspberry: { mini: owner(290), classic: sample(350), large: sample(410) },
+  blueberry: { mini: owner(250), classic: sample(310), large: sample(370) },
+  caramel: { mini: owner(290), classic: sample(350), large: sample(410) },
+  strawberry: { mini: owner(250), classic: sample(310), large: sample(370) },
+  vanilla: { mini: owner(250), classic: sample(310), large: sample(370) },
+  lemon: { mini: owner(250), classic: sample(310), large: sample(370) },
 };
 
 /** One pop's price */
@@ -43,7 +45,7 @@ export function popPrice(flavour: FlavourId, size: PopSize, table: PriceTable = 
 
 /** Each flavour's Classic price: the menu's per-pop price (the JSON-LD offers, lib/seo.ts) */
 export const classicPrices: Record<FlavourId, PopPrice> = Object.fromEntries(
-  Object.entries(popPrices).map(([id, sizes]) => [id, sizes.classic]),
+  Object.entries(popPrices).map(([id, sizes]) => [id, sizes.mini]),
 ) as Record<FlavourId, PopPrice>;
 
 export const prices = {
@@ -99,7 +101,7 @@ export function hasPlaceholder(pops: Iterable<PricedPop>, table: PriceTable = po
  * were a stand-in.
  */
 export function classicBoxRange(size: number, table: PriceTable = popPrices): { min: number; max: number; placeholder: boolean } {
-  const classics = Object.values(table).map((sizes) => sizes.classic);
+  const classics = Object.values(table).map((sizes) => sizes.mini) // PROTOTYPE (#51): the round pop is the standard one;
   const cents = classics.map((price) => price.cents);
   return { min: size * Math.min(...cents), max: size * Math.max(...cents), placeholder: classics.some((price) => price.placeholder) };
 }

@@ -97,7 +97,7 @@ export function nextSize(size: BoxSize): BoxSize | null {
 }
 
 /** The pop size the shortcuts (Fill the rest, Mix evenly) use until the visitor picks another: Classic, the standard pop */
-export const DEFAULT_SHORTCUT_SIZE: PopSize = 'classic';
+export const DEFAULT_SHORTCUT_SIZE: PopSize = 'mini'; // PROTOTYPE (#51): the round cake pop
 
 /* -- Prices -- */
 

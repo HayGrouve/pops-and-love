@@ -35,6 +35,7 @@ import { Icon, type IconName } from '../Icon';
 import type { Rise } from './hooks';
 import type { Drops } from './motion';
 import type { Note, State } from './state';
+import { SegMark, useShapeVariant } from './proto-shapes';
 
 /* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own. */
 
@@ -227,9 +228,10 @@ export function Shortcuts(props: ShortcutsProps) {
     }
   };
   const tool = canUndo ? t.box.undo : t.box.shortcuts.clear;
+  const variant = useShapeVariant();
   return (
     <>
-      <fieldset className="box__fillsize">
+      <fieldset className={`box__fillsize proto-fill--${variant}`}>
         <legend>{t.box.shortcuts.size}</legend>
         <div className="box__segs">
           {popSizes.map((option) => (
@@ -241,7 +243,13 @@ export function Shortcuts(props: ShortcutsProps) {
                 checked={size === option}
                 onChange={() => onSize(option)}
               />
-              <span>{popSizeName(option, t)}</span>
+              <span>
+                {/* PROTOTYPE (#51): the shape's mark on the choice too */}
+                <i className="proto-segmark" aria-hidden="true">
+                  <SegMark variant={variant} size={option} />
+                </i>
+                <em>{popSizeName(option, t)}</em>
+              </span>
             </label>
           ))}
         </div>

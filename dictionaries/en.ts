@@ -140,7 +140,7 @@ export const en: Dictionary = {
   /* -- Create your box (#25, #27, #23, #24, #29; strings no ticket gave are the build spec's, #33). Not rendered until slice 4. -- */
   box: {
     sizeName: 'Box of {size}',
-    inClassic: '{price} in Classic',
+    inClassic: '{price} in cake pops',
     sizeLabel: 'Box size',
     sizesLine: 'A box holds any even number of cake pops from 6 to\u00a024, in any mix of flavours and sizes.',
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
@@ -151,9 +151,10 @@ export const en: Dictionary = {
       noVat: 'Final prices. Delivery is extra, priced when you order.',
     },
     popSizes: {
-      mini: { label: 'Mini', one: 'Mini', many: 'Mini' },
-      classic: { label: 'Classic', one: 'Classic', many: 'Classic' },
-      large: { label: 'Large', one: 'Large', many: 'Large' },
+      // PROTOTYPE (#51): placeholder names for the three shapes (round cake pop, disc, cakesicle); the ids stay mini/classic/large
+      mini: { label: 'Cake pop', one: 'cake pop', many: 'cake pops' },
+      classic: { label: 'Disc', one: 'disc', many: 'discs' },
+      large: { label: 'Cakesicle', one: 'cakesicle', many: 'cakesicles' },
     },
     flavourSizes: '{flavour}: {sizes}',
     flavourJoin: '; ',
@@ -167,8 +168,8 @@ export const en: Dictionary = {
     flavourInBox: '{flavour}, {n} in the box',
     sizeCount: '{count} {size}',
     sizesGroup: '{flavour} sizes',
-    add: 'Add a {size} {flavour}',
-    takeOut: 'Take out a {size} {flavour}',
+    add: 'Add a {flavour} {size}',
+    takeOut: 'Take out a {flavour} {size}',
     label: { pops: '{name}. {parts}', empty: '{n} empty', emptyOne: '1 empty' },
     tally: {
       soFar: '{count} of {size} · {price} so far',

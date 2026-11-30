@@ -70,6 +70,8 @@ import { NoteButton, StepBar, UndoNote } from './box/parts';
 import { slotChange, start, type State } from './box/state';
 import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
+import './box/proto-shapes.css';
+import { ShapeSwitcher } from './box/proto-shapes';
 
 /** A box size's layer pictures (shadows, lips, a Large's cast), fetched as the size is chosen so its first pop has them (its box
     picture is in the page) */
@@ -538,6 +540,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           on={{ send, copy }}
         />
       )}
+      <ShapeSwitcher />
     </div>
   );
 }

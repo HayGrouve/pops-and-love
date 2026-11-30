@@ -111,6 +111,7 @@ const nextConfig: NextConfig = {
      own `next start` (playwright.config.ts). Unset everywhere else, Vercel included: the default .next. */
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
+  devIndicators: false, // PROTOTYPE (#51): keeps the screenshots clear of the dev badge
   pageExtensions: dev ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'],
   env: { NEXT_PUBLIC_BUILD_ID: buildId() },
   /* Create your box in hidden price mode (production before the prices are confirmed): the section renders nothing, and its

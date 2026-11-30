@@ -143,7 +143,7 @@ export const bg: Dictionary = {
   /* -- Създай кутия (#25, #27, #23, #24, #29; низовете, които никой билет не даде, са от спецификацията, #33). Още не се показва. -- */
   box: {
     sizeName: 'Кутия с {size} броя',
-    inClassic: '{price} в класически размер',
+    inClassic: '{price} с кейк попс',
     sizeLabel: 'Размер на кутията',
     sizesLine: 'В\u00a0една кутия събираш от 6 до\u00a024 кейк попс (четен брой), с\u00a0каквито искаш вкусове и\u00a0размери.',
     noScript: 'Включи JavaScript, за да напълниш кутията тук, или ни се обади и ще я подредим заедно.',
@@ -154,9 +154,10 @@ export const bg: Dictionary = {
       noVat: 'Цените са крайни. Доставката се доплаща.',
     },
     popSizes: {
-      mini: { label: 'Мини', one: 'мини', many: 'мини' },
-      classic: { label: 'Класически', one: 'класически', many: 'класически' },
-      large: { label: 'Голям', one: 'голям', many: 'големи' },
+      // PROTOTYPE (#51): работни имена на трите форми (кръгъл кейк поп, диск, кейксикъл)
+      mini: { label: 'Кейк поп', one: 'кейк поп', many: 'кейк попс' },
+      classic: { label: 'Диск', one: 'диск', many: 'диска' },
+      large: { label: 'Кейксикъл', one: 'кейксикъл', many: 'кейксикъла' },
     },
     flavourSizes: '{flavour}: {sizes}',
     flavourJoin: '; ',
@@ -170,8 +171,8 @@ export const bg: Dictionary = {
     flavourInBox: '{flavour}, {n} в кутията',
     sizeCount: '{count} {size}',
     sizesGroup: 'Размери – {flavour}',
-    add: 'Добави {size} кейк поп {flavour}',
-    takeOut: 'Извади {size} кейк поп {flavour}',
+    add: 'Добави {size} {flavour}',
+    takeOut: 'Извади {size} {flavour}',
     label: { pops: '{name}. {parts}', empty: '{n} празни', emptyOne: '1 празно' },
     tally: {
       soFar: '{count} от {size} · {price} досега',
@@ -187,7 +188,7 @@ export const bg: Dictionary = {
       clear: 'Изпразни',
       fillLast: 'Напълни последните {n} с {size}',
       fillLastOne: 'Напълни последното място с {size}',
-      size: 'Пълни и смесвай с размер',
+      size: 'Пълни и смесвай с',
     },
     undo: 'Отмени',
     live: {

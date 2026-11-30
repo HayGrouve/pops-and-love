@@ -37,6 +37,7 @@ import { FullNote, SampleMark, Shortcuts, SizeSlider, Strip, Tally } from './par
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
+import { ShapeIcon, ShapeThumb, ShapeToScale, useShapeVariant } from './proto-shapes';
 
 /* The section reveal's class suffix (Rise, hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
     (the heading; the box and what's beside it); the step bar and the price line go with their neighbours. */
@@ -227,9 +228,6 @@ export function StepFill(props: StepFillProps) {
   );
 }
 
-/** How large each pop size's little disc is drawn beside its name, of the 44px it sits in: a hint of the size, not to scale */
-const discScale: Record<PopSize, number> = { mini: 0.62, classic: 0.8, large: 1 };
-
 interface FlavourProps {
   flavour: FlavourId;
   /** This flavour's pops in the box, by pop size, and what is active (StepFill works both out once) */
@@ -251,6 +249,7 @@ interface FlavourProps {
  * − count + stepper. Closed, it shows how many of it are in the box, and by pop size on the line under its name.
  */
 function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
+  const variant = useShapeVariant();
   const total = popSizes.reduce((sum, size) => sum + counts[size], 0);
   const line = sizeCountLine(counts, t);
   const panel = `box-sizes-${flavour}`;
@@ -269,55 +268,71 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
         </span>
         <Icon name="chevron-down" className="box__chev" />
       </button>
-      <div className="box__popsizes" id={panel} role="group" aria-label={sizesGroupLabel(flavour, t)} hidden={!open}>
+      <div
+        className={`box__popsizes proto-sizes proto-sizes--${variant}`}
+        id={panel}
+        role="group"
+        aria-label={sizesGroupLabel(flavour, t)}
+        hidden={!open}
+      >
+        {/* PROTOTYPE (#51): what goes beside each shape's row, by ?shape= (components/box/proto-shapes.tsx) */}
         {popSizes.map((size) => {
           const { price, sample } = popPriceText(flavour, size, locale);
+          const name = (
+            <p className="box__popname">
+              <span>{popSizeName(size, t)}</span>
+              <small>
+                {price}
+                {sample && (
+                  <>
+                    {' '}
+                    <SampleMark kind="price" t={t} />
+                  </>
+                )}
+              </small>
+            </p>
+          );
+          const stepper = (
+            <p className="box__count">
+              <button
+                type="button"
+                aria-label={takeOutLabel(flavour, size, t)}
+                aria-disabled={active.takeOut[flavour][size] ? undefined : 'true'}
+                onClick={() => on.takeOut(flavour, size)}
+              >
+                <span aria-hidden="true">−</span>
+              </button>
+              <span className="box__n">{counts[size]}</span>
+              <button
+                type="button"
+                aria-label={addLabel(flavour, size, t)}
+                aria-disabled={active.add ? undefined : 'true'}
+                ref={(el) => plusRef(flavour, size, el)}
+                onClick={() => on.add(flavour, size)}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+            </p>
+          );
+          if (variant === 'c')
+            return (
+              <div key={size} className="proto-col">
+                <span className="proto-stand" aria-hidden="true">
+                  <ShapeToScale flavour={flavour} size={size} k="var(--linek)" />
+                </span>
+                {name}
+                {stepper}
+              </div>
+            );
           return (
             /* only − and + act: the row under its flavour is a quiet second level, and a tap target as wide as the screen beside a
                stepper adds pops by accident while scrolling a phone */
             <div key={size} className="box__sizerow">
-              <span className="box__popdisc" aria-hidden="true">
-                <img
-                  src={popSrc[flavour][0]}
-                  width={284}
-                  height={284}
-                  alt=""
-                  decoding="async"
-                  style={{ '--s': discScale[size] } as CSSProperties}
-                />
+              <span className={`box__popdisc proto-mark--${variant}`} aria-hidden="true">
+                {variant === 'a' ? <ShapeThumb flavour={flavour} size={size} /> : <ShapeIcon size={size} />}
               </span>
-              <p className="box__popname">
-                <span>{popSizeName(size, t)}</span>
-                <small>
-                  {price}
-                  {sample && (
-                    <>
-                      {' '}
-                      <SampleMark kind="price" t={t} />
-                    </>
-                  )}
-                </small>
-              </p>
-              <p className="box__count">
-                <button
-                  type="button"
-                  aria-label={takeOutLabel(flavour, size, t)}
-                  aria-disabled={active.takeOut[flavour][size] ? undefined : 'true'}
-                  onClick={() => on.takeOut(flavour, size)}
-                >
-                  <span aria-hidden="true">−</span>
-                </button>
-                <span className="box__n">{counts[size]}</span>
-                <button
-                  type="button"
-                  aria-label={addLabel(flavour, size, t)}
-                  aria-disabled={active.add ? undefined : 'true'}
-                  ref={(el) => plusRef(flavour, size, el)}
-                  onClick={() => on.add(flavour, size)}
-                >
-                  <span aria-hidden="true">+</span>
-                </button>
-              </p>
+              {name}
+              {stepper}
             </div>
           );
         })}
