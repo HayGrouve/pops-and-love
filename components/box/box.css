@@ -44,7 +44,24 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
 .box__steps li.is-current{color:var(--text)}
 .box__steps li.is-current button::after{box-shadow:inset 0 0 0 1px var(--accent)}
-.box__steps li.is-off{opacity:.5}
+/* a step not reached yet: its words, number and frame dimmed in their colours, not with opacity, so its focus ring stays at full
+   strength */
+.box__steps li.is-off{color:rgba(187,168,176,.55)}
+.box__steps li.is-off b{color:rgba(225,147,156,.55)}
+.box__steps li.is-off button::after{box-shadow:inset 0 0 0 1px rgba(244,230,223,.07)}
+/* "Your box" before the box is full: its hint (StepBar), "5 more pops to go", a small note like the others (surface, rose edge,
+   5px corners), placed where it covers nothing (StepBar works out which as it opens):
+   - beside: to the left of the pills, 8px from them and centred on their row, in the room the heading leaves on its line; a strip
+     bridges the gap, so the pointer can move onto it (it can be hovered, WCAG 1.4.13);
+   - under: on a line of its own under the pills, right-aligned, the heading moving down for it (and the page's scroll anchoring off
+     meanwhile, html[data-box-hint], so the pills stay where they are on the screen). */
+.box__steps{position:relative}
+.box__hint{width:max-content;max-width:min(300px,100%);padding:9px 14px;background:var(--surface-1);color:var(--text);font-size:15px;line-height:1.35;box-shadow:inset 3px 0 0 var(--accent),0 10px 20px -10px rgba(5,1,3,.9);border-radius:var(--radius)}
+.box__hint[data-place=beside]{position:absolute;top:50%;right:calc(100% + 8px);z-index:4;max-width:none;white-space:nowrap;translate:0 -50%}
+.box__hint[data-place=beside]::after{content:"";position:absolute;top:0;bottom:0;left:100%;width:8px}
+.box__hint:not([data-place=beside]){margin:8px 0 0 auto}
+.box__hint[hidden]{display:none}
+html[data-box-hint]{overflow-anchor:none}
 
 /* Notes: the restored line and the undo notes (one slot: under the slider while filling, atop the right-hand column on "Your box")
    and the box-full note (under its flavour). Plain text with one small framed button (Undo and Start over with their icons before
@@ -85,11 +102,11 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__ticks li.is-current::before{background:var(--accent)}
 .box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
 /* Before hydration the server's sentence stands in for the builder: with scripts on it keeps the builder's height (the slider, the
-   flavours with Raspberry open, the tools; stacked, the step bar and the box too, a fifth of the screen), measured at 360 to 1920
+   flavours with Raspberry open, the tools' closed header; stacked, the step bar and the box too, a fifth of the screen), measured at 360 to 1920
    wide, so landing on #box moves nothing below the section when the builder comes in. Without scripts, or in a browser that can't
    tell (no `scripting` query), it is just the sentence. */
-@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:905px}}
-@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(1062px + 20vh)}}
+@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:727px}}
+@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(869px + 20vh)}}
 
 /* The box picture (BoxPicture): a wrapper the box's own size; the picture and its layers hang over it in percentages */
 .boxpic{position:relative;width:100%;aspect-ratio:var(--ratio);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -132,50 +149,92 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__flash{position:absolute;left:calc(100% + 8px);bottom:55%;color:var(--accent);font:700 20px/1 var(--label);white-space:nowrap;pointer-events:none;animation:box-flash 1.8s linear forwards}
 .box__flash--down{color:var(--muted)}
 @keyframes box-flash{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
-/* The flavours: each a button that shows its pop sizes (one open at a time). Closed: disc, name, what of it is in the box (by pop size
-   under the name, the total at the end) and a chevron. Open: the row lit (surface and a rose edge, like the notes), its three pop sizes
-   under it, each a little disc drawn larger for a larger pop, the name and price, and the − count + stepper. */
+/* The flavours: each a button that shows its pop shapes (one open at a time). Closed: its round ball, name, what of it is in the box
+   (by pop shape under the name, the total at the end) and a chevron. Open: the row lit (surface and a rose edge, like the notes), its
+   three pop shapes standing side by side under it (#51 variant C, the lineup to scale), each over its name, price and stepper. */
 .box__flavours{border-top:1px solid var(--hairline)}
 .box__flavour{border-bottom:1px solid var(--hairline)}
 .box__flavour.is-open{background:var(--surface-1);box-shadow:inset 3px 0 0 var(--accent)}
-.box__flavourbtn{display:grid;grid-template-columns:auto minmax(0,1fr) var(--stepper);align-items:center;column-gap:14px;width:100%;min-height:64px;padding:6px 12px;border-radius:var(--radius)}
+.box__flavourbtn{--colgap:14px;--total-clear:22px;--chev-clear:40px;display:grid;grid-template-columns:auto minmax(0,1fr) var(--stepper);align-content:center;align-items:center;column-gap:var(--colgap);width:100%;min-height:64px;padding:6px 12px;border-radius:var(--radius)}
 .box__flavourbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .box__flavour:not(.is-open) .box__flavourbtn:hover{background:rgba(244,230,223,.05)}
-.box__disc{width:50px;height:50px;filter:drop-shadow(0 5px 6px rgba(5,1,3,.55))}
-.box__name span{display:block;font:700 clamp(21px,1.6 * var(--u),24px)/1.05 var(--label)}
+.box__ball{width:50px;height:50px;filter:drop-shadow(0 5px 6px rgba(5,1,3,.55))}
+.box__name > span{display:block;font:700 clamp(21px,1.6 * var(--u),24px)/1.05 var(--label)}
+/* the name runs on into the last column, as far as the closed line does: to --total-clear short of that column's middle, where the
+   total is centred (half a two-digit total, about 10px, and 12px of air); with none of the flavour in the box (no total), to
+   --chev-clear short of the column's end (the chevron, its 12px margin and 8px of air). So "Ягода със сметана" takes one line
+   at 360px and two at 320px. */
+.box__name > span{margin-right:calc(var(--total-clear) - var(--colgap) - var(--stepper) / 2)}
+.box__flavourbtn[data-none] .box__name > span{margin-right:calc(var(--chev-clear) - var(--colgap) - var(--stepper))}
 .box__name > small{display:block;margin-top:4px;color:var(--muted);font-size:15px;line-height:1.2}
-/* the total and the chevron share the last column, as wide as a stepper: the total over the steppers' counts, the chevron over their + */
+/* the closed line (#51 item 4): each "count shape" whole, the dots drawn between them, never at a line's start or end. Each part
+   carries its dot before it, in a gap of --sep; the parts are pulled --sep to the left and the line clips them, so the dot of a part
+   that starts a line is out of sight. On wide screens it runs on under the total's column as the name does; on a phone it has a
+   row of its own under the name and the total, to the button's edge (below), so even three long parts in bg take two lines. */
+.box__shapeline{--sep:1em;overflow:hidden;margin-right:calc(var(--total-clear) - var(--colgap) - var(--stepper) / 2)}
+.box__shapeline > span{display:flex;flex-wrap:wrap;margin-left:calc(-1 * var(--sep))}
+.box__shapeline > span > span{position:relative;padding-left:var(--sep);white-space:nowrap}
+.box__shapeline > span > span::before{content:"·";position:absolute;left:0;width:var(--sep);text-align:center}
+/* the total and the chevron share the last column, as wide as a stepper: the total over the middle, the chevron at the end */
 .box__flavours{--stepper:120px}
 .box__total{grid-area:1/3;justify-self:center;font:700 22px/1 var(--label);font-variant-numeric:tabular-nums}
 .box__chev{grid-area:1/3;justify-self:end;width:20px;height:20px;margin-right:12px;color:var(--muted)}
 .box__flavourbtn[aria-expanded=true] .box__chev{transform:rotate(180deg);color:var(--text)}
-.box__popsizes{padding:0 12px 10px}
-.box__popsizes[hidden]{display:none}
-.box__sizerow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:56px;padding-block:3px;border-top:1px solid var(--hairline)}
-.box__popdisc{display:grid;place-items:center;width:50px;height:44px}
-.box__popdisc img{width:calc(44px * var(--s));height:auto;filter:drop-shadow(0 4px 5px rgba(5,1,3,.5))}
-.box__popname span{display:block;font:700 20px/1.05 var(--label)}
-.box__popname > small{display:block;margin-top:3px;color:var(--muted);font-size:15px;line-height:1.2}
+/* The lineup: three equal columns, each the shape's picture in its stand, then its name, its price and its stepper.
+   - The pictures are drawn to one scale, --k css px per cm (a cake pop's head about 25px across), their bottoms on one baseline:
+     a hairline under all three columns, the table they stand on. The stands keep room over the tallest shape, so nothing touches
+     the flavour's row above.
+   - Each stepper sits at the foot of its column, so the three line up whatever wraps above them (a long name or price, "sample
+     price" on its own line under a stand-in's price).
+   - A stepper is as wide as its column, up to 112px: its count keeps 20px (two digits), and the − and + share the rest, up to 44px
+     each (41px at 390px wide, 36px at 360px; at 340px and under the count keeps 16px, 34px each at 320px). */
+.box__shapes{--k:6.6px;--gap:6px;--stand:calc((var(--tallest) + 1.4) * var(--k));position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--gap);padding:0 12px 14px}
+.box__shapes[hidden]{display:none}
+.box__shapes::before{content:"";position:absolute;top:var(--stand);right:12px;left:12px;height:1px;background:var(--hairline)} /* the stands' baseline, one line under all three */
+.box__shape{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+.box__stand{display:flex;align-items:flex-end;justify-content:center;align-self:stretch;height:var(--stand)}
+.box__shapepic{width:auto;max-width:none;height:calc(var(--cm) * var(--k));filter:drop-shadow(0 4px 5px rgba(5,1,3,.5))}
+.box__shapename{max-width:100%;margin:10px 0 12px}
+.box__shapename > span{display:block;font:700 20px/1.05 var(--label)}
+.box__shapename > span + small{display:block;margin-top:3px;color:var(--muted);font-size:15px;line-height:1.2}
+.box__shapename > .box__samplemark{display:block;width:fit-content;max-width:100%;margin:4px auto 0;white-space:normal}
+.box__shape .box__count{width:100%;max-width:112px;margin-top:auto}
+.box__shape .box__count button{flex:1 1 0;min-width:0;max-width:44px}
+.box__shape .box__n{flex:none;width:max(20px,100% - 88px);min-width:0} /* the room the two buttons leave at 44px, but never under 20px */
 .box__count{display:flex;align-items:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__count button{display:grid;place-items:center;width:44px;height:44px;font-size:24px;line-height:1;border-radius:var(--radius)}
 .box__count button:not([aria-disabled=true]):hover{background:rgba(244,230,223,.08)}
 .box__count button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px} /* inside the button: never over the stepper's frame */
 .box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
 .box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label);font-variant-numeric:tabular-nums}
-/* The shortcuts' pop size: a legend, then three equal segments (native radios over them), the chosen one framed in rose */
-/* the three sizes and the three tools under them share one grid of three equal columns, edge for edge */
-.box__fillsize{min-width:0;margin:16px 0 0;padding:0;border:0}
-.box__fillsize legend{margin-bottom:6px;padding:0;color:var(--muted);font-size:15px}
+/* The shortcuts' pop shape: a legend, then three equal segments (native radios over them), the chosen one framed in rose. Each
+   segment is its shape's picture in the neutral coating beside its name (#51 item 2), the pictures to one scale (--k) in boxes as
+   tall as the tallest, so they stand on one baseline across the three. The three shapes and the three tools under them share one
+   grid of three equal columns, edge for edge. */
+.box__fillshape{--k:4.3px;min-width:0;margin:6px 0 0;padding:0;border:0}
 .box__segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .box__seg{position:relative;min-width:0}
 .box__seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.box__seg span{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--muted);font-size:15px;font-weight:600;text-align:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
-.box__seg input:checked + span{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
-.box__seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
-@media (hover:hover){.box__seg input:not(:checked):hover + span{color:var(--text)}}
-/* The box's tools, one row of three equal buttons on the size choice's columns: Fill with…, Mix evenly, and Clear (Undo once the
-   box is cleared), each its icon and its word on one line; the chooser opens under them. */
-.box__shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px}
+.box__segface{display:flex;align-items:center;justify-content:center;gap:6px;min-height:64px;padding:6px 8px;color:var(--muted);font-size:15px;font-weight:600;line-height:1.15;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
+.box__segpic{display:flex;flex:none;align-items:flex-end;height:calc(var(--tallest) * var(--k))}
+.box__segface .box__shapepic{filter:drop-shadow(0 3px 3px rgba(5,1,3,.45))}
+.box__seg input:checked + .box__segface{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
+.box__seg input:focus-visible + .box__segface{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.box__seg input:not(:checked):hover + .box__segface{color:var(--text)}}
+/* "Fill and mix with" (parts.tsx Shortcuts): a header row, its title and chevron one disclosure button (the condensed label of "Box
+   size", the chevron turning as a flavour's does), and at its end the bin, Clear (Undo once the box is cleared, with its word, in
+   rose); under the header, closed until opened, the shape choice and one row of two equal tools, Fill with… and Mix evenly, each its
+   icon and its word on one line; the chooser opens under them. */
+.box__tools{margin-top:12px}
+.box__toolshead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.box__toolsbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:-6px;padding:0 8px 0 6px;color:var(--muted);font:700 19px/1 var(--label);letter-spacing:.02em;border-radius:var(--radius)}
+.box__toolsbtn:hover,.box__toolsbtn[aria-expanded=true]{color:var(--text)}
+.box__toolsbtn:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.box__toolschev{width:18px;height:18px}
+.box__toolsbtn[aria-expanded=true] .box__toolschev{transform:rotate(180deg)}
+.box__toolshead .box__clear{min-width:44px;padding-inline:12px}
+.box__toolsin[hidden]{display:none}
+.box__shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px}
 .box__shortcuts .box__ghost{padding-inline:8px;white-space:nowrap} /* one line each, at every width (tested): the words are short for it */
 .box__ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:5px 10px;color:var(--text);font-size:15px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__ghost .icon{width:18px;height:18px}
@@ -229,7 +288,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__panel{margin-top:14px}
   .box__send{margin-top:24px}
   .box__next{position:sticky;bottom:0;z-index:3;margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -12px 18px -14px rgba(5,1,3,.9)}
-  html[data-box-near]:has(.box__in[data-step="fill"]){scroll-padding:var(--box-strip-h,112px) 0 calc(84px + env(safe-area-inset-bottom))} /* only while the builder is on screen (hooks.ts useStrip): elsewhere the page's in-page links land where they should */
+  html[data-box-near]:has(.box__in[data-step="fill"] .box__strip[data-shown]){scroll-padding-top:var(--box-strip-h,112px)} /* only while the builder is on screen (hooks.ts useStrip), so the page's in-page links land where they should elsewhere, and only while the strip shows: with nothing over the top of the screen, a control focused there (a tap on the step bar) stays put */
+  html[data-box-near]:has(.box__in[data-step="fill"] .box__next){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))} /* and the pinned button's, once there is one (a full box) */
   .box__strip{display:block;position:fixed;top:0;right:0;left:0;z-index:7;padding:10px max(var(--gutter),env(safe-area-inset-left));background:var(--bg);box-shadow:0 12px 20px -12px rgba(5,1,3,.9);cursor:pointer;visibility:hidden}
   .box__strip[data-shown]{visibility:visible}
   .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}
@@ -249,9 +309,9 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
    in the system colours instead. The slider's track and thumb are gradients: drawn in system colours instead (the thumb's place on
    the track still shows, the track filled up to it), and its own ring is gone with the thumb's shadow, so an outline round the input. */
 @media (forced-colors:active){
-  .box__count,.box__ghost,.box__seg span,.box__notebtn,.box .btn{border:1px solid ButtonText}
+  .box__count,.box__ghost,.box__segface,.box__notebtn,.box .btn{border:1px solid ButtonText}
   .box__samplemark{border:1px solid CanvasText}
-  .box__steps button::after,.box__note,.box__summary,.box__chooser{border:1px solid CanvasText}
+  .box__steps button::after,.box__note,.box__summary,.box__chooser,.box__hint{border:1px solid CanvasText}
   .box__range{forced-color-adjust:none}
   .box__range::-webkit-slider-runnable-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
   .box__range::-moz-range-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
@@ -262,9 +322,9 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
      box" and the "Your box" tab before the box is full, a − with none of its pop in) */
   .box [aria-disabled=true],.box .btn[aria-disabled=true]{color:GrayText;border-color:GrayText}
   .box__steps button[aria-disabled=true]::after{border-color:GrayText}
-  /* the chosen size filled with Highlight (not an outline), so the focus outline stays the only ring */
-  .box__seg input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
-  .box__seg input:focus-visible + span{outline:3px solid CanvasText;outline-offset:2px}
+  /* the chosen shape filled with Highlight (not an outline), so the focus outline stays the only ring */
+  .box__seg input:checked + .box__segface{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
+  .box__seg input:focus-visible + .box__segface{outline:3px solid CanvasText;outline-offset:2px}
 }
 @media (max-width:640px){
   .box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}
@@ -274,15 +334,25 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__steps small{font-size:13px}
   .box__tallytext{white-space:nowrap;font-size:20px}
   .box__tallytext b{font-size:30px}
-  .box__flavourbtn{column-gap:12px;min-height:60px;padding-inline:10px}
-  .box__disc{width:44px;height:44px}
-  .box__name span{font-size:20px}
+  .box__flavourbtn{--colgap:12px;min-height:60px;padding-inline:10px}
+  /* a phone's flavour row: the ball beside two rows, the name with the total and the chevron level with it, then the closed line
+     on its own across the rest of the row (.box__name's two children placed in the button's grid) */
+  .box__flavourbtn{grid-template-areas:"ball name end"}
+  .box__flavourbtn[data-line]{grid-template-areas:"ball name end" "ball line line"}
+  .box__ball{grid-area:ball;width:44px;height:44px}
+  .box__name{display:contents}
+  .box__name > span{grid-area:name}
+  .box__name > .box__shapeline{grid-area:line;margin-right:0}
+  .box__total,.box__chev{grid-area:end}
+  .box__name > span{font-size:20px}
   .box__name > small{font-size:14px}
-  .box__popsizes{padding-inline:10px}
-  .box__sizerow{grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px}
-  .box__popdisc{width:44px}
-  .box__popname span{font-size:19px}
-  .box__popname > small{font-size:14px}
+  /* a touch smaller on a phone (a cake pop's head about 24px), so at 360×740 the first screen holds the open flavour's shapes and
+     their names in en (in bg, its row and the top of its pictures) */
+  .box__shapes{--k:6.2px;--stand:calc((var(--tallest) + 1.1) * var(--k));padding-inline:10px}
+  .box__shapes::before{right:10px;left:10px}
+  .box__shapename{margin-top:8px}
+  .box__shapename > span{font-size:19px}
+  .box__shapename > span + small{font-size:14px}
   .box__samplemark{margin-left:5px;padding-inline:4px;font-size:11px}
   .box__ticks li{font-size:14px}
   .box__shortcuts .box__ghost{gap:6px;padding-inline:6px;font-size:14px}
@@ -291,6 +361,20 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 }
 @media (max-width:380px){
   .box__steps small{display:none} /* the details stay in each button's name */
+  /* the "Fill and mix with" pictures a little smaller and 7px clear of their names, so nothing crowds a frame (#51 item 2) */
+  .box__fillshape{--k:3.65px}
+  .box__segface{gap:7px;padding-inline:4px;font-size:14px}
+}
+@media (max-width:340px){
+  .box__name > small{font-size:13px}
+  /* the lineup's columns closer, and the count down to 16px, so the − and + keep 34px each at 320px */
+  .box__shapes{--gap:4px}
+  .box__shape .box__n{width:max(16px,100% - 88px)}
+  /* the "Fill and mix with" pictures smaller again and 4px from their names, so „Близалка“ keeps clear of its frame at 320px; the
+     tools' words a size smaller to match */
+  .box__fillshape{--k:3px}
+  .box__segface{gap:4px;padding-inline:3px;font-size:13px}
+  .box__shortcuts .box__ghost{gap:4px;padding-inline:4px;font-size:13px}
 }
 
 /* Motion (#30, #27 item 17; components/box/motion.ts). Crisp taps that never wait on it, and one longer moment, the box moving from
@@ -343,7 +427,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__done[data-present] .box__bigprice,.box__done[data-present] .box__stage .box__pricenote{animation:rise .3s var(--ease) both}
   .box__done[data-present=morph] .box__pic,.box__done[data-present=morph] .box__stage::before{animation-delay:.4s}
   /* the tools and the flavours: a disclosure's chevron turns over; the slider's thumb grows a touch while held */
-  .box__fillbtn .icon,.box__chev{transition:transform .2s var(--ease)}
+  .box__fillbtn .icon,.box__chev,.box__toolschev{transition:transform .2s var(--ease)}
+  .box__hint{animation:box-fade-in .15s var(--box-fade)}
   .box__range::-webkit-slider-thumb{transition:transform .15s var(--ease)}
   .box__range:active::-webkit-slider-thumb{transform:scale(1.12)}
   .box__range::-moz-range-thumb{transition:transform .15s var(--ease)}

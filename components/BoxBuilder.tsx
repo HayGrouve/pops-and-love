@@ -3,7 +3,7 @@
 /*
  * Create your box: the builder (#25 flow C, #27, #24, #29, the build spec #33, and the box-size rework). Two steps in one section:
  * fill the box, where the section opens on an empty box of 6 (a slider sets the box size, any even number from 6 to 24; a tap on a
- * flavour shows its three pop sizes, each with a − count + stepper; the box beside the flavours on wide screens, stacked on phones
+ * flavour shows its three pop shapes, each with a − count + stepper; the box beside the flavours on wide screens, stacked on phones
  * with a pinned strip and button), and "Your box", with its box summary and the ways to send it.
  *
  * Server-rendered as the no-script version (the heading, a sentence on what a box holds, "Turn on JavaScript…"); once hydrated it
@@ -42,7 +42,7 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import { boxArt, boxLayerFiles } from '@/lib/box-art';
+import { boxFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
   boxFullMessage,
@@ -63,7 +63,7 @@ import {
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
-import type { PopSize } from '@/lib/pop-size';
+import type { PopShape } from '@/lib/pop-shape';
 import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
@@ -71,19 +71,19 @@ import { slotChange, start, type State } from './box/state';
 import { NoScriptBox, StepDone, StepFill } from './box/Steps';
 import './box/box.css';
 
-/** A box size's layer pictures (shadows, lips, a Large's cast), fetched as the size is chosen so its first pop has them (its box
-    picture is in the page) */
-function preloadSize(size: BoxSize) {
-  for (const src of boxLayerFiles(size)) new Image().src = src;
+/** One box size's picture and its pops' shadow and lip, fetched as "Make it a box of 14" is pressed, so the pop it puts in drops
+    with its shadow and lip */
+function preloadBox(size: BoxSize) {
+  for (const src of boxFiles(size)) new Image().src = src;
 }
 
-/** Every size's box picture and layers (about 25 KB a picture), fetched once, as the slider is about to be used (focus or a
-    pointer down), so a first fast drag on a slow network never shows pops without their tray */
+/** Every size's box picture and its pops' shadow and lip (about 25 KB a picture), fetched once, as the slider is about to be used
+    (focus or a pointer down), so a first fast drag on a slow network never shows pops without their tray */
 let warmed = false;
 function preloadAllSizes() {
   if (warmed) return;
   warmed = true;
-  for (const size of boxSizes) for (const src of [boxArt[size].picture, ...boxLayerFiles(size)]) new Image().src = src;
+  for (const size of boxSizes) for (const src of boxFiles(size)) new Image().src = src;
 }
 
 interface CommitOptions {
@@ -121,15 +121,15 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const summary = useRef<HTMLParagraphElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const fillButton = useRef<HTMLButtonElement>(null);
-  const plus = useRef<Partial<Record<`${FlavourId}:${PopSize}`, HTMLButtonElement | null>>>({});
+  const plus = useRef<Partial<Record<`${FlavourId}:${PopShape}`, HTMLButtonElement | null>>>({});
   /** state.change's key: counted here, not from the last change, so it never repeats (slice 5 keys motion on it) */
   const changes = useRef(0);
   const steps = useRef<StepSwap | null>(null);
   const layers = useRef<DropLayers | null>(null);
   useEffect(() => () => layers.current?.release(), []);
   const priceNote = priceNoteText(mode, t);
-  const setPlus = useCallback((flavour: FlavourId, size: PopSize, button: HTMLButtonElement | null) => {
-    plus.current[`${flavour}:${size}`] = button;
+  const setPlus = useCallback((flavour: FlavourId, shape: PopShape, button: HTMLButtonElement | null) => {
+    plus.current[`${flavour}:${shape}`] = button;
   }, []);
   const slider = () => sizer.current?.querySelector<HTMLInputElement>('input[type=range]') ?? null;
 
@@ -139,7 +139,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
       const before = ref.current;
       const delta = popsCents(next.box) - popsCents(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
-        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the Classic range then)
+        // the flash says what a change cost; none from another tab, and none as the box empties (it shows the cake pop range then)
         const flash =
           !options.remote && delta !== 0 && !isEmpty(next.box)
             ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }
@@ -243,28 +243,28 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     said: null,
   });
 
-  /** A tap on a flavour: its pop sizes show, any other flavour's hide; a tap on the open one hides them. The box-full note goes. */
+  /** A tap on a flavour: its pop shapes show, any other flavour's hide; a tap on the open one hides them. The box-full note goes. */
   function toggleFlavour(flavour: FlavourId) {
     const s = ref.current;
     const note = s.note?.kind === 'full' ? null : s.note;
     commit({ ...s, open: s.open === flavour ? null : flavour, note, chooser: false });
   }
 
-  function add(flavour: FlavourId, size: PopSize) {
+  function add(flavour: FlavourId, shape: PopShape) {
     const s = ref.current;
-    const result = addPop(s.box, flavour, size);
+    const result = addPop(s.box, flavour, shape);
     if (result.full) {
-      commit({ ...s, note: { kind: 'full', pop: { flavour, size } }, chooser: false }, { say: boxFullMessage(s.box, t) });
+      commit({ ...s, note: { kind: 'full', pop: { flavour, shape } }, chooser: false }, { say: boxFullMessage(s.box, t) });
       return;
     }
-    commit(changed(s, result.box), { changed: true, say: popMessage(result.box, { flavour, size }, t, locale) });
+    commit(changed(s, result.box), { changed: true, say: popMessage(result.box, { flavour, shape }, t, locale) });
   }
 
-  function takeOut(flavour: FlavourId, size: PopSize) {
+  function takeOut(flavour: FlavourId, shape: PopShape) {
     const s = ref.current;
-    if (popCounts(s.box)[flavour][size] === 0) return;
-    const box = takeOutPop(s.box, flavour, size);
-    commit(changed(s, box), { changed: true, say: popMessage(box, { flavour, size }, t, locale) });
+    if (popCounts(s.box)[flavour][shape] === 0) return;
+    const box = takeOutPop(s.box, flavour, shape);
+    commit(changed(s, box), { changed: true, say: popMessage(box, { flavour, shape }, t, locale) });
   }
 
   function tapSlot(slot: number) {
@@ -280,13 +280,13 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const s = ref.current;
     if (s.note?.kind !== 'full') return;
     const { pop } = s.note;
-    const box = sizeUpAndAdd(s.box, pop.flavour, pop.size);
+    const box = sizeUpAndAdd(s.box, pop.flavour, pop.shape);
     if (!box) return;
-    preloadSize(box.size);
+    preloadBox(box.size);
     commit(changed(s, box), {
       changed: true,
       say: sizeUpMessage(box, pop, t, locale),
-      focus: plus.current[`${pop.flavour}:${pop.size}`],
+      focus: plus.current[`${pop.flavour}:${pop.shape}`],
     });
   }
 
@@ -302,7 +302,6 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     const base = s.resizedFrom ?? s.box;
     const change = changeSize(base, size);
     const text = sizeDownNote(change.removed, t);
-    preloadSize(size);
     commit(
       { ...changed(s, change.box), resizedFrom: base, note: text ? { kind: 'size', text, undo: base } : null },
       // the flash counts from where the drag began; #box-live says the fuller words (or nothing, ending a note about to be said)
@@ -316,24 +315,30 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     commit({ ...s, chooser: !s.chooser });
   }
 
+  /** "Fill and mix with": open or closed, focus staying on its header; its chooser closes with it */
+  function toggleTools() {
+    const s = ref.current;
+    commit({ ...s, tools: !s.tools, chooser: false });
+  }
+
   function closeChooser() {
     commit({ ...ref.current, chooser: false }, { focus: fillButton.current });
   }
 
-  /** The shortcuts' pop size choice (Classic until changed) */
-  function chooseShortcutSize(size: PopSize) {
-    commit({ ...ref.current, shortcutSize: size });
+  /** The shortcuts' pop shape choice (the cake pop until changed) */
+  function chooseShortcutShape(shape: PopShape) {
+    commit({ ...ref.current, shortcutShape: shape });
   }
 
-  /** "Fill the rest with…" a flavour, in the shortcuts' pop size */
+  /** "Fill the rest with…" a flavour, in the shortcuts' pop shape */
   function fill(flavour: FlavourId) {
     const s = ref.current;
     if (isFull(s.box)) return;
-    const size = s.shortcutSize;
-    const box = fillRest(s.box, flavour, size);
+    const shape = s.shortcutShape;
+    const box = fillRest(s.box, flavour, shape);
     commit(changed(s, box), {
       changed: true,
-      say: fillRestMessage(s.box, box, { flavour, size }, t, locale),
+      say: fillRestMessage(s.box, box, { flavour, shape }, t, locale),
       focus: fillButton.current,
     });
   }
@@ -341,7 +346,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   function mix() {
     const s = ref.current;
     if (isFull(s.box)) return;
-    const box = mixRest(s.box, s.shortcutSize);
+    const box = mixRest(s.box, s.shortcutShape);
     commit(changed(s, box), { changed: true, say: mixRestMessage(s.box, box, t, locale) });
   }
 
@@ -475,7 +480,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   return (
     <div className="box__in" ref={root} data-step={s.step}>
       <div className="box__head">
-        <StepBar s={s} t={t} locale={locale} rise={rise} onStep={goTo} />
+        <StepBar s={s} t={t} locale={locale} rise={rise} onStep={goTo} onHint={(text) => commit(ref.current, { say: text })} />
         <h2 id="box-title" tabIndex={-1} ref={heading} className={rise.trim() || undefined} data-rise="">
           {title}
         </h2>
@@ -502,12 +507,13 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             size: resize,
             warm: preloadAllSizes,
             toggleFlavour,
-            shortcutSize: chooseShortcutSize,
+            shortcutShape: chooseShortcutShape,
             add,
             takeOut,
             tapSlot,
             sizeUp,
             toggleChooser,
+            toggleTools,
             closeChooser,
             fill,
             mix,

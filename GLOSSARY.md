@@ -7,21 +7,21 @@ The landing page of a small Bulgarian bakery that makes cake pops to order. Visi
 ### Pops and flavours
 
 **Pop**:
-One cake pop: a ball of sponge and buttercream dipped in chocolate, on a stick. Visitor-facing copy may say "cake pop" (bg „кейк поп“, plural „кейк попс“).
+One of the bakery's sweets on a stick, in any of the three pop shapes: sponge and buttercream dipped in chocolate. In copy, "cake pop" (bg „кейк поп“, plural „кейк попс“) names the round shape wherever the shape matters; marketing lines (the hero's "Cake pops, made to order", the page title) keep it for the bakery's sweets in general. Bulgarian counts any pops with „броя“ („Кутия с 12 броя“).
 _Avoid_: ball, item, piece
 
 **Flavour**:
 One of the six flavours in the flavour guide; every pop has exactly one.
 _Avoid_: variant, type, colour
 
-**Pop size**:
-How big a pop is: Mini, Classic or Large (bg „Мини“, „Класически“, „Голям“; in a sentence lower case and agreeing in number: „1 голям“, „2 големи“). Every pop has exactly one; Classic is the standard pop, and what Fill and Mix use unless the visitor picks another size. A pop takes one slot whatever its pop size.
-_Avoid_: variant, portion, pop type
+**Pop shape**:
+Cake pop, Disc or Cakesicle, small to large (bg „Кейк поп“, „Близалка“, „Ескимо“: a noun of each gender, m, f, n; in a sentence lower case and agreeing with the number: "1 disc", "2 discs", „1 ескимо“, „2 ескимота“, „2 кейк попс“). A pop's shape also sets its size (small, medium, large). Every pop has exactly one, and takes one slot whatever its shape. The cake pop is the round pop the site always showed, and what Fill and Mix use unless the visitor picks another shape. The box picture draws every pop the same; the menu and the words carry the shape (docs/adr/0001).
+_Avoid_: Mini / Classic / Large (the pop sizes before the shapes, until 2026-11-30), "size" for the shape choice, variant, pop type; „кейксикъл“, „диск“, „попсикъл“ in copy
 
 ### Boxes
 
 **Box**:
-A gift box of one box size, filled with pops in any mix of flavours and pop sizes.
+A gift box of one box size, filled with pops in any mix of flavours and pop shapes.
 _Avoid_: cart, basket, order, bundle
 
 **Box size**:
@@ -33,7 +33,7 @@ One place for a pop in a box.
 _Avoid_: cell, well, position
 
 **Box summary**:
-The plain-text description of a full box (box size, count per flavour and pop size, box price, blank date and collect-or-delivery prompts) that the visitor sends to the owners.
+The plain-text description of a full box (box size, count per flavour and pop shape, box price, blank date and collect-or-delivery prompts) that the visitor sends to the owners.
 _Avoid_: order, receipt, message
 
 **Saved box**:
@@ -43,8 +43,8 @@ _Avoid_: draft, saved cart
 ### Prices
 
 **Pop price**:
-The fixed price of one pop of a given flavour and pop size, VAT included. Classic is the owner's price; Mini and Large are sample prices until the owner gives them.
-_Avoid_: unit price, flavour price (it depends on the pop size too)
+The fixed price of one pop of a given flavour and pop shape, VAT included, going up with the shape (cake pop < disc < cakesicle). The cake pop's is the owner's price; the disc's and the cakesicle's are sample prices until the owner gives them.
+_Avoid_: unit price, flavour price (it depends on the pop shape too)
 
 **Sample price**:
 A stand-in pop price, not yet the owner's, shown with a "sample price" marker (and any sum with one in it marked too).
@@ -58,8 +58,8 @@ _Avoid_: total, order total
 The sum of the pop prices of the pops placed in a box that isn't full yet.
 _Avoid_: running total, subtotal
 
-**Classic range** (of a box size):
-What an empty box shows: what it costs filled with Classic pops, from every pop the cheapest flavour's to every pop the dearest's ("€15.00–17.40 in Classic" for a 6; one price if every flavour's Classic cost the same), never "from". Once a pop is in, the price so far takes over.
+**Cake pop range** (of a box size):
+What an empty box shows: what it costs filled with cake pops, the shape Fill and Mix start on, from every pop the cheapest flavour's to every pop the dearest's ("€15.00–17.40 with cake pops" for a 6; one price if every flavour's cake pop cost the same), never "from". Once a pop is in, the price so far takes over.
 _Avoid_: from-price, starting price, base price
 
 **Price note**:
@@ -67,7 +67,7 @@ The one line saying that prices include VAT and that delivery is extra.
 _Avoid_: disclaimer, small print
 
 **Prices confirmed**:
-The state once the owner has given the real Classic prices; until then prices are not public.
+The state once the owner has given the real cake pop prices (2026-11-26); until then prices are not public.
 _Avoid_: prices live, launch
 
 ### Notes while filling

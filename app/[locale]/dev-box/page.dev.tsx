@@ -1,29 +1,29 @@
 import { BoxPicture, boxVars } from '@/components/BoxPicture';
 import { flavourIds } from '@/dictionaries';
 import { boxSizes, isBoxSize, staggerDelays } from '@/lib/box';
-import type { PopSize } from '@/lib/pop-size';
+import type { PopShape } from '@/lib/pop-shape';
 import '@/components/box/box.css';
 
 /*
  * Development only (a .dev.tsx page: `next dev` builds it, production builds leave it out, see app/[locale]/dev-error): every box
- * picture, empty or filled with a mix of flavours and pop sizes, to look at the pictures of lib/box-art.ts.
+ * picture, empty or filled with a mix of flavours and pop shapes, to look at the pictures of lib/box-art.ts.
  *   /en/dev-box                          every size, empty and filled
- *   /en/dev-box?size=14&fill=mcl         one size; fill: a letter per slot, cycled (m Mini, c Classic, l Large, . empty)
+ *   /en/dev-box?size=14&fill=cds         one size; fill: a letter per slot, cycled (c cake pop, d disc, s cakesicle, . empty)
  *   &flavour=raspberry                   one flavour throughout (else the six in turn)
  *   &drop=1                              every pop drops in on load, with the Fill stagger (to watch the drop frame by frame)
  *   &paused=1                            and every layer's animation held at its start: set document.getAnimations()'s currentTime
  */
-const LETTER: Record<string, PopSize> = { m: 'mini', c: 'classic', l: 'large' };
+const LETTER: Record<string, PopShape> = { c: 'cakepop', d: 'disc', s: 'cakesicle' };
 
 export default async function DevBox({ searchParams }: { searchParams: Promise<{ size?: string; fill?: string; flavour?: string; drop?: string; paused?: string }> }) {
-  const { size: s, fill = 'mcl', flavour, drop, paused } = await searchParams;
+  const { size: s, fill = 'cds', flavour, drop, paused } = await searchParams;
   const one = Number(s);
   const sizes = isBoxSize(one) ? [one] : boxSizes;
   const slotsFor = (size: number, pattern: string) =>
     Array.from({ length: size }, (_, i) => {
-      const pop = LETTER[pattern[i % pattern.length]];
+      const shape = LETTER[pattern[i % pattern.length]];
       const f = flavourIds.find((id) => id === flavour) ?? flavourIds[(i * 7 + 3) % flavourIds.length];
-      return pop ? { flavour: f, size: pop } : null;
+      return shape ? { flavour: f, shape } : null;
     });
   const dropsFor = (slots: readonly unknown[]) => {
     const filled = slots.flatMap((p, i) => (p ? [i] : []));

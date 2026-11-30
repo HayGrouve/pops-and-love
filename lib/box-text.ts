@@ -8,6 +8,7 @@ import {
   popCount,
   popCounts,
   popsCents,
+  popsIn,
   type Box,
   type BoxSize,
   type Pop,
@@ -15,15 +16,15 @@ import {
   type Step,
 } from '@/lib/box';
 import { htmlLang, type Locale } from '@/lib/i18n';
-import { popSizes, type PopSize } from '@/lib/pop-size';
-import { classicBoxRange, formatPrice, formatPriceChange, formatPriceRange, popPrice, prices, type PriceMode } from '@/lib/prices';
+import { popShapes, type PopShape } from '@/lib/pop-shape';
+import { cakePopBoxRange, formatPrice, formatPriceChange, formatPriceRange, popPrice, prices, type PriceMode } from '@/lib/prices';
 import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
 /**
  * Every string Create your box shows or says, from `(box, dictionary, locale)`: the box summary, the picture's label, the tally,
  * what #box-live says, the notes, step names. The words are in the dictionaries (`box`), the numbers and names are filled in here.
  * Money always goes through Intl.NumberFormat (lib/prices.ts), flavour names always come from the dictionary. Pops are always
- * listed in flavour-guide order, then Mini, Classic, Large.
+ * listed in flavour-guide order, then small to large: cake pop, disc, cakesicle.
  */
 
 /** The words box-text reads: the `box` section and the flavour names. A whole Dictionary is one; the client island gets only these. */
@@ -47,26 +48,26 @@ function list(items: string[], locale: Locale, type: 'conjunction' | 'disjunctio
 const flavourName = (flavour: FlavourId, t: BoxWords) => t.flavours.items[flavour].name;
 const empties = (box: Box) => box.size - popCount(box);
 
-/** A pop size's name on its own, as a label: "Classic", „Голям“ */
-export function popSizeName(size: PopSize, t: BoxWords): string {
-  return t.box.popSizes[size].label;
+/** A pop shape's name on its own, as a label: "Cake pop", „Близалка“ */
+export function popShapeName(shape: PopShape, t: BoxWords): string {
+  return t.box.popShapes[shape].label;
 }
 
-/** A pop size's word in a sentence, agreeing with how many pops it names: "Large", „голям“ for 1, „големи“ for 2 */
-export function sizeWord(size: PopSize, count: number, t: BoxWords): string {
-  return count === 1 ? t.box.popSizes[size].one : t.box.popSizes[size].many;
+/** A pop shape's word in a sentence, agreeing with how many pops it names: "disc" for 1, "discs" for 2 (or 0); „ескимо“, „ескимота“ */
+export function shapeWord(shape: PopShape, count: number, t: BoxWords): string {
+  return count === 1 ? t.box.popShapes[shape].one : t.box.popShapes[shape].many;
 }
 
-/** "2 Classic", „1 голям“ */
-const sizeCount = (size: PopSize, count: number, t: BoxWords) => fill(t.box.sizeCount, { count, size: sizeWord(size, count, t) });
+/** "2 cake pops", „1 близалка“ */
+const shapeCount = (shape: PopShape, count: number, t: BoxWords) => fill(t.box.shapeCount, { count, shape: shapeWord(shape, count, t) });
 
-/** Each flavour in the box, in flavour-guide order, with its pop sizes in it (Mini, Classic, Large), through `template`
-    ("{flavour}: {sizes}"): "Raspberry: 1 Mini, 3 Classic" */
+/** Each flavour in the box, in flavour-guide order, with its pop shapes in it (cake pop, disc, cakesicle), through `template`
+    ("{flavour}: {shapes}"): "Raspberry: 3 cake pops, 1 disc" */
 function flavourParts(box: Box, t: BoxWords, template: string, flavourText = (id: FlavourId) => flavourName(id, t)): string[] {
   const counts = popCounts(box);
   return flavourIds.flatMap((flavour) => {
-    const sizes = popSizes.filter((size) => counts[flavour][size] > 0).map((size) => sizeCount(size, counts[flavour][size], t));
-    return sizes.length > 0 ? [fill(template, { flavour: flavourText(flavour), sizes: sizes.join(', ') })] : [];
+    const shapes = popShapes.filter((shape) => counts[flavour][shape] > 0).map((shape) => shapeCount(shape, counts[flavour][shape], t));
+    return shapes.length > 0 ? [fill(template, { flavour: flavourText(flavour), shapes: shapes.join(', ') })] : [];
   });
 }
 
@@ -82,50 +83,53 @@ export function sizeName(size: BoxSize, t: BoxWords): string {
   return fill(t.box.sizeName, { size });
 }
 
-/* -- The flavours and their pop sizes -- */
+/* -- The flavours and their pop shapes -- */
 
-/** A pop size's price beside its stepper, and whether it is a stand-in (the "sample price" marker goes beside it) */
-export function popPriceText(flavour: FlavourId, size: PopSize, locale: Locale): { price: string; sample: boolean } {
-  const price = popPrice(flavour, size);
+/** A pop shape's price beside its stepper, and whether it is a stand-in (the "sample price" marker goes beside it) */
+export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale): { price: string; sample: boolean } {
+  const price = popPrice(flavour, shape);
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
-/** A flavour button's name, from its counts by pop size (lib/box popCounts): "Raspberry", or "Raspberry, 3 in the box" */
+/** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Raspberry", or "Raspberry, 3 in the box: 2 cake
+    pops, 1 cakesicle" (the collapsed line's words, which the eyes read under the name) */
 export function flavourButtonName(flavour: FlavourId, counts: PopCounts[FlavourId], t: BoxWords): string {
-  const n = popSizes.reduce((sum, size) => sum + counts[size], 0);
-  return n > 0 ? fill(t.box.flavourInBox, { flavour: flavourName(flavour, t), n }) : flavourName(flavour, t);
+  const n = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
+  if (n === 0) return flavourName(flavour, t);
+  return fill(t.box.flavourInBox, { flavour: flavourName(flavour, t), n, shapes: shapeCountParts(counts, t).join(', ') });
 }
 
-/** A collapsed flavour's line, from its counts by pop size (lib/box popCounts): "2 Classic · 1 Large", or null with none in the box */
-export function sizeCountLine(counts: PopCounts[FlavourId], t: BoxWords): string | null {
-  const parts = popSizes.filter((size) => counts[size] > 0).map((size) => sizeCount(size, counts[size], t));
-  return parts.length > 0 ? parts.join(' · ') : null;
+/** A collapsed flavour's line as its parts, from its counts by pop shape (lib/box popCounts): ["2 cake pops", "1 cakesicle"], none
+    with none in the box. The page draws each part whole and the dots between them (components/box/Steps.tsx, box.css) */
+export function shapeCountParts(counts: PopCounts[FlavourId], t: BoxWords): string[] {
+  return popShapes.filter((shape) => counts[shape] > 0).map((shape) => shapeCount(shape, counts[shape], t));
 }
 
-/** The group of a flavour's pop sizes: "Raspberry sizes" */
-export function sizesGroupLabel(flavour: FlavourId, t: BoxWords): string {
-  return fill(t.box.sizesGroup, { flavour: flavourName(flavour, t) });
+/** The group of a flavour's pop shapes: "Raspberry shapes", „Форми – Малина“ */
+export function shapesGroupLabel(flavour: FlavourId, t: BoxWords): string {
+  return fill(t.box.shapesGroup, { flavour: flavourName(flavour, t) });
 }
 
-/** A pop size's + button: "Add a Classic Raspberry", „Добави голям кейк поп Малина“ */
-export function addLabel(flavour: FlavourId, size: PopSize, t: BoxWords): string {
-  return fill(t.box.add, { flavour: flavourName(flavour, t), size: sizeWord(size, 1, t) });
+/** A pop shape's + button: "Add a Raspberry disc", „Добави близалка Малина“ */
+export function addLabel(flavour: FlavourId, shape: PopShape, t: BoxWords): string {
+  return fill(t.box.add, { flavour: flavourName(flavour, t), shape: shapeWord(shape, 1, t) });
 }
 
-/** A pop size's − button: "Take out a Classic Raspberry" */
-export function takeOutLabel(flavour: FlavourId, size: PopSize, t: BoxWords): string {
-  return fill(t.box.takeOut, { flavour: flavourName(flavour, t), size: sizeWord(size, 1, t) });
+/** A pop shape's − button: "Take out a Raspberry disc" */
+export function takeOutLabel(flavour: FlavourId, shape: PopShape, t: BoxWords): string {
+  return fill(t.box.takeOut, { flavour: flavourName(flavour, t), shape: shapeWord(shape, 1, t) });
 }
 
-/** The box picture's label (role="img"): "Box of 12. Raspberry: 3 Classic; Lemon: 2 Mini; 7 empty", no "empty" when full */
+/** The box picture's label (role="img"): "Box of 12. Raspberry: 3 cake pops, 1 cakesicle; Lemon: 2 discs; 6 empty", no "empty"
+    when full */
 export function boxLabel(box: Box, t: BoxWords): string {
-  const parts = flavourParts(box, t, t.box.flavourSizes);
+  const parts = flavourParts(box, t, t.box.flavourShapes);
   const free = empties(box);
   if (free > 0) parts.push(free === 1 ? t.box.label.emptyOne : fill(t.box.label.empty, { n: free }));
   return fill(t.box.label.pops, { name: sizeName(box.size, t), parts: parts.join(t.box.flavourJoin) });
 }
 
-/** The visible tally: "€30.00–34.80 in Classic" while empty (the slider above names the size), "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
+/** The visible tally: "€30.00–34.80 with cake pops" while empty (the slider above names the size), "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
 export function tally(box: Box, t: BoxWords, locale: Locale): string {
   const { before, price, after } = tallyParts(box, t, locale);
   return before + price + after;
@@ -143,10 +147,11 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
   let price: string;
   let sample: boolean;
   if (isEmpty(box)) {
-    const classic = classicBoxRange(box.size);
-    price = formatPriceRange(classic.min, classic.max, locale);
-    sample = classic.placeholder;
-    text = fill(t.box.inClassic, { price: MONEY });
+    // the cake pop range, named by the cake pop's word (#53: the shape Fill and Mix start on)
+    const range = cakePopBoxRange(box.size);
+    price = formatPriceRange(range.min, range.max, locale);
+    sample = range.placeholder;
+    text = fill(t.box.inShape, { price: MONEY, shape: shapeWord('cakepop', 2, t) });
   } else {
     price = formatPrice(popsCents(box), locale);
     sample = hasSamplePrice(box);
@@ -179,12 +184,13 @@ export function toGoLabel(box: Box, t: BoxWords): string {
   return free === 1 ? t.box.toGoOne : fill(t.box.toGo, { n: free });
 }
 
-/** The disc chooser's line, which labels its group, with the pop size it fills with: "Fill the last 5 with Classic" */
-export function fillLastLabel(box: Box, size: PopSize, t: BoxWords): string {
+/** The disc chooser's line, which labels its group, with the pop shape it fills with: "Fill the last 5 with discs", "Fill the
+    last one with a disc" */
+export function fillLastLabel(box: Box, shape: PopShape, t: BoxWords): string {
   const free = empties(box);
   return free === 1
-    ? fill(t.box.shortcuts.fillLastOne, { size: sizeWord(size, 1, t) })
-    : fill(t.box.shortcuts.fillLast, { n: free, size: sizeWord(size, free, t) });
+    ? fill(t.box.shortcuts.fillLastOne, { shape: shapeWord(shape, 1, t) })
+    : fill(t.box.shortcuts.fillLast, { n: free, shape: shapeWord(shape, free, t) });
 }
 
 /** The price flash: "+€2.90", "−€2.50", one per change (e.g. "+€14.50" for a shortcut). None for no change. */
@@ -209,14 +215,14 @@ function state(box: Box, t: BoxWords, locale: Locale): string {
   return fill(t.box.live.soFar, { count: popCount(box), size: box.size, price });
 }
 
-/** After an add or a take-out (−/+, a slot tap), with the box as it is now: "Raspberry: 2 Classic in the box. …" */
+/** After an add or a take-out (−/+, a slot tap), with the box as it is now: "Raspberry: 2 discs in the box. …" */
 export function popMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale): string {
-  const count = popCounts(box)[pop.flavour][pop.size];
+  const count = popCounts(box)[pop.flavour][pop.shape];
   const flavour = flavourName(pop.flavour, t);
   const first =
     count > 0
-      ? fill(t.box.live.inBox, { flavour, count, size: sizeWord(pop.size, count, t) })
-      : fill(t.box.live.noneInBox, { flavour, size: sizeWord(pop.size, 2, t) });
+      ? fill(t.box.live.inBox, { flavour, count, shape: shapeWord(pop.shape, count, t) })
+      : fill(t.box.live.noneInBox, { flavour, shape: shapeWord(pop.shape, 2, t) });
   let then: string;
   if (isEmpty(box)) then = t.box.live.nowEmpty;
   else if (isFull(box)) then = nowFull(box, t, locale);
@@ -250,37 +256,38 @@ export function sizeUpMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale): 
   return `${fill(t.box.live.nowSize, { size: box.size })} ${popMessage(box, pop, t, locale)}`;
 }
 
-/** "The last one is Lemon, Classic." */
+/** "The last one is a Lemon disc.", „Последната е близалка Лимон.“: the shape's own sentence (bg agrees with it) */
 function lastOne(pop: Pop, t: BoxWords): string {
-  return fill(t.box.live.filledOne, { flavour: flavourName(pop.flavour, t), size: sizeWord(pop.size, 1, t) });
+  return fill(t.box.live.filledOne[pop.shape], { flavour: flavourName(pop.flavour, t) });
 }
 
-/** After "Fill the rest with…": "The last 5 are Lemon, Classic. Your box is full: …". Null when nothing was empty (Fill was
+/** After "Fill the rest with…": "The last 5 are Lemon discs. Your box is full: …". Null when nothing was empty (Fill was
     inactive). */
 export function fillRestMessage(before: Box, after: Box, pop: Pop, t: BoxWords, locale: Locale): string | null {
   const n = empties(before);
   if (n === 0) return null;
   const first =
-    n === 1 ? lastOne(pop, t) : fill(t.box.live.filled, { n, flavour: flavourName(pop.flavour, t), size: sizeWord(pop.size, n, t) });
+    n === 1 ? lastOne(pop, t) : fill(t.box.live.filled, { n, flavour: flavourName(pop.flavour, t), shape: shapeWord(pop.shape, n, t) });
   return `${first} ${nowFull(after, t, locale)}`;
 }
 
-/** After "Mix the rest evenly": "The last 5 are mixed evenly, all Classic. Your box is full: …" (one slot left: it names that pop).
+/** After "Mix the rest evenly": "The last 5 are mixed evenly, all cake pops. Your box is full: …" (one slot left: it names that pop).
     Null when nothing was empty (Mix was inactive). */
 export function mixRestMessage(before: Box, after: Box, t: BoxWords, locale: Locale): string | null {
   const n = empties(before);
   if (n === 0) return null;
   const first = after.slots[before.slots.indexOf(null)] as Pop;
   if (n === 1) return `${lastOne(first, t)} ${nowFull(after, t, locale)}`;
-  return `${fill(t.box.live.mixed, { n, size: sizeWord(first.size, n, t) })} ${nowFull(after, t, locale)}`;
+  return `${fill(t.box.live.mixed, { n, shape: shapeWord(first.shape, n, t) })} ${nowFull(after, t, locale)}`;
 }
 
 /** What Clear did (announced, and shown under the tools while the bin is Undo), from the box before Clear: "Your box is empty:
-    all 12 came out." Null for a box that was already empty (Clear was inactive): no note. */
+    all 12 came out." (one pop: the shape's own sentence, bg agreeing with it). Null for a box that was already empty (Clear was
+    inactive): no note. */
 export function clearNote(before: Box, t: BoxWords): string | null {
   const n = popCount(before);
   if (n === 0) return null;
-  return n === 1 ? t.box.live.clearedOne : fill(t.box.live.cleared, { n });
+  return n === 1 ? t.box.live.clearedOne[popsIn(before)[0].shape] : fill(t.box.live.cleared, { n });
 }
 
 /** The size-down undo note's words, short, so a long drag never grows a wall of text: "18 pops came out". `removed` is lib/box
@@ -290,13 +297,13 @@ export function sizeDownNote(removed: readonly Pop[], t: BoxWords): string | nul
   return removed.length === 1 ? t.box.live.sizeDownNote.one : fill(t.box.live.sizeDownNote.many, { n: removed.length });
 }
 
-/** What #box-live says for it, a little fuller: "A box of 6 holds 6, so your newest 3 came out."; one pop is named ("… came out:
-    Lemon, Classic."). Null when nothing came out. */
+/** What #box-live says for it, a little fuller: "A box of 6 holds 6, so your newest 3 came out."; one pop is named, in its
+    shape's own sentence ("…, so your newest pop, a Lemon disc, came out."). Null when nothing came out. */
 export function sizeDownMessage(size: BoxSize, removed: readonly Pop[], t: BoxWords): string | null {
   if (removed.length === 0) return null;
   if (removed.length > 1) return fill(t.box.live.sizeDown, { size, n: removed.length });
   const [pop] = removed;
-  return fill(t.box.live.sizeDownOne, { size, flavour: flavourName(pop.flavour, t), pop: sizeWord(pop.size, 1, t) });
+  return fill(t.box.live.sizeDownOne[pop.shape], { size, flavour: flavourName(pop.flavour, t) });
 }
 
 /** After Undo, with the restored box: Clear and "Start over" say "Back as it was.", a size change "Back to a box of 12." */
@@ -359,7 +366,7 @@ export function stepBarDetail(step: Step, box: Box, locale: Locale): string | nu
 
 /**
  * The box summary that Copy, Send on Viber and WhatsApp send, and that "Your box" shows: greeting, size line, one line per flavour
- * in flavour-guide order with its pop sizes ("Raspberry: 1 Mini, 3 Classic"), the price line, a line saying some prices are samples
+ * in flavour-guide order with its pop shapes ("Raspberry: 3 cake pops, 1 disc"), the price line, a line saying some prices are samples
  * while any in the box is a stand-in, and blank date and collect-or-delivery lines. No-break spaces in flavour names become plain
  * spaces. Only a full box can be sent, so any other box has none (null); the price line is the box price.
  */

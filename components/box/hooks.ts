@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { flavourIds } from '@/dictionaries';
 import { popSrc } from '@/lib/box-art';
+import { shapeSrc } from '@/lib/shape-art';
 import { loadBox, SAVED_BOX_KEY, type RestoredBox, type StorageLike } from '@/lib/box-storage';
 import { copyText } from '@/lib/copy-text';
 import { viberChatUrl } from '@/lib/site';
@@ -114,7 +115,9 @@ export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (
   }, []);
 }
 
-/** The pop pictures, fetched while the section is near the screen, so the first tap never shows an empty hole (#26) */
+/** The pop pictures, fetched while the section is near the screen, so the first tap never shows an empty hole (#26); and the
+    menu's shape pictures with them (lazy in the page, as most of them sit in closed flavours), so a flavour opens on its lineup
+    already drawn */
 export function usePreloadPops(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const section = root.current?.closest('section');
@@ -122,7 +125,7 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
     const kept: HTMLImageElement[] = [];
     const load = () => {
       for (const id of flavourIds)
-        for (const src of popSrc[id]) {
+        for (const src of [...popSrc[id], ...Object.values(shapeSrc).map((shape) => shape[id])]) {
           const img = new Image();
           img.decoding = 'async';
           img.src = src;

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
 import { locales, ogLocale, otherLocale, type Locale, type PagePath } from './i18n';
-import { classicPrices, type PriceMode } from './prices';
+import { cakePopPrices, type PriceMode } from './prices';
 import { SITE_NAME } from './site';
 
 /** The link preview drawn by app/[locale]/og-image.jpg/route.tsx */
@@ -75,12 +75,12 @@ export function decimalPrice(cents: number): string {
 }
 
 /**
- * Each flavour MenuItem's Offer, its Classic price from the one price table (lib/prices.ts; Mini and Large stay out of the
- * JSON-LD), or null in hidden price mode, where the JSON-LD carries no prices at all. No box offers, AggregateOffer or priceRange: a box's price is a sum the builder works out, and nothing reads them.
+ * Each flavour MenuItem's Offer, its cake pop price from the one price table (lib/prices.ts; the disc and the cakesicle stay out
+ * of the JSON-LD), or null in hidden price mode, where the JSON-LD carries no prices at all. No box offers, AggregateOffer or priceRange: a box's price is a sum the builder works out, and nothing reads them.
  */
 export function flavourOffers(
   mode: PriceMode,
-  table: Record<FlavourId, { cents: number }> = classicPrices,
+  table: Record<FlavourId, { cents: number }> = cakePopPrices,
 ): Record<FlavourId, FlavourOffer> | null {
   if (mode === 'hidden') return null;
   return Object.fromEntries(
