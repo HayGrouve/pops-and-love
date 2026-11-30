@@ -85,7 +85,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await setSize(page, 12);
     await finishAll(page);
-    // what lifts with each pop shape: the box shows one look (#52), a Classic's, so every shape lifts with its shadow and lip
+    // what lifts with each pop shape: the box shows one look (#52), the same round pop, so every shape lifts with its shadow and lip
     const layers = ['box-fade-out', 'box-lift', 'box-rim-lift', 'box-shadow-lift'];
     for (const [i, shape] of popShapes.entries()) {
       // + and − in one task (the open flavour's): the pop is still dropping when it's taken out

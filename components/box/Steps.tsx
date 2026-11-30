@@ -259,14 +259,23 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
       {/* its name is the hidden text ("Raspberry, 3 in the box: 2 cake pops, 1 cakesicle", starting with the visible name); what
           shows is drawn for the eyes */}
-      <button type="button" className="box__flavourbtn" aria-expanded={open} aria-controls={panel} onClick={() => on.toggleFlavour(flavour)}>
+      <button
+        type="button"
+        className="box__flavourbtn"
+        aria-expanded={open}
+        aria-controls={panel}
+        data-none={total > 0 ? undefined : ''}
+        data-line={parts.length > 0 && !open ? '' : undefined}
+        onClick={() => on.toggleFlavour(flavour)}
+      >
         <span className="sr-only">{flavourButtonName(flavour, counts, t)}</span>
         <img className="box__ball" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
-        <span className="box__name" aria-hidden="true">
-          <span>{t.flavours.items[flavour].name}</span>
+        {/* aria-hidden on each, not on .box__name: on a phone .box__name is display: contents (box.css) */}
+        <span className="box__name">
+          <span aria-hidden="true">{t.flavours.items[flavour].name}</span>
           {/* each "count shape" whole, the dots drawn between them (box.css): a line never starts or ends with one */}
           {parts.length > 0 && !open && (
-            <small className="box__shapeline">
+            <small className="box__shapeline" aria-hidden="true">
               <span>
                 {parts.map((part) => (
                   <span key={part}>{part}</span>

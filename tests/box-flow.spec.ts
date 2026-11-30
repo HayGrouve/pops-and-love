@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
-import { boxSizes, changeSize, emptyBox, mixRest, popCounts, takeOutPop, type BoxSize } from '../lib/box';
+import { boxSizes, changeSize, emptyBox, mixRest, popCounts, takeOutPop, type Box, type BoxSize } from '../lib/box';
 import { boxArt, boxFiles, popSrc } from '../lib/box-art';
 import { shapeArt, shapeMetrics } from '../lib/shape-art';
 import {
@@ -170,62 +170,91 @@ test.describe('the lineup', () => {
           expect(column.right, flavour).toBeLessThanOrEqual(column.colRight + 0.5);
           if (i > 0) expect(column.left, `${flavour}: clear of the stepper beside it`).toBeGreaterThan(columns[i - 1].right);
           expect(Math.max(...column.cut), `${flavour}: nothing cut off`).toBeLessThanOrEqual(1);
-          // the − and + take the width: as near 44px as the column allows, the count keeping 20px; always 44px tall
+          // the − and + take the width: one width in all three columns, between 30 and 44px, always 44px tall, inside the column
           for (const b of column.buttons) {
-            expect(b.width, flavour).toBeCloseTo(Math.min(44, (column.width - 20) / 2), 0);
+            expect(Math.abs(b.width - columns[0].buttons[0].width), `${flavour}: one width`).toBeLessThanOrEqual(0.5);
+            expect(b.width, flavour).toBeGreaterThanOrEqual(30);
+            expect(b.width, flavour).toBeLessThanOrEqual(44);
             expect(b.height, flavour).toBeGreaterThanOrEqual(44);
+            expect(b.left, flavour).toBeGreaterThanOrEqual(column.colLeft - 0.5);
+            expect(b.right, flavour).toBeLessThanOrEqual(column.colRight + 0.5);
           }
         }
       }
     });
   }
 
-  for (const [locale, width] of [['bg', 360], ['en', 360], ['bg', 1280]] as const) {
+  const tens = Array.from({ length: 10 }, () => ['raspberry', disc('raspberry')] as const).flat();
+  /* the longest lines a box of 24 can make: two-digit counts of cake pops and discs in Raspberry with one cakesicle and one of each
+     in Blueberry; and Raspberry alone, 10 cake pops, 10 discs and 4 cakesicles */
+  const longLines = [
+    boxOf(24, ...tens, cakesicle('raspberry'), 'blueberry', disc('blueberry'), cakesicle('blueberry')),
+    boxOf(24, ...tens, ...Array.from({ length: 4 }, () => cakesicle('raspberry'))),
+  ];
+  for (const [locale, width] of [['bg', 320], ['bg', 360], ['en', 360], ['bg', 1280]] as const) {
     test(
       `${locale} at ${width}px: a closed line keeps each “count shape” whole, never starts or ends with a dot, and takes two lines at most`,
       { tag: width > 900 ? '@desktop' : [] },
       async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
-        // the longest words: two-digit counts of cake pops and discs in Raspberry with a cakesicle, one of each in Blueberry
-        const box = boxOf(
-          24,
-          ...Array.from({ length: 10 }, () => ['raspberry', disc('raspberry')] as const).flat(),
-          cakesicle('raspberry'),
-          'blueberry',
-          disc('blueberry'),
-          cakesicle('blueberry'),
-        );
-        await savedBeforeLoad(page, box);
-        await openBox(page, locale);
-        await expect(section(page).locator('.box__note--restored')).toBeVisible();
-        await flavourButton(page, 'lemon').click();
-        const counts = popCounts(box);
-        for (const flavour of ['raspberry', 'blueberry'] as const) {
-          const parts = await flavourButton(page, flavour)
-            .locator('.box__shapeline')
-            .evaluate((small) => {
-              const line = small.getBoundingClientRect();
-              return [...small.querySelectorAll(':scope > span > span')].map((part) => {
-                const r = part.getBoundingClientRect();
-                const rects = part.getClientRects().length;
-                const text = part.textContent;
-                return { text, top: Math.round(r.top), left: r.left, right: r.right, rects, start: line.left, end: line.right };
-              });
-            });
-          expect(parts.map((part) => part.text)).toEqual(shapeCountParts(counts[flavour], words(locale)));
-          expect(new Set(parts.map((part) => part.top)).size, `${flavour}: lines`).toBeLessThanOrEqual(2);
-          parts.forEach((part, i) => {
-            expect(part.rects, `${part.text}: whole`).toBe(1);
-            expect(part.right, `${part.text}: inside its line`).toBeLessThanOrEqual(part.end + 0.5);
-            // each part's dot is drawn before it, in the --sep it starts with: a part that starts a line has its dot left of the
-            // line, clipped away; any other part's dot is in view, after the part before it on the same line
-            const first = i === 0 || parts[i - 1].top !== part.top;
-            if (first) expect(part.left, `${part.text}: no dot at the line's start`).toBeLessThan(part.start - 4);
-            else expect(part.left, `${part.text}: its dot in view`).toBeGreaterThanOrEqual(part.start);
-          });
-        }
+        for (const box of longLines) await checkLines(page, locale, box);
       },
     );
+  }
+
+  /** Opens the page on `box` (saved before it loads) and checks every closed line in it */
+  async function checkLines(page: Page, locale: Locale, box: Box) {
+    await savedBeforeLoad(page, box);
+    await openBox(page, locale);
+    await expect(section(page).locator('.box__note--restored')).toBeVisible();
+    await flavourButton(page, 'lemon').click();
+    const counts = popCounts(box);
+    for (const flavour of flavourIds.filter((id) => counts[id].cakepop + counts[id].disc + counts[id].cakesicle > 0)) {
+      const parts = await flavourButton(page, flavour)
+        .locator('.box__shapeline')
+        .evaluate((small) => {
+          const line = small.getBoundingClientRect();
+          return [...small.querySelectorAll(':scope > span > span')].map((part) => {
+            const r = part.getBoundingClientRect();
+            const rects = part.getClientRects().length;
+            const text = part.textContent;
+            return { text, top: Math.round(r.top), left: r.left, right: r.right, rects, start: line.left, end: line.right };
+          });
+        });
+      expect(parts.map((part) => part.text)).toEqual(shapeCountParts(counts[flavour], words(locale)));
+      expect(new Set(parts.map((part) => part.top)).size, `${flavour}: lines`).toBeLessThanOrEqual(2);
+      parts.forEach((part, i) => {
+        expect(part.rects, `${part.text}: whole`).toBe(1);
+        expect(part.right, `${part.text}: inside its line`).toBeLessThanOrEqual(part.end + 0.5);
+        // each part's dot is drawn before it, in the --sep it starts with: a part that starts a line has its dot left of the
+        // line, clipped away; any other part's dot is in view, after the part before it on the same line
+        const first = i === 0 || parts[i - 1].top !== part.top;
+        if (first) expect(part.left, `${part.text}: no dot at the line's start`).toBeLessThan(part.start - 4);
+        else expect(part.left, `${part.text}: its dot in view`).toBeGreaterThanOrEqual(part.start);
+      });
+    }
+  }
+
+  for (const [locale, width] of [['bg', 320], ['bg', 360]] as const) {
+    test(`${locale} at ${width}px: a flavour's name takes the total's room when it has none, and stays clear of the chevron`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openBox(page, locale);
+      await flavourButton(page, 'lemon').click();
+      const t = words(locale);
+      for (const flavour of flavourIds) {
+        const { name, chevron, fontSize } = await flavourButton(page, flavour).evaluate((button) => {
+          const text = button.querySelector('.box__name > span')!;
+          const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+          return { name: rect(text), chevron: rect(button.querySelector('.box__chev')!), fontSize: parseFloat(getComputedStyle(text).fontSize) };
+        });
+        // „Ягода със сметана“, the longest: one line at 360px, two at most at 320px
+        const lines = Math.round(name.height / (fontSize * 1.05));
+        expect(lines, `${t.flavours.items[flavour].name}`).toBeLessThanOrEqual(width >= 360 ? 1 : 2);
+        expect(name.right, `${t.flavours.items[flavour].name}: clear of the chevron`).toBeLessThanOrEqual(chevron.left - 6);
+      }
+    });
   }
 
   for (const width of [320, 360, 1280]) {
@@ -250,8 +279,10 @@ test.describe('the lineup', () => {
           expect(Math.abs(scales[i] - scales[0]) / scales[0]).toBeLessThan(0.01);
           expect(Math.abs(seg.pic.bottom - segs[0].pic.bottom), 'one baseline').toBeLessThanOrEqual(0.5);
           // beside, not stacked: the name to the right of the picture, level with it
+          // (#51 item 2: 6 to 8px at 380px and under; 4px at 340px and under, where the room is shortest)
           const gap = seg.name.left - seg.pic.right;
-          if (width <= 380) {
+          if (width <= 340) expect(Math.abs(gap - 4)).toBeLessThanOrEqual(0.5);
+          else if (width <= 380) {
             expect(gap).toBeGreaterThanOrEqual(6);
             expect(gap).toBeLessThanOrEqual(8);
           } else expect(gap).toBeGreaterThanOrEqual(4);
@@ -696,7 +727,7 @@ test.describe('the picture', { tag: '@desktop' }, () => {
   }
 });
 
-/* A Classic's lip hides the edge of its pop. At phone size the picture's percentages land on fractions of a device pixel and a
+/* A hole's lip hides the edge of its pop. At phone size the picture's percentages land on fractions of a device pixel and a
    resampled pop's edge spreads, so nothing but a clip on the pop itself can keep its colour inside the lip: look for raspberry red
    in a ring just outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes. */
 test.describe('the picture on a phone', { tag: '@desktop' }, () => {

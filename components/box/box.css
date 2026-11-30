@@ -138,18 +138,23 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__flavours{border-top:1px solid var(--hairline)}
 .box__flavour{border-bottom:1px solid var(--hairline)}
 .box__flavour.is-open{background:var(--surface-1);box-shadow:inset 3px 0 0 var(--accent)}
-.box__flavourbtn{--colgap:14px;display:grid;grid-template-columns:auto minmax(0,1fr) var(--stepper);align-items:center;column-gap:var(--colgap);width:100%;min-height:64px;padding:6px 12px;border-radius:var(--radius)}
+.box__flavourbtn{--colgap:14px;--total-clear:22px;--chev-clear:40px;display:grid;grid-template-columns:auto minmax(0,1fr) var(--stepper);align-content:center;align-items:center;column-gap:var(--colgap);width:100%;min-height:64px;padding:6px 12px;border-radius:var(--radius)}
 .box__flavourbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .box__flavour:not(.is-open) .box__flavourbtn:hover{background:rgba(244,230,223,.05)}
 .box__ball{width:50px;height:50px;filter:drop-shadow(0 5px 6px rgba(5,1,3,.55))}
 .box__name > span{display:block;font:700 clamp(21px,1.6 * var(--u),24px)/1.05 var(--label)}
+/* the name runs on into the last column, as far as the closed line does: to --total-clear short of that column's middle, where the
+   total is centred (half a two-digit total, about 10px, and 12px of air); with none of the flavour in the box (no total), to
+   --chev-clear short of the column's end (the chevron, its 12px margin and 8px of air). So "Ягода със сметана" takes one line
+   at 360px and two at 320px. */
+.box__name > span{margin-right:calc(var(--total-clear) - var(--colgap) - var(--stepper) / 2)}
+.box__flavourbtn[data-none] .box__name > span{margin-right:calc(var(--chev-clear) - var(--colgap) - var(--stepper))}
 .box__name > small{display:block;margin-top:4px;color:var(--muted);font-size:15px;line-height:1.2}
 /* the closed line (#51 item 4): each "count shape" whole, the dots drawn between them, never at a line's start or end. Each part
    carries its dot before it, in a gap of --sep; the parts are pulled --sep to the left and the line clips them, so the dot of a part
-   that starts a line is out of sight. It runs on under the total's column, so even three long parts in bg take two lines at most,
-   and stops --total-clear short of that column's middle, where the total is centred: half a two-digit total (about 10px) and 12px
-   of air. */
-.box__shapeline{--sep:1em;--total-clear:22px;overflow:hidden;margin-right:calc(var(--total-clear) - var(--colgap) - var(--stepper) / 2)}
+   that starts a line is out of sight. On wide screens it runs on under the total's column as the name does; on a phone it has a
+   row of its own under the name and the total, to the button's edge (below), so even three long parts in bg take two lines. */
+.box__shapeline{--sep:1em;overflow:hidden;margin-right:calc(var(--total-clear) - var(--colgap) - var(--stepper) / 2)}
 .box__shapeline > span{display:flex;flex-wrap:wrap;margin-left:calc(-1 * var(--sep))}
 .box__shapeline > span > span{position:relative;padding-left:var(--sep);white-space:nowrap}
 .box__shapeline > span > span::before{content:"·";position:absolute;left:0;width:var(--sep);text-align:center}
@@ -165,7 +170,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
    - Each stepper sits at the foot of its column, so the three line up whatever wraps above them (a long name or price, "sample
      price" on its own line under a stand-in's price).
    - A stepper is as wide as its column, up to 112px: its count keeps 20px (two digits), and the − and + share the rest, up to 44px
-     each (36px at 360px wide, 31px at 320px). */
+     each (41px at 390px wide, 36px at 360px; at 340px and under the count keeps 16px, 34px each at 320px). */
 .box__shapes{--k:6.6px;--gap:6px;--stand:calc((var(--tallest) + 1.4) * var(--k));position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--gap);padding:0 12px 14px}
 .box__shapes[hidden]{display:none}
 .box__shapes::before{content:"";position:absolute;top:var(--stand);right:12px;left:12px;height:1px;background:var(--hairline)} /* the stands' baseline, one line under all three */
@@ -302,7 +307,15 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__tallytext{white-space:nowrap;font-size:20px}
   .box__tallytext b{font-size:30px}
   .box__flavourbtn{--colgap:12px;min-height:60px;padding-inline:10px}
-  .box__ball{width:44px;height:44px}
+  /* a phone's flavour row: the ball beside two rows, the name with the total and the chevron level with it, then the closed line
+     on its own across the rest of the row (.box__name's two children placed in the button's grid) */
+  .box__flavourbtn{grid-template-areas:"ball name end"}
+  .box__flavourbtn[data-line]{grid-template-areas:"ball name end" "ball line line"}
+  .box__ball{grid-area:ball;width:44px;height:44px}
+  .box__name{display:contents}
+  .box__name > span{grid-area:name}
+  .box__name > .box__shapeline{grid-area:line;margin-right:0}
+  .box__total,.box__chev{grid-area:end}
   .box__name > span{font-size:20px}
   .box__name > small{font-size:14px}
   /* a touch smaller on a phone (a cake pop's head about 24px), so at 360×740 the first screen holds the open flavour's shapes and
@@ -325,9 +338,15 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__segface{gap:7px;padding-inline:4px;font-size:14px}
 }
 @media (max-width:340px){
-  /* and smaller again on the narrowest phones, 6px clear, so „Близалка“ stays inside its frame at 320px */
-  .box__fillshape{--k:3.2px}
-  .box__segface{gap:6px;padding-inline:3px;font-size:13px}
+  .box__name > small{font-size:13px}
+  /* the lineup's columns closer, and the count down to 16px, so the − and + keep 34px each at 320px */
+  .box__shapes{--gap:4px}
+  .box__shape .box__n{width:max(16px,100% - 88px)}
+  /* the "Fill and mix with" pictures smaller again and 4px from their names, so „Близалка“ keeps clear of its frame at 320px; the
+     tools' words a size smaller to match */
+  .box__fillshape{--k:3px}
+  .box__segface{gap:4px;padding-inline:3px;font-size:13px}
+  .box__shortcuts .box__ghost{gap:4px;padding-inline:4px;font-size:13px}
 }
 
 /* Motion (#30, #27 item 17; components/box/motion.ts). Crisp taps that never wait on it, and one longer moment, the box moving from
