@@ -322,6 +322,16 @@ export interface BoxCopy {
     /** 2 s after Send on Viber, still on the page: with the other order channels named, and with none left */
     didntOpen: { others: string; alone: string };
   };
+  /** "Your box": the order laid out like a receipt (box-text boxOrder), and the message under it */
+  order: {
+    title: string;
+    total: string;
+    vatIncluded: string;
+    /** Under the total: what the message leaves for the visitor to fill in */
+    blanks: string;
+    /** The disclosure that shows the message itself, word for word */
+    message: string;
+  };
   /** The box summary (#24), line by line; `date` and `delivery` end with a space, left blank to fill in */
   summary: {
     greeting: string;

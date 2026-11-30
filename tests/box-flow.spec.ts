@@ -9,6 +9,7 @@ import {
   boxFullMessage,
   boxFullNote,
   boxLabel,
+  boxOrder,
   boxSummary,
   clearNote,
   didntOpenNote,
@@ -808,6 +809,18 @@ test.describe('"Your box"', () => {
       // every pop a cake pop: no sample marker
       await expect(section(page).locator('.box__done .box__samplemark')).toHaveCount(0);
       expect(await section(page).locator('.box__summary').textContent()).toBe(summary);
+      // the order as a receipt: a row per flavour with its sum, then the total; the message itself folded under it
+      const order = boxOrder(box, t, locale)!;
+      const rows = section(page).locator('.box__orderline');
+      await expect(rows).toHaveCount(order.lines.length);
+      for (const [i, line] of order.lines.entries()) {
+        await expect(rows.nth(i).locator('.box__ordername')).toHaveText(line.name);
+        await expect(rows.nth(i).locator('.box__orderprice')).toHaveText(line.price);
+      }
+      await expect(section(page).locator('.box__ordertotal b')).toHaveText(order.total);
+      await expect(section(page).locator('.box__summary')).toBeHidden();
+      await section(page).getByText(t.box.order.message).click();
+      await expect(section(page).locator('.box__summary')).toBeVisible();
       await expect(section(page).getByRole('link', { name: t.box.finish.whatsapp })).toHaveAttribute('href', whatsappUrl(summary));
       await expect(section(page).getByRole('link', { name: new RegExp(`^${t.box.finish.call}`) })).toHaveAttribute('href', telUrl());
       await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeVisible();
