@@ -36,6 +36,47 @@ function rememberCraftOpened() {
     sessionStorage.setItem(CRAFT_OPENED_KEY, '1');
   } catch {}
 }
+/** Keeps where the page is in its history entry as it is left, for a reload, back or forward (craft, below) */
+function keepCraftPlace(signal: AbortSignal, before?: () => void) {
+  addEventListener(
+    'pagehide',
+    () => {
+      before?.();
+      try {
+        history.replaceState({ ...(history.state ?? {}), craftY: Math.round(scrollY), craftW: innerWidth }, '');
+      } catch {}
+    },
+    { signal },
+  );
+}
+/** The place keepCraftPlace kept, on a reload, back or forward in a window of the same width; else null */
+function craftKeptY(afresh: boolean): number | null {
+  const state = (history.state ?? {}) as { craftY?: number; craftW?: number };
+  return !afresh && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
+}
+/** The pop seen open before this visit: no lid and no pin, but a reload, back or forward still lands exactly where the page was
+    left (a browser may have saved its own position while the pin was still there), at once, as it finishes loading, a moment
+    later and once its fonts are in, unless the visitor has moved it meanwhile */
+function craftUnpinned(afresh: boolean): Cleanup {
+  const ac = new AbortController();
+  keepCraftPlace(ac.signal);
+  const kept = craftKeptY(afresh);
+  if (kept !== null) {
+    const on = { passive: true, once: true, signal: ac.signal };
+    let moved = false;
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) addEventListener(type, () => (moved = true), on);
+    const land = () => requestAnimationFrame(() => !moved && !ac.signal.aborted && scrollTo({ top: kept, behavior: 'instant' }));
+    const later = () => {
+      land();
+      window.setTimeout(land, 300);
+    };
+    land();
+    if (document.readyState === 'complete') later();
+    else addEventListener('load', later, on);
+    document.fonts?.ready.then(land);
+  }
+  return () => ac.abort();
+}
 
 /* Scroll reveal. Everything is visible by default. A block is hidden only while it is still fully below the fold and about
    to scroll in, rises once it is inside, and a timer shows it anyway if that never happens. Anything on screen is left alone. */
@@ -782,7 +823,9 @@ function craft(): Cleanup | void {
   if (!fig || !open || !parts || !last || !section || !heading || !stage || !runway || !srcset || still.matches) return;
   if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
   if (!CSS.supports('clip-path', 'inset(1px 2px 3px 4px round 5px 0 0 5px)') || !CSS.supports('opacity', 'clamp(0, 1 / 2, 1)')) return;
-  if (craftOpenedBefore()) return; // seen open once this visit: as served
+  const visit = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? 'navigate';
+  const afresh = visit === 'navigate' || visit === 'prerender';
+  if (craftOpenedBefore()) return craftUnpinned(afresh); // seen open once this visit: as served
 
   const VISIBLE = 0.55; // how much of the ball's height is on screen when --p leaves 0
   const TOP = 0.12; // the least the top label is from the screen's top edge when --p reaches 1, in the screen's height
@@ -1095,11 +1138,8 @@ function craft(): Cleanup | void {
   // The kind of navigation tells the two apart (a distance from the section would not: a slow page moves a long way as its
   // fonts come in).
   const hashed = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  const visit = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? 'navigate';
-  const afresh = visit === 'navigate' || visit === 'prerender';
   const later = (el: HTMLElement) => el === section || !!(section.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-  const state = (history.state ?? {}) as { craftY?: number; craftW?: number };
-  const keptY = !afresh && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
+  const keptY = craftKeptY(afresh);
   const target = afresh && hashed && later(hashed) ? () => landing(hashed) : keptY !== null ? () => keptY : null;
   measure(false);
   if (target && section.classList.contains('craft--pin')) scrollTo({ top: target(), behavior: 'instant' });
@@ -1132,17 +1172,11 @@ function craft(): Cleanup | void {
     const after = () => new Promise<void>((resolve) => window.setTimeout(() => land().then(resolve), 300));
     Promise.all([loaded.then(after), (document.fonts?.ready ?? Promise.resolve()).then(land)]).then(() => watching.abort());
   }
-  // where the page is, kept in its history entry as it is left (for a reload, back or forward: see above)
-  addEventListener(
-    'pagehide',
-    () => {
-      if (opened) stop(); // the next page view starts unpinned (above): where the page is, without the stretch
-      try {
-        history.replaceState({ ...(history.state ?? {}), craftY: Math.round(scrollY), craftW: innerWidth }, '');
-      } catch {}
-    },
-    { signal: run.signal },
-  );
+  // where the page is, kept in its history entry as it is left (for a reload, back or forward: see above), for the whole page
+  // view, the scrub given up or not. Opened, the next page view starts unpinned (craftUnpinned): the pin lets go first, so the
+  // place kept is the page without the stretch.
+  const life = new AbortController();
+  keepCraftPlace(life.signal, () => opened && stop());
   addEventListener('scroll', track, { passive: true, signal: run.signal });
   addEventListener('scroll', letGo, { passive: true, signal: run.signal });
   // the window's size decides the pin and its place even while the figure is far off (watch() takes over near it)
@@ -1162,7 +1196,10 @@ function craft(): Cleanup | void {
   if (close || document.readyState === 'complete') ahead.observe(fig);
   else addEventListener('load', () => ahead.observe(fig), { once: true, signal: run.signal });
   still.addEventListener('change', () => still.matches && stop(), { signal: run.signal });
-  return stop;
+  return () => {
+    stop();
+    life.abort();
+  };
 }
 
 /* Hero: the bouquet drifts a few pixels against the pointer, eased a little each frame, and the loop stops once it has settled.

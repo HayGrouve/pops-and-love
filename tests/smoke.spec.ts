@@ -1411,10 +1411,12 @@ test('a new window part of the way through the pinned stretch keeps the visitor 
     await hydrated(page);
     await craftAt(page, 1);
     await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000');
-    await toCraft(page); // the landing: the pop open, part of the way through the stretch
-    await expect.poll(() => craftP(page)).toBe('1.0000');
-    // back a little, to the middle of the opening: well inside the stretch
-    await page.evaluate(() => scrollBy(0, -0.25 * innerHeight));
+    // a little short of the landing, in one move: the middle of the opening, well inside the stretch (the pop never yet open,
+    // which would keep it open for the visit)
+    await page.locator('#craft').evaluate((el) => {
+      el.scrollIntoView();
+      scrollBy(0, -0.25 * innerHeight);
+    });
     const before = await craftRest(page);
     expect(before).toBeGreaterThan(0.2);
     expect(before).toBeLessThan(0.95);
