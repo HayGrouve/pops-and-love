@@ -54,6 +54,9 @@ export function ShapePic({ shape, flavour }: { shape: PopShape; flavour: Flavour
   return (
     <img
       className="box__shapepic"
+      // a flavour's lineup waits until it is near the screen (hooks.ts usePreloadPops fetches them all as the section nears); the
+      // neutral set, on the shape choice that is always shown, comes at once. Before src, so the browser knows before it fetches.
+      loading={flavour === 'neutral' ? undefined : 'lazy'}
       src={src}
       width={width}
       height={height}
@@ -238,12 +241,11 @@ interface ShortcutsProps {
  * The box's tools (#25, #27 item 5). First the pop shape they fill and mix with, the cake pop unless changed, shown and chosen in one
  * small row of three (native radios, so arrows move the choice and a screen reader says "Cake pop, 1 of 3"), each its shape's
  * picture in the neutral coating (no flavour is chosen there) beside its name, the three pictures to one scale on one baseline
- * (#51 item 2). Under it, on the same
- * three columns: "Fill with…", "Mix evenly" and "Clear", each a framed button with its icon and its word, named by its word (Mix by
- * its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure: its chooser, labelled with the count
- * and the pop shape ("Fill the last 5 with cake pops"), follows it in the reading and Tab order, and the stylesheet shows it under the
- * row. Escape, on the chooser or its button, closes it. Clear empties the box, so Clear has nothing left to do; its place becomes
- * Undo, the same button (focus stays put), until the box changes again.
+ * (#51 item 2). Under it, on the same three columns: "Fill with…", "Mix evenly" and "Clear", each a framed button with its icon and
+ * its word, named by its word (Mix by its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure:
+ * its chooser, labelled with the count and the pop shape ("Fill the last 5 with cake pops"), follows it in the reading and Tab
+ * order, and the stylesheet shows it under the row. Escape, on the chooser or its button, closes it. Clear empties the box, so Clear
+ * has nothing left to do; its place becomes Undo, the same button (focus stays put), until the box changes again.
  */
 export function Shortcuts(props: ShortcutsProps) {
   const { box, t, active, open, shape, onShape, canUndo, onToggle, onClose, onFill, onMix, onClear, onUndo, fillRef, clearRef } = props;

@@ -891,6 +891,22 @@ test.describe('images', { tag: '@desktop' }, () => {
   });
 });
 
+/* The lineups' pictures are lazy (most sit in closed flavours), and fetched as the section nears with the box pops; the shape
+   choice's are not. (How far ahead a browser starts a lazy picture depends on its connection, so the attribute is what is checked.) */
+test.describe('shape pictures', { tag: '@desktop' }, () => {
+  test('a flavour’s lineup is lazy and the shape choice’s pictures are not; all 18 are fetched once the section is near', async ({ page }) => {
+    const asked = new Set<string>();
+    page.on('request', (request) => asked.add(new URL(request.url()).pathname));
+    await openBox(page, 'en');
+    await expect(section(page).locator('.box__shapes .box__shapepic')).toHaveCount(18);
+    expect(await section(page).locator('.box__shapes .box__shapepic:not([loading="lazy"])').count()).toBe(0);
+    expect(await section(page).locator('.box__fillshape .box__shapepic[loading]').count()).toBe(0);
+    await section(page).scrollIntoViewIfNeeded();
+    const lineups = flavourIds.flatMap((id) => popShapes.map((shape) => shapeArt(shape, id).src));
+    await expect.poll(() => lineups.filter((src) => !asked.has(src)).length).toBe(0);
+  });
+});
+
 test.describe('phone strip', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
