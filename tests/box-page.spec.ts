@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
 import { didntOpenNote, priceNoteText } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
-import { classicPrices, prices } from '../lib/prices';
+import { cakePopPrices, prices } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '../lib/site';
 import { live, openBox, section, toDone } from './box-helpers';
@@ -29,7 +29,7 @@ async function texts(page: Page, selector: string) {
 const copy = {
   en: {
     how: [
-      ['Fill your box', 'Choose 6 to 24 cake pops in any mix of flavours and sizes. You see the price as you go.'],
+      ['Fill your box', 'Choose 6 to 24 pops in any mix of flavours and shapes. You see the price as you go.'],
       ['Send it to us', 'In one message, with your date. Order at least 5 days ahead.'],
       ['Collect or have it delivered', 'Fresh on the day, boxed and ready to give. Delivery is extra, priced when you order.'],
     ],
@@ -44,11 +44,11 @@ const copy = {
     messages:
       'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
     popsBox:
-      'Your box while you put it together: its size and the flavour and size of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
+      'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
   },
   bg: {
     how: [
-      ['Напълни кутията', 'Избери от 6 до 24 кейк попс с каквито искаш вкусове и размери. Цената виждаш, докато избираш.'],
+      ['Напълни кутията', 'Избери от 6 до 24 броя с каквито искаш вкусове и форми. Цената виждаш, докато избираш.'],
       ['Изпрати ни я', 'С едно съобщение, заедно с датата. Поръчай поне 5 дни предварително.'],
       ['Вземи на място или с доставка', 'Приготвяме ги в самия ден – в кутия и готови за подарък. Доставката се доплаща.'],
     ],
@@ -63,7 +63,7 @@ const copy = {
     messages:
       'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената, датата и как искаш да получиш поръчката. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
     popsBox:
-      'Кутията ти, докато я подреждаш – размерът ѝ и вкусът и размерът на всеки кейк поп в нея. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
+      'Кутията ти, докато я подреждаш – размерът ѝ и вкусът и формата на всичко в нея. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
   },
 } as const;
 
@@ -138,7 +138,7 @@ for (const locale of locales) {
       const note = priceNoteText(prices.confirmed ? 'live' : 'sample', t)!;
       await expect(section(page).locator('.box__pricenote')).toHaveText(note);
       if (!prices.confirmed) await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
-      // the empty box of 6's Classic range: 6 × €2.50 to 6 × €2.90
+      // the empty box of 6's cake pop range: 6 × €2.50 to 6 × €2.90
       await expect(section(page)).toContainText(locale === 'en' ? '€15.00–17.40' : '15,00–17,40\u00a0€');
       // everywhere else on the page, hidden text included: no money
       const outside = await page.evaluate(() => {
@@ -227,7 +227,7 @@ for (const locale of locales) {
       items.forEach((item: { '@id': string; offers: unknown }, i: number) => {
         const id = flavourIds[i];
         expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));
-        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(classicPrices[id].cents), priceCurrency: 'EUR' });
+        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(cakePopPrices[id].cents), priceCurrency: 'EUR' });
       });
       // without the offers and the descriptions, it is exactly the golden flag-off JSON-LD: ids, names, images, the menu's url
       const golden = JSON.parse(readFileSync(`${__dirname}/box-flag-off.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8'));

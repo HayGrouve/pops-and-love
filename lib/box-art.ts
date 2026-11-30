@@ -26,7 +26,10 @@
    size. A Large is a whisker narrower than the pitch, so two side by side don't touch. */
 import type { FlavourId } from '@/dictionaries';
 import type { BoxSize } from '@/lib/box';
-import type { PopSize } from '@/lib/pop-size';
+
+/** The pictures' three pop sizes, from before the pop shapes (#58). Every pop shape draws as a Classic for now: the box shows one
+    look (#52), and these layers go when it lands. */
+export type ArtSize = 'mini' | 'classic' | 'large';
 
 /** One layer image: its file, its side (px of the picture), and whether it takes its pop's slotScale too (its edge is the ball's) */
 export interface PopLayer {
@@ -73,7 +76,7 @@ export interface BoxArt {
   /** Each slot's speckle variant (popVariant) */
   variant: readonly (0 | 1 | 2 | 3 | 4)[];
   /** Per pop size, how a pop of it is drawn */
-  pops: Readonly<Record<PopSize, PopArt>>;
+  pops: Readonly<Record<ArtSize, PopArt>>;
   /** The empty box picture */
   picture: string;
 }

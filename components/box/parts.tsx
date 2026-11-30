@@ -14,12 +14,12 @@ import {
   type BoxSize,
   type Step,
 } from '@/lib/box';
-import { popSizes, type PopSize } from '@/lib/pop-size';
+import { popShapes, type PopShape } from '@/lib/pop-shape';
 import { popSrc } from '@/lib/box-art';
 import {
   boxFullNote,
   fillLastLabel,
-  popSizeName,
+  popShapeName,
   sampleMark,
   sizeName,
   sizeUpButton,
@@ -193,9 +193,9 @@ interface ShortcutsProps {
   /** What of the fill step is active now (lib/box activeControls), worked out once by StepFill */
   active: ActiveControls;
   open: boolean;
-  /** The pop size Fill and Mix use, and its choice */
-  size: PopSize;
-  onSize: (size: PopSize) => void;
+  /** The pop shape Fill and Mix use, and its choice */
+  shape: PopShape;
+  onShape: (shape: PopShape) => void;
   /** The box was just cleared: the bin's place holds Undo until the box changes again */
   canUndo: boolean;
   onToggle: () => void;
@@ -209,16 +209,16 @@ interface ShortcutsProps {
 }
 
 /**
- * The box's tools (#25, #27 item 5). First the pop size they fill and mix with, Classic unless changed, shown and chosen in one
- * small row of three (native radios, so arrows move the choice and a screen reader says "Classic, 2 of 3"). Under it, on the same
+ * The box's tools (#25, #27 item 5). First the pop shape they fill and mix with, the cake pop unless changed, shown and chosen in one
+ * small row of three (native radios, so arrows move the choice and a screen reader says "Cake pop, 1 of 3"). Under it, on the same
  * three columns: "Fill with…", "Mix evenly" and "Clear", each a framed button with its icon and its word, named by its word (Mix by
  * its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure: its chooser, labelled with the count
- * and the pop size ("Fill the last 5 with Classic"), follows it in the reading and Tab order, and the stylesheet shows it under the
+ * and the pop shape ("Fill the last 5 with cake pops"), follows it in the reading and Tab order, and the stylesheet shows it under the
  * row. Escape, on the chooser or its button, closes it. Clear empties the box, so Clear has nothing left to do; its place becomes
  * Undo, the same button (focus stays put), until the box changes again.
  */
 export function Shortcuts(props: ShortcutsProps) {
-  const { box, t, active, open, size, onSize, canUndo, onToggle, onClose, onFill, onMix, onClear, onUndo, fillRef, clearRef } = props;
+  const { box, t, active, open, shape, onShape, canUndo, onToggle, onClose, onFill, onMix, onClear, onUndo, fillRef, clearRef } = props;
   const shown = open && active.fillRest;
   const escape = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && shown) {
@@ -230,18 +230,18 @@ export function Shortcuts(props: ShortcutsProps) {
   return (
     <>
       <fieldset className="box__fillsize">
-        <legend>{t.box.shortcuts.size}</legend>
+        <legend>{t.box.shortcuts.shape}</legend>
         <div className="box__segs">
-          {popSizes.map((option) => (
+          {popShapes.map((option) => (
             <label key={option} className="box__seg">
               <input
                 type="radio"
-                name="box-shortcut-size"
+                name="box-shortcut-shape"
                 value={option}
-                checked={size === option}
-                onChange={() => onSize(option)}
+                checked={shape === option}
+                onChange={() => onShape(option)}
               />
-              <span>{popSizeName(option, t)}</span>
+              <span>{popShapeName(option, t)}</span>
             </label>
           ))}
         </div>
@@ -261,7 +261,7 @@ export function Shortcuts(props: ShortcutsProps) {
           <Icon name="chevron-down" />
         </button>
         <div className="box__chooser" id="box-chooser" role="group" aria-labelledby="box-chooser-label" hidden={!shown} onKeyDown={escape}>
-          <span id="box-chooser-label">{fillLastLabel(box, size, t)}</span>
+          <span id="box-chooser-label">{fillLastLabel(box, shape, t)}</span>
           {flavourIds.map((flavour) => (
             <button
               key={flavour}

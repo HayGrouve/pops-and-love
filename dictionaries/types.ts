@@ -6,7 +6,7 @@
  * Headings that break onto set lines are arrays of lines; the last line of a heading is the italic phrase that lands it.
  */
 
-import type { PopSize } from '@/lib/pop-size';
+import type { PopShape } from '@/lib/pop-shape';
 import type { OrderChannelId } from '@/lib/site';
 
 export const flavourIds = ['raspberry', 'blueberry', 'caramel', 'strawberry', 'vanilla', 'lemon'] as const;
@@ -172,14 +172,16 @@ export interface StatusCopy {
 /**
  * Create your box: the section's words (#25, #27, #23, #24, #29 and the build spec #33). Strings with {placeholders} are templates
  * that lib/box-text.ts fills: {size} a box size, {count} and {n} numbers, {price} money from Intl.NumberFormat, {flavour} a flavour
- * name from `flavours.items`. Each placeholder appears in the string where the sentence needs it.
+ * name from `flavours.items`, {shape} a pop shape's word from `popShapes`. Each placeholder appears in the string where the sentence
+ * needs it. Bulgarian names each shape with its noun (кейк поп m, близалка f, ескимо n), so a template that also has a word agreeing
+ * with one pop is a per-shape record (`Record<PopShape, string>`); English has the same record, so the type stays shared.
  */
 export interface BoxCopy {
   /** The box size in words, the slider's value and the box picture's label before the colon: "Box of {size}" */
   sizeName: string;
-  /** The tally while the box is empty (spec ruling 7): the range of an all-Classic box, "{price} in Classic" ("€15.00–17.40 in
-      Classic"); the slider above already names the size */
-  inClassic: string;
+  /** The tally while the box is empty (spec ruling 7, #53): the cake pop range, "{price} with {shape}" ("€15.00–17.40 with cake
+      pops"), {shape} the cake pop's `many` word; the slider above already names the size */
+  inShape: string;
   /** The box size slider's label */
   sizeLabel: string;
   /** Before hydration and without scripts: what a box holds, in a sentence */
@@ -193,14 +195,14 @@ export interface BoxCopy {
   /** The price note in live price mode: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
   priceNote: { vat: string; noVat: string };
   /**
-   * The pop sizes' words. `label` names a size on its own (a size row, the shortcuts' size choice): "Mini", "Голям". `one` and
-   * `many` are the words in a sentence and after a number, for one pop and for several: en keeps them as names ("1 Large",
-   * "2 Large"); bg agrees in number and writes them in lower case („1 голям“, „2 големи“).
+   * The pop shapes' words (#54). `label` names a shape on its own (a shape row, the shortcuts' shape choice): "Cake pop", „Близалка“.
+   * `one` and `many` are the words in a sentence and after a number, for one pop and for several, in lower case: "1 disc",
+   * "2 discs"; „1 близалка“, „2 близалки“, „2 кейк попс“. Every count is written in digits, and 1 takes `one`, any other `many`.
    */
-  popSizes: Record<PopSize, { label: string; one: string; many: string }>;
-  /** A flavour and what of it is in the box, in the box summary and the picture's label: "{flavour}: {sizes}", the sizes one
-      sizeCount each, joined by ", " ("Raspberry: 1 Mini, 3 Classic") */
-  flavourSizes: string;
+  popShapes: Record<PopShape, { label: string; one: string; many: string }>;
+  /** A flavour and what of it is in the box, in the box summary and the picture's label: "{flavour}: {shapes}", the shapes one
+      shapeCount each, joined by ", " ("Raspberry: 3 cake pops, 1 disc") */
+  flavourShapes: string;
   /** What joins two flavours' parts in the picture's label: "; " */
   flavourJoin: string;
   steps: {
@@ -215,17 +217,17 @@ export interface BoxCopy {
     /** Each step's <h2>; "Your box" names the size */
     headings: [string, string];
   };
-  /** A flavour's button (it shows and hides its pop sizes): its name with what of it is in the box, "{flavour}, {n} in the box" */
+  /** A flavour's button (it shows and hides its pop shapes): its name with what of it is in the box, "{flavour}, {n} in the box" */
   flavourInBox: string;
-  /** A number of pops of one pop size, the size agreeing with the number: "{count} {size}" ("1 Large", „2 големи“); a collapsed
+  /** A number of pops of one pop shape, the word agreeing with the number: "{count} {shape}" ("1 disc", „2 ескимота“); a collapsed
       flavour's line joins them with " · " */
-  sizeCount: string;
-  /** The group of a flavour's pop sizes: "{flavour} sizes" */
-  sizesGroup: string;
-  /** A pop size's + and − buttons: "Add a {size} {flavour}", the size in its `one` form */
+  shapeCount: string;
+  /** The group of a flavour's pop shapes: "{flavour} shapes" */
+  shapesGroup: string;
+  /** A pop shape's + and − buttons: "Add a {flavour} {shape}", the shape in its `one` form */
   add: string;
   takeOut: string;
-  /** The box picture's label: "{name}. {parts}", the parts "Raspberry: 3 Classic; Lemon: 2 Mini; 7 empty" */
+  /** The box picture's label: "{name}. {parts}", the parts "Raspberry: 3 cake pops, 1 cakesicle; Lemon: 2 discs; 6 empty" */
   label: { pops: string; empty: string; emptyOne: string };
   /** The visible tally under the box on the fill step */
   tally: {
@@ -242,16 +244,18 @@ export interface BoxCopy {
     /** Mix's accessible name when the visible label is shortened to fit (it starts with the label) */
     mixRestName: string;
     clear: string;
-    /** The disc chooser's visible line, which labels its group, with the pop size the fill uses: "Fill the last {n} with {size}" */
+    /** The disc chooser's visible line, which labels its group, with the pop shape the fill uses: "Fill the last {n} with {shape}" */
     fillLast: string;
     fillLastOne: string;
-    /** The legend of the pop size choice the shortcuts fill and mix with (Classic unless changed) */
-    size: string;
+    /** The legend of the pop shape choice the shortcuts fill and mix with (the cake pop unless changed); the radio's label finishes
+        it ("Fill and mix with" … "Cake pop") */
+    shape: string;
   };
   undo: string;
   /** What #box-live says, and the undo notes' text */
   live: {
-    /** After + or −: "{flavour}: {count} {size} in the box." (the size agreeing with the count), "{flavour}: no {size} in the box." */
+    /** After + or −: "{flavour}: {count} {shape} in the box." (the shape agreeing with the count), "{flavour}: no {shape} in the
+        box." (the `many` word) */
     inBox: string;
     noneInBox: string;
     /** After the price in a message when it includes a stand-in price: " (includes sample prices)" */
@@ -262,18 +266,22 @@ export interface BoxCopy {
     nowFull: string;
     nowEmpty: string;
     nowSize: string;
+    /** After Fill: "The last {n} are {flavour} {shape}." */
     filled: string;
-    filledOne: string;
-    /** "The last {n} are mixed evenly, all {size}." */
+    /** After Fill or Mix with one slot left, per shape (bg agrees with it): "The last one is a {flavour} disc." */
+    filledOne: Record<PopShape, string>;
+    /** "The last {n} are mixed evenly, all {shape}." */
     mixed: string;
     cleared: string;
-    clearedOne: string;
+    /** After Clear with one pop in, per shape (bg agrees with it) */
+    clearedOne: Record<PopShape, string>;
     backAsItWas: string;
     backToSize: string;
     /** What #box-live says when a size down took pops out (the note shows the short words below): "A box of {size} holds {size},
-        so your newest {n} came out.", and for one pop, which it names: "… came out: {flavour}, {pop}." */
+        so your newest {n} came out.", and for one pop, which it names, per shape (bg agrees with it): "…, so your newest pop, a
+        {flavour} disc, came out." */
     sizeDown: string;
-    sizeDownOne: string;
+    sizeDownOne: Record<PopShape, string>;
     /** The size-down undo note's own words, short: "{n} pops came out", "1 pop came out" */
     sizeDownNote: { one: string; many: string };
     /** "Start over"'s undo note (spec ruling 11) */
@@ -295,7 +303,8 @@ export interface BoxCopy {
     one: { m: string; f: string };
     many: string;
     names: Record<string, { name: string; gender: 'm' | 'f' }>;
-    /** When pops of a pop size no longer on the menu came out (and no flavour did) */
+    /** When a saved box's Mini or Large pops came out (the pop sizes before the pop shapes, #55), and no flavour did. It names the
+        old sizes in the words the visitor saw. */
     sizes: string;
   };
   finish: {
@@ -314,7 +323,7 @@ export interface BoxCopy {
   summary: {
     greeting: string;
     size: string;
-    /** One flavour's line: "{flavour}: {sizes}" (flavourSizes' sizes) */
+    /** One flavour's line: "{flavour}: {shapes}" (flavourShapes' shapes) */
     line: string;
     price: string;
     priceNoVat: string;

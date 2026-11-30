@@ -3,12 +3,12 @@ import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
 import { addPop, emptyBox, fillRest, type Box, type BoxSize, type Pop } from '../lib/box';
 import { addLabel, takeOutLabel } from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
-import type { PopSize } from '../lib/pop-size';
+import type { PopShape } from '../lib/pop-shape';
 
 /*
  * Shared by the Create your box browser specs (box-flow, box-a11y, box-motion, box-storage, box-page). Every visible or spoken string
  * the specs check is taken from the dictionaries through lib/box-text, never typed out again here; the expected boxes are built with
- * lib/box, the same way the visitor's taps build them. A flavour on its own means a Classic pop.
+ * lib/box, the same way the visitor's taps build them. A flavour on its own means a cake pop.
  */
 
 export const words = (locale: Locale) => getDictionary(locale);
@@ -39,32 +39,32 @@ export async function setSize(page: Page, size: BoxSize) {
   await expect(range).toHaveValue(String(size));
 }
 
-/** A flavour's button (it shows and hides its pop sizes) */
+/** A flavour's button (it shows and hides its pop shapes) */
 export const flavourButton = (page: Page, flavour: FlavourId) =>
   section(page).locator('.box__flavour').nth(flavourIds.indexOf(flavour)).locator('.box__flavourbtn');
 
-/** Opens a flavour's pop sizes, unless they show already */
+/** Opens a flavour's pop shapes, unless they show already */
 export async function openFlavour(page: Page, flavour: FlavourId) {
   const button = flavourButton(page, flavour);
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
-export const plus = (page: Page, locale: Locale, flavour: FlavourId, size: PopSize = 'classic') =>
-  section(page).getByRole('button', { name: addLabel(flavour, size, words(locale)), exact: true });
-export const minus = (page: Page, locale: Locale, flavour: FlavourId, size: PopSize = 'classic') =>
-  section(page).getByRole('button', { name: takeOutLabel(flavour, size, words(locale)), exact: true });
+export const plus = (page: Page, locale: Locale, flavour: FlavourId, shape: PopShape = 'cakepop') =>
+  section(page).getByRole('button', { name: addLabel(flavour, shape, words(locale)), exact: true });
+export const minus = (page: Page, locale: Locale, flavour: FlavourId, shape: PopShape = 'cakepop') =>
+  section(page).getByRole('button', { name: takeOutLabel(flavour, shape, words(locale)), exact: true });
 
 type PopLike = FlavourId | Pop;
-const asPop = (pop: PopLike): Pop => (typeof pop === 'string' ? { flavour: pop, size: 'classic' } : pop);
-export const mini = (flavour: FlavourId): Pop => ({ flavour, size: 'mini' });
-export const large = (flavour: FlavourId): Pop => ({ flavour, size: 'large' });
+const asPop = (pop: PopLike): Pop => (typeof pop === 'string' ? { flavour: pop, shape: 'cakepop' } : pop);
+export const disc = (flavour: FlavourId): Pop => ({ flavour, shape: 'disc' });
+export const cakesicle = (flavour: FlavourId): Pop => ({ flavour, shape: 'cakesicle' });
 
 /** + for each pop, opening its flavour first */
 export async function add(page: Page, locale: Locale, ...pops: PopLike[]) {
   for (const pop of pops.map(asPop)) {
     await openFlavour(page, pop.flavour);
-    await plus(page, locale, pop.flavour, pop.size).click();
+    await plus(page, locale, pop.flavour, pop.shape).click();
   }
 }
 
@@ -80,11 +80,11 @@ export const seeYourBox = (page: Page, locale: Locale) =>
 
 /** The box these taps make, from lib/box */
 export function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
-  return pops.map(asPop).reduce((box, pop) => addPop(box, pop.flavour, pop.size).box, emptyBox(size));
+  return pops.map(asPop).reduce((box, pop) => addPop(box, pop.flavour, pop.shape).box, emptyBox(size));
 }
-export const filledWith = (box: Box, flavour: FlavourId, size: PopSize = 'classic') => fillRest(box, flavour, size);
+export const filledWith = (box: Box, flavour: FlavourId, shape: PopShape = 'cakepop') => fillRest(box, flavour, shape);
 
-/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all Classic (€2.90 × 2 + €2.50 × 10 = €30.80) */
+/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all cake pops (€2.90 × 2 + €2.50 × 10 = €30.80) */
 export async function toDone(page: Page, locale: Locale) {
   await setSize(page, 12);
   await add(page, locale, 'raspberry', 'raspberry');
@@ -98,15 +98,15 @@ export function escape(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The pops drawn in the big box, in slot order, as "flavour:pop size" (data-flavour and data-pop-size on each pop) */
+/** The pops drawn in the big box, in slot order, as "flavour:pop shape" (data-flavour and data-pop-shape on each pop) */
 export async function drawnPops(page: Page): Promise<string[]> {
   return bigBox(page)
     .locator('.boxpic__pop')
     .evaluateAll((els) =>
       els
         .map((el) => {
-          const { slot, flavour, popSize } = (el as HTMLElement).dataset;
-          return { slot: Number(slot), pop: `${flavour}:${popSize}` };
+          const { slot, flavour, popShape } = (el as HTMLElement).dataset;
+          return { slot: Number(slot), pop: `${flavour}:${popShape}` };
         })
         .sort((a, b) => a.slot - b.slot)
         .map((entry) => entry.pop),
@@ -114,7 +114,7 @@ export async function drawnPops(page: Page): Promise<string[]> {
 }
 
 /** A box's pops in slot order, as drawnPops writes them */
-export const popsOf = (box: Box) => box.slots.flatMap((pop) => (pop ? [`${pop.flavour}:${pop.size}`] : []));
+export const popsOf = (box: Box) => box.slots.flatMap((pop) => (pop ? [`${pop.flavour}:${pop.shape}`] : []));
 
 /** Records every non-empty text #box-live is given, from now on */
 export async function recordLive(page: Page) {

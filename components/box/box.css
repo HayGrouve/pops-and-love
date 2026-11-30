@@ -132,9 +132,9 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__flash{position:absolute;left:calc(100% + 8px);bottom:55%;color:var(--accent);font:700 20px/1 var(--label);white-space:nowrap;pointer-events:none;animation:box-flash 1.8s linear forwards}
 .box__flash--down{color:var(--muted)}
 @keyframes box-flash{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
-/* The flavours: each a button that shows its pop sizes (one open at a time). Closed: disc, name, what of it is in the box (by pop size
-   under the name, the total at the end) and a chevron. Open: the row lit (surface and a rose edge, like the notes), its three pop sizes
-   under it, each a little disc drawn larger for a larger pop, the name and price, and the − count + stepper. */
+/* The flavours: each a button that shows its pop shapes (one open at a time). Closed: disc, name, what of it is in the box (by pop
+   shape under the name, the total at the end) and a chevron. Open: the row lit (surface and a rose edge, like the notes), its three pop
+   shapes under it, each a little disc drawn larger for a larger pop, the name and price, and the − count + stepper. */
 .box__flavours{border-top:1px solid var(--hairline)}
 .box__flavour{border-bottom:1px solid var(--hairline)}
 .box__flavour.is-open{background:var(--surface-1);box-shadow:inset 3px 0 0 var(--accent)}
@@ -162,7 +162,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__count button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px} /* inside the button: never over the stepper's frame */
 .box__count button[aria-disabled=true]{color:rgba(244,230,223,.32)}
 .box__n{min-width:32px;text-align:center;font:700 22px/1 var(--label);font-variant-numeric:tabular-nums}
-/* The shortcuts' pop size: a legend, then three equal segments (native radios over them), the chosen one framed in rose */
+/* The shortcuts' pop shape: a legend, then three equal segments (native radios over them), the chosen one framed in rose */
 /* the three sizes and the three tools under them share one grid of three equal columns, edge for edge */
 .box__fillsize{min-width:0;margin:16px 0 0;padding:0;border:0}
 .box__fillsize legend{margin-bottom:6px;padding:0;color:var(--muted);font-size:15px}
