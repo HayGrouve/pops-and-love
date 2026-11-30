@@ -61,44 +61,44 @@ export const shapeMetrics: Record<ShapeId, ShapeMetrics> = {
     axisX: 3.417
   },
   cakesicle: {
-    width: 184,
-    height: 405,
-    widthCm: 5.111,
-    heightCm: 11.25,
-    headTop: 0.15,
-    headBottom: 8.275,
-    headLeft: 0.153,
-    headRight: 4.958,
-    stickEnd: 11.1,
-    axisX: 2.556
+    width: 180,
+    height: 436,
+    widthCm: 5,
+    heightCm: 12.111,
+    headTop: 0.16,
+    headBottom: 8.269,
+    headLeft: 0.176,
+    headRight: 4.824,
+    stickEnd: 11.961,
+    axisX: 2.5
   }
 };
 
 /** Each shape's picture per flavour */
 export const shapeSrc: Record<ShapeId, Record<FlavourId, string>> = {
   cakepop: {
-    raspberry: '/img/shape-cakepop-raspberry-6ab2a2ea.webp',
-    blueberry: '/img/shape-cakepop-blueberry-065737a4.webp',
-    caramel: '/img/shape-cakepop-caramel-1c68d76d.webp',
-    strawberry: '/img/shape-cakepop-strawberry-5496b7bc.webp',
-    vanilla: '/img/shape-cakepop-vanilla-56f7adf9.webp',
-    lemon: '/img/shape-cakepop-lemon-e47e5e90.webp'
+    raspberry: '/img/shape-cakepop-raspberry-b7308118.webp',
+    blueberry: '/img/shape-cakepop-blueberry-4d3736be.webp',
+    caramel: '/img/shape-cakepop-caramel-340d025a.webp',
+    strawberry: '/img/shape-cakepop-strawberry-0950af74.webp',
+    vanilla: '/img/shape-cakepop-vanilla-8239598e.webp',
+    lemon: '/img/shape-cakepop-lemon-e7e39a47.webp'
   },
   disc: {
-    raspberry: '/img/shape-disc-raspberry-2f2976e4.webp',
-    blueberry: '/img/shape-disc-blueberry-cf12fa27.webp',
-    caramel: '/img/shape-disc-caramel-2d63c9e4.webp',
-    strawberry: '/img/shape-disc-strawberry-1cdf08d1.webp',
-    vanilla: '/img/shape-disc-vanilla-f0084e8d.webp',
-    lemon: '/img/shape-disc-lemon-374b0745.webp'
+    raspberry: '/img/shape-disc-raspberry-afbdf9b1.webp',
+    blueberry: '/img/shape-disc-blueberry-9dbc412a.webp',
+    caramel: '/img/shape-disc-caramel-81a3a8cf.webp',
+    strawberry: '/img/shape-disc-strawberry-8754439b.webp',
+    vanilla: '/img/shape-disc-vanilla-e4fe0b71.webp',
+    lemon: '/img/shape-disc-lemon-c66a0624.webp'
   },
   cakesicle: {
-    raspberry: '/img/shape-cakesicle-raspberry-42c5b73c.webp',
-    blueberry: '/img/shape-cakesicle-blueberry-a0dbbc5e.webp',
-    caramel: '/img/shape-cakesicle-caramel-10819153.webp',
-    strawberry: '/img/shape-cakesicle-strawberry-096221f1.webp',
-    vanilla: '/img/shape-cakesicle-vanilla-a8b07c4c.webp',
-    lemon: '/img/shape-cakesicle-lemon-3bda5711.webp'
+    raspberry: '/img/shape-cakesicle-raspberry-6a4d1e2d.webp',
+    blueberry: '/img/shape-cakesicle-blueberry-d580dba8.webp',
+    caramel: '/img/shape-cakesicle-caramel-8f189c3c.webp',
+    strawberry: '/img/shape-cakesicle-strawberry-cad41d9b.webp',
+    vanilla: '/img/shape-cakesicle-vanilla-7315eaec.webp',
+    lemon: '/img/shape-cakesicle-lemon-fabe8631.webp'
   }
 };
 
