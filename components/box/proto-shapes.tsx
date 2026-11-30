@@ -45,14 +45,17 @@ function go(v: ShapeVariant) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** a: how tall each shape's thumbnail is drawn beside its row, CSS px (picture and stick stub): a little bigger each size */
-const THUMB_H: Record<Shape, number> = { round: 48, disc: 56, cakesicle: 66 };
+/** a: how tall each shape's head is drawn beside its row, CSS px: a little bigger each size (its stick comes on top, so the
+    pictures are 59, 63 and 65 px tall, inside a 72 px row, all standing on its bottom) */
+const HEAD_H: Record<Shape, number> = { round: 28, disc: 38, cakesicle: 47 };
+/** and on the "Fill and mix with" choice */
+const SEG_HEAD_H: Record<Shape, number> = { round: 19, disc: 26, cakesicle: 32 };
 
-/** a: the realistic thumbnail beside a size row */
-export function ShapeThumb({ flavour, size, h }: { flavour: FlavourId; size: PopSize; h?: number }) {
+/** a: the realistic thumbnail beside a size row, drawn so its head is `head` px tall */
+export function ShapeThumb({ flavour, size, head }: { flavour: FlavourId; size: PopSize; head?: number }) {
   const shape = shapeOf[size];
   const m = shapeMeta[shape];
-  const height = h ?? THUMB_H[shape];
+  const height = Math.round((head ?? HEAD_H[shape]) / (m.headBottom - m.headTop));
   return (
     <img
       className="proto-thumb"
@@ -122,7 +125,7 @@ export function ShapeIcon({ size, className }: { size: PopSize; className?: stri
 export function SegMark({ variant, size }: { variant: ShapeVariant; size: PopSize }) {
   if (variant === 'b') return <ShapeIcon size={size} className="proto-segicon" />;
   if (variant === 'c') return <ShapeToScale flavour="vanilla" size={size} k="var(--segk)" />;
-  return <ShapeThumb flavour="vanilla" size={size} h={{ round: 26, disc: 30, cakesicle: 34 }[shapeOf[size]]} />;
+  return <ShapeThumb flavour="vanilla" size={size} head={SEG_HEAD_H[shapeOf[size]]} />;
 }
 
 /** The floating switcher: development only, obviously not part of the page */

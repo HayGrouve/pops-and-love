@@ -9,8 +9,8 @@
 // box, the same satin sheen and edge darkening, and real speckles cut out of the guide's source photo. Here the normal comes from
 // a small signed-distance ray-marcher (orthographic, in cm), so the same coating can be laid on any shape; the speckles are
 // scattered evenly over the visible surface and stamped on its tangent plane. Sticks: a white paper one (round pop, disc) and a
-// pale wooden one (cakesicle), lit by the same sun, with the head's soft shadow and a little occlusion where they go in, fading
-// out at the bottom as the guide's sticks do. Every picture is 30 px per cm, so the page can draw them to scale or not.
+// pale wooden one (cakesicle), lit by the same sun, with the head's soft shadow and a little occlusion where they go in, each
+// cut off cleanly (round 2: a short fading stub made the round pop read as a push-pin). Every picture is 30 px per cm, so the page can draw them to scale or not.
 import sharp from 'sharp';
 import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -25,7 +25,8 @@ const SHEEN = { k: 0.06, p: 10 };
 const PX_PER_CM = 30;
 const SS = 3;                 // samples per pixel each way
 const BALL_R = 1.9;           // cm: the round pop (about 3.8 cm across); the speckles' scale and density are set by it
-const STUB = 2.0;             // cm of stick shown under each head before it fades out
+const STICK = 5.0;            // cm of paper stick under the round pop and the disc: about 1.3x the ball's width, ending crisply
+const WOOD_STICK = 3.0;       // cm of the cakesicle's wooden stick
 const WEBP = { quality: 88, alphaQuality: 92, smartSubsample: true, effort: 6 };
 // ---------------------------------------------------------------- COPIED from scripts/hero-bouquet.mjs (PR #19), unchanged
 const LUT = Float32Array.from({ length: 256 }, (_, i) => {
@@ -352,20 +353,18 @@ const SHAPES = {
   round: {
     yaw: 0, pitch: 0, stick: 'paper',
     head: (x, y, z) => smin(len3(x, y, z) - BALL_R, capsuleY(x, y, z, 1.4, 2.12, 0.27), 0.5),
-    stickD: (x, y, z) => rodY(x, y, z, 1.0, 20, 0.2),
+    stickD: (x, y, z) => rodY(x, y, z, 1.0, BALL_R + STICK, 0.2),
   },
-  // the disc: a flat round, about 6.5 cm across and 1.5 cm thick, its face a little domed, its rim coated round; turned to the
-  // left and leant back, so the lit face and the thick edge along its top and right both show (tried -50/-18 and -36/-12: -30/-24
-  // reads most as a disc at 40 px)
+  // the disc: a flat round, about 6.5 cm across and 1.5 cm thick, seen front-on (round 2: the 3/4 view read as an egg or a
+  // balloon at 40 px). Its face flat, shaded flat (see flatFace in main: an even gradient and a broad soft sheen, not a ball's
+  // highlight), its rim coated round and darkened (rim) so a band of it reads as the edge of a coin.
   disc: {
-    yaw: Number(process.env.DISC_YAW ?? -30), pitch: Number(process.env.DISC_PITCH ?? -24), stick: 'paper',
+    yaw: 0, pitch: 0, stick: 'paper', flatFace: { R: 3.25, rim: 0.45, tone: 0.86 },
     head: (x, y, z) => {
-      const R = 3.25, r2 = (x * x + y * y) / (R * R);
-      const dome = 0.12 * Math.max(0, 1 - r2);
-      const d = extrude(len2(x, y) - R, z, 0.75, 0.38) - dome;
+      const d = extrude(len2(x, y) - 3.25, z, 0.75, 0.56);
       return smin(d, capsuleY(x, y, z, 2.9, 3.62, 0.26), 0.4);
     },
-    stickD: (x, y, z) => rodY(x, y, z, 2.0, 20, 0.2),
+    stickD: (x, y, z) => rodY(x, y, z, 2.0, 3.25 + STICK, 0.2),
   },
   // the cakesicle: a tall bar, rounded top, softly rounded bottom corners, 5 cm wide, 8 cm tall, 2 cm thick, its face a little
   // domed; a flat pale wooden stick
@@ -381,7 +380,7 @@ const SHAPES = {
       return extrude(outline, z, 1.0, 0.6) - dome;
     },
     stickD: (x, y, z) => {
-      const by = 11, bx = 0.5, bz = 0.11;
+      const by = 4 + WOOD_STICK, bx = 0.5, bz = 0.11;
       const qx = Math.abs(x) - bx + 0.08, qy = Math.abs(y - (3 + by) / 2) - (by - 3) / 2 + 0.08, qz = Math.abs(z) - bz + 0.05;
       return Math.min(Math.max(qx, qy, qz), 0) + len3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) - 0.08;
     },
@@ -408,15 +407,19 @@ function geometry(shape) {
   const sdf = (p) => { const o = toObj(p); return Math.min(shape.head(o[0], o[1], o[2]), shape.stickD(o[0], o[1], o[2])); };
   const headV = (p) => { const o = toObj(p); return shape.head(o[0], o[1], o[2]); };
   const stickV = (p) => { const o = toObj(p); return shape.stickD(o[0], o[1], o[2]); };
-  // the head's extent in view space, by brute force on a coarse grid
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (let y = -6; y <= 6; y += 0.05) for (let x = -5; x <= 5; x += 0.05) {
-    let hit = false;
-    for (let z = 6; z >= -6; z -= 0.1) if (headV([x, y, z]) < 0) { hit = true; break; }
-    if (hit) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // the head's extent in view space, and the stick's end, by brute force on a coarse grid
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, end = -1e9;
+  for (let y = -6; y <= 11; y += 0.04) for (let x = -5; x <= 5; x += 0.04) {
+    let head = false, any = false;
+    for (let z = 6; z >= -6; z -= 0.08) {
+      if (headV([x, y, z]) < 0) { head = any = true; break; }
+      if (stickV([x, y, z]) < 0) any = true;
+    }
+    if (head) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (any) end = Math.max(end, y);
   }
   const pad = 0.12;
-  const X0 = Math.min(x0 - pad, -0.6), X1 = Math.max(x1 + pad, 0.6), Y0 = y0 - pad, Y1 = y1 + STUB;
+  const X0 = Math.min(x0 - pad, -0.6), X1 = Math.max(x1 + pad, 0.6), Y0 = y0 - pad, Y1 = end + 0.1;
   const W = Math.ceil((X1 - X0) * PX_PER_CM), H = Math.ceil((Y1 - Y0) * PX_PER_CM);
   const N = W * H * SS * SS;
   const kind = new Uint8Array(N), P = new Float32Array(N * 3), Nn = new Float32Array(N * 3), shadow = new Float32Array(N).fill(1), ao = new Float32Array(N).fill(1);
@@ -531,6 +534,20 @@ function coating(shade, guide, turnLight, nx, ny, nz) {
   return [0, 1, 2].map((ch) => ({ c: (c0[ch] + (c1[ch] - c0[ch]) * t) * f, spec }));
 }
 
+// ---- A flat face (the disc): the coating's colour for a face turned to the camera is one flat colour, so it gets an even
+// gradient towards the sun and a broad soft sheen up towards it, as a flat glossy coating catches the light; and its rim, where
+// the surface turns away (the rounded edge), a band darker than the face, so it reads as the edge of a coin
+const SUN2 = (() => { const l = Math.hypot(SUN[0], SUN[1]); return [SUN[0] / l, SUN[1] / l]; })();
+function flatFace({ R, rim, tone }, p, n, c) {
+  const along = (p[0] * SUN2[0] + p[1] * SUN2[1]) / R;            // -1 away from the sun .. 1 towards it
+  const grad = tone * (1 + 0.1 * along);                          // tone: the face as dark on average as the ball's
+  const sx = p[0] - 0.38 * R * SUN2[0], sy = p[1] - 0.38 * R * SUN2[1];
+  const sheen = 0.035 * Math.exp(-(sx * sx + sy * sy) / (2 * (0.42 * R) ** 2));
+  const turned = 1 - Math.max(0, n[2]);                            // 0 on the face, up to 1 at the very edge
+  const edge = 1 - rim * ss(turned, 0.004, 0.16);
+  return c.map((v) => v * grad * edge + sheen * (1 - ss(turned, 0.0, 0.1)));
+}
+
 // ---- The sticks: white paper (a satin roll) and pale wood (a flat stick, its grain along it)
 const PAPER = [0.78, 0.755, 0.71];
 const WOOD = [0.62, 0.43, 0.24];
@@ -563,8 +580,6 @@ async function main() {
     const g = geometry(shape);
     const sk = scatter(SPK, g, name.length * 7919 + 17);
     console.log(`${name}: ${g.W}x${g.H} px, ${sk.list.length} speckles, ${Date.now() - t0} ms`);
-    // where the head ends and the stick's fade runs, px
-    const fadeFrom = (g.headBottom - g.Y0 + STUB * 0.25) * PX_PER_CM, fadeTo = g.H;
     meta[name] = { width: g.W, height: g.H, cmHigh: Number((g.H / PX_PER_CM).toFixed(3)), headTop: Number(((g.headTop - g.Y0) / (g.H / PX_PER_CM)).toFixed(4)), headBottom: Number(((g.headBottom - g.Y0) / (g.H / PX_PER_CM)).toFixed(4)) };
     files[name] = {};
     const tmp = [0, 0, 0];
@@ -582,15 +597,14 @@ async function main() {
             const co = coating(shades[f], guide, turnLight, n[0], n[1], n[2]);
             speckleAt(sk, p, tmp);
             c = co.map((v, ch) => v.c * tmp[ch] + v.spec);
+            if (shape.flatFace) c = flatFace(shape.flatFace, p, n, c);
           } else c = stickColour(shape.stick, p, n, g.shadow[i], g.ao[i]);
           r += c[0]; gg += c[1]; b += c[2]; hits++;
         }
         if (!hits) continue;
         const j = (y * g.W + x) * 4;
         out[j] = toS(r / hits); out[j + 1] = toS(gg / hits); out[j + 2] = toS(b / hits);
-        // the stick fades out towards the bottom, as the guide's do
-        const fade = 1 - ss(y + 0.5, fadeFrom, fadeTo);
-        out[j + 3] = Math.round((255 * hits) / (SS * SS) * fade);
+        out[j + 3] = Math.round((255 * hits) / (SS * SS));
       }
       const buf = await sharp(out, { raw: { width: g.W, height: g.H, channels: 4 } }).webp(WEBP).toBuffer();
       // a hash of the file in its name, as /img is cached for a year

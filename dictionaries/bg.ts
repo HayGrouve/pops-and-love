@@ -154,10 +154,10 @@ export const bg: Dictionary = {
       noVat: 'Цените са крайни. Доставката се доплаща.',
     },
     popSizes: {
-      // PROTOTYPE (#51): работни имена на трите форми (кръгъл кейк поп, диск, кейксикъл)
+      // PROTOTYPE (#51): имената на трите форми (кръгъл кейк поп, близалка-диск, ескимо)
       mini: { label: 'Кейк поп', one: 'кейк поп', many: 'кейк попс' },
-      classic: { label: 'Диск', one: 'диск', many: 'диска' },
-      large: { label: 'Кейксикъл', one: 'кейксикъл', many: 'кейксикъла' },
+      classic: { label: 'Близалка', one: 'близалка', many: 'близалки' },
+      large: { label: 'Ескимо', one: 'ескимо', many: 'ескимота' },
     },
     flavourSizes: '{flavour}: {sizes}',
     flavourJoin: '; ',

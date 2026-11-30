@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
-import { useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Fragment, useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
   activeControls,
@@ -254,14 +254,24 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
   const line = sizeCountLine(counts, t);
   const panel = `box-sizes-${flavour}`;
   return (
-    <li className={`box__flavour${open ? ' is-open' : ''}`}>
+    <li className={`box__flavour proto-v-${variant}${open ? ' is-open' : ''}`}>
       {/* its name is the hidden text ("Raspberry, 3 in the box", starting with the visible name); what shows is drawn for the eyes */}
       <button type="button" className="box__flavourbtn" aria-expanded={open} aria-controls={panel} onClick={() => on.toggleFlavour(flavour)}>
         <span className="sr-only">{flavourButtonName(flavour, counts, t)}</span>
         <img className="box__disc" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
         <span className="box__name" aria-hidden="true">
           <span>{t.flavours.items[flavour].name}</span>
-          {line && !open && <small>{line}</small>}
+          {/* PROTOTYPE (#51): each part kept whole; the line breaks only between them */}
+          {line && !open && (
+            <small>
+              {line.split(' · ').map((part, i) => (
+                <Fragment key={part}>
+                  {i > 0 && ' · '}
+                  <i className="proto-part">{part}</i>
+                </Fragment>
+              ))}
+            </small>
+          )}
         </span>
         <span className="box__total" aria-hidden="true">
           {total > 0 ? total : null}
