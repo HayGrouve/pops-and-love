@@ -167,7 +167,8 @@ export const en: Dictionary = {
     flavourInBox: '{flavour}, {n} in the box',
     shapeCount: '{count} {shape}',
     shapesGroup: '{flavour} shapes',
-    // "a" before the flavour: every flavour's name starts with a consonant (a vowel-initial one would need "an")
+    // "a" before the flavour (here) and before the shape (shortcuts.fillLastOne): every flavour's and shape's name starts with a
+    // consonant (a vowel-initial one would need "an")
     add: 'Add a {flavour} {shape}',
     takeOut: 'Take out a {flavour} {shape}',
     label: { pops: '{name}. {parts}', empty: '{n} empty', emptyOne: '1 empty' },

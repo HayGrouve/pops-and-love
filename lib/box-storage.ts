@@ -24,10 +24,10 @@ import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
  *
  * A known gap, left as it is: a tab still running older code (opened before a deploy and never reloaded) reads a record of a newer
  * version as a bad record and deletes it, on load and on every storage event. So while such a tab is open beside a tab on the new
- * code, the new tab's first save is deleted by the old one, and the deletion reaches the new tab as an
- * emptied box. Writing the box back would not help: the old tab deletes again on the next event, so the two would bounce the record
- * between them, and a deletion from an old tab can't be told from a real "Start over" in another new tab. It needs a tab left open
- * across the deploy and a second tab, and costs that one box at that moment; a reload of the old tab ends it.
+ * code, the new tab's first save is deleted by the old one, and the deletion reaches the new tab as an emptied box. Writing the box
+ * back would not help: the old tab deletes again on the next event, so the two would bounce the record between them, and a deletion
+ * from an old tab can't be told from a real "Start over" in another new tab. It needs a tab left open across the deploy and a second
+ * tab, and costs that one box at that moment; a reload of the old tab ends it.
  */
 
 export { SAVED_BOX_KEY };
