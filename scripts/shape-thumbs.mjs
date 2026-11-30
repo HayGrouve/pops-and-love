@@ -25,15 +25,17 @@
 // and light are fitted from its pop in the guide (public/img/pop-flavour-*-cut.webp) as a function of the surface normal, the light turned to
 // the upper left as in the box, with the same satin sheen and edge darkening; the speckles are real ones cut out of the guide's
 // source photo (design/assets/img/pop-flavour-source-crop.jpg), scattered evenly over the visible surface at the guide's density
-// and laid on its tangent plane (thinned a little to the box pops' density at this scale). On top of that, per shape:
-//   - the disc is real geometry (a rounded cylinder) lit exactly as the cake pop is, by the same fit, sheen and edge darkening:
-//     its rim is just the rounded edge turning away, lit at the top left and shaded at the bottom right as the ball is; its flat
-//     face, which the fit alone would leave one colour, takes the same light as a flat glossy surface does (faceLight: a gentle
-//     slope from top left to bottom right and the softbox's broad soft reflection in its upper-left third);
+// and laid on its tangent plane: only single, compact, brown flecks (cleanStamps), drawn a little larger, each flavour and
+// shape with its own layout, and none in a highlight. On top of that, per shape:
+//   - the disc is real geometry (a rounded cylinder), shaded from the ball's face-on colour as a flat glossy surface under the
+//     same light (discShade): a gentle slope from top left to bottom right, a broad feathered sheen over the upper-left quarter,
+//     a narrow glint where the edge turns to the light at 10 to 11 o'clock, and its edge darkening only on the shadow side,
+//     softly, keeping the coating's colour; its collar at the stick is shaded as the cake pop's;
 //   - the cakesicle's cross-section is one smooth oval, its arch the same oval turned round the top, so it shades as a rounded
-//     bar (not a flat face and a bevel), rolled off from a third of the way across to the shaded right edge, with one soft
-//     window streak down its left side and a faint one along its right edge, and a little hand-dipped collar at the stick;
-//     the flat wooden stick's end is rounded right round, with a soft shade down its right side and a short contact shadow;
+//     bar (not a flat face and a bevel), rolled off from a third of the way across to the shaded right edge, its left side held
+//     bright, with one soft gloss streak down its left side carried round the arch and a faint one along its right edge, and a
+//     little hand-dipped collar at the stick;
+//     the flat wooden stick's end is rounded right round, with a soft shade down its right side and a light, feathered contact shadow;
 //   - the disc and the cakesicle are brought to their flavour's box pop colour (matchBox): their own lighting made them paler;
 //   - the sticks (white paper, pale wood) are lit by the same sun, with the head's soft shadow and a firmer contact shadow where
 //     they go in, and cut off cleanly. The cakesicle's wooden stick shows about half the bar's length, as in the owner's photo.
@@ -350,6 +352,19 @@ const barHead = (x, y, z) => {
   return smax(body, y - bot, round);                      // the bottom cut off, its corners rounded
 };
 
+// the bar's gloss streak: at sp.r from the middle line on the left side (a fifth of the way in), carried round the arch on the
+// circle of that radius and fading out past the top, and out towards the bottom
+const barStreak = (sp, o) => {
+  const { mid } = BAR;
+  let r, side;
+  if (o[1] >= mid) { r = Math.abs(o[0]); side = o[0] < 0 ? 1 : 0; }
+  else {
+    r = len2(o[0], o[1] - mid);
+    side = 1 - ss((Math.atan2(mid - o[1], -o[0]) * 180) / Math.PI, sp.round[0], sp.round[1]);   // 0 at the left, 90 at the top
+  }
+  return Math.exp(-((r - sp.r) ** 2) / (2 * sp.w * sp.w)) * side * (1 - ss(o[1], sp.y1 - 2.4, sp.y1));
+};
+
 // Each shape: its head (coated), its stick, its stick's material, its turn (yaw about y, then pitch about x, degrees)
 const SHAPES = {
   // the cake pop: a ball, the coating's collar where the stick goes in, a white paper stick (as round 3: it matches the site's pops)
@@ -370,8 +385,8 @@ const SHAPES = {
   cakesicle: {
     yaw: -24, pitch: -8, stick: 'wood', matchBox: true,
     bar: {
-      roll: { right: 0.4, left: 0.1 }, n0: -0.1, under: 0.18,
-      streak: { k: 0.06, x: -1.2, w: 0.45, y0: -3.9, y1: 3.8 },
+      roll: 0.4, n0: -0.1, left: 0.16, under: 0.18,
+      streak: { k: 0.07, r: 1.5, w: 0.36, round: [60, 125], y1: 3.8 },
       back: { k: 0.025, x: 2.3, w: 0.13, y0: -2.8, y1: 3.4 },
     },
     head: (x, y, z) => smin(barHead(x, y, z), ellipsoid(x, y - BAR.bot + 0.04, z, 0.72, 0.2, 0.36), 0.25),
@@ -458,7 +473,7 @@ function geometry(shape) {
         t += Math.max(h, 0.02);
       }
       shadow[i] = 0.25 + 0.75 * clamp01(s);
-      ao[i] = shape.stick === 'wood' ? 0.3 + 0.7 * ss(headV(p), 0.0, 0.5) : 0.4 + 0.6 * ss(headV(p), 0.0, 0.8);
+      ao[i] = shape.stick === 'wood' ? 0.58 + 0.42 * ss(headV(p), 0.0, 0.9) : 0.4 + 0.6 * ss(headV(p), 0.0, 0.8);
     }
   }
   // in cm from the picture's top left corner
@@ -472,15 +487,58 @@ function geometry(shape) {
   return { W, H, kind, P, Nn, shadow, ao, metrics };
 }
 
-const SPECKLE_THIN = 0.78;
+// ---- The speckle stamps, tidied: a stamp made of more than one blob (they read as squiggles, a "Z" or an "8"), one too big or
+// too long, or one orange rather than brown (Vanilla's should be dark brown, as the vanilla seeds are) is left out
+function cleanStamps(SPK) {
+  const kept = SPK.stamps.filter((st) => {
+    const { w, h, px } = st, N = w * h, dark = new Float32Array(N);
+    for (let i = 0; i < N; i++) dark[i] = 1 - lum([px[i * 3], px[i * 3 + 1], px[i * 3 + 2]]);
+    // blobs: 4-connected parts of what is clearly darker (more than 12%), counting those of 3 px or more
+    const seen = new Uint8Array(N);
+    let blobs = 0, area = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, dr = 0, db = 0;
+    for (let i0 = 0; i0 < N; i0++) {
+      if (seen[i0] || dark[i0] < 0.12) continue;
+      const q = [i0];
+      seen[i0] = 1;
+      for (let k = 0; k < q.length; k++) {
+        const i = q[k], x = i % w, y = (i / w) | 0;
+        for (const [X, Y] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const j = Y * w + X;
+          if (X < 0 || Y < 0 || X >= w || Y >= h || seen[j] || dark[j] < 0.12) continue;
+          seen[j] = 1;
+          q.push(j);
+        }
+      }
+      if (q.length >= 3) blobs++;
+      for (const i of q) {
+        const x = i % w, y = (i / w) | 0, d = dark[i];
+        area++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+        dr += d * (1 - px[i * 3]); db += d * (1 - px[i * 3 + 2]);
+      }
+    }
+    if (!area) return false;
+    const mx = sx / area, my = sy / area, cxx = sxx / area - mx * mx, cyy = syy / area - my * my, cxy = sxy / area - mx * my;
+    const tr = (cxx + cyy) / 2, det = Math.sqrt(Math.max(0, tr * tr - (cxx * cyy - cxy * cxy)));
+    const long = Math.sqrt((tr + det) / Math.max(1e-6, tr - det));    // the long axis over the short
+    st.stats = { blobs, area, long: Number(long.toFixed(2)), redOverBlue: Number((dr / Math.max(1e-6, db)).toFixed(2)) };
+    return blobs === 1 && area <= STAMP.area && long <= STAMP.long && dr / db >= STAMP.redOverBlue;
+  });
+  if (process.env.DEBUG) for (const st of SPK.stamps) console.log('stamp', JSON.stringify(st.stats), kept.includes(st) ? 'kept' : 'dropped');
+  console.log(`speckles: ${kept.length} of ${SPK.stamps.length} stamps kept (one blob, at most ${STAMP.area} px, ${STAMP.long}:1, brown)`);
+  return { ...SPK, stamps: kept };
+}
+const STAMP = { area: 420, long: 2.6, redOverBlue: 0.55, grow: 1.35 };
+
+const SPECKLE_DENSITY = 1.6;
 // ---- Speckles over the visible coating: evenly per area of surface (screen points accepted by nz), each laid on its own
 // tangent plane, turned and flipped at random; a grid in view x-y to find them
-function scatter(SPK, g, seed) {
+function scatter(SPK, g, seed, keep) {
   const rand = rng(seed);
-  // the source's density, thinned to the box pops' as they show at this scale: measured at 36 px per cm, the box pop's speckles
-  // cover 1.3% of it and these covered 1.65% (Vanilla read a little peppery)
-  const perCm2 = (SPECKLE_THIN * SPK.density) / (BALL_R * BALL_R);
-  const scale = BALL_R / SPK.R;          // cm per source pixel
+  // the source's density, raised for the clusters and large flecks left out, so they cover about what the box pops' do at this
+  // scale (1.1 to 1.3% of the surface, measured at 36 px per cm)
+  const perCm2 = (SPECKLE_DENSITY * SPK.density) / (BALL_R * BALL_R);
+  const scale = (STAMP.grow * BALL_R) / SPK.R;   // cm per source pixel: the single flecks drawn a little larger, as the
+  // clusters left out were the ones that showed
   const heads = [];
   const n = g.W * g.H * SS * SS;
   for (let i = 0; i < n; i++) if (g.kind[i] === 1) heads.push(i);
@@ -491,8 +549,10 @@ function scatter(SPK, g, seed) {
   for (let k = 0; k < candidates; k++) {
     const i = heads[Math.floor(rand() * heads.length)];
     const nz = g.Nn[i * 3 + 2], acc = rand(), st = SPK.stamps[Math.floor(rand() * SPK.stamps.length)], ang = rand() * 2 * Math.PI, flip = rand() < 0.5;
+    const clear = rand();
     if (nz < NZMIN || acc > NZMIN / nz) continue;
     const p = [g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]], nn = [g.Nn[i * 3], g.Nn[i * 3 + 1], g.Nn[i * 3 + 2]];
+    if (clear > keep(p, nn)) continue;   // no speckles in a highlight (two by the ball's read as a pair of eyes)
     // a tangent basis: any vector not along the normal, made perpendicular, then turned by ang
     let a = Math.abs(nn[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
     const d = a[0] * nn[0] + a[1] * nn[1] + a[2] * nn[2];
@@ -550,24 +610,40 @@ function coating(shade, guide, turnLight, nx, ny, nz) {
   return [0, 1, 2].map((ch) => ({ c: (c0[ch] + (c1[ch] - c0[ch]) * t) * f, spec }));
 }
 
-// ---- The disc's face under the ball's light. The fit gives a surface its colour by its normal, so on a ball the softbox's broad
-// reflection and the fall of the light across it come with the curve; a flat face has one normal and would come out one flat
-// colour (it read as a cookie, or printed). So the face gets those two from the same light, as a flat glossy surface shows them:
-// the value slopes gently from the top left to the bottom right (FACE.slope either way of the middle), and the softbox, a broad
-// soft light up and to the left of the camera, shows as one broad soft reflection in the face's upper-left third, found by
-// mirroring the view ray off the surface (the camera FACE.eye cm away, a hair of perspective), so it slides off as the edge
-// turns away and is never a spot. The rim needs nothing: it is the rounded edge turning away, lit and shaded by the fit.
-const FACE = { slope: 0.08, eye: 14, box: [-1.15, -1.3], width: 0.12, k: 0.07 };
+// ---- The disc under the ball's light. The fit gives a surface its colour by its normal, so on a ball the softbox's reflection
+// and the fall of the light come with the curve; a flat face has one normal and would come out one flat colour (a biscuit). So
+// the disc is shaded as a flat glossy surface under the same light, from the ball's face-on colour:
+//   - the value slopes gently from the top left to the bottom right (DISC.slope either way of the middle);
+//   - the softbox shows as one broad feathered sheen over the face's upper-left quarter, white like the ball's highlight;
+//   - its rounded edge darkens only on the shadow side (none at all on the upper-left half, which is as bright as the face),
+//     over the outer DISC.edge of the radius and gently, keeping the coating's colour (its chroma held, a touch warmer), so it
+//     reads as the edge of a coated disc and not as a lid or a bezel; and where the edge turns to the light at 10 to 11 o'clock
+//     it catches a narrow glint, as the ball's rim does.
+const DISC = { slope: 0.08, edge: 0.11, dark: 0.3, sheen: { x: -0.36, y: -0.42, r: 0.42, k: 0.12 }, glint: { at: -135, spread: 22, k: 0.26 } };
 const SUN2 = (() => { const l = Math.hypot(SUN[0], SUN[1]); return [SUN[0] / l, SUN[1] / l]; })();
-const BOX = (() => { const v = [FACE.box[0], FACE.box[1], FACE.eye], l = Math.hypot(...v); return v.map((c) => c / l); })();
-function faceLight(R, p, n, c) {
-  const along = -(p[0] * SUN2[0] + p[1] * SUN2[1]) / R;           // -1 at the top left (towards the sun) .. 1 at the bottom right
-  const v = [-p[0], -p[1], FACE.eye - p[2]], vl = Math.hypot(...v);
-  const vn = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) / vl;
-  const r = n.map((nc, k) => 2 * vn * nc - v[k] / vl);            // the view ray mirrored off the surface
-  const ang = Math.acos(Math.min(1, r[0] * BOX[0] + r[1] * BOX[1] + r[2] * BOX[2]));
-  const refl = FACE.k * Math.exp(-(ang * ang) / (2 * FACE.width ** 2));
-  return c.map((v) => v * (1 - FACE.slope * along) + refl);
+const discSheen = (R, p) => {
+  const { x, y, r } = DISC.sheen, d = Math.hypot(p[0] / R - x, p[1] / R - y) / r;
+  return Math.exp(-0.5 * d * d * 2.2);
+};
+const discGlint = (R, p) => {
+  const rs = Math.hypot(p[0], p[1]) / R, az = (Math.atan2(p[1], p[0]) * 180) / Math.PI;
+  const da = ((az - DISC.glint.at + 540) % 360) - 180;
+  return Math.exp(-(da * da) / (2 * DISC.glint.spread ** 2)) * Math.exp(-((rs - (1 - 0.45 * DISC.edge)) ** 2) / (2 * (0.3 * DISC.edge) ** 2));
+};
+function discShade(R, p, n, face, speck) {
+  const rs = Math.hypot(p[0], p[1]), dx = p[0] / (rs || 1), dy = p[1] / (rs || 1);
+  const along = -(p[0] * SUN2[0] + p[1] * SUN2[1]) / R;            // -1 at the top left (towards the sun) .. 1 at the bottom right
+  const away = ss(-(dx * SUN2[0] + dy * SUN2[1]), -0.05, 0.75);   // 0 on the upper-left half of the edge, 1 at the bottom right
+  const d = DISC.dark * ss(rs / R, 1 - DISC.edge, 1) * away;
+  let c = face.map((v) => v * (1 - DISC.slope * along) * (1 - d));
+  // the shade keeps its colour: chroma held up and a touch warmer, never greyed (Lemon olive, Strawberry dull, Vanilla khaki)
+  // (the warmth scaled by how coloured the coating is: on a near-white one it went pink)
+  const Y = lum(c), t = d / DISC.dark, warm = t * Math.min(1, (3 * (Math.max(...face) - Math.min(...face))) / Math.max(...face)) ** 2;
+  c = c.map((v, ch) => Math.max(0, Y + (v - Y) * (1 + 0.25 * t)) * (1 + [0.06, -0.16, -0.06][ch] * warm));
+  // the coating's own satin sheen by the normal (as on the ball), the softbox's sheen, the glint
+  const spec = SHEEN.k * Math.max(0, n[0] * HL[0] + n[1] * HL[1] + n[2] * HL[2]) ** SHEEN.p;
+  const add = spec + DISC.sheen.k * discSheen(R, p) + DISC.glint.k * discGlint(R, p);
+  return c.map((v, ch) => v * speck[ch] + add);
 }
 
 // ---- The sticks: white paper (a satin roll) and pale wood (a flat stick, its grain along it)
@@ -650,14 +726,27 @@ function matchBox(out, coat, g, box, label) {
   if (process.env.DEBUG) console.log(`  ${label}: head ${first.map(Math.round)} -> ${mean().map(Math.round)} (box ${box.map(Math.round)}), gain ${gain.map((v) => v.toFixed(3))}`);
 }
 
+const HI = [0, 0, 1];
+// a seed from a name, so a re-run makes the same picture and each flavour's differs
+const seedOf = (str) => [...str].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) | 0;
 async function main() {
-  const SPK = await speckleStamps();
+  const SPK = cleanStamps(await speckleStamps());
   const outline = await guideOutline();
   const shades = {};
   for (const f of FLAVOURS) shades[f] = await guideShade(f, outline);
   const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
   const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
   const turnLight = guide - Math.atan2(SUN[1], SUN[0]);
+  // where the ball's highlight is: the normal the fitted light (and sheen) is brightest at, over all six flavours
+  let best = -1;
+  for (let v = -0.9; v <= 0.9; v += 0.02) for (let u = -0.9; u <= 0.9; u += 0.02) {
+    const nz2 = 1 - u * u - v * v;
+    if (nz2 < 0.05) continue;
+    const nz = Math.sqrt(nz2);
+    const L = FLAVOURS.reduce((t, f) => t + lum(coating(shades[f], guide, turnLight, u, v, nz).map((c) => c.c + c.spec)), 0);
+    if (L > best) { best = L; HI[0] = u; HI[1] = v; HI[2] = nz; }
+  }
+  console.log(`the ball's highlight is at the normal ${HI.map((v) => v.toFixed(2))}`);
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
   const boxMeans = {};
   for (const f of FLAVOURS) boxMeans[f] = await boxPopMean(f);
@@ -669,12 +758,21 @@ async function main() {
     const t0 = Date.now();
     const g = geometry(shape);
     const { toObj } = rot(shape.yaw, shape.pitch);
-    const sk = scatter(SPK, g, name.length * 7919 + 17);
-    console.log(`${name}: ${g.W}x${g.H} px, ${sk.list.length} speckles, ${Date.now() - t0} ms`, g.metrics);
+    console.log(`${name}: ${g.W}x${g.H} px, ${Date.now() - t0} ms`, g.metrics);
     metrics[name] = g.metrics;
     files[name] = {};
     const speck = [0, 0, 0];
     for (const f of FLAVOURS) {
+      // each flavour its own speckles (six in a row don't repeat), none in a highlight: the ball's, the disc's sheen and glint,
+      // the bar's streak
+      const keep = (p, n) => {
+        let hi = ss(n[0] * HI[0] + n[1] * HI[1] + n[2] * HI[2], 0.9, 0.97);
+        if (shape.face) hi = Math.max(discSheen(shape.face.R, p) * 1.4, discGlint(shape.face.R, p) * 2);
+        if (shape.bar) hi = Math.max(hi, barStreak(shape.bar.streak, toObj(p)) * 1.4);
+        return 1 - clamp01(hi);
+      };
+      const sk = scatter(SPK, g, seedOf(`${name}-${f}`), keep);
+      const face = coating(shades[f], guide, turnLight, 0, 0, 1).map((v) => v.c);
       const out = Buffer.alloc(g.W * g.H * 4), coat = new Float32Array(g.W * g.H);
       for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
         let r = 0, gg = 0, b = 0, hits = 0, coated = 0;
@@ -688,22 +786,26 @@ async function main() {
             coated++;
             speckleAt(sk, p, speck);
             c = coating(shades[f], guide, turnLight, n[0], n[1], n[2]).map((v, ch) => v.c * speck[ch] + v.spec);
-            if (shape.face) c = faceLight(shape.face.R, p, n, c);
+            if (shape.face) {
+              // the disc itself; the collar at the stick, below its edge, stays as the cake pop's collar is, shaded by the fit
+              const w = 1 - ss(Math.hypot(p[0], p[1]) / shape.face.R, 1.0, 1.08), d = discShade(shape.face.R, p, n, face, speck);
+              c = c.map((v, ch) => v + (d[ch] - v) * w);
+            }
             {
               if (shape.bar) {
                 // The bar's light: the fit is a ball's, and the sun nearly frontal, so across the oval's flatter middle it barely
                 // changes (it read as a flat face with a bevel). So it is rolled off across the bar by the normal's turn in the
-                // bar's own frame: brightest a third of the way across (n0), falling steadily to the right edge and a little to
-                // the left. Then a window's reflection: one soft streak down the left side, a quarter of the way in, fading out
-                // towards the top and the bottom in the bar's own frame (so it does not follow the arch); and a fainter one along
-                // the right edge.
-                const { roll, n0, streak, back } = shape.bar, o = toObj(p), on = toObj(n);
-                const m = 1 - roll.right * Math.max(0, on[0] - n0) - roll.left * Math.max(0, n0 - on[0]);
-                // the underside, turning down and away, is lifted a little, so the bottom doesn't sit in a dark band (pillowy)
-                const lift = 1 + shape.bar.under * ss(on[1], 0.25, 0.9);
+                // bar's own frame, from a third of the way across (n0) down to the right edge, and the left side, which the fit
+                // darkens as it turns away, is held bright (darkened both sides, it read as a capsule). The underside is lifted
+                // a little out of the dark band. Then the ball's gloss: one soft streak down the left side a fifth of the way in,
+                // carried round the arch (barStreak), and a faint one along the right edge.
+                const { roll, n0, streak, back, left, under } = shape.bar, o = toObj(p), on = toObj(n);
+                const m = 1 - roll * Math.max(0, on[0] - n0);
+                const held = 1 + left * ss(-on[0], 0.25, 0.95);
+                const lift = 1 + under * ss(on[1], 0.25, 0.9);
                 const along = (s) => ss(o[1], s.y0, s.y0 + 2.2) * (1 - ss(o[1], s.y1 - 2.4, s.y1));
-                const band = (s) => s.k * Math.exp(-((o[0] - s.x) ** 2) / (2 * s.w * s.w)) * along(s);
-                c = c.map((v) => v * m * lift + band(streak) + band(back));
+                const sheen = streak.k * barStreak(streak, o) + back.k * Math.exp(-((o[0] - back.x) ** 2) / (2 * back.w * back.w)) * along(back);
+                c = c.map((v) => v * m * held * lift + sheen);
               }
             }
           } else {

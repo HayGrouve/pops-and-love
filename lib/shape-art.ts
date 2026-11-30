@@ -77,28 +77,28 @@ export const shapeMetrics: Record<ShapeId, ShapeMetrics> = {
 /** Each shape's picture per flavour */
 export const shapeSrc: Record<ShapeId, Record<FlavourId, string>> = {
   cakepop: {
-    raspberry: '/img/shape-cakepop-raspberry-def3dea0.webp',
-    blueberry: '/img/shape-cakepop-blueberry-707d4e0d.webp',
-    caramel: '/img/shape-cakepop-caramel-84857930.webp',
-    strawberry: '/img/shape-cakepop-strawberry-a7bb6bf4.webp',
-    vanilla: '/img/shape-cakepop-vanilla-939d481a.webp',
-    lemon: '/img/shape-cakepop-lemon-2f2de1f7.webp'
+    raspberry: '/img/shape-cakepop-raspberry-b7308118.webp',
+    blueberry: '/img/shape-cakepop-blueberry-4d3736be.webp',
+    caramel: '/img/shape-cakepop-caramel-340d025a.webp',
+    strawberry: '/img/shape-cakepop-strawberry-0950af74.webp',
+    vanilla: '/img/shape-cakepop-vanilla-8239598e.webp',
+    lemon: '/img/shape-cakepop-lemon-e7e39a47.webp'
   },
   disc: {
-    raspberry: '/img/shape-disc-raspberry-345894be.webp',
-    blueberry: '/img/shape-disc-blueberry-eed53b48.webp',
-    caramel: '/img/shape-disc-caramel-e15279a2.webp',
-    strawberry: '/img/shape-disc-strawberry-678a412f.webp',
-    vanilla: '/img/shape-disc-vanilla-6b94cc9c.webp',
-    lemon: '/img/shape-disc-lemon-961d93f8.webp'
+    raspberry: '/img/shape-disc-raspberry-afbdf9b1.webp',
+    blueberry: '/img/shape-disc-blueberry-9dbc412a.webp',
+    caramel: '/img/shape-disc-caramel-81a3a8cf.webp',
+    strawberry: '/img/shape-disc-strawberry-8754439b.webp',
+    vanilla: '/img/shape-disc-vanilla-e4fe0b71.webp',
+    lemon: '/img/shape-disc-lemon-c66a0624.webp'
   },
   cakesicle: {
-    raspberry: '/img/shape-cakesicle-raspberry-d40266bb.webp',
-    blueberry: '/img/shape-cakesicle-blueberry-86081f17.webp',
-    caramel: '/img/shape-cakesicle-caramel-71b0c07b.webp',
-    strawberry: '/img/shape-cakesicle-strawberry-871e4128.webp',
-    vanilla: '/img/shape-cakesicle-vanilla-a5bb04cb.webp',
-    lemon: '/img/shape-cakesicle-lemon-534aa048.webp'
+    raspberry: '/img/shape-cakesicle-raspberry-6a4d1e2d.webp',
+    blueberry: '/img/shape-cakesicle-blueberry-d580dba8.webp',
+    caramel: '/img/shape-cakesicle-caramel-8f189c3c.webp',
+    strawberry: '/img/shape-cakesicle-strawberry-cad41d9b.webp',
+    vanilla: '/img/shape-cakesicle-vanilla-7315eaec.webp',
+    lemon: '/img/shape-cakesicle-lemon-fabe8631.webp'
   }
 };
 
