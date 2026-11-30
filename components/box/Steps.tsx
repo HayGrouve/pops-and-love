@@ -17,6 +17,7 @@ import {
   addLabel,
   boxFullNote,
   boxLabel,
+  boxOrder,
   boxSummary,
   flavourButtonName,
   popPriceText,
@@ -359,9 +360,11 @@ interface StepDoneProps {
 }
 
 /**
- * 2. Your box (#25, #24, #27): the box and its price as large as while filling, then the box summary and the ways to send it: Send on
+ * 2. Your box (#25, #24, #27): the box and its price as large as while filling, then the order and the ways to send it: Send on
  * Viber, then WhatsApp, Copy and Call as one row of framed buttons, each with its icon (on a phone the call, the longest,
  * takes the second line). Going back is the step bar's job.
+ * The order is laid out like a receipt (OrderCard); the message itself, word for word, is folded under it ("See the message"),
+ * and opens with all its text selected when copying fails (BoxBuilder copyFailed).
  */
 export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise, present, on }: StepDoneProps) {
   const box = s.box;
@@ -376,9 +379,16 @@ export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise
       </div>
       <div className={`box__send${rise}`} style={order(1)} data-rise="">
         {note}
-        <p className="box__summary" tabIndex={-1} ref={summaryRef}>
-          {summary}
-        </p>
+        <OrderCard s={s} t={t} locale={locale} />
+        <details className="box__message">
+          <summary>
+            <Icon name="chevron-down" className="box__messagechev" />
+            {t.box.order.message}
+          </summary>
+          <p className="box__summary" tabIndex={-1} ref={summaryRef}>
+            {summary}
+          </p>
+        </details>
         <div className="box__lead">
           {hasChannel('viber') && (
             <button type="button" className="btn" onClick={on.send}>
@@ -408,6 +418,46 @@ export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise
         </p>
         {s.said && <p className="box__said">{s.said}</p>}
       </div>
+    </div>
+  );
+}
+
+/** The order as a receipt: the box size, one row per flavour (its ball, name, pop shapes, its own sum), then the total and what it
+    includes, and what the message leaves to fill in. Each row's pop shapes are drawn with dots between them for the eyes and
+    read as a list. */
+function OrderCard({ s, t, locale }: { s: State; t: BoxWords; locale: Locale }) {
+  const order = boxOrder(s.box, t, locale);
+  if (!order) return null;
+  return (
+    <div className="box__order">
+      <p className="box__orderhead">
+        <span>{t.box.order.title}</span>
+        <span className="box__ordersize">{order.size}</span>
+      </p>
+      <ul className="box__orderlines">
+        {order.lines.map((line) => (
+          <li key={line.flavour} className="box__orderline">
+            <img className="box__orderball" src={popSrc[line.flavour][0]} width={284} height={284} alt="" decoding="async" />
+            <span className="box__ordername">{line.name}</span>
+            <span className="box__orderprice">{line.price}</span>
+            <small className="box__shapeline box__ordershapes">
+              <span className="sr-only">{line.shapes.join(', ')}</span>
+              <span aria-hidden="true">
+                {line.shapes.map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
+              </span>
+            </small>
+          </li>
+        ))}
+      </ul>
+      <p className="box__ordertotal">
+        <span>{t.box.order.total}</span>
+        <b>{order.total}</b>
+      </p>
+      {order.vat && <p className="box__ordernote">{order.vat}</p>}
+      {order.sample && <p className="box__ordernote">{t.box.summary.sampleNote}</p>}
+      <p className="box__orderblanks">{t.box.order.blanks}</p>
     </div>
   );
 }

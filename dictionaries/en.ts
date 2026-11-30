@@ -254,6 +254,13 @@ export const en: Dictionary = {
         alone: 'Viber didn’t open? Copy it or call us',
       },
     },
+    order: {
+      title: 'Your order',
+      total: 'Total',
+      vatIncluded: 'VAT included',
+      blanks: 'In the message, add the date and whether you’ll collect it or want it delivered.',
+      message: 'See the message',
+    },
     summary: {
       greeting: 'Hello Pops and Love! I’d like this box:',
       size: 'Box of {size}',

@@ -261,6 +261,13 @@ export const bg: Dictionary = {
         alone: 'Viber не се отвори? Копирай я или ни се обади',
       },
     },
+    order: {
+      title: 'Твоята поръчка',
+      total: 'Общо',
+      vatIncluded: 'С включен ДДС',
+      blanks: 'В съобщението добави датата и дали ще я вземеш, или искаш доставка.',
+      message: 'Виж съобщението',
+    },
     summary: {
       greeting: 'Здравейте! Искам тази кутия от Pops and Love:',
       size: 'Кутия с {size} броя',
