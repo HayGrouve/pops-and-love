@@ -264,11 +264,11 @@ test.describe('semantics', { tag: '@desktop' }, () => {
       for (const flavour of flavourIds) {
         const button = flavourButton(page, flavour);
         await expect(button).toHaveAccessibleName(flavourButtonName(flavour, popCounts(box)[flavour], t));
-        await expect(button).toHaveAttribute('aria-controls', `box-sizes-${flavour}`);
+        await expect(button).toHaveAttribute('aria-controls', `box-shapes-${flavour}`);
       }
       await expect(section(page).locator('.box__flavourbtn[aria-expanded="true"]')).toHaveCount(1);
       const group = section(page).getByRole('group', { name: shapesGroupLabel('lemon', t), exact: true });
-      await expect(group).toHaveAttribute('id', 'box-sizes-lemon');
+      await expect(group).toHaveAttribute('id', 'box-shapes-lemon');
       const buttons = group.getByRole('button');
       await expect(buttons).toHaveCount(6);
       for (const [i, shape] of popShapes.entries()) {
@@ -501,7 +501,7 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
       const one = (sel: string) => root.querySelector(sel)!;
       return {
         stepper: border(one('.box__count')),
-        size: border(one('.box__seg span')),
+        shape: border(one('.box__segface')),
         tool: border(one('.box__shortcuts .box__ghost')),
         clear: border(one('.box__clear')),
         tab: border(one('.box__steps button'), '::after'),
@@ -510,7 +510,7 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
     });
     expect(frames).toEqual({
       stepper: 'solid true',
-      size: 'solid true',
+      shape: 'solid true',
       tool: 'solid true',
       clear: 'solid true',
       tab: 'solid true',

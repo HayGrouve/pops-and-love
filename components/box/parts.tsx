@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
+/* eslint-disable @next/next/no-img-element -- small decorative pictures from lib/box-art.ts and lib/shape-art.ts; see components/BoxPicture.tsx */
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
@@ -16,6 +16,7 @@ import {
 } from '@/lib/box';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
 import { popSrc } from '@/lib/box-art';
+import { shapeArt, shapeMetrics } from '@/lib/shape-art';
 import {
   boxFullNote,
   fillLastLabel,
@@ -37,6 +38,31 @@ import type { Drops } from './motion';
 import type { Note, State } from './state';
 
 /* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own. */
+
+/** The tallest pop shape's picture, cm: the room a row of them keeps over its baseline (box.css --tallest, set on the flavours'
+    panel) */
+export const TALLEST_SHAPE_CM = Math.max(...popShapes.map((shape) => shapeMetrics[shape].heightCm));
+
+/**
+ * A pop shape's picture (lib/shape-art.ts), in a flavour's coating or the neutral (vanilla) one. Every picture is drawn to one scale
+ * with the same clear margin under its stick, so the stylesheet sets its height to its own height in cm (--cm) times the one px per
+ * cm of where it stands (--k), and lines the pictures up by their bottom edges: one scale, one baseline. Decorative: the shape's
+ * name is always beside it.
+ */
+export function ShapePic({ shape, flavour }: { shape: PopShape; flavour: FlavourId | 'neutral' }) {
+  const { src, width, height } = shapeArt(shape, flavour);
+  return (
+    <img
+      className="box__shapepic"
+      src={src}
+      width={width}
+      height={height}
+      alt=""
+      decoding="async"
+      style={{ '--cm': shapeMetrics[shape].heightCm } as CSSProperties}
+    />
+  );
+}
 
 /**
  * The box size slider: a native range input (6 to 24 in steps of 2), so the keyboard (arrows, Page Up/Down, Home, End), touch and
@@ -210,7 +236,9 @@ interface ShortcutsProps {
 
 /**
  * The box's tools (#25, #27 item 5). First the pop shape they fill and mix with, the cake pop unless changed, shown and chosen in one
- * small row of three (native radios, so arrows move the choice and a screen reader says "Cake pop, 1 of 3"). Under it, on the same
+ * small row of three (native radios, so arrows move the choice and a screen reader says "Cake pop, 1 of 3"), each its shape's
+ * picture in the neutral coating (no flavour is chosen there) beside its name, the three pictures to one scale on one baseline
+ * (#51 item 2). Under it, on the same
  * three columns: "Fill with…", "Mix evenly" and "Clear", each a framed button with its icon and its word, named by its word (Mix by
  * its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure: its chooser, labelled with the count
  * and the pop shape ("Fill the last 5 with cake pops"), follows it in the reading and Tab order, and the stylesheet shows it under the
@@ -229,7 +257,7 @@ export function Shortcuts(props: ShortcutsProps) {
   const tool = canUndo ? t.box.undo : t.box.shortcuts.clear;
   return (
     <>
-      <fieldset className="box__fillsize">
+      <fieldset className="box__fillshape">
         <legend>{t.box.shortcuts.shape}</legend>
         <div className="box__segs">
           {popShapes.map((option) => (
@@ -241,7 +269,12 @@ export function Shortcuts(props: ShortcutsProps) {
                 checked={shape === option}
                 onChange={() => onShape(option)}
               />
-              <span>{popShapeName(option, t)}</span>
+              <span className="box__segface">
+                <span className="box__segpic" aria-hidden="true">
+                  <ShapePic shape={option} flavour="neutral" />
+                </span>
+                <span>{popShapeName(option, t)}</span>
+              </span>
             </label>
           ))}
         </div>

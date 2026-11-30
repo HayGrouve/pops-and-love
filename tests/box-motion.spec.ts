@@ -111,7 +111,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await openFlavour(page, 'blueberry');
     await finishAll(page);
     const seen = await page.evaluate(() => {
-      const add = document.querySelectorAll<HTMLButtonElement>('#box-sizes-blueberry .box__count button:last-child')[0];
+      const add = document.querySelectorAll<HTMLButtonElement>('#box-shapes-blueberry .box__count button:last-child')[0];
       for (let i = 0; i < 10; i++) add.click();
       return {
         pops: document.querySelectorAll('#box .box__stage .boxpic__pop').length,

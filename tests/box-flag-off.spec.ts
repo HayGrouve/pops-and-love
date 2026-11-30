@@ -129,7 +129,7 @@ test.describe('targeted checks', () => {
   test.use({ reducedMotion: 'reduce' });
 
   for (const path of ['/bg', '/en']) {
-    test(`${path}: no section, and no box, shadow, lip or pop picture is asked for`, async ({ page }) => {
+    test(`${path}: no section, and no box, shadow, lip, pop or shape picture is asked for`, async ({ page }) => {
       const asked: string[] = [];
       page.on('request', (request) => asked.push(new URL(request.url()).pathname));
       await page.goto(path);
@@ -141,7 +141,7 @@ test.describe('targeted checks', () => {
         ...boxSizes.flatMap((size) => boxFiles(size)),
         ...flavourIds.flatMap((id) => popSrc[id]),
       ]);
-      expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-'))).toEqual([]);
+      expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-') || url.startsWith('/img/shape-'))).toEqual([]);
     });
 
     test(`${path}: no script or stylesheet the page loads carries the builder`, async ({ page, request }) => {

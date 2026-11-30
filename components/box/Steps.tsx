@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- small decorative pop discs from lib/box-art.ts; see components/BoxPicture.tsx */
+/* eslint-disable @next/next/no-img-element -- small decorative flavour balls from lib/box-art.ts; see components/BoxPicture.tsx */
 import { useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
@@ -21,7 +21,7 @@ import {
   flavourButtonName,
   popPriceText,
   popShapeName,
-  shapeCountLine,
+  shapeCountParts,
   shapesGroupLabel,
   takeOutLabel,
   toGoLabel,
@@ -33,7 +33,7 @@ import { formatPrice } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
-import { FullNote, SampleMark, Shortcuts, SizeSlider, Strip, Tally } from './parts';
+import { FullNote, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import type { Drops, Entry } from './motion';
 import type { State } from './state';
@@ -168,7 +168,8 @@ export function StepFill(props: StepFillProps) {
         {note}
       </div>
       {!stacked && sizing}
-      <div className={`box__panel${rise}`} ref={panelRef} style={order(1)} data-rise="">
+      {/* --tallest: the room the lineups and the shape choice keep over their baselines (ShapePic) */}
+      <div className={`box__panel${rise}`} ref={panelRef} style={{ ...order(1), '--tallest': TALLEST_SHAPE_CM } as CSSProperties} data-rise="">
         <ul className="box__flavours" role="list">
           {flavourIds.map((flavour) => (
             <Flavour
@@ -227,10 +228,6 @@ export function StepFill(props: StepFillProps) {
   );
 }
 
-/** How large each pop shape's little disc is drawn beside its name, of the 44px it sits in: a hint of its size (small to large), not
-    to scale. Today's round thumbnail for every shape until the shapes' own art lands (#58 slice 3). */
-const discScale: Record<PopShape, number> = { cakepop: 0.62, disc: 0.8, cakesicle: 1 };
-
 interface FlavourProps {
   flavour: FlavourId;
   /** This flavour's pops in the box, by pop shape, and what is active (StepFill works both out once) */
@@ -247,57 +244,61 @@ interface FlavourProps {
 
 /**
  * One flavour (the owner's flow: tap a flavour, then add the pop shapes you want). Its button shows and hides its pop shapes, one
- * flavour open at a time (a disclosure: aria-expanded and aria-controls; the shapes follow it in the Tab order). Open, it is marked
- * with the rose edge and shows its three pop shapes, each with its little disc, its price (and "sample price" beside a stand-in) and
- * a − count + stepper. Closed, it shows how many of it are in the box, and by pop shape on the line under its name.
+ * flavour open at a time (a disclosure: aria-expanded and aria-controls; the shapes follow it in the Tab order). Closed, it shows its
+ * round ball, its name, how many of it are in the box, and by pop shape on the line under the name; the button's name says the
+ * same. Open, it is marked with the rose edge and its three pop shapes stand side by side under it, the lineup to scale (#51
+ * variant C): each column the shape's picture in the flavour's coating, all three drawn to one scale on one baseline, then its
+ * name, its price (and "sample price" under a stand-in), and a − count + stepper, the three steppers on one line whatever wraps
+ * above them.
  */
 function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
-  const line = shapeCountLine(counts, t);
-  const panel = `box-sizes-${flavour}`;
+  const parts = shapeCountParts(counts, t);
+  const panel = `box-shapes-${flavour}`;
   return (
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
-      {/* its name is the hidden text ("Raspberry, 3 in the box", starting with the visible name); what shows is drawn for the eyes */}
+      {/* its name is the hidden text ("Raspberry, 3 in the box: 2 cake pops, 1 cakesicle", starting with the visible name); what
+          shows is drawn for the eyes */}
       <button type="button" className="box__flavourbtn" aria-expanded={open} aria-controls={panel} onClick={() => on.toggleFlavour(flavour)}>
         <span className="sr-only">{flavourButtonName(flavour, counts, t)}</span>
         <img className="box__disc" src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
         <span className="box__name" aria-hidden="true">
           <span>{t.flavours.items[flavour].name}</span>
-          {line && !open && <small>{line}</small>}
+          {/* each "count shape" whole, the dots drawn between them (box.css): a line never starts or ends with one */}
+          {parts.length > 0 && !open && (
+            <small className="box__shapeline">
+              <span>
+                {parts.map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
+              </span>
+            </small>
+          )}
         </span>
         <span className="box__total" aria-hidden="true">
           {total > 0 ? total : null}
         </span>
         <Icon name="chevron-down" className="box__chev" />
       </button>
-      <div className="box__popsizes" id={panel} role="group" aria-label={shapesGroupLabel(flavour, t)} hidden={!open}>
+      <div className="box__shapes" id={panel} role="group" aria-label={shapesGroupLabel(flavour, t)} hidden={!open}>
         {popShapes.map((shape) => {
           const { price, sample } = popPriceText(flavour, shape, locale);
           return (
-            /* only − and + act: the row under its flavour is a quiet second level, and a tap target as wide as the screen beside a
-               stepper adds pops by accident while scrolling a phone */
-            <div key={shape} className="box__sizerow">
-              <span className="box__popdisc" aria-hidden="true">
-                <img
-                  src={popSrc[flavour][0]}
-                  width={284}
-                  height={284}
-                  alt=""
-                  decoding="async"
-                  style={{ '--s': discScale[shape] } as CSSProperties}
-                />
+            /* only − and + act: a column under its flavour is a quiet second level, and a big tap target beside a stepper adds
+               pops by accident while scrolling a phone */
+            <div key={shape} className="box__shape">
+              <span className="box__stand" aria-hidden="true">
+                <ShapePic shape={shape} flavour={flavour} />
               </span>
-              <p className="box__popname">
+              <p className="box__shapename">
                 <span>{popShapeName(shape, t)}</span>
-                <small>
-                  {price}
-                  {sample && (
-                    <>
-                      {' '}
-                      <SampleMark kind="price" t={t} />
-                    </>
-                  )}
-                </small>
+                <small>{price}</small>
+                {sample && (
+                  <>
+                    {' '}
+                    <SampleMark kind="price" t={t} />
+                  </>
+                )}
               </p>
               <p className="box__count">
                 <button
