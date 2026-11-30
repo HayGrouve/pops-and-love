@@ -241,11 +241,13 @@ function flavours(signal: AbortSignal): Cleanup | void {
   let seen = false;
   let inView = false;
   let over = false;
+  let onSay: HTMLElement | null = null; // the bubble the mouse is over
   let hintObserver: IntersectionObserver | null = null;
   // The greeting (declared here for cleanup, set up below)
   let greeted = false;
   let greeting = false;
   let auto: HTMLElement | null = null; // the greeted pop, while the bubble the greeting opened stays open
+  let greetedAt = 0;
   let greetTimer = 0;
 
   function cleanup() {
@@ -322,6 +324,23 @@ function flavours(signal: AbortSignal): Cleanup | void {
       'focusin',
       () => {
         live.textContent = '';
+        if (auto === li) unhint(); // the visitor is reading the greeting: as at its ball
+      },
+      { signal },
+    );
+    say.addEventListener(
+      'pointerenter',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        onSay = say;
+        if (auto === li) unhint();
+      },
+      { signal },
+    );
+    say.addEventListener(
+      'pointerleave',
+      (e) => {
+        if (e.pointerType === 'mouse' && onSay === say) onSay = null;
       },
       { signal },
     );
@@ -367,11 +386,13 @@ function flavours(signal: AbortSignal): Cleanup | void {
      and never the greeted pop while its greeting is open; while one of them is only off screen (on a phone, further down the
      guide) the hints wait for the visitor to scroll to it instead. They stop after five, or once every pop has had its say,
      whichever comes first: after a greeting, five hints are the other five pops once each where they fit. They go on while the
-     greeting's bubble is open, never over it or its tail. None while the guide is out of view or the tab hidden, within 0.8s of
-     a scroll (so never during a glide: the guide still arrives quiet), while the mouse is over the pops or while the visitor has
-     a pop up (lifted, reached from the keyboard or opened); and none ever again once the visitor has opened a bubble (the
-     greeting doesn't count), remembered on this device where storage allows, else for this page view. They lift nothing and dim
-     nothing; a pop the visitor brings forward ends one at once. */
+     greeting's bubble is open, never over it or its tail, and the first after it opens waits until it has been open 2.5s, so
+     the two don't arrive together. None while the guide is out of view or the tab hidden, within 0.8s of a scroll (so never
+     during a glide: the guide still arrives quiet), while the mouse is over the pops or the greeting's bubble, while focus is in
+     that bubble, or while the visitor has a pop up (lifted, reached from the keyboard or opened); and none ever again once the
+     visitor has opened a bubble (the greeting doesn't count), remembered on this device where storage allows, else for this page
+     view. They lift nothing and dim nothing; a pop the visitor brings forward, or the visitor reaching into the greeting, ends
+     one at once. */
   try {
     seen = localStorage.getItem('pops-talked') === '1';
   } catch {}
@@ -385,12 +406,17 @@ function flavours(signal: AbortSignal): Cleanup | void {
   }
   function later(ms: number) {
     clearTimeout(timer);
+    // (every pop having had its say only decides with five pops or fewer: with six, the fifth hint stops them first)
     if (!seen && hints < 5 && done.size < pops!.children.length && inView) timer = window.setTimeout(hint, ms);
   }
   function hint() {
-    // the visitor is at the pops: give them a moment once they leave (the greeting's pop being up is not the visitor)
-    if (over || focused || (up && up !== auto)) return later(2500);
+    // the visitor is at the pops, or in the greeting: give them a moment once they leave (the greeting's pop being up is not
+    // the visitor)
+    const say = auto && bubble(auto);
+    const reading = say && (onSay === say || say.contains(document.activeElement));
+    if (over || focused || (up && up !== auto) || reading) return later(2500);
     if (document.hidden || Date.now() - moved < 800) return later(700);
+    if (say && Date.now() - greetedAt < 2500) return later(greetedAt + 2500 - Date.now()); // the greeting has only just opened
     // A pop whose ball is on screen and whose little bubble, tried in place and measured (with its tail, before it shows), lands
     // on screen, over no words (heading, intro, names, notes) and clear of the greeting's bubble and its tail while that is open;
     // tried in random order, those that have not had their say first, never the last to hint or the greeted pop while greeting,
@@ -403,11 +429,12 @@ function flavours(signal: AbortSignal): Cleanup | void {
     let peep: HTMLElement | null = null;
     card.querySelectorAll('h2, .card__intro, .pops h3, .pops p').forEach((el) => {
       ink.selectNodeContents(el);
-      keep.push(ink.getBoundingClientRect());
+      // line by line (a short last line leaves room beside it), less the foot of each line's box: the 2px under the descenders,
+      // which is empty (on a 390px phone the second pop's dots sit 8px clear of the intro's words, yet graze that foot)
+      for (const r of ink.getClientRects()) keep.push(new DOMRect(r.x, r.y, r.width, Math.max(0, r.height - 2)));
     });
-    if (auto) {
+    if (say) {
       // where place() put it (its box may still be growing in), and its tail: 30px wide, from the bubble's edge to its ball
-      const say = bubble(auto);
       const x = parseFloat(say.style.left);
       const y = parseFloat(say.style.top);
       const h = say.offsetHeight;
@@ -534,6 +561,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
     }
     greeted = true;
     greeting = true;
+    greetedAt = Date.now();
     speak = false;
     (say.showPopover as (options?: { source?: HTMLElement }) => void)({ source: button(first) });
     greeting = false;
