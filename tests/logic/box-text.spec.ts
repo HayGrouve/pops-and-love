@@ -20,6 +20,7 @@ import {
   boxFullMessage,
   boxFullNote,
   boxLabel,
+  boxOrder,
   boxSummary,
   channelsPrivacyParagraph,
   clearNote,
@@ -79,6 +80,36 @@ function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
 }
 const viberOnly = ORDER_CHANNELS.filter((channel) => channel.id === 'viber');
 const whatsappOnly = ORDER_CHANNELS.filter((channel) => channel.id === 'whatsapp');
+
+test.describe('the order on "Your box"', () => {
+  test('a row per flavour in guide order, its pop shapes and its own sum; the total is the summary\'s', () => {
+    // 2 Lemon cakesicles €7.40, 1 Raspberry disc €3.50, 2 Raspberry cake pops €5.80, 1 Raspberry cakesicle €4.10, 2 Lemon discs
+    // €6.20 = €27.00
+    const mixed = boxOf(8, cakesicle(L), cakesicle(L), R, disc(R), R, cakesicle(R), disc(L), disc(L));
+    expect(boxOrder(mixed, en, 'en', true)).toEqual({
+      size: 'Box of 8',
+      lines: [
+        { flavour: 'raspberry', name: 'Raspberry', shapes: ['2 cake pops', '1 disc', '1 cakesicle'], price: '€13.40' },
+        { flavour: 'lemon', name: 'Lemon', shapes: ['2 discs', '2 cakesicles'], price: '€13.60' },
+      ],
+      total: '€27.00',
+      vat: 'VAT included',
+      sample: true,
+    });
+    const order = boxOrder(mixed, bg, 'bg', false)!;
+    expect(order.lines.map((line) => [line.name, line.price])).toEqual([
+      ['Малина', '13,40\u00a0€'],
+      ['Лимон', '13,60\u00a0€'],
+    ]);
+    expect(order.total).toBe('27,00\u00a0€');
+    expect(order.vat).toBeNull();
+  });
+
+  test('every price the owner\'s: not a sample; only a full box has an order', () => {
+    expect(boxOrder(boxOf(12, ...times(R, 4), ...times(L, 4), ...times(V, 4)), en, 'en')?.sample).toBe(false);
+    expect(boxOrder(boxOf(12, R, L), en, 'en')).toBeNull();
+  });
+});
 
 test.describe('box summary', () => {
   const box = boxOf(12, ...times(R, 4), ...times(L, 4), ...times(V, 4));

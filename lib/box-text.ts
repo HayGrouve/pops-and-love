@@ -388,6 +388,39 @@ export function boxSummary(box: Box, t: BoxWords, locale: Locale, vatIncluded: b
   ].join('\n');
 }
 
+/** One flavour's row in the order on "Your box": its name, its pop shapes (["2 cake pops", "1 disc"]) and what they cost together */
+export interface OrderLine {
+  flavour: FlavourId;
+  name: string;
+  shapes: string[];
+  price: string;
+}
+
+/** The order as "Your box" shows it, laid out like a receipt: the box size, one row per flavour in guide order with its own sum,
+    then the total and what it includes. The same box and the same sum as boxSummary, which is the message sent; null until full. */
+export function boxOrder(
+  box: Box,
+  t: BoxWords,
+  locale: Locale,
+  vatIncluded: boolean = prices.vatIncluded,
+): { size: string; lines: OrderLine[]; total: string; vat: string | null; sample: boolean } | null {
+  if (!isFull(box)) return null;
+  const counts = popCounts(box);
+  const lines = flavourIds.flatMap((flavour): OrderLine[] => {
+    const shapes = popShapes.filter((shape) => counts[flavour][shape] > 0);
+    if (shapes.length === 0) return [];
+    const cents = shapes.reduce((sum, shape) => sum + counts[flavour][shape] * popPrice(flavour, shape).cents, 0);
+    return [{ flavour, name: flavourName(flavour, t), shapes: shapeCountParts(counts[flavour], t), price: formatPrice(cents, locale) }];
+  });
+  return {
+    size: sizeName(box.size, t),
+    lines,
+    total: formatPrice(popsCents(box), locale),
+    vat: vatIncluded ? t.box.order.vatIncluded : null,
+    sample: hasSamplePrice(box),
+  };
+}
+
 /** The order channels in a sentence, the first with its preposition: "on Viber or WhatsApp", „във Viber или WhatsApp“ */
 function channelPhrase(channels: readonly OrderChannel[], t: BoxWords, locale: Locale): string {
   const [first, ...rest] = channels;

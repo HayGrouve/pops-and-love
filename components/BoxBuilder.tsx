@@ -424,6 +424,8 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   function copyFailed() {
     const block = summary.current;
     if (block) {
+      const fold = block.closest('details');
+      if (fold) fold.open = true;
       block.focus();
       const range = document.createRange();
       range.selectNodeContents(block);
