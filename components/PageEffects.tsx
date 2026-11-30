@@ -780,8 +780,9 @@ function forgetBox() {
      section leaves it open. Nothing is timed, and nothing holds back the wheel or a finger: the page always scrolls as the
      visitor scrolls it.
    - Once per visit: the first time --p comes up from below 1 to 1 the pop stays open (scrolling back up no longer closes it),
-     and the visit remembers it (sessionStorage). Once the figure is away from the screen and the scroll has come to rest, the
-     pin lets go (keeping what is on screen where it is), and the figure is as served for the rest of the page view; a page
+     and the visit remembers it (sessionStorage). The first time the scroll comes to rest after that, wherever the figure is,
+     the pin lets go (keeping what is on screen where it is, so nothing moves), and the figure is as served for the rest of
+     the page view: scrolling on, or back up, never stands still over it again; a page
      opened later in the visit (a reload, another link to the site in the same tab) starts with it as served, open and
      unpinned, so the visitor scrolls through the slicing only once.
    - Not pinned, --p reaches 1 once the visitor is in the section: beside the heading, the figure in the middle of the screen;
@@ -832,7 +833,7 @@ function craft(): Cleanup | void {
   const SHORT = 0.3; // the way from 0 to 1 in the screen's height: no less than this (a short screen starts earlier),
   const LONG = 2; // and no more than this many times the ball's height (a tall screen starts later)
   const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
-  const REST = 250; // opened, the scroll has rested this long (ms) with the figure away from the screen: the pin lets go
+  const REST = 200; // opened, the scroll has rested this long (ms): the pin lets go
   const WAIT = 3000; // how long the pictures have once the figure is on screen
   const CLEAR = 0.11; // stacked, the heading is pinned with the figure only where the two fit with this much clear above and
   // below, in the screen's height (a portrait tablet's heading is too tall for that, and the figure is pinned alone there)
@@ -895,6 +896,7 @@ function craft(): Cleanup | void {
     const root = document.documentElement;
     const before = section!.offsetHeight;
     const top = holder.getBoundingClientRect().top;
+    const y = scrollY; // where the page was: a page that gets shorter under it is pulled up by the browser first
     root.style.overflowAnchor = 'none';
     section!.classList.toggle('craft--pin', !!how);
     if (!how) {
@@ -902,7 +904,7 @@ function craft(): Cleanup | void {
       delete section!.dataset.pin;
     }
     const stretch = Math.abs(section!.offsetHeight - before);
-    if (keep) scrollBy(0, Math.sign(section!.offsetHeight - before) * Math.min(Math.max(stand - top, 0), stretch));
+    if (keep) scrollTo(0, y + Math.sign(section!.offsetHeight - before) * Math.min(Math.max(stand - top, 0), stretch));
     requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
   }
   /** Where --p starts and ends, and whether, what and where it pins. `keep`: see pin() */
@@ -1009,13 +1011,14 @@ function craft(): Cleanup | void {
     else if (below && !opened) {
       opened = true;
       rememberCraftOpened();
+      letGo();
     }
   }
-  /** Open for good and away from the screen: as served once the scroll has rested (REST) there, so letting go of the pin
-      never moves the page under a moving finger or a fling */
+  /** Open for good: as served once the scroll has rested (REST), on screen or not, so the pin never holds the page again. Only
+      at rest, so letting go of the pin (a scroll that keeps the screen as it is) never stops a moving finger or a fling */
   function letGo() {
     clearTimeout(leaving);
-    if (opened && !near) leaving = window.setTimeout(() => !near && stop(), REST);
+    if (opened) leaving = window.setTimeout(stop, REST);
   }
   /** How far through the stretch the page is (only reading the scroll position; not while a new window awaits its measure:
       the resize listener below marks one) */

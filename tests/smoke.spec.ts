@@ -1073,14 +1073,36 @@ test('the craft pop follows the scroll: closed as it comes on screen, open once 
   });
   expect(onScreen).toBeGreaterThan(0.5);
 
+  // where the figure stands each frame, and just after the pin lets go
+  await page.locator('.craft').evaluate((section) => {
+    const fig = section.querySelector<HTMLElement>('.craft__fig')!;
+    const seen = { frame: NaN, released: NaN };
+    (window as unknown as { craftSeen: typeof seen }).craftSeen = seen;
+    const tick = () => {
+      if (!Number.isNaN(seen.released)) return;
+      seen.frame = fig.getBoundingClientRect().top;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    new MutationObserver(() => {
+      if (Number.isNaN(seen.released) && !section.classList.contains('craft--pin')) seen.released = fig.getBoundingClientRect().top;
+    }).observe(section, { attributes: true, attributeFilter: ['class'] });
+  });
   await toCraft(page); // where a link to the section lands
   await expect.poll(() => craftP(page)).toBe('1.0000');
   await craftIsOpen(page);
+  // played once: at the first rest the pin lets go where the figure stands (nothing on screen moves), and from then on the
+  // figure scrolls with the page, both ways
+  await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/);
+  const release = await page.evaluate(() => (window as unknown as { craftSeen: { frame: number; released: number } }).craftSeen);
+  expect(Math.abs(release.released - release.frame)).toBeLessThan(1.5);
+  const stood = (await page.locator(craft.figure).boundingBox())!.y;
+  await page.evaluate(() => scrollBy(0, -120));
+  await expect.poll(async () => Math.round((await page.locator(craft.figure).boundingBox())!.y - stood)).toBe(120);
+  await page.evaluate(() => scrollBy(0, 240));
+  await expect.poll(async () => Math.round((await page.locator(craft.figure).boundingBox())!.y - stood)).toBe(-120);
 
-  await craftAt(page, 1); // and back up: it stays open (the slicing plays once per visit)
-  await expect.poll(() => craftP(page)).toBe('1.0000');
-  await craftIsOpen(page);
-  await page.evaluate(() => scrollTo(0, 0)); // away from the screen: once the scroll rests, the pin lets go
+  await craftAt(page, 1); // and back up: it stays open, as served for the rest of the page view (the slicing plays once per visit)
   await craftIsServed(page);
   await page.reload(); // later in the same visit: as served from the start, open and unpinned
   await hydrated(page);
@@ -1108,6 +1130,8 @@ test.describe('on a 1440 by 900 screen', () => {
     await expect.poll(() => craftP(page)).toBe('1.0000');
     const box = (await page.locator(craft.figure).boundingBox())!;
     expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThan(40); // centred
+    // a visit that never saw it close: as it was, pinned (nothing played the slicing)
+    await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
     await craftIsOpen(page);
     await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 1 }); // all of it on screen, labels and stick
     const label = page.locator('.craft__parts li').nth(2);
