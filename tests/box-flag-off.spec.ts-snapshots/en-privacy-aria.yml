@@ -28,16 +28,19 @@
       - /url: tel:+359878837052
     - text: .
   - heading "Cookies and storage" [level=2]
-  - paragraph: "There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Three things may be saved in your browser, only so the site works the way you expect:"
+  - paragraph: "There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Four things may be saved in your browser, only so the site works the way you expect:"
   - term:
     - code: NEXT_LOCALE
   - definition: A cookie that remembers the language you picked with the switcher (bg or en), so the site opens in it next time. It is set only when you switch language, and it expires after a year.
   - term:
     - code: pops-talked
   - definition: A note in your browser’s local storage that you have opened one of the flavours’ speech bubbles, so the little hints stop. It never leaves your device.
+  - term:
+    - code: pops-craft-opened
+  - definition: A note in your browser’s session storage that you have scrolled the cake pop in “Rolled, dipped and finished by hand” open, so it stays open for the rest of your visit. It’s deleted when you close the tab and never leaves your device.
   - term: Offline copies
   - definition: Copies of the pages you’ve opened (and of the page shown when you’re offline), and of the site’s fonts, images and scripts. They are kept in your browser’s Cache Storage, only on your device, so those pages can still open without a connection, and they are replaced when the site updates.
-  - paragraph: You can delete all three at any time in your browser’s settings.
+  - paragraph: You can delete all four at any time in your browser’s settings.
   - heading "Visit statistics" [level=2]
   - paragraph: "We use anonymous, cookieless usage statistics from our hosting provider Vercel: how many people visit, which pages they open, where they arrive from and how quickly the pages load. They set no cookies, don’t follow you to other sites and can’t tell us who you are."
   - heading "Hosting" [level=2]

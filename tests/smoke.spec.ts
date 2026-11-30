@@ -1041,7 +1041,7 @@ async function craftIsServed(page: Page) {
   await craftIsOpen(page);
 }
 
-test('the craft pop follows the scroll: closed as it comes on screen, open once the visitor is in the section, and back', async ({ page }) => {
+test('the craft pop follows the scroll: closed as it comes on screen, open once the visitor is in the section, then open for the rest of the visit', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
   const lid = page.locator(craft.lid);
@@ -1077,8 +1077,25 @@ test('the craft pop follows the scroll: closed as it comes on screen, open once 
   await expect.poll(() => craftP(page)).toBe('1.0000');
   await craftIsOpen(page);
 
-  await craftAt(page, 1); // and back up: it closes again
-  await closed();
+  await craftAt(page, 1); // and back up: it stays open (the slicing plays once per visit)
+  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await craftIsOpen(page);
+  await page.evaluate(() => scrollTo(0, 0)); // away from the screen: once the scroll rests, the pin lets go
+  await craftIsServed(page);
+  await page.reload(); // later in the same visit: as served from the start, open and unpinned
+  await hydrated(page);
+  await craftIsServed(page);
+  await craftAt(page, 1);
+  await craftIsServed(page);
+});
+
+test('a pop only ever seen open (a page opened at #craft) still slices for the visitor later', async ({ page }) => {
+  await page.goto('/en#craft');
+  await hydrated(page);
+  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await page.evaluate(() => scrollTo(0, 0));
+  await craftAt(page, 1); // scrolled back up to the fold: closed, the slicing still to see
+  await expect.poll(() => craftP(page)).toBe('0.0000');
 });
 
 test.describe('on a 1440 by 900 screen', () => {
@@ -1221,8 +1238,8 @@ test('a glide past the craft section leaves it open', async ({ page }) => {
   await expect(page.locator('#how-title')).toBeInViewport();
   await expect(page.locator(craft.figure)).not.toBeInViewport();
   await craftIsOpen(page); // open where it now is, above the screen, whether or not its pictures were in as it went by
-  await toCraft(page); // and when it is scrolled back to
-  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await toCraft(page); // and when it is scrolled back to (the glide may have played the slicing, which then stays open as served)
+  await expect.poll(() => craftP(page)).toMatch(/^(1\.0000)?$/);
   await craftIsOpen(page);
 });
 
@@ -1394,10 +1411,12 @@ test('a new window part of the way through the pinned stretch keeps the visitor 
     await hydrated(page);
     await craftAt(page, 1);
     await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000');
-    await toCraft(page); // the landing: the pop open, part of the way through the stretch
-    await expect.poll(() => craftP(page)).toBe('1.0000');
-    // back a little, to the middle of the opening: well inside the stretch
-    await page.evaluate(() => scrollBy(0, -0.25 * innerHeight));
+    // a little short of the landing, in one move: the middle of the opening, well inside the stretch (the pop never yet open,
+    // which would keep it open for the visit)
+    await page.locator('#craft').evaluate((el) => {
+      el.scrollIntoView();
+      scrollBy(0, -0.25 * innerHeight);
+    });
     const before = await craftRest(page);
     expect(before).toBeGreaterThan(0.2);
     expect(before).toBeLessThan(0.95);
