@@ -236,7 +236,7 @@ export interface BoxCopy {
     soFar: string;
     full: string;
   };
-  /** The bottom button: not full ("{n} more pops to go"), and full */
+  /** How many pops are to go ("{n} more pops to go", the step bar's hint on "Your box"), and the button of a full box */
   toGo: string;
   toGoOne: string;
   seeYourBox: string;
@@ -245,6 +245,7 @@ export interface BoxCopy {
     mixRest: string;
     /** Mix's accessible name when the visible label is shortened to fit (it starts with the label) */
     mixRestName: string;
+    /** The bin's name, and its tooltip (the button shows only its icon): "Empty the box" */
     clear: string;
     /** The disc chooser's visible line, which labels its group, with the pop shape the fill uses: "Fill the last {n} with {shape}" */
     fillLast: string;

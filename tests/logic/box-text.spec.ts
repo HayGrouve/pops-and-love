@@ -678,10 +678,10 @@ test.describe('the fill step’s labels', () => {
     expect([en.box.shortcuts.fillRest, en.box.shortcuts.mixRest, en.box.shortcuts.clear]).toEqual([
       'Fill with…',
       'Mix evenly',
-      'Clear',
+      'Empty the box',
     ]);
-    // bg short enough for a third of the row at 360px; Mix's name keeps the full meaning
-    expect([bg.box.shortcuts.fillRest, bg.box.shortcuts.mixRest, bg.box.shortcuts.clear]).toEqual(['Допълни…', 'Смеси', 'Изпразни']);
+    // bg short enough for half the row at 320px; Mix's name keeps the full meaning; the bin is an icon named in full
+    expect([bg.box.shortcuts.fillRest, bg.box.shortcuts.mixRest, bg.box.shortcuts.clear]).toEqual(['Допълни…', 'Смеси', 'Изпразни кутията']);
     expect([en.box.shortcuts.mixRestName, bg.box.shortcuts.mixRestName]).toEqual(['Mix evenly', 'Смеси останалите поравно']);
   });
 

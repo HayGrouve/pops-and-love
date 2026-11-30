@@ -571,10 +571,23 @@ test.describe('the step bar’s hint', () => {
       await expect(step).not.toHaveAttribute('disabled');
       await expect(step).toHaveAccessibleDescription(text);
       await expect(hint).toBeHidden();
-      // a hover shows it; the pointer leaving hides it
+      // a hover shows it, above the pills, covering neither the heading nor the size; the pointer can move onto it (WCAG 1.4.13),
+      // and leaving both hides it
+      await page.evaluate(() => scrollTo({ top: document.getElementById('box')!.getBoundingClientRect().top + scrollY - 120, behavior: 'instant' }));
       await step.hover();
       await expect(hint).toBeVisible();
       await expect(hint).toHaveText(text);
+      const [h, pill, title, size] = await page.evaluate(() =>
+        ['#box-step-hint', '#box .box__steps li:last-child', '#box-title', '#box .box__sizervalue'].map(
+          (sel) => document.querySelector(sel)!.getBoundingClientRect().toJSON() as DOMRect,
+        ),
+      );
+      expect(h.bottom, 'above the pills').toBeLessThanOrEqual(pill.top);
+      expect(Math.abs(h.right - pill.right), 'right-aligned to "Your box"').toBeLessThanOrEqual(1);
+      for (const r of [title, size]) expect(h.bottom <= r.top || h.top >= r.bottom || h.right <= r.left || h.left >= r.right).toBe(true);
+      await hint.hover();
+      await page.waitForTimeout(400);
+      await expect(hint).toBeVisible();
       await page.mouse.move(0, 0);
       await expect(hint).toBeHidden();
       // focus shows it, Escape hides it, blur too
@@ -596,6 +609,8 @@ test.describe('the step bar’s hint', () => {
       await expect.poll(said).toContain(text);
       await page.mouse.click(5, 5);
       await expect(hint).toBeHidden();
+      // not reached, its words are dimmed in their colour, not with opacity, so its focus ring keeps its full strength
+      expect(await step.evaluate((el) => [el, el.parentElement!].map((x) => getComputedStyle(x).opacity))).toEqual(['1', '1']);
       // a full box: no hint, the tab goes to "Your box"
       await fillWith(page, locale, 'lemon');
       await expect(hint).toHaveCount(0);
@@ -612,6 +627,12 @@ test.describe('the step bar’s hint', () => {
     const r = (await hint.boundingBox())!;
     expect(r.x).toBeGreaterThanOrEqual(0);
     expect(r.x + r.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // on its own line under the pills: the heading moves down for it, never under it
+    const [pills, title] = await page.evaluate(() =>
+      ['#box .box__steps ol', '#box-title'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    expect(r.y).toBeGreaterThanOrEqual(pills.bottom);
+    expect(r.y + r.height).toBeLessThanOrEqual(title.top);
     await heading(page).tap();
     await expect(hint).toBeHidden();
   });
@@ -658,6 +679,8 @@ test.describe('"Fill and mix with"', () => {
     const head = section(page).locator('.box__toolshead');
     const bin = head.getByRole('button', { name: t.box.shortcuts.clear, exact: true });
     await expect(bin).not.toHaveAttribute('aria-disabled');
+    // an icon alone: named "Empty the box", and titled so for a mouse
+    await expect(bin).toHaveAttribute('title', t.box.shortcuts.clear);
     await bin.click();
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
     const undo = head.getByRole('button', { name: t.box.undo, exact: true });

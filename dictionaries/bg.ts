@@ -184,7 +184,7 @@ export const bg: Dictionary = {
       fillRest: 'Допълни…',
       mixRest: 'Смеси',
       mixRestName: 'Смеси останалите поравно',
-      clear: 'Изпразни',
+      clear: 'Изпразни кутията',
       fillLast: 'Напълни последните {n} с {shape}',
       fillLastOne: 'Напълни последното място с {shape}',
       shape: 'Пълни и смесвай с',

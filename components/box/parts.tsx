@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pictures from lib/box-art.ts and lib/shape-art.ts; see components/BoxPicture.tsx */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
   BOX_SIZE_STEP,
@@ -109,83 +109,107 @@ export function SizeSlider({ box, t, onSize, onWarm }: { box: Box; t: BoxWords; 
   );
 }
 
+/** How long the hint stays once the pointer has left both "Your box" and the hint, ms: time to move from one to the other */
+const HINT_LEAVE_MS = 150;
+
 /**
  * The step bar (#25, #27 item 4): two steps, filling and "Your box". It is the way back from "Your box", and shows from the start
  * that the box is sent from a second step. Each step is a pill: its button's name is #27's ("Step 1: Fill it, 7 of 12") and holds
  * the visible label ("1 Fill it") in order; the detail shown beside it (7/12) is aria-hidden and outside the button, its words being
  * in the name; the button's hit area covers the whole pill. "Your box", until reached with a full box, is aria-disabled and shows no
- * detail, but stays focusable and answers: a hover, focus, click or tap shows a small hint under it, how many pops are still to go
- * ("5 more pops to go", the words the pinned button used to carry), which is its description (aria-describedby) and, on a click,
- * is said in #box-live (`onHint`). It goes on blur, Escape, the pointer leaving (if a hover showed it) or a tap anywhere else.
+ * detail, but stays focusable and answers: a hover, focus, click or tap shows a small hint, how many pops are still to go ("5 more
+ * pops to go", the words the pinned button used to carry), which is its description (aria-describedby) and, on a click, is said in
+ * #box-live (`onHint`). The hint can be hovered itself (WCAG 1.4.13): it goes once the pointer has left both the pill and the hint
+ * for HINT_LEAVE_MS, and on blur, Escape or a tap anywhere else. Wide screens open it above the pills (under them when the pills
+ * are at the very top of the screen), phones under them (box.css).
  * The hint's open or not is the one bit of state these parts keep: it never changes the box.
  */
 export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: Rise; onStep: (step: Step) => void; onHint: (text: string) => void }) {
   const { s, t, locale, rise = '', onStep, onHint } = props;
   const reach = reachableSteps(s.box);
   const hintText = toGoLabel(s.box, t);
-  /* why it shows: a pointer over it, or focus or a click (until blur, Escape or a tap elsewhere) */
+  /* why it shows: a pointer over the pill or the hint, or focus or a click (until blur, Escape or a tap elsewhere) */
   const [hover, setHover] = useState(false);
   const [held, setHeld] = useState(false);
   const off = steps.some((step) => !reach.includes(step));
   const shown = off && (hover || held);
-  const pill = useRef<HTMLLIElement>(null);
+  const leaving = useRef(0);
+  useEffect(() => () => clearTimeout(leaving.current), []);
+  /* above the pills unless that is off the top of the screen (the section scrolled up to its step bar): then under them */
+  const hint = useRef<HTMLParagraphElement>(null);
+  const [below, setBelow] = useState(false);
+  useLayoutEffect(() => {
+    const el = hint.current;
+    if (!shown || !el) return;
+    const pills = el.parentElement!.getBoundingClientRect();
+    setBelow(pills.top < el.offsetHeight + 16);
+  }, [shown]);
   useEffect(() => {
     if (!held) return;
     const away = (e: PointerEvent) => {
-      if (!pill.current?.contains(e.target as Node)) setHeld(false);
+      const target = e.target as Element;
+      if (!target.closest?.('.box__steps li.is-off, .box__hint')) setHeld(false);
     };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [held]);
+  /** A mouse over the pill or the hint; leaving both, the hint goes a moment later */
+  const pointer = {
+    onPointerEnter: (e: ReactPointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(leaving.current);
+      setHover(true);
+    },
+    onPointerLeave: (e: ReactPointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(leaving.current);
+      leaving.current = window.setTimeout(() => setHover(false), HINT_LEAVE_MS);
+    },
+  };
+  const escape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && (held || hover)) {
+      e.preventDefault();
+      clearTimeout(leaving.current);
+      setHeld(false);
+      setHover(false);
+    }
+  };
   return (
     <nav className={`box__steps${rise}`} aria-label={t.box.steps.aria}>
       <ol role="list">
         {steps.map((step, i) => {
           const ok = reach.includes(step);
           const detail = ok ? stepBarDetail(step, s.box, locale) : null;
-          const hint = ok
-            ? {}
-            : {
-                'aria-describedby': 'box-step-hint',
-                onPointerEnter: (e: ReactPointerEvent) => e.pointerType === 'mouse' && setHover(true),
-                onPointerLeave: (e: ReactPointerEvent) => e.pointerType === 'mouse' && setHover(false),
-                onFocus: () => setHeld(true),
-                onBlur: () => setHeld(false),
-                onKeyDown: (e: KeyboardEvent) => {
-                  if (e.key === 'Escape' && (held || hover)) {
-                    e.preventDefault();
-                    setHeld(false);
-                    setHover(false);
-                  }
-                },
-              };
           return (
-            <li key={step} className={`${s.step === step ? 'is-current' : ''}${ok ? '' : ' is-off'}`} ref={ok ? undefined : pill}>
+            <li key={step} className={`${s.step === step ? 'is-current' : ''}${ok ? '' : ' is-off'}`} {...(ok ? {} : pointer)}>
               <button
                 type="button"
                 aria-current={s.step === step ? 'step' : undefined}
                 aria-disabled={ok ? undefined : 'true'}
                 aria-label={stepBarName(step, s.box, t, locale)}
+                aria-describedby={ok ? undefined : 'box-step-hint'}
                 onClick={() => {
                   if (ok) return onStep(step);
                   setHeld(true);
                   onHint(hintText);
                 }}
-                {...hint}
+                onFocus={ok ? undefined : () => setHeld(true)}
+                onBlur={ok ? undefined : () => setHeld(false)}
+                onKeyDown={ok ? undefined : escape}
               >
                 <b>{i + 1}</b> <span>{t.box.steps.labels[i]}</span>
               </button>
               {/* always there, so its room is kept (box.css) and a price arriving moves nothing */}
               <small aria-hidden="true">{detail}</small>
-              {!ok && (
-                <span className="box__hint" id="box-step-hint" role="tooltip" hidden={!shown}>
-                  {hintText}
-                </span>
-              )}
             </li>
           );
         })}
       </ol>
+      {off && (
+        <p className="box__hint" id="box-step-hint" role="tooltip" hidden={!shown} data-below={below ? '' : undefined} ref={hint} {...pointer}>
+          {hintText}
+        </p>
+      )}
     </nav>
   );
 }
@@ -290,8 +314,8 @@ interface ShortcutsProps {
 /**
  * The box's tools (#25, #27 item 5), a section under the flavours, closed on every load (the owner: it took room the flavours need).
  * - Its header: "Fill and mix with" and a chevron, one disclosure button (aria-expanded, aria-controls) that opens and closes the
- *   section without moving focus; and at its right, always there, the bin: Clear, named by its word (an icon alone), which empties
- *   the box. Clear has nothing left to do then, so its place becomes Undo, the same button with its icon and word (focus stays put),
+ *   section without moving focus; and at its right, always there, the bin: an icon alone, named and titled "Empty the box", which
+ *   empties it. Clear has nothing left to do then, so its place becomes Undo, the same button with its icon and word (focus stays put),
  *   until the box changes again; the quiet line of what Clear did sits under the header.
  * - Inside: the pop shape the tools fill and mix with, the cake pop unless changed, in one small row of three (native radios, so
  *   arrows move the choice and a screen reader says "Cake pop, 1 of 3"; the group named by the header's title), each its shape's
@@ -324,6 +348,7 @@ export function Shortcuts(props: ShortcutsProps) {
           className={`box__ghost box__tool box__clear${canUndo ? ' box__tool--undo' : ''}`}
           ref={clearRef}
           aria-label={canUndo ? undefined : t.box.shortcuts.clear}
+          title={canUndo ? undefined : t.box.shortcuts.clear}
           aria-disabled={canUndo || active.clear ? undefined : 'true'}
           onClick={canUndo ? onUndo : onClear}
         >

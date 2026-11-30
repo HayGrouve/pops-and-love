@@ -183,7 +183,7 @@ export const en: Dictionary = {
       fillRest: 'Fill with…',
       mixRest: 'Mix evenly',
       mixRestName: 'Mix evenly',
-      clear: 'Clear',
+      clear: 'Empty the box',
       fillLast: 'Fill the last {n} with {shape}',
       fillLastOne: 'Fill the last one with a {shape}',
       shape: 'Fill and mix with',
