@@ -159,7 +159,7 @@ test.describe('filling', () => {
     await expect(flavourButton(page, 'lemon')).toHaveAttribute('aria-expanded', 'true');
     await expect(flavourButton(page, 'raspberry')).toHaveAttribute('aria-expanded', 'false');
     await expect(section(page).locator('#box-sizes-raspberry')).toBeHidden();
-    await expect(flavourButton(page, 'raspberry')).toHaveAccessibleName('Raspberry, 1 in the box');
+    await expect(flavourButton(page, 'raspberry')).toHaveAccessibleName('Raspberry, 1 in the box: 1 cake pop');
     await expect(flavourButton(page, 'raspberry').locator('.box__total')).toHaveText('1');
     await expect(flavourButton(page, 'raspberry').locator('.box__name small')).toHaveText(`1 ${t.box.popShapes.cakepop.one}`);
 

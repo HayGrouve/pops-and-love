@@ -91,16 +91,23 @@ export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
-/** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Raspberry", or "Raspberry, 3 in the box" */
+/** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Raspberry", or "Raspberry, 3 in the box: 2 cake
+    pops, 1 cakesicle" (the collapsed line's words, which the eyes read under the name) */
 export function flavourButtonName(flavour: FlavourId, counts: PopCounts[FlavourId], t: BoxWords): string {
   const n = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
-  return n > 0 ? fill(t.box.flavourInBox, { flavour: flavourName(flavour, t), n }) : flavourName(flavour, t);
+  if (n === 0) return flavourName(flavour, t);
+  return fill(t.box.flavourInBox, { flavour: flavourName(flavour, t), n, shapes: shapeCountParts(counts, t).join(', ') });
 }
 
-/** A collapsed flavour's line, from its counts by pop shape (lib/box popCounts): "2 cake pops · 1 cakesicle", or null with none in
-    the box */
+/** A collapsed flavour's line as its parts, from its counts by pop shape (lib/box popCounts): ["2 cake pops", "1 cakesicle"], none
+    with none in the box. The page draws each part whole and the dots between them (components/box/Steps.tsx) */
+export function shapeCountParts(counts: PopCounts[FlavourId], t: BoxWords): string[] {
+  return popShapes.filter((shape) => counts[shape] > 0).map((shape) => shapeCount(shape, counts[shape], t));
+}
+
+/** A collapsed flavour's line as one string: "2 cake pops · 1 cakesicle", or null with none in the box */
 export function shapeCountLine(counts: PopCounts[FlavourId], t: BoxWords): string | null {
-  const parts = popShapes.filter((shape) => counts[shape] > 0).map((shape) => shapeCount(shape, counts[shape], t));
+  const parts = shapeCountParts(counts, t);
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 

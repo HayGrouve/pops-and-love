@@ -35,6 +35,7 @@ import {
   priceNoteText,
   sampleMark,
   shapeCountLine,
+  shapeCountParts,
   shapesGroupLabel,
   shapeWord,
   sizeDownMessage,
@@ -641,9 +642,13 @@ test.describe('the fill step’s labels', () => {
 
   test('a flavour’s button, its line when closed, and its group of pop shapes', () => {
     const counts = popCounts(boxOf(12, R, cakesicle(R), R, L));
-    expect(flavourButtonName(R, counts.raspberry, en)).toBe('Raspberry, 3 in the box');
+    // the button's name says what the closed line shows (#51 item 6)
+    expect(flavourButtonName(R, counts.raspberry, en)).toBe('Raspberry, 3 in the box: 2 cake pops, 1 cakesicle');
+    expect(flavourButtonName(L, counts.lemon, en)).toBe('Lemon, 1 in the box: 1 cake pop');
     expect(flavourButtonName(B, counts.blueberry, en)).toBe('Blueberry');
-    expect(flavourButtonName(R, counts.raspberry, bg)).toBe('Малина, 3 в кутията');
+    expect(flavourButtonName(R, counts.raspberry, bg)).toBe('Малина, 3 в кутията: 2 кейк попс, 1 ескимо');
+    expect(shapeCountParts(counts.raspberry, en)).toEqual(['2 cake pops', '1 cakesicle']);
+    expect(shapeCountParts(counts.blueberry, en)).toEqual([]);
     expect(shapeCountLine(counts.raspberry, en)).toBe('2 cake pops · 1 cakesicle');
     expect(shapeCountLine(counts.raspberry, bg)).toBe('2 кейк попс · 1 ескимо');
     expect(shapeCountLine(popCounts(boxOf(12, cakesicle(R), cakesicle(R))).raspberry, bg)).toBe('2 ескимота');

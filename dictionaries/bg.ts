@@ -167,7 +167,7 @@ export const bg: Dictionary = {
       detail: [', {count} от {size}', ', {price}'],
       headings: ['Напълни кутията си', 'Твоята кутия с {size} броя'],
     },
-    flavourInBox: '{flavour}, {n} в кутията',
+    flavourInBox: '{flavour}, {n} в кутията: {shapes}',
     shapeCount: '{count} {shape}',
     shapesGroup: 'Форми – {flavour}',
     add: 'Добави {shape} {flavour}',

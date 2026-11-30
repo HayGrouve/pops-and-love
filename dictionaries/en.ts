@@ -164,7 +164,7 @@ export const en: Dictionary = {
       detail: [', {count} of {size}', ', {price}'],
       headings: ['Fill your box', 'Your box of {size}'],
     },
-    flavourInBox: '{flavour}, {n} in the box',
+    flavourInBox: '{flavour}, {n} in the box: {shapes}',
     shapeCount: '{count} {shape}',
     shapesGroup: '{flavour} shapes',
     // "a" before the flavour (here) and before the shape (shortcuts.fillLastOne): every flavour's and shape's name starts with a

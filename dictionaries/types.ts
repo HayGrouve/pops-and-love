@@ -217,7 +217,8 @@ export interface BoxCopy {
     /** Each step's <h2>; "Your box" names the size */
     headings: [string, string];
   };
-  /** A flavour's button (it shows and hides its pop shapes): its name with what of it is in the box, "{flavour}, {n} in the box" */
+  /** A flavour's button (it shows and hides its pop shapes): its name with what of it is in the box, "{flavour}, {n} in the box:
+      {shapes}", the shapes one shapeCount each, joined by ", " ("Raspberry, 3 in the box: 2 cake pops, 1 disc") */
   flavourInBox: string;
   /** A number of pops of one pop shape, the word agreeing with the number: "{count} {shape}" ("1 disc", „2 ескимота“); a collapsed
       flavour's line joins them with " · " */
