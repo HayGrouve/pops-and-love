@@ -1,0 +1,768 @@
+// Makes the pictures of the three pop shapes (#58 slice 2; the look is #51's, variant A round 3, polished): each shape in each
+// flavour's coating, front-on, stick down, all drawn to one scale, for the box builder's menu.
+//
+//   node scripts/shape-thumbs.mjs        writes public/img/shape-* and lib/shape-art.ts
+//   OUT=/some/folder ONLY=disc PNG_TO=/some/folder node scripts/shape-thumbs.mjs
+//                                        for trying things: just those shapes, into that folder, and lossless PNGs to look at
+//                                        (neither lib/shape-art.ts nor any removal)
+//
+// What it writes (public/img; every name carries a hash of the file, since /img is cached for a year):
+//   shape-<shape>-<flavour>-<hash>.webp   cakepop | disc | cakesicle, in every flavour: the shape on a transparent ground, its
+//                                         stick straight down and centred, PX_PER_CM pixels to the centimetre (36, so a cake
+//                                         pop's head shown 40 px wide is still sharp on a 3x phone), PAD cm clear all round.
+// and lib/shape-art.ts: per shape the picture's size and where its head and stick are in it, in cm, so the page can line all
+// three up on one baseline at one scale; per shape and flavour the file. The neutral set (Fill and mix's chips, which show a
+// shape and not a flavour) is the vanilla pictures. A re-run makes the same files (every random is seeded); the old files of
+// this script are removed at the end, after everything is written.
+//
+// The shapes, in cm (the owner's sizes, near enough): the cake pop a ball about 3.8 cm across on a white paper stick; the disc a
+// flat round 6.5 cm across and 1.5 cm thick, seen front-on, on the same stick; the cakesicle a bar 5 x 8 cm, 2 cm thick, round
+// at the top, on a flat pale wooden stick, turned a little so its thickness shows. Each is a signed distance, ray-marched
+// (orthographic), so one coating can be laid on any shape.
+//
+// The coating is the box pops' (scripts/box-pops.mjs), so the shapes match the round pops the site shows: the block marked
+// COPIED below is scripts/hero-bouquet.mjs's renderer (as of c539b09, PR #19), as box-pops.mjs copies it. Each flavour's colour
+// and light are fitted from its pop in the guide (public/img/pop-flavour-*-cut.webp) as a function of the surface normal, the light turned to
+// the upper left as in the box, with the same satin sheen and edge darkening; the speckles are real ones cut out of the guide's
+// source photo (design/assets/img/pop-flavour-source-crop.jpg), scattered evenly over the visible surface at the guide's density
+// and laid on its tangent plane. On top of that, per shape:
+//   - the disc's face is flat, so it is shaded flat (an even gradient towards the sun and a broad soft sheen, no ball's
+//     highlight), and its rounded edge is a deeper shade of the same coating (RIM, worked out in OKLab per flavour: Vanilla a
+//     cool ivory, Lemon a warm gold), lit a little on the sunny side, so it reads as the edge of a coated disc, not a coin;
+//   - the cakesicle's face is gently domed (its outline stays exact), its edge rounded almost whole (a flatter edge, seen turned,
+//     put a straight bit and a lump into the arch's outline), a touch thicker where the coating pooled at the bottom, with a soft
+//     collar where the stick goes in, and a long soft gloss down the bar on its sunny side (no hotspot);
+//   - the sticks (white paper, pale wood) are lit by the same sun, with the head's soft shadow and a firmer contact shadow where
+//     they go in, and cut off cleanly.
+import sharp from 'sharp';
+import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+const SRC = 'design/assets/img';
+const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
+const OUT = process.env.OUT || 'public/img';
+const LIB = 'lib/shape-art.ts';
+const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const MIRROR_BLEND = 0.3;
+const LIGHT = { el: 50, az: 125 };
+const SHEEN = { k: 0.06, p: 10 };
+const PX_PER_CM = Number(process.env.PX_PER_CM) || 36;
+const PAD = 0.15;             // cm clear round every picture (the same for all three, so their bottoms line up as their sticks do)
+const SS = 3;                 // samples per pixel each way
+const BALL_R = 1.9;           // cm: the round pop (about 3.8 cm across); the speckles' scale and density are set by it
+const STICK = 4.6;            // cm of paper stick under the round pop and the disc: about 1.2x the ball's width, ending crisply
+const WOOD_STICK = 3.0;       // cm of the cakesicle's wooden stick below the bar (over 30% of its length)
+const WEBP = { quality: 88, alphaQuality: 92, smartSubsample: true, effort: 6 };
+// ---------------------------------------------------------------- COPIED from scripts/hero-bouquet.mjs (PR #19), unchanged but
+// for two helpers this script does not use (quantile, and speckles(), which stamps a flat ball's)
+const LUT = Float32Array.from({ length: 256 }, (_, i) => {
+  const v = i / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+});
+const toS = (v) => {
+  v = Math.min(1, Math.max(0, v));
+  return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+};
+const ss = (x, a, b) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+// Gaussian elimination with partial pivoting; A is n rows of n + 1 (the right-hand side last)
+function solve(A, n) {
+  for (let i = 0; i < n; i++) {
+    let m = i;
+    for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[m][i])) m = j;
+    [A[i], A[m]] = [A[m], A[i]];
+    for (let j = i + 1; j < n; j++) {
+      const f = A[j][i] / A[i][i];
+      for (let k = i; k <= n; k++) A[j][k] -= f * A[i][k];
+    }
+  }
+  const s = new Float64Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let v = A[i][n];
+    for (let k = i + 1; k < n; k++) v -= A[i][k] * s[k];
+    s[i] = v / A[i][i];
+  }
+  return s;
+}
+// a circle through points: x^2 + y^2 = a x + b y + c
+function circle(pts) {
+  const M = Array.from({ length: 3 }, () => new Float64Array(4));
+  for (const [x, y] of pts) {
+    const f = [x, y, 1], z = x * x + y * y;
+    for (let p = 0; p < 3; p++) {
+      for (let q = 0; q < 3; q++) M[p][q] += f[p] * f[q];
+      M[p][3] += f[p] * z;
+    }
+  }
+  const [a, b, c] = solve(M, 3);
+  return { cx: a / 2, cy: b / 2, R: Math.sqrt(c + (a * a + b * b) / 4) };
+}
+// a seeded random, so a re-run makes the same picture
+const rng = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+// ---- 1. The speckles, cut out of the guide's source photo (the white pop on the cup rim).
+async function speckleStamps() {
+  const { data: full, info } = await sharp(`${SRC}/pop-flavour-source-crop.jpg`).raw().toBuffer({ resolveWithObject: true });
+  // the ball's outline: along rays from a rough centre, the first pixel of the blue-grey backdrop (not towards the stick)
+  const FW = info.width, pts = [];
+  for (let a = 0; a < 360; a += 3) {
+    if (a > 20 && a < 80) continue;
+    const t = (a * Math.PI) / 180;
+    for (let r = 300; r < 520; r++) {
+      let bg = 0;
+      for (let k = 0; k < 4; k++) {
+        const i = (Math.round(490 + Math.sin(t) * (r + k)) * FW + Math.round(497 + Math.cos(t) * (r + k))) * 3;
+        if (full[i + 2] - full[i] > 6) bg++;
+      }
+      if (bg >= 3) {
+        pts.push([497 + Math.cos(t) * r, 490 + Math.sin(t) * r]);
+        break;
+      }
+    }
+  }
+  const c0 = circle(pts);
+  // work on the ball's box only
+  const left = Math.max(0, Math.floor(c0.cx - c0.R - 4)), top = Math.max(0, Math.floor(c0.cy - c0.R - 4));
+  const W = Math.min(FW - left, Math.ceil(2 * c0.R + 8)), H = Math.min(info.height - top, Math.ceil(2 * c0.R + 8)), N = W * H;
+  const cx = c0.cx - left, cy = c0.cy - top, R = c0.R;
+  const lin = [0, 1, 2].map((ch) => {
+    const a = new Float32Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = LUT[full[((y + top) * FW + x + left) * 3 + ch]];
+    return a;
+  });
+  const Y = new Float32Array(N);
+  for (let i = 0; i < N; i++) Y[i] = lum([lin[0][i], lin[1][i], lin[2][i]]);
+  const blur = (a, s) => {
+    const r = Math.ceil(3 * s), k = new Float32Array(2 * r + 1);
+    let t = 0;
+    for (let i = -r; i <= r; i++) t += k[i + r] = Math.exp((-i * i) / (2 * s * s));
+    for (let i = 0; i < k.length; i++) k[i] /= t;
+    const tmp = new Float32Array(N), o = new Float32Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let v = 0;
+      for (let i = -r; i <= r; i++) v += k[i + r] * a[y * W + Math.min(W - 1, Math.max(0, x + i))];
+      tmp[y * W + x] = v;
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let v = 0;
+      for (let i = -r; i <= r; i++) v += k[i + r] * tmp[Math.min(H - 1, Math.max(0, y + i)) * W + x];
+      o[y * W + x] = v;
+    }
+    return o;
+  };
+  const mul = (a, w) => a.map((v, i) => v * w[i]);
+  const norm = (num, den) => num.map((v, i) => (den[i] > 1e-4 ? v / den[i] : 0));
+  const geo = (i) => {
+    const u = ((i % W) - cx) / R, v = (((i / W) | 0) - cy) / R;
+    return { rho: Math.hypot(u, v), ang: (Math.atan2(v, u) * 180) / Math.PI };
+  };
+  const inside = new Float32Array(N);
+  for (let i = 0; i < N; i++) inside[i] = geo(i).rho * R < R - 4 ? 1 : 0;
+  // dark = darker than the coating around it (speckles and drizzle)
+  let L = norm(blur(mul(Y, inside), 14), blur(inside, 14));
+  const lit = inside.map((v, i) => (v && Y[i] > 0.8 * L[i] ? 1 : 0));
+  L = norm(blur(mul(Y, lit), 8), blur(lit, 8));
+  const dark = inside.map((v, i) => (v && Y[i] < 0.93 * L[i] ? 1 : 0));
+  // the drizzle: dark areas too wide to be speckles (they survive an erosion), grown back out past their raised, lit edges
+  const er = blur(dark, 8);
+  const dz = blur(er.map((v) => (v > 0.9 ? 1 : 0)), 12);
+  const drizzle = dz.map((v) => (v > 0.01 ? 1 : 0));
+  const db = blur(dark, 1.2);
+  const clean = inside.map((v, i) => (v && db[i] < 0.08 && !drizzle[i] ? 1 : 0));
+  // each pixel over the clean coating around it: 1 is coating, darker is speckle
+  const rr = lin.map((a) => {
+    const loc = norm(blur(mul(a, clean), 10), blur(clean, 10));
+    return a.map((v, i) => (inside[i] ? Math.min(1.04, Math.max(0.04, v / Math.max(loc[i], 1e-4))) : 1));
+  });
+  // the good part of the ball: not the drizzle, the neck (lower right) or near the rim; and its surface area, in R^2
+  const good = new Uint8Array(N);
+  let area = 0;
+  for (let i = 0; i < N; i++) {
+    const { rho, ang } = geo(i);
+    if (!inside[i] || rho > 0.88 || drizzle[i] || (rho > 0.65 && ang > 5 && ang < 95)) continue;
+    good[i] = 1;
+    area += 1 / (R * R * Math.sqrt(1 - rho * rho));
+  }
+  // stamps: every clear speckle wholly in the good part, with a 2 px margin, its colour over the coating (faint mottle let go)
+  const dl = (i) => 1 - lum([rr[0][i], rr[1][i], rr[2][i]]);
+  const seen = new Uint8Array(N), stamps = [];
+  for (let i0 = 0; i0 < N; i0++) {
+    if (!good[i0] || seen[i0] || dl(i0) < 0.22) continue;
+    const comp = [i0];
+    seen[i0] = 1;
+    let whole = true;
+    for (let q = 0; q < comp.length; q++) {
+      const i = comp[q];
+      for (const j of [i - 1, i + 1, i - W, i + W]) {
+        if (j < 0 || j >= N || seen[j] || dl(j) < 0.11) continue;
+        if (!good[j]) {
+          whole = false;
+          continue;
+        }
+        seen[j] = 1;
+        comp.push(j);
+      }
+    }
+    if (!whole || comp.length < 8 || comp.length > 1500 || Math.max(...comp.map(dl)) < 0.3) continue;
+    let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (const i of comp) {
+      const x = i % W, y = (i / W) | 0;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Float32Array(w * h * 3);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * W + x, k = 0.85 * ss(dl(i), 0.03, 0.12), o = ((y - y0) * w + x - x0) * 3;
+      for (let ch = 0; ch < 3; ch++) px[o + ch] = 1 + (rr[ch][i] - 1) * k;
+    }
+    stamps.push({ w, h, px });
+  }
+  console.log(`speckles: ${stamps.length} cut out of the source ball (r ${R.toFixed(0)} px), ${(stamps.length / area).toFixed(1)} per R^2 of surface`);
+  return { R, density: stamps.length / area, stamps };
+}
+
+// ---- 2. Each flavour's colour and lighting, from its pop in the guide: linear RGB as a polynomial of degree 4 in the surface
+// normal (nx, ny, nz), fitted over the coating; what is darker than the fit (drizzle, speckles) or much lighter is left out and
+// the fit repeated. All six guide pops are one photo in one place, so the outline is taken once, from the palest.
+const DEG = 4;
+const FEATS = [];
+for (let a = 0; a <= DEG; a++) for (let b = 0; b <= DEG - a; b++) for (let c = 0; c <= DEG - a - b; c++) FEATS.push([a, b, c]);
+const phi = (u, v) => {
+  const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
+  return FEATS.map(([a, b, c]) => u ** a * v ** b * nz ** c);
+};
+async function guideOutline() {
+  const { data: alpha, info } = await sharp('public/img/pop-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const W = info.width;
+  let sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < 480; y++) for (let x = 0; x < W; x++) if (alpha[y * W + x] > 100) { sx += x; sy += y; n++; }
+  const pts = [];
+  for (let a = 0; a < 360; a += 2) {
+    if (a > 55 && a < 125) continue; // the neck
+    const t = (a * Math.PI) / 180;
+    for (let r = 60; r < 330; r++) {
+      const x = Math.round(sx / n + Math.cos(t) * r), y = Math.round(sy / n + Math.sin(t) * r);
+      if (x < 0 || y < 0 || x >= W || y >= info.height || alpha[y * W + x] < 128) { pts.push([x, y]); break; }
+    }
+  }
+  return circle(pts);
+}
+async function guideShade(id, { cx, cy, R }) {
+  const { data, info } = await sharp(`public/img/pop-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
+  const px = [];
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+    const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
+    if (Math.hypot(u, v) > 0.97 || (v > 0.7 && Math.abs(u) < 0.4)) continue;
+    const i = (y * info.width + x) * 3;
+    px.push({ c: [LUT[data[i]], LUT[data[i + 1]], LUT[data[i + 2]]], f: phi(u, v), w: 1 });
+  }
+  const F = FEATS.length;
+  let coef;
+  for (let it = 0; it < 4; it++) {
+    coef = [0, 1, 2].map((ch) => {
+      const A = Array.from({ length: F }, () => new Float64Array(F + 1));
+      for (const p of px) {
+        if (!p.w) continue;
+        for (let a = 0; a < F; a++) {
+          for (let b = 0; b < F; b++) A[a][b] += p.f[a] * p.f[b];
+          A[a][F] += p.f[a] * p.c[ch];
+        }
+      }
+      for (let a = 0; a < F; a++) A[a][a] += 1e-4;
+      return solve(A, F);
+    });
+    for (const p of px) {
+      const r = lum(p.c) / Math.max(lum(coef.map((k) => k.reduce((t, v, j) => t + v * p.f[j], 0))), 1e-4);
+      p.w = r > 0.9 && r < 1.12 ? 1 : 0;
+    }
+  }
+  console.log(`${id}: lighting fitted over ${Math.round((100 * px.filter((p) => p.w).length) / px.length)}% of the guide pop's coating`);
+  return (u, v) => {
+    const f = phi(u, v);
+    return coef.map((k) => Math.max(0, k.reduce((t, c, j) => t + c * f[j], 0)));
+  };
+}
+// ---------------------------------------------------------------- end of COPIED
+
+const sha = (buf, n = 8) => createHash('sha256').update(buf).digest('hex').slice(0, n);
+const rad = (d) => (d * Math.PI) / 180;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+// the sun's direction in the picture's frame (x right, y down, z towards the camera), and the half-way vector to the camera
+const SUN = [Math.cos(rad(LIGHT.el)) * Math.cos(rad(LIGHT.az)), -Math.cos(rad(LIGHT.el)) * Math.sin(rad(LIGHT.az)), Math.sin(rad(LIGHT.el))];
+const HL = (() => { const l = Math.hypot(SUN[0], SUN[1], SUN[2] + 1); return [SUN[0] / l, SUN[1] / l, (SUN[2] + 1) / l]; })();
+// Where a guide pop's light comes from, as an angle in the picture (as scripts/box-pops.mjs lightAngle)
+function lightAngle(shade) {
+  let mean = 0, n = 0;
+  const pts = [];
+  for (let v = -0.95; v <= 0.95; v += 0.05) for (let u = -0.95; u <= 0.95; u += 0.05) {
+    if (u * u + v * v > 0.9) continue;
+    const L = lum(shade(u, v));
+    pts.push([u, v, L]);
+    mean += L;
+    n++;
+  }
+  mean /= n;
+  let x = 0, y = 0;
+  for (const [u, v, L] of pts) { x += (L - mean) * u; y += (L - mean) * v; }
+  return Math.atan2(y, x);
+}
+
+// ---- OKLab (Björn Ottosson's), from and to linear sRGB: the disc's rim is the face's colour made deeper in it
+function toLab([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function fromLab([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => Math.max(0, v));
+}
+// lightness and chroma as factors, hue turned by h degrees
+function deeper(c, { L, C, h }) {
+  const [l, a, b] = toLab(c), ch = Math.hypot(a, b) * C, hu = Math.atan2(b, a) + rad(h);
+  return fromLab([l * L, ch * Math.cos(hu), ch * Math.sin(hu)]);
+}
+
+// ---- Signed distances, cm. Object space: x right, y down (the stick goes +y), z towards the camera; the head's centre at 0.
+const len2 = (x, y) => Math.hypot(x, y);
+const len3 = (x, y, z) => Math.hypot(x, y, z);
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const capsuleY = (x, y, z, y0, y1, r) => len3(x, y - Math.min(y1, Math.max(y0, y)), z) - r;
+// a cylinder round y from y0 down to y1
+const rodY = (x, y, z, y0, y1, r) => {
+  const dx = len2(x, z) - r, dy = Math.max(y0 - y, y - y1);
+  return Math.min(Math.max(dx, dy), 0) + len2(Math.max(dx, 0), Math.max(dy, 0));
+};
+// a 2D shape in x-y (its distance d2), extruded along z to half-thickness h, its edges rounded by rr
+const extrude = (d2, z, h, rr) => {
+  const wx = d2 + rr, wy = Math.abs(z) - (h - rr);
+  return Math.min(Math.max(wx, wy), 0) + len2(Math.max(wx, 0), Math.max(wy, 0)) - rr;
+};
+// 2D rounded box (half sizes bx, by, corner radius r)
+const box2 = (x, y, bx, by, r) => {
+  const qx = Math.abs(x) - bx + r, qy = Math.abs(y) - by + r;
+  return Math.min(Math.max(qx, qy), 0) + len2(Math.max(qx, 0), Math.max(qy, 0)) - r;
+};
+// an ellipsoid (radii a, b, c), near enough a distance for small k
+const ellipsoid = (x, y, z, a, b, c) => (len3(x / a, y / b, z / c) - 1) * Math.min(a, b, c);
+
+// The cakesicle's outline: a half-disc on top of a rectangle with rounded bottom corners, 5 cm wide, 8 cm tall (y -4 to 4)
+const BAR = { w: 2.5, mid: -1.5, bot: 4, corner: 1.0 };
+const barOutline = (x, y) => {
+  const { w, mid, bot, corner } = BAR;
+  // above the arch's widest line (mid), the half-disc; below it, the rectangle (its top corners far up, out of the way). Both
+  // are |x| - w at mid, and both sides are vertical there, so the arch meets the sides without a kink
+  return y < mid ? len2(x, y - mid) - w : box2(x, y - (mid - 2 + bot) / 2, w, (bot - mid + 2) / 2, corner);
+};
+
+// Each shape: its head (coated), its stick, its stick's material, its turn (yaw about y, then pitch about x, degrees)
+const SHAPES = {
+  // the cake pop: a ball, the coating's collar where the stick goes in, a white paper stick (as round 3: it matches the site's pops)
+  cakepop: {
+    yaw: 0, pitch: 0, stick: 'paper',
+    head: (x, y, z) => smin(len3(x, y, z) - BALL_R, capsuleY(x, y, z, 1.4, 2.12, 0.27), 0.5),
+    stickD: (x, y, z) => rodY(x, y, z, 1.0, BALL_R + STICK, 0.2),
+  },
+  // the disc: a flat round 6.5 cm across and 1.5 cm thick, front-on and perfectly round (a 3/4 view read as an egg or a balloon
+  // at 40 px), its edge rounded, shaded flat (flatFace)
+  disc: {
+    yaw: 0, pitch: 0, stick: 'paper', flatFace: { R: 3.25, tone: 0.86 },
+    head: (x, y, z) => smin(extrude(len2(x, y) - 3.25, z, 0.75, 0.56), capsuleY(x, y, z, 2.9, 3.62, 0.26), 0.4),
+    stickD: (x, y, z) => rodY(x, y, z, 2.0, 3.25 + STICK, 0.2),
+  },
+  // the cakesicle: the bar, 2 cm thick at its edge, its face domed a little (a smooth bulge of the thickness only, so the outline
+  // stays exact; the prototype's sqrt bulge was steep near the top) and a touch thicker towards the bottom, where a dipped
+  // coating pools; its edge rounded almost whole (0.95 of a 1 cm half-thickness: with a flat band round it, the turned bar's
+  // outline was a straight bit and a tight bend at the arch's shoulder); a soft collar of coating where the stick goes in
+  cakesicle: {
+    yaw: -24, pitch: -8, stick: 'wood', gloss: { k: 0.11, x: -1.0, w: 0.38, y0: -3.6, y1: 3.4 },
+    head: (x, y, z) => {
+      const d2 = barOutline(x, y);
+      const dome = Math.max(0, 1 - (x / BAR.w) ** 2) * Math.max(0, 1 - (y / 4.6) ** 2);
+      const h = 1.0 + 0.2 * dome + 0.05 * ss(y, 1.5, BAR.bot);
+      const bar = extrude(d2, z, h, 0.95);
+      return smin(bar, ellipsoid(x, y - BAR.bot + 0.04, z, 0.72, 0.2, 0.36), 0.25);
+    },
+    stickD: (x, y, z) => {
+      const by = BAR.bot + WOOD_STICK, bx = 0.5, bz = 0.11, y0 = BAR.bot - 1;
+      const qx = Math.abs(x) - bx + 0.08, qy = Math.abs(y - (y0 + by) / 2) - (by - y0) / 2 + 0.08, qz = Math.abs(z) - bz + 0.05;
+      return Math.min(Math.max(qx, qy, qz), 0) + len3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) - 0.08;
+    },
+  },
+};
+
+// rotation: object -> view (yaw about y, then pitch about x), and back
+function rot(yaw, pitch) {
+  const cy = Math.cos(rad(yaw)), sy = Math.sin(rad(yaw)), cp = Math.cos(rad(pitch)), sp = Math.sin(rad(pitch));
+  const M = [
+    [cy, 0, sy],
+    [sp * sy, cp, -sp * cy],
+    [-cp * sy, sp, cp * cy],
+  ];
+  const toObj = (p) => [M[0][0] * p[0] + M[1][0] * p[1] + M[2][0] * p[2], M[0][1] * p[0] + M[1][1] * p[1] + M[2][1] * p[2], M[0][2] * p[0] + M[1][2] * p[1] + M[2][2] * p[2]];
+  return { toObj };
+}
+
+// ---- Geometry pass: per sample, what is hit (0 nothing, 1 coating, 2 stick), where (view space, cm) and its normal
+function geometry(shape) {
+  const { toObj } = rot(shape.yaw, shape.pitch);
+  const headV = (p) => { const o = toObj(p); return shape.head(o[0], o[1], o[2]); };
+  const stickV = (p) => { const o = toObj(p); return shape.stickD(o[0], o[1], o[2]); };
+  const sdf = (p) => Math.min(headV(p), stickV(p));
+  // a ray straight into the picture at (x, y): what it hits first (0, 1 head, 2 stick), and where. A ray that skims a surface
+  // creeps along it in small steps, so it gets plenty of them (the prototype's 160 ran out along the cakesicle's top, and the
+  // misses bit a notch out of its arch)
+  const march = (x, y) => {
+    let z = 8;
+    for (let it = 0; it < 4000; it++) {
+      const d = sdf([x, y, z]);
+      if (d < 2e-4) return { kind: headV([x, y, z]) <= stickV([x, y, z]) + 1e-4 ? 1 : 2, z };
+      z -= Math.max(d * 0.8, 1e-4);
+      if (z < -8) break;
+    }
+    return { kind: 0, z };
+  };
+  // where the head and the stick are, in view space: a coarse grid, then each edge found to 0.002 cm by halving
+  const anyIn = (kinds, test) => { for (let x = -5; x <= 5; x += 0.01) { const k = march(x, test).kind; if (kinds.includes(k)) return true; } return false; };
+  const colIn = (kinds, test) => { for (let y = -6; y <= 11; y += 0.01) { const k = march(test, y).kind; if (kinds.includes(k)) return true; } return false; };
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, end = -1e9;
+  for (let y = -6; y <= 11; y += 0.05) for (let x = -5; x <= 5; x += 0.05) {
+    const k = march(x, y).kind;
+    if (k === 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (k) end = Math.max(end, y);
+  }
+  const edge = (has, inside, outside) => { for (let i = 0; i < 12; i++) { const m = (inside + outside) / 2; if (has(m)) inside = m; else outside = m; } return inside; };
+  const top = edge((t) => anyIn([1], t), y0, y0 - 0.05), bottom = edge((t) => anyIn([1], t), y1, y1 + 0.05);
+  const left = edge((t) => colIn([1], t), x0, x0 - 0.05), right = edge((t) => colIn([1], t), x1, x1 + 0.05);
+  const stickEnd = edge((t) => anyIn([1, 2], t), end, end + 0.05);
+  // the frame: the stick's axis (x = 0) in the middle, PAD clear all round, the stick's end PAD above the bottom edge
+  const half = Math.max(-left, right) + PAD;
+  const W = 2 * Math.ceil(half * PX_PER_CM), H = Math.ceil((stickEnd + PAD - (top - PAD)) * PX_PER_CM);
+  const X0 = -W / 2 / PX_PER_CM, Y0 = stickEnd + PAD - H / PX_PER_CM;
+  const N = W * H * SS * SS;
+  const kind = new Uint8Array(N), P = new Float32Array(N * 3), Nn = new Float32Array(N * 3), shadow = new Float32Array(N).fill(1), ao = new Float32Array(N).fill(1);
+  const e = 1e-3;
+  for (let py = 0; py < H * SS; py++) for (let px = 0; px < W * SS; px++) {
+    const i = py * W * SS + px;
+    const x = X0 + (px + 0.5) / (SS * PX_PER_CM), y = Y0 + (py + 0.5) / (SS * PX_PER_CM);
+    const hit = march(x, y);
+    if (!hit.kind) continue;
+    const { z } = hit, p = [x, y, z];
+    const f = hit.kind === 1 ? headV : stickV;
+    let nx = f([x + e, y, z]) - f([x - e, y, z]), ny = f([x, y + e, z]) - f([x, y - e, z]), nz = f([x, y, z + e]) - f([x, y, z - e]);
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    kind[i] = hit.kind;
+    P.set(p, i * 3);
+    Nn.set([nx, ny, nz], i * 3);
+    if (hit.kind === 2) {
+      // the head's soft shadow on the stick, towards the sun; and a firmer contact shadow where the stick goes into the coating
+      let s = 1, t = 0.03;
+      for (let it = 0; it < 80 && t < 12; it++) {
+        const h = headV([x + SUN[0] * t + nx * 0.01, y + SUN[1] * t + ny * 0.01, z + SUN[2] * t + nz * 0.01]);
+        if (h < 1e-4) { s = 0; break; }
+        s = Math.min(s, (10 * h) / t);
+        t += Math.max(h, 0.02);
+      }
+      shadow[i] = 0.25 + 0.75 * clamp01(s);
+      ao[i] = 0.4 + 0.6 * ss(headV(p), 0.0, 0.8);
+    }
+  }
+  // in cm from the picture's top left corner
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const metrics = {
+    width: W, height: H,
+    widthCm: r3(W / PX_PER_CM), heightCm: r3(H / PX_PER_CM),
+    headTop: r3(top - Y0), headBottom: r3(bottom - Y0), headLeft: r3(left - X0), headRight: r3(right - X0),
+    stickEnd: r3(stickEnd - Y0), axisX: r3(-X0),
+  };
+  return { W, H, kind, P, Nn, shadow, ao, metrics };
+}
+
+// ---- Speckles over the visible coating: evenly per area of surface (screen points accepted by nz), each laid on its own
+// tangent plane, turned and flipped at random; a grid in view x-y to find them
+function scatter(SPK, g, seed) {
+  const rand = rng(seed);
+  const perCm2 = SPK.density / (BALL_R * BALL_R);
+  const scale = BALL_R / SPK.R;          // cm per source pixel
+  const heads = [];
+  const n = g.W * g.H * SS * SS;
+  for (let i = 0; i < n; i++) if (g.kind[i] === 1) heads.push(i);
+  const sampleArea = 1 / (SS * PX_PER_CM) ** 2; // cm^2 of screen per sample
+  const NZMIN = 0.08;
+  const candidates = Math.round((heads.length * sampleArea * perCm2) / NZMIN);
+  const list = [];
+  for (let k = 0; k < candidates; k++) {
+    const i = heads[Math.floor(rand() * heads.length)];
+    const nz = g.Nn[i * 3 + 2], acc = rand(), st = SPK.stamps[Math.floor(rand() * SPK.stamps.length)], ang = rand() * 2 * Math.PI, flip = rand() < 0.5;
+    if (nz < NZMIN || acc > NZMIN / nz) continue;
+    const p = [g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]], nn = [g.Nn[i * 3], g.Nn[i * 3 + 1], g.Nn[i * 3 + 2]];
+    // a tangent basis: any vector not along the normal, made perpendicular, then turned by ang
+    let a = Math.abs(nn[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const d = a[0] * nn[0] + a[1] * nn[1] + a[2] * nn[2];
+    a = [a[0] - d * nn[0], a[1] - d * nn[1], a[2] - d * nn[2]];
+    const al = Math.hypot(...a);
+    a = a.map((v) => v / al);
+    const b = [nn[1] * a[2] - nn[2] * a[1], nn[2] * a[0] - nn[0] * a[2], nn[0] * a[1] - nn[1] * a[0]];
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const e1 = a.map((v, j) => c * v + s * b[j]), e2 = a.map((v, j) => -s * v + c * b[j]);
+    list.push({ p, n: nn, e1, e2, st, flip, ext: (Math.max(st.w, st.h) / 2 + 1) * scale });
+  }
+  const cell = 0.25, grid = new Map();
+  for (const sp of list) {
+    const key = `${Math.floor(sp.p[0] / cell)},${Math.floor(sp.p[1] / cell)}`;
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(sp);
+  }
+  return { list, grid, cell, scale };
+}
+function speckleAt(sk, p, out) {
+  out[0] = out[1] = out[2] = 1;
+  const gx = Math.floor(p[0] / sk.cell), gy = Math.floor(p[1] / sk.cell);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const cellList = sk.grid.get(`${gx + dx},${gy + dy}`);
+    if (!cellList) continue;
+    for (const sp of cellList) {
+      const rx = p[0] - sp.p[0], ry = p[1] - sp.p[1], rz = p[2] - sp.p[2];
+      if (Math.abs(rx) > sp.ext || Math.abs(ry) > sp.ext || Math.abs(rz) > sp.ext) continue;
+      if (Math.abs(rx * sp.n[0] + ry * sp.n[1] + rz * sp.n[2]) > 0.08) continue; // not on this speckle's patch of surface
+      let sx = (rx * sp.e1[0] + ry * sp.e1[1] + rz * sp.e1[2]) / sk.scale;
+      const sy = (rx * sp.e2[0] + ry * sp.e2[1] + rz * sp.e2[2]) / sk.scale;
+      if (sp.flip) sx = -sx;
+      const st = sp.st, fx = sx + st.w / 2 - 0.5, fy = sy + st.h / 2 - 0.5;
+      if (fx < 0 || fy < 0 || fx > st.w - 1 || fy > st.h - 1) continue;
+      const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+      const at = (X, Y, c) => st.px[(Math.min(st.h - 1, Y) * st.w + Math.min(st.w - 1, X)) * 3 + c];
+      for (let c = 0; c < 3; c++) {
+        const v = (1 - ty) * ((1 - tx) * at(ix, iy, c) + tx * at(ix + 1, iy, c)) + ty * ((1 - tx) * at(ix, iy + 1, c) + tx * at(ix + 1, iy + 1, c));
+        out[c] = Math.min(out[c], v);
+      }
+    }
+  }
+  return out;
+}
+
+// ---- The coating's colour for a normal, as scripts/box-pops.mjs works it out for its ball: { c, spec } per channel
+function coating(shade, guide, turnLight, nx, ny, nz) {
+  const cl = Math.cos(turnLight), sl = Math.sin(turnLight);
+  const rho = Math.min(0.999, Math.hypot(nx, ny)), k = rho > 0.96 ? 0.96 / rho : 1;
+  const gu = nx * k * cl - ny * k * sl, gv = nx * k * sl + ny * k * cl;
+  const ax = Math.cos(guide), ay = Math.sin(guide), dot = gu * ax + gv * ay, mu = 2 * dot * ax - gu, mv = 2 * dot * ay - gv;
+  const t = ss(gv - mv, -MIRROR_BLEND, MIRROR_BLEND), c0 = shade(gu, gv), c1 = shade(mu, mv);
+  const spec = SHEEN.k * Math.max(0, nx * HL[0] + ny * HL[1] + Math.max(0, nz) * HL[2]) ** SHEEN.p;
+  const f = (1 - 0.25 * ss(rho, 0.96, 1)) * (1 - 0.14 * ss(rho, 0.5, 1));
+  return [0, 1, 2].map((ch) => ({ c: (c0[ch] + (c1[ch] - c0[ch]) * t) * f, spec }));
+}
+
+// ---- The disc's flat face: a face turned to the camera has one colour from the fit (the ball's centre), so it gets an even
+// gradient towards the sun and a broad soft sheen up towards it, as a flat glossy coating catches the light. Its rounded edge
+// is the same coating a shade deeper (RIM, per flavour, in OKLab: never greyed or browned, which made coins of Vanilla and
+// Lemon), a little lighter where it turns to the sun, and it fades in over the curve so the face's edge is soft, not a line.
+const RIM = {
+  default: { L: 0.86, C: 1.1, h: 0 },
+  vanilla: { L: 0.93, C: 1.0, h: 0 },     // a light, cool ivory, just deep enough to show the edge (dimmed and yellowed, it went khaki)
+  lemon: { L: 0.86, C: 1.15, h: -10 },
+  raspberry: { L: 0.88, C: 1.0, h: 0 },  // already near the edge of sRGB: deeper, not more colourful      // a warm gold: towards orange, not towards olive
+};
+const SUN2 = (() => { const l = Math.hypot(SUN[0], SUN[1]); return [SUN[0] / l, SUN[1] / l]; })();
+function flatFace({ R, tone }, p, n, face, deep, speck) {
+  const along = (p[0] * SUN2[0] + p[1] * SUN2[1]) / R;            // -1 away from the sun .. 1 towards it
+  const grad = tone * (1 + 0.1 * along);                          // tone: the face as dark on average as the ball's
+  const sx = p[0] - 0.38 * R * SUN2[0], sy = p[1] - 0.38 * R * SUN2[1];
+  const sheen = 0.05 * Math.exp(-(sx * sx + sy * sy) / (2 * (0.45 * R) ** 2));
+  const turned = 1 - Math.max(0, n[2]);                            // 0 on the face, up to 1 at the very edge
+  const t = ss(turned, 0.0, 0.45);                                 // the face's colour deepening over the curve
+  // the edge's light: 1 face on, darker as it turns from the sun, a little lighter as it turns to it
+  const sunDot = (n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) / SUN[2];
+  const light = 1 + (RIM_LIGHT.shade + (1 - RIM_LIGHT.shade) * Math.min(1.12, Math.max(0, sunDot)) - 1) * ss(turned, 0.0, 0.3);
+  // the coating's own satin sheen (as on the ball), the same over face and edge
+  const spec = SHEEN.k * Math.max(0, n[0] * HL[0] + n[1] * HL[1] + n[2] * HL[2]) ** SHEEN.p;
+  return face.map((v, ch) => (v * grad * (1 - t) + deep[ch] * tone * t) * light * speck[ch] + spec + sheen * (1 - t));
+}
+const RIM_LIGHT = { shade: 0.62 };
+
+// ---- The sticks: white paper (a satin roll) and pale wood (a flat stick, its grain along it)
+const PAPER = [0.78, 0.755, 0.71];
+const WOOD = [0.62, 0.43, 0.24];
+function stickColour(type, p, n, shadow, ao) {
+  const lam = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+  const spec = Math.max(0, n[0] * HL[0] + n[1] * HL[1] + n[2] * HL[2]) ** 24;
+  let base = PAPER, ks = 0.06;
+  if (type === 'wood') {
+    const g = 1 + 0.07 * Math.sin(p[0] * 38 + 2.6 * Math.sin(p[1] * 1.7) + 1.3 * Math.sin(p[1] * 4.3 + p[0] * 5)) + 0.04 * Math.sin(p[0] * 97 + p[1] * 0.6);
+    base = WOOD.map((v) => v * g);
+    ks = 0.02;
+  }
+  return base.map((v) => v * (0.34 + 0.72 * lam * shadow) * ao + ks * spec * shadow);
+}
+
+// ---- Under the edge: a transparent pixel keeps the colour of the nearest drawn one, so the encoder's colour (lossy, chroma at
+// half size) never pulls a dark or light fringe into the edge from the empty ground round it; then `exact` keeps it
+function bleed(out, W, H) {
+  let front = [];
+  const done = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) if (out[i * 4 + 3]) { done[i] = 1; front.push(i); }
+  while (front.length) {
+    const next = [];
+    for (const i of front) {
+      const x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const X = x + dx, Y = y + dy;
+        if (X < 0 || Y < 0 || X >= W || Y >= H || done[Y * W + X]) continue;
+        const j = Y * W + X;
+        done[j] = 1;
+        out[j * 4] = out[i * 4]; out[j * 4 + 1] = out[i * 4 + 1]; out[j * 4 + 2] = out[i * 4 + 2];
+        next.push(j);
+      }
+    }
+    front = next;
+  }
+}
+
+async function main() {
+  const SPK = await speckleStamps();
+  const outline = await guideOutline();
+  const shades = {};
+  for (const f of FLAVOURS) shades[f] = await guideShade(f, outline);
+  const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
+  const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
+  const turnLight = guide - Math.atan2(SUN[1], SUN[0]);
+  const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+  const before = readdirSync(OUT).filter((f) => /^shape-(cakepop|disc|cakesicle)-[a-z]+-[0-9a-f]{8}\.webp$/.test(f));
+  const written = new Set();
+  const metrics = {}, files = {};
+  for (const [name, shape] of Object.entries(SHAPES)) {
+    if (only && !only.includes(name)) continue;
+    const t0 = Date.now();
+    const g = geometry(shape);
+    const { toObj } = rot(shape.yaw, shape.pitch);
+    const sk = scatter(SPK, g, name.length * 7919 + 17);
+    console.log(`${name}: ${g.W}x${g.H} px, ${sk.list.length} speckles, ${Date.now() - t0} ms`, g.metrics);
+    metrics[name] = g.metrics;
+    files[name] = {};
+    const speck = [0, 0, 0];
+    for (const f of FLAVOURS) {
+      // the flat face's colour (the ball's, face on) and its rim's
+      const face = coating(shades[f], guide, turnLight, 0, 0, 1).map((v) => v.c);
+      const deep = deeper(face, RIM[f] || RIM.default);
+      if (process.env.DEBUG) { const lch = (c) => { const [l, a, b] = toLab(c); return [l.toFixed(3), Math.hypot(a, b).toFixed(3), ((Math.atan2(b, a) * 180) / Math.PI).toFixed(0)].join(' '); }; console.log(`${f} face LCh ${lch(face)} rim ${lch(deep)} srgb ${face.map(toS)} -> ${deep.map(toS)}`); }
+      const out = Buffer.alloc(g.W * g.H * 4);
+      for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
+        let r = 0, gg = 0, b = 0, hits = 0;
+        for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+          const i = (y * SS + sy) * g.W * SS + x * SS + sx;
+          const kd = g.kind[i];
+          if (!kd) continue;
+          const p = [g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]], n = [g.Nn[i * 3], g.Nn[i * 3 + 1], g.Nn[i * 3 + 2]];
+          let c;
+          if (kd === 1) {
+            speckleAt(sk, p, speck);
+            if (shape.flatFace) c = flatFace(shape.flatFace, p, n, face, deep, speck);
+            else {
+              c = coating(shades[f], guide, turnLight, n[0], n[1], n[2]).map((v, ch) => v.c * speck[ch] + v.spec);
+              if (shape.gloss) {
+                // a long soft gloss down the bar, as a glossy coating shows a window: a streak on the sunny side of the face, in
+                // the bar's own frame, soft at its sides and fading out towards the arch and the bottom; it dies away where the
+                // face turns into the rounded edge, so it rides the curve and has no hotspot
+                const { k, x: gx, w: gw, y0, y1 } = shape.gloss, o = toObj(p), on = toObj(n);
+                const across = Math.exp(-((o[0] - gx) ** 2) / (2 * gw * gw));
+                const along = ss(o[1], y0, y0 + 1.6) * (1 - ss(o[1], y1 - 1.8, y1));
+                c = c.map((v) => v + k * across * along * ss(on[2], 0.82, 0.97));
+              }
+            }
+          } else c = stickColour(shape.stick, p, n, g.shadow[i], g.ao[i]);
+          r += c[0]; gg += c[1]; b += c[2]; hits++;
+        }
+        if (!hits) continue;
+        const j = (y * g.W + x) * 4;
+        out[j] = toS(r / hits); out[j + 1] = toS(gg / hits); out[j + 2] = toS(b / hits);
+        out[j + 3] = Math.round((255 * hits) / (SS * SS));
+      }
+      if (process.env.PNG_TO) await sharp(Buffer.from(out), { raw: { width: g.W, height: g.H, channels: 4 } }).png().toFile(`${process.env.PNG_TO}/${name}-${f}.png`);
+      bleed(out, g.W, g.H);
+      const buf = await sharp(out, { raw: { width: g.W, height: g.H, channels: 4 } }).webp({ ...WEBP, exact: true }).toBuffer();
+      const file = `shape-${name}-${f}-${sha(buf)}.webp`;
+      writeFileSync(`${OUT}/${file}`, buf);
+      written.add(file);
+      files[name][f] = `/img/${file}`;
+      console.log(`  ${file}: ${(buf.length / 1024).toFixed(1)} KB`);
+    }
+  }
+  if (only || process.env.OUT) {
+    console.log(`ONLY/OUT set: wrote the pictures into ${OUT}, not ${LIB}; nothing removed`);
+    return;
+  }
+  for (const old of before) if (!written.has(old)) rmSync(`${OUT}/${old}`);
+  writeFileSync(LIB, lib(metrics, files));
+}
+
+// ---- lib/shape-art.ts
+function lib(metrics, files) {
+  const q = (o) => JSON.stringify(o, null, 2).replace(/"([a-zA-Z]+)":/g, '$1:').replace(/"/g, "'");
+  return `/* Written by scripts/shape-thumbs.mjs: run it again rather than editing this. The pictures of the three pop shapes in every
+   flavour, for the box builder's menu. /img is cached for a year, so every file name carries a hash of the file.
+
+   Every picture is drawn to one scale, SHAPE_PX_PER_CM pixels to the centimetre (a cake pop's head is about 3.8 cm across, a disc
+   6.5 cm, a cakesicle 5 x 8 cm), front-on, its stick straight down and centred (axisX), with SHAPE_PAD_CM clear all round and
+   the stick's end exactly SHAPE_PAD_CM above the bottom edge. So, to line the three up on one baseline at one scale of s px
+   per cm: draw each widthCm * s by heightCm * s and align their bottom edges (or, to sit the stick ends on a line, place each
+   stickEnd * s below its top). The head is the coated part (headTop to headBottom, headLeft to headRight); the stick shows
+   from headBottom to stickEnd. All in cm from the picture's top left corner. The pictures are 36 px per cm, so a cake pop
+   drawn with a 40 px head (10.5 px per cm) is still sharp on a 3x screen. */
+import type { FlavourId } from '@/dictionaries';
+
+/** The three pop shapes. Mirrors PopShape (lib/pop-shape.ts); kept local so the art stands on its own. */
+type ShapeId = 'cakepop' | 'disc' | 'cakesicle';
+
+/** Where things are in a shape's picture: its size in px, and in cm from its top left corner */
+export interface ShapeMetrics {
+  /** The picture's intrinsic size, px */
+  width: number;
+  height: number;
+  /** The picture's size, cm: width / SHAPE_PX_PER_CM, height / SHAPE_PX_PER_CM */
+  widthCm: number;
+  heightCm: number;
+  /** The coated head's bounds */
+  headTop: number;
+  headBottom: number;
+  headLeft: number;
+  headRight: number;
+  /** The bottom of the stick: heightCm - SHAPE_PAD_CM */
+  stickEnd: number;
+  /** The stick's axis: widthCm / 2 */
+  axisX: number;
+}
+
+export const SHAPE_PX_PER_CM = ${PX_PER_CM};
+export const SHAPE_PAD_CM = ${PAD};
+
+export const shapeMetrics: Record<ShapeId, ShapeMetrics> = ${q(metrics)};
+
+/** Each shape's picture per flavour */
+export const shapeSrc: Record<ShapeId, Record<FlavourId, string>> = ${q(files)};
+
+/** The neutral set, for Fill and mix's chips (a shape, not a flavour): the vanilla pictures */
+export const neutralShapeSrc: Record<ShapeId, string> = {
+  cakepop: shapeSrc.cakepop.vanilla,
+  disc: shapeSrc.disc.vanilla,
+  cakesicle: shapeSrc.cakesicle.vanilla,
+};
+
+/** A shape's picture in a flavour (or the neutral one): its file and intrinsic size, for an <img> or next/image */
+export function shapeArt(shape: ShapeId, flavour: FlavourId | 'neutral'): { src: string; width: number; height: number } {
+  const { width, height } = shapeMetrics[shape];
+  return { src: flavour === 'neutral' ? neutralShapeSrc[shape] : shapeSrc[shape][flavour], width, height };
+}
+`;
+}
+
+await main();
