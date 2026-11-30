@@ -834,6 +834,7 @@ function craft(): Cleanup | void {
   const LONG = 2; // and no more than this many times the ball's height (a tall screen starts later)
   const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
   const REST = 200; // opened, the scroll has rested this long (ms): the pin lets go
+  const LANDED = 3; // this close to where --p reaches 1 (px) counts as there: a browser may land a link to #craft a pixel or two short
   const WAIT = 3000; // how long the pictures have once the figure is on screen
   const CLEAR = 0.11; // stacked, the heading is pinned with the figure only where the two fit with this much clear above and
   // below, in the screen's height (a portrait tablet's heading is too tall for that, and the figure is pinned alone there)
@@ -971,7 +972,7 @@ function craft(): Cleanup | void {
   }
   /** --p for where the page is (1 for good once it has been opened) */
   function aim() {
-    if (opened) return 1;
+    if (opened || scrollY >= to - LANDED) return 1;
     return Math.min(1, Math.max(0, (scrollY - from) / (to - from)));
   }
   /** Is any of the figure on screen? (Asked only until --p is first written.) */
