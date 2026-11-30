@@ -391,16 +391,23 @@ test.describe('semantics', { tag: '@desktop' }, () => {
 test.describe('phone, 360×740', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test('the first screen: with the step bar at the top, the open flavour’s first + is clear of the pinned button', async ({ page }) => {
+  /* The lineup (#51 variant C) stands taller than the rows it replaced: the first screen holds the open flavour's three shapes
+     and their names, and the steppers under them are a short scroll away. */
+  test('the first screen: with the step bar at the top, the open flavour’s shapes and their names are clear of the pinned button', async ({
+    page,
+  }) => {
     await openBox(page, 'en');
     await page.evaluate(() => scrollTo({ top: document.querySelector('#box .box__steps')!.getBoundingClientRect().top + scrollY, behavior: 'instant' }));
-    const [plusButton, next] = await page.evaluate(() =>
-      [document.querySelectorAll('#box .box__flavour.is-open .box__count button')[1], document.querySelector('#box .box__next')!].map(
+    const [next, ...shown] = await page.evaluate(() =>
+      [document.querySelector('#box .box__next')!, ...document.querySelectorAll('#box .box__flavour.is-open :is(.box__stand img, .box__shapename > span)')].map(
         (el) => el.getBoundingClientRect().toJSON() as DOMRect,
       ),
     );
-    expect(plusButton.bottom).toBeLessThanOrEqual(next.top);
-    expect(plusButton.top).toBeGreaterThanOrEqual(0);
+    expect(shown).toHaveLength(6);
+    for (const r of shown) {
+      expect(r.bottom).toBeLessThanOrEqual(next.top);
+      expect(r.top).toBeGreaterThanOrEqual(0);
+    }
   });
 
   test('the step tabs share the row evenly', async ({ page }) => {

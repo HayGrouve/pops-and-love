@@ -302,8 +302,10 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__disc{width:44px;height:44px}
   .box__name > span{font-size:20px}
   .box__name > small{font-size:14px}
-  .box__shapes{padding-inline:10px}
+  /* a touch smaller on a phone (a cake pop's head about 24px), so the first screen holds the open flavour's lineup to its names */
+  .box__shapes{--k:6.2px;--stand:calc((var(--tallest) + 1.1) * var(--k));padding-inline:10px}
   .box__shapes::before{right:10px;left:10px}
+  .box__shapename{margin-top:8px}
   .box__shapename > span{font-size:19px}
   .box__shapename > span + small{font-size:14px}
   .box__samplemark{margin-left:5px;padding-inline:4px;font-size:11px}
