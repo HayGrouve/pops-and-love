@@ -38,9 +38,6 @@ export interface CraftPart {
   note: string;
 }
 
-/** The sections the guide steps through, by id, in page order (the box only where Create your box shows) */
-export type GuideTarget = 'flavours' | 'craft' | 'how' | 'box' | 'order';
-
 export interface Dictionary {
   meta: {
     title: string;
@@ -67,12 +64,6 @@ export interface Dictionary {
     /** The one call to action: down to the flavour guide */
     cta: string;
     alt: string;
-  };
-  /** The floating "next section" button (components/Guide.tsx): its accessible name, "Next: {label}", and each section's
-      short label, as the button shows it */
-  guide: {
-    next: string;
-    labels: Record<GuideTarget, string>;
   };
   flavours: {
     title: string;

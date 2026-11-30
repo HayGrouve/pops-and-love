@@ -57,11 +57,9 @@ export const craftMotion = {
  *   runway  the stretch of scroll the figure stays pinned for, in the screen's height (svh): 130 is 1.3 screens
  *   done    how far along it the opening is complete (--p reaches 1), and where a link to #craft lands; it rests open, still
  *           centred, for the rest of it
- *   glide   how long the guide button's glide down through the opening takes over it, in milliseconds: slow enough to watch
- *           it. Every other glide (the nav's, the footer's, anything going up) keeps the browser's own pace
  */
 export const CRAFT_RUNWAY = 130;
-export const craftPin = { runway: CRAFT_RUNWAY, done: 0.8, glide: 2600 } as const;
+export const craftPin = { runway: CRAFT_RUNWAY, done: 0.8 } as const;
 
 /** The canvas's height over its width */
 const ASPECT = 8 / 5;
