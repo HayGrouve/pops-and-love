@@ -1029,7 +1029,15 @@ async function craftIsOpen(page: Page) {
     await expect(words).toBeVisible();
     await expect(words).toHaveCSS('opacity', '1');
   }
-  if (await page.locator(craft.lid).count()) await expect(page.locator(craft.lid)).toHaveCSS('opacity', '0');
+  // the lid gone, or there and fully out (in one read: the pin letting go at rest takes the lid away at any moment)
+  await expect
+    .poll(() =>
+      page.evaluate((selector) => {
+        const lid = document.querySelector(selector);
+        return !lid || getComputedStyle(lid).opacity === '0';
+      }, craft.lid),
+    )
+    .toBe(true);
 }
 
 /** Exactly as served: open, and the script has left nothing of its own on the figure */
@@ -1073,14 +1081,36 @@ test('the craft pop follows the scroll: closed as it comes on screen, open once 
   });
   expect(onScreen).toBeGreaterThan(0.5);
 
+  // where the figure stands each frame, and just after the pin lets go
+  await page.locator('.craft').evaluate((section) => {
+    const fig = section.querySelector<HTMLElement>('.craft__fig')!;
+    const seen = { frame: NaN, released: NaN };
+    (window as unknown as { craftSeen: typeof seen }).craftSeen = seen;
+    const tick = () => {
+      if (!Number.isNaN(seen.released)) return;
+      seen.frame = fig.getBoundingClientRect().top;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    new MutationObserver(() => {
+      if (Number.isNaN(seen.released) && !section.classList.contains('craft--pin')) seen.released = fig.getBoundingClientRect().top;
+    }).observe(section, { attributes: true, attributeFilter: ['class'] });
+  });
   await toCraft(page); // where a link to the section lands
-  await expect.poll(() => craftP(page)).toBe('1.0000');
+  await expect.poll(() => craftP(page)).toMatch(/^(1\.0000)?$/); // open, or already let go at rest (as served, open)
   await craftIsOpen(page);
+  // played once: at the first rest the pin lets go where the figure stands (nothing on screen moves), and from then on the
+  // figure scrolls with the page, both ways
+  await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/);
+  const release = await page.evaluate(() => (window as unknown as { craftSeen: { frame: number; released: number } }).craftSeen);
+  expect(Math.abs(release.released - release.frame)).toBeLessThan(1.5);
+  const stood = (await page.locator(craft.figure).boundingBox())!.y;
+  await page.evaluate(() => scrollBy(0, -120));
+  await expect.poll(async () => Math.round((await page.locator(craft.figure).boundingBox())!.y - stood)).toBe(120);
+  await page.evaluate(() => scrollBy(0, 240));
+  await expect.poll(async () => Math.round((await page.locator(craft.figure).boundingBox())!.y - stood)).toBe(-120);
 
-  await craftAt(page, 1); // and back up: it stays open (the slicing plays once per visit)
-  await expect.poll(() => craftP(page)).toBe('1.0000');
-  await craftIsOpen(page);
-  await page.evaluate(() => scrollTo(0, 0)); // away from the screen: once the scroll rests, the pin lets go
+  await craftAt(page, 1); // and back up: it stays open, as served for the rest of the page view (the slicing plays once per visit)
   await craftIsServed(page);
   await page.reload(); // later in the same visit: as served from the start, open and unpinned
   await hydrated(page);
@@ -1105,7 +1135,7 @@ test.describe('on a 1440 by 900 screen', () => {
     await page.goto('/en');
     await hydrated(page);
     await toCraft(page); // where a link lands: the end of the pinned stretch
-    await expect.poll(() => craftP(page)).toBe('1.0000');
+    await expect.poll(() => craftP(page)).toMatch(/^(1\.0000)?$/); // open, or already let go at rest (as served, open)
     const box = (await page.locator(craft.figure).boundingBox())!;
     expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThan(40); // centred
     await craftIsOpen(page);
@@ -1224,7 +1254,7 @@ test.describe('on a tall screen', () => {
     await craftAt(page, 1);
     await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('0.0000'); // and the scrub is on when the visitor gets there
     await toCraft(page);
-    await expect.poll(() => craftP(page)).toBe('1.0000');
+    await expect.poll(() => craftP(page)).toMatch(/^(1\.0000)?$/); // open, or already let go at rest (as served, open)
     await craftIsOpen(page);
   });
 });
@@ -1564,18 +1594,24 @@ test('no console errors or CSP violations on any page', async ({ page }) => {
     // scroll through, so the lazy images and the effects below the fold load too. The second networkidle above would return at
     // once (the page reached it already), so wait for the end of the page and for the images the scroll asked for.
     await page.mouse.wheel(0, 20_000);
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-          const inView = [...document.images].filter((img) => {
-            const box = img.getBoundingClientRect();
-            return box.bottom > 0 && box.top < innerHeight && box.width > 0;
-          });
-          return end && inView.every((img) => img.complete);
-        }),
-      )
-      .toBe(true);
+    const atTheEnd = () =>
+      expect
+        .poll(() =>
+          page.evaluate(() => {
+            const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+            const inView = [...document.images].filter((img) => {
+              const box = img.getBoundingClientRect();
+              return box.bottom > 0 && box.top < innerHeight && box.width > 0;
+            });
+            return end && inView.every((img) => img.complete);
+          }),
+        )
+        .toBe(true);
+    await atTheEnd();
+    // the craft pop the scroll went past lets go of its pin a moment after the scroll rests, which shortens the page: once more
+    // after that, so nothing it brings into view is still loading when the next page opens
+    await page.waitForTimeout(400);
+    await atTheEnd();
     await expect.poll(() => loading.size).toBe(0);
   }
   expect(problems).toEqual([]);
