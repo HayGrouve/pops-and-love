@@ -37,6 +37,7 @@ import {
   minus,
   openBox,
   openFlavour,
+  openTools,
   plus,
   recordLive,
   section,
@@ -88,6 +89,8 @@ test.describe('axe', () => {
       await add(page, locale, 'raspberry', cakesicle('lemon'), disc('lemon'));
       expect(await axe(page, '#box'), 'part filled').toEqual([]);
 
+      await openTools(page);
+      expect(await axe(page, '#box'), '"Fill and mix with" open').toEqual([]);
       await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
       await expect(section(page).locator('#box-chooser')).toBeVisible();
       expect(await axe(page, '#box'), 'chooser open').toEqual([]);
@@ -167,6 +170,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
       await expect(live(page)).toHaveText(sizeUpMessage(after, disc('lemon'), t, locale));
 
       const mixed = mixRest(after, 'cakepop');
+      await openTools(page);
       await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
       await expect(live(page)).toHaveText(mixRestMessage(after, mixed, t, locale)!);
 
@@ -318,6 +322,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     const t = words('en');
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry');
+    await openTools(page);
     const toggle = section(page).getByRole('button', { name: t.box.shortcuts.fillRest });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
@@ -344,6 +349,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     const t = words('en');
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry');
+    await openTools(page);
     await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
     const sizes = await section(page).evaluate((root) => {
       const box = (sel: string) => [...root.querySelectorAll(sel)].filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
@@ -391,44 +397,31 @@ test.describe('semantics', { tag: '@desktop' }, () => {
 test.describe('phone, 360×740', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  /* The lineup (#51 variant C) stands taller than the rows it replaced. With the step bar at the top of a 360×740 screen, the
-     first screen holds, in en, the open flavour's three shapes and their names; in bg (its heading and price note take more lines)
-     the open flavour's row and the top of its three pictures. The steppers are a short scroll below either way. */
-  const firstScreen = (page: Page) =>
-    page.evaluate(() => {
-      scrollTo({ top: document.querySelector('#box .box__steps')!.getBoundingClientRect().top + scrollY, behavior: 'instant' });
-      const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
-      const open = document.querySelector('#box .box__flavour.is-open')!;
-      return {
-        bar: rect(document.querySelector('#box .box__next')!),
-        row: rect(open.querySelector('.box__flavourbtn')!),
-        pictures: [...open.querySelectorAll('.box__stand img')].map(rect),
-        names: [...open.querySelectorAll('.box__shapename > span')].map(rect),
-      };
+  /* The first screen, the step bar at the top of a 360×740 screen: with no pinned button until the box is full, it holds the open
+     flavour's three shapes and their names, in en and in bg; the steppers are a short scroll below. */
+  for (const locale of ['en', 'bg'] as const) {
+    test(`the first screen, ${locale}: with the step bar at the top, the open flavour’s shapes and their names; no pinned button yet`, async ({
+      page,
+    }) => {
+      await openBox(page, locale);
+      await expect(section(page).locator('.box__next')).toHaveCount(0);
+      const { bottom, pictures, names } = await page.evaluate(() => {
+        scrollTo({ top: document.querySelector('#box .box__steps')!.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+        const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+        const open = document.querySelector('#box .box__flavour.is-open')!;
+        return {
+          bottom: innerHeight,
+          pictures: [...open.querySelectorAll('.box__stand img')].map(rect),
+          names: [...open.querySelectorAll('.box__shapename > span')].map(rect),
+        };
+      });
+      expect(pictures).toHaveLength(3);
+      for (const r of [...pictures, ...names]) {
+        expect(r.bottom).toBeLessThanOrEqual(bottom);
+        expect(r.top).toBeGreaterThanOrEqual(0);
+      }
     });
-
-  test('the first screen, en: with the step bar at the top, the open flavour’s shapes and their names are clear of the pinned button', async ({
-    page,
-  }) => {
-    await openBox(page, 'en');
-    const { bar, pictures, names } = await firstScreen(page);
-    expect(pictures).toHaveLength(3);
-    for (const r of [...pictures, ...names]) {
-      expect(r.bottom).toBeLessThanOrEqual(bar.top);
-      expect(r.top).toBeGreaterThanOrEqual(0);
-    }
-  });
-
-  test('the first screen, bg: the open flavour’s row and the top of its pictures are clear of the pinned button', async ({ page }) => {
-    await openBox(page, 'bg');
-    const { bar, row, pictures } = await firstScreen(page);
-    expect(row.top).toBeGreaterThanOrEqual(0);
-    expect(row.bottom).toBeLessThanOrEqual(bar.top);
-    expect(pictures).toHaveLength(3);
-    // the tallest picture's top, at least a fifth of it in view
-    const tallest = pictures.reduce((a, b) => (b.height > a.height ? b : a));
-    expect(tallest.top + tallest.height / 5).toBeLessThanOrEqual(bar.top);
-  });
+  }
 
   test('the step tabs share the row evenly', async ({ page }) => {
     await openBox(page, 'en');
@@ -475,6 +468,7 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
     page,
   }) => {
     await openBox(page, 'en');
+    await openTools(page);
     const cakePop = section(page).locator('.box__seg input[value="cakepop"]');
     await cakePop.focus();
     await page.keyboard.press('ArrowRight'); // moves the choice (and focus) to the disc
@@ -494,7 +488,7 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
     expect(await slider(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
   });
 
-  test('what can’t be pressed now is grey, words and frame: an empty box’s Clear, "See your box", the locked tab; a full box’s Fill and Mix', async ({
+  test('what can’t be pressed now is grey, words and frame: an empty box’s Clear, the locked tab; a full box’s Fill and Mix', async ({
     page,
   }) => {
     await openBox(page, 'en');
@@ -512,7 +506,7 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
           return `${el.getAttribute('aria-disabled')} ${c.color === greyText} ${frame === greyText}`;
         });
       }, selectors);
-    expect(await grey(['.box__clear', '.box__go', '.box__steps li:last-child button'])).toEqual(Array(3).fill('true true true'));
+    expect(await grey(['.box__clear', '.box__steps li:last-child button'])).toEqual(Array(2).fill('true true true'));
     await fillWith(page, 'en', 'lemon');
     expect(await grey(['.box__fillbtn', '.box__shortcuts > button:nth-of-type(2)'])).toEqual(Array(2).fill('true true true'));
   });
@@ -650,6 +644,7 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     expect(await onBody()).toBe(false);
     await expect(minus(page, 'en', 'raspberry')).toBeFocused();
 
+    await openTools(page);
     const fill = section(page).getByRole('button', { name: t.box.shortcuts.fillRest });
     await fill.focus();
     await page.keyboard.press('Enter');

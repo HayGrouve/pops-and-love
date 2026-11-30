@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pictures from lib/box-art.ts and lib/shape-art.ts; see components/BoxPicture.tsx */
-import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
   BOX_SIZE_STEP,
@@ -28,6 +28,7 @@ import {
   stripTally,
   stepBarName,
   tallyParts,
+  toGoLabel,
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
@@ -37,7 +38,7 @@ import type { Rise } from './hooks';
 import type { Drops } from './motion';
 import type { Note, State } from './state';
 
-/* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own. */
+/* The builder's pieces (components/BoxBuilder.tsx): plain components, no state of their own but the step bar's hint. */
 
 /** The tallest pop shape's picture, cm: the room a row of them keeps over its baseline (box.css --tallest, set on the flavours'
     panel) */
@@ -113,29 +114,74 @@ export function SizeSlider({ box, t, onSize, onWarm }: { box: Box; t: BoxWords; 
  * that the box is sent from a second step. Each step is a pill: its button's name is #27's ("Step 1: Fill it, 7 of 12") and holds
  * the visible label ("1 Fill it") in order; the detail shown beside it (7/12) is aria-hidden and outside the button, its words being
  * in the name; the button's hit area covers the whole pill. "Your box", until reached with a full box, is aria-disabled and shows no
- * detail.
+ * detail, but stays focusable and answers: a hover, focus, click or tap shows a small hint under it, how many pops are still to go
+ * ("5 more pops to go", the words the pinned button used to carry), which is its description (aria-describedby) and, on a click,
+ * is said in #box-live (`onHint`). It goes on blur, Escape, the pointer leaving (if a hover showed it) or a tap anywhere else.
+ * The hint's open or not is the one bit of state these parts keep: it never changes the box.
  */
-export function StepBar({ s, t, locale, rise = '', onStep }: { s: State; t: BoxWords; locale: Locale; rise?: Rise; onStep: (step: Step) => void }) {
+export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: Rise; onStep: (step: Step) => void; onHint: (text: string) => void }) {
+  const { s, t, locale, rise = '', onStep, onHint } = props;
   const reach = reachableSteps(s.box);
+  const hintText = toGoLabel(s.box, t);
+  /* why it shows: a pointer over it, or focus or a click (until blur, Escape or a tap elsewhere) */
+  const [hover, setHover] = useState(false);
+  const [held, setHeld] = useState(false);
+  const off = steps.some((step) => !reach.includes(step));
+  const shown = off && (hover || held);
+  const pill = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!held) return;
+    const away = (e: PointerEvent) => {
+      if (!pill.current?.contains(e.target as Node)) setHeld(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [held]);
   return (
     <nav className={`box__steps${rise}`} aria-label={t.box.steps.aria}>
       <ol role="list">
         {steps.map((step, i) => {
           const ok = reach.includes(step);
           const detail = ok ? stepBarDetail(step, s.box, locale) : null;
+          const hint = ok
+            ? {}
+            : {
+                'aria-describedby': 'box-step-hint',
+                onPointerEnter: (e: ReactPointerEvent) => e.pointerType === 'mouse' && setHover(true),
+                onPointerLeave: (e: ReactPointerEvent) => e.pointerType === 'mouse' && setHover(false),
+                onFocus: () => setHeld(true),
+                onBlur: () => setHeld(false),
+                onKeyDown: (e: KeyboardEvent) => {
+                  if (e.key === 'Escape' && (held || hover)) {
+                    e.preventDefault();
+                    setHeld(false);
+                    setHover(false);
+                  }
+                },
+              };
           return (
-            <li key={step} className={`${s.step === step ? 'is-current' : ''}${ok ? '' : ' is-off'}`}>
+            <li key={step} className={`${s.step === step ? 'is-current' : ''}${ok ? '' : ' is-off'}`} ref={ok ? undefined : pill}>
               <button
                 type="button"
                 aria-current={s.step === step ? 'step' : undefined}
                 aria-disabled={ok ? undefined : 'true'}
                 aria-label={stepBarName(step, s.box, t, locale)}
-                onClick={() => ok && onStep(step)}
+                onClick={() => {
+                  if (ok) return onStep(step);
+                  setHeld(true);
+                  onHint(hintText);
+                }}
+                {...hint}
               >
                 <b>{i + 1}</b> <span>{t.box.steps.labels[i]}</span>
               </button>
               {/* always there, so its room is kept (box.css) and a price arriving moves nothing */}
               <small aria-hidden="true">{detail}</small>
+              {!ok && (
+                <span className="box__hint" id="box-step-hint" role="tooltip" hidden={!shown}>
+                  {hintText}
+                </span>
+              )}
             </li>
           );
         })}
@@ -221,12 +267,16 @@ interface ShortcutsProps {
   t: BoxWords;
   /** What of the fill step is active now (lib/box activeControls), worked out once by StepFill */
   active: ActiveControls;
+  /** The section open (closed on every load), and "Fill with…"'s chooser open */
+  expanded: boolean;
   open: boolean;
   /** The pop shape Fill and Mix use, and its choice */
   shape: PopShape;
   onShape: (shape: PopShape) => void;
-  /** The box was just cleared: the bin's place holds Undo until the box changes again */
+  /** The box was just cleared: the bin's place holds Undo until the box changes again, with what Clear did under the header */
   canUndo: boolean;
+  note: string | null;
+  onExpand: () => void;
   onToggle: () => void;
   onClose: () => void;
   onFill: (flavour: FlavourId) => void;
@@ -238,17 +288,23 @@ interface ShortcutsProps {
 }
 
 /**
- * The box's tools (#25, #27 item 5). First the pop shape they fill and mix with, the cake pop unless changed, shown and chosen in one
- * small row of three (native radios, so arrows move the choice and a screen reader says "Cake pop, 1 of 3"), each its shape's
- * picture in the neutral coating (no flavour is chosen there) beside its name, the three pictures to one scale on one baseline
- * (#51 item 2). Under it, on the same three columns: "Fill with…", "Mix evenly" and "Clear", each a framed button with its icon and
- * its word, named by its word (Mix by its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure:
- * its chooser, labelled with the count and the pop shape ("Fill the last 5 with cake pops"), follows it in the reading and Tab
- * order, and the stylesheet shows it under the row. Escape, on the chooser or its button, closes it. Clear empties the box, so Clear
- * has nothing left to do; its place becomes Undo, the same button (focus stays put), until the box changes again.
+ * The box's tools (#25, #27 item 5), a section under the flavours, closed on every load (the owner: it took room the flavours need).
+ * - Its header: "Fill and mix with" and a chevron, one disclosure button (aria-expanded, aria-controls) that opens and closes the
+ *   section without moving focus; and at its right, always there, the bin: Clear, named by its word (an icon alone), which empties
+ *   the box. Clear has nothing left to do then, so its place becomes Undo, the same button with its icon and word (focus stays put),
+ *   until the box changes again; the quiet line of what Clear did sits under the header.
+ * - Inside: the pop shape the tools fill and mix with, the cake pop unless changed, in one small row of three (native radios, so
+ *   arrows move the choice and a screen reader says "Cake pop, 1 of 3"; the group named by the header's title), each its shape's
+ *   picture in the neutral coating (no flavour is chosen there) beside its name, the three pictures to one scale on one baseline
+ *   (#51 item 2). Under it "Fill with…" and "Mix evenly", two framed buttons with their icons and words, each named by its word (Mix
+ *   by its fuller name where its word is shortened to fit, as in bg). "Fill with…" is a disclosure: its chooser, labelled with the
+ *   count and the pop shape ("Fill the last 5 with cake pops"), follows it in the reading and Tab order, and the stylesheet shows it
+ *   under the row. Escape, on the chooser or its button, closes it.
  */
 export function Shortcuts(props: ShortcutsProps) {
-  const { box, t, active, open, shape, onShape, canUndo, onToggle, onClose, onFill, onMix, onClear, onUndo, fillRef, clearRef } = props;
+  const { box, t, active, expanded, open, shape, onShape, canUndo, note, onExpand, onToggle, onClose, onFill, onMix, onClear, onUndo } =
+    props;
+  const { fillRef, clearRef } = props;
   const shown = open && active.fillRest;
   const escape = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && shown) {
@@ -256,81 +312,90 @@ export function Shortcuts(props: ShortcutsProps) {
       onClose();
     }
   };
-  const tool = canUndo ? t.box.undo : t.box.shortcuts.clear;
   return (
-    <>
-      <fieldset className="box__fillshape">
-        <legend>{t.box.shortcuts.shape}</legend>
-        <div className="box__segs">
-          {popShapes.map((option) => (
-            <label key={option} className="box__seg">
-              <input
-                type="radio"
-                name="box-shortcut-shape"
-                value={option}
-                checked={shape === option}
-                onChange={() => onShape(option)}
-              />
-              <span className="box__segface">
-                <span className="box__segpic" aria-hidden="true">
-                  <ShapePic shape={option} flavour="neutral" />
-                </span>
-                <span>{popShapeName(option, t)}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className="box__shortcuts">
-        <button
-          type="button"
-          className="box__ghost box__fillbtn"
-          ref={fillRef}
-          aria-expanded={shown}
-          aria-controls="box-chooser"
-          aria-disabled={active.fillRest ? undefined : 'true'}
-          onClick={onToggle}
-          onKeyDown={escape}
-        >
-          {t.box.shortcuts.fillRest}
-          <Icon name="chevron-down" />
-        </button>
-        <div className="box__chooser" id="box-chooser" role="group" aria-labelledby="box-chooser-label" hidden={!shown} onKeyDown={escape}>
-          <span id="box-chooser-label">{fillLastLabel(box, shape, t)}</span>
-          {flavourIds.map((flavour) => (
-            <button
-              key={flavour}
-              type="button"
-              aria-label={t.flavours.items[flavour].name}
-              aria-disabled={active.fillRest ? undefined : 'true'}
-              onClick={() => onFill(flavour)}
-            >
-              <img src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="box__ghost"
-          aria-label={t.box.shortcuts.mixRestName === t.box.shortcuts.mixRest ? undefined : t.box.shortcuts.mixRestName}
-          aria-disabled={active.mixRest ? undefined : 'true'}
-          onClick={onMix}
-        >
-          <Icon name="shuffle" className="box__mixicon" />
-          {t.box.shortcuts.mixRest}
+    <div className={`box__tools${expanded ? ' is-open' : ''}`}>
+      <div className="box__toolshead">
+        <button type="button" className="box__toolsbtn" aria-expanded={expanded} aria-controls="box-tools" onClick={onExpand}>
+          <span id="box-tools-title">{t.box.shortcuts.shape}</span>
+          <Icon name="chevron-down" className="box__toolschev" />
         </button>
         <button
           type="button"
           className={`box__ghost box__tool box__clear${canUndo ? ' box__tool--undo' : ''}`}
           ref={clearRef}
+          aria-label={canUndo ? undefined : t.box.shortcuts.clear}
           aria-disabled={canUndo || active.clear ? undefined : 'true'}
           onClick={canUndo ? onUndo : onClear}
         >
           <Icon name={canUndo ? 'undo' : 'trash'} />
-          {tool}
+          {canUndo && t.box.undo}
         </button>
       </div>
-    </>
+      {/* what Clear did, once, quietly, under the header: the bin beside it reads Undo now */}
+      {note && <p className="box__toolnote">{note}</p>}
+      <div className="box__toolsin" id="box-tools" hidden={!expanded}>
+        <fieldset className="box__fillshape" aria-labelledby="box-tools-title">
+          <div className="box__segs">
+            {popShapes.map((option) => (
+              <label key={option} className="box__seg">
+                <input
+                  type="radio"
+                  name="box-shortcut-shape"
+                  value={option}
+                  checked={shape === option}
+                  onChange={() => onShape(option)}
+                />
+                <span className="box__segface">
+                  <span className="box__segpic" aria-hidden="true">
+                    <ShapePic shape={option} flavour="neutral" />
+                  </span>
+                  <span>{popShapeName(option, t)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="box__shortcuts">
+          <button
+            type="button"
+            className="box__ghost box__fillbtn"
+            ref={fillRef}
+            aria-expanded={shown}
+            aria-controls="box-chooser"
+            aria-disabled={active.fillRest ? undefined : 'true'}
+            onClick={onToggle}
+            onKeyDown={escape}
+          >
+            {t.box.shortcuts.fillRest}
+            <Icon name="chevron-down" />
+          </button>
+          <div className="box__chooser" id="box-chooser" role="group" aria-labelledby="box-chooser-label" hidden={!shown} onKeyDown={escape}>
+            <span id="box-chooser-label">{fillLastLabel(box, shape, t)}</span>
+            {flavourIds.map((flavour) => (
+              <button
+                key={flavour}
+                type="button"
+                aria-label={t.flavours.items[flavour].name}
+                aria-disabled={active.fillRest ? undefined : 'true'}
+                onClick={() => onFill(flavour)}
+              >
+                <img src={popSrc[flavour][0]} width={284} height={284} alt="" decoding="async" />
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="box__ghost"
+            aria-label={t.box.shortcuts.mixRestName === t.box.shortcuts.mixRest ? undefined : t.box.shortcuts.mixRestName}
+            aria-disabled={active.mixRest ? undefined : 'true'}
+            onClick={onMix}
+          >
+            <Icon name="shuffle" className="box__mixicon" />
+            {t.box.shortcuts.mixRest}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

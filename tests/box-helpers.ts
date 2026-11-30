@@ -82,9 +82,17 @@ export async function add(page: Page, locale: Locale, ...pops: PopLike[]) {
   }
 }
 
-/** "Fill the rest with…" and a disc */
+/** "Fill and mix with" opened (it is closed on every load), unless it is open already */
+export async function openTools(page: Page) {
+  const button = section(page).locator('.box__toolsbtn');
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** "Fill the rest with…" and a flavour, opening "Fill and mix with" first */
 export async function fillWith(page: Page, locale: Locale, flavour: FlavourId) {
   const t = words(locale);
+  await openTools(page);
   await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
   await section(page).locator('#box-chooser').getByRole('button', { name: t.flavours.items[flavour].name, exact: true }).click();
 }

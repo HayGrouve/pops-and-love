@@ -42,7 +42,8 @@ export interface State {
   resizedFrom: Box | null;
   /** The saved box's line ("Your box is where you left it." or the off-menu line), until the first change or "Start over" */
   restored: string | null;
-  /** "Fill the rest with…" open */
+  /** "Fill and mix with" open (closed on every load), and its "Fill the rest with…" */
+  tools: boolean;
   chooser: boolean;
   /** The pop shape the shortcuts fill and mix with: the cake pop until the visitor picks another (shown on the shortcuts) */
   shortcutShape: PopShape;
@@ -66,6 +67,7 @@ export const start: State = {
   note: null,
   resizedFrom: null,
   restored: null,
+  tools: false,
   chooser: false,
   shortcutShape: DEFAULT_SHORTCUT_SHAPE,
   flash: null,

@@ -315,6 +315,12 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     commit({ ...s, chooser: !s.chooser });
   }
 
+  /** "Fill and mix with": open or closed, focus staying on its header; its chooser closes with it */
+  function toggleTools() {
+    const s = ref.current;
+    commit({ ...s, tools: !s.tools, chooser: false });
+  }
+
   function closeChooser() {
     commit({ ...ref.current, chooser: false }, { focus: fillButton.current });
   }
@@ -474,7 +480,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   return (
     <div className="box__in" ref={root} data-step={s.step}>
       <div className="box__head">
-        <StepBar s={s} t={t} locale={locale} rise={rise} onStep={goTo} />
+        <StepBar s={s} t={t} locale={locale} rise={rise} onStep={goTo} onHint={(text) => commit(ref.current, { say: text })} />
         <h2 id="box-title" tabIndex={-1} ref={heading} className={rise.trim() || undefined} data-rise="">
           {title}
         </h2>
@@ -507,6 +513,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             tapSlot,
             sizeUp,
             toggleChooser,
+            toggleTools,
             closeChooser,
             fill,
             mix,

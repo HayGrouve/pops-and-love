@@ -44,7 +44,11 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
 .box__steps li.is-current{color:var(--text)}
 .box__steps li.is-current button::after{box-shadow:inset 0 0 0 1px var(--accent)}
-.box__steps li.is-off{opacity:.5}
+.box__steps li.is-off > :not(.box__hint){opacity:.5}
+/* "Your box" before the box is full: the hint under it (StepBar), "5 more pops to go", a small note like the others (surface, rose
+   edge, 5px corners), right-aligned under its pill, over whatever is below */
+.box__hint{position:absolute;top:calc(100% + 8px);right:0;z-index:4;width:max-content;max-width:min(260px,80vw);padding:9px 14px;background:var(--surface-1);color:var(--text);font-size:15px;line-height:1.35;box-shadow:inset 3px 0 0 var(--accent),0 10px 20px -10px rgba(5,1,3,.9);border-radius:var(--radius);pointer-events:none}
+.box__hint[hidden]{display:none}
 
 /* Notes: the restored line and the undo notes (one slot: under the slider while filling, atop the right-hand column on "Your box")
    and the box-full note (under its flavour). Plain text with one small framed button (Undo and Start over with their icons before
@@ -85,11 +89,11 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__ticks li.is-current::before{background:var(--accent)}
 .box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
 /* Before hydration the server's sentence stands in for the builder: with scripts on it keeps the builder's height (the slider, the
-   flavours with Raspberry open, the tools; stacked, the step bar and the box too, a fifth of the screen), measured at 360 to 1920
+   flavours with Raspberry open, the tools' closed header; stacked, the step bar and the box too, a fifth of the screen), measured at 360 to 1920
    wide, so landing on #box moves nothing below the section when the builder comes in. Without scripts, or in a browser that can't
    tell (no `scripting` query), it is just the sentence. */
-@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:905px}}
-@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(1062px + 20vh)}}
+@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:727px}}
+@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(869px + 20vh)}}
 
 /* The box picture (BoxPicture): a wrapper the box's own size; the picture and its layers hang over it in percentages */
 .boxpic{position:relative;width:100%;aspect-ratio:var(--ratio);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -194,8 +198,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
    segment is its shape's picture in the neutral coating beside its name (#51 item 2), the pictures to one scale (--k) in boxes as
    tall as the tallest, so they stand on one baseline across the three. The three shapes and the three tools under them share one
    grid of three equal columns, edge for edge. */
-.box__fillshape{--k:4.3px;min-width:0;margin:16px 0 0;padding:0;border:0}
-.box__fillshape legend{margin-bottom:6px;padding:0;color:var(--muted);font-size:15px}
+.box__fillshape{--k:4.3px;min-width:0;margin:6px 0 0;padding:0;border:0}
 .box__segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .box__seg{position:relative;min-width:0}
 .box__seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -205,9 +208,20 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__seg input:checked + .box__segface{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
 .box__seg input:focus-visible + .box__segface{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover){.box__seg input:not(:checked):hover + .box__segface{color:var(--text)}}
-/* The box's tools, one row of three equal buttons on the shape choice's columns: Fill with…, Mix evenly, and Clear (Undo once the
-   box is cleared), each its icon and its word on one line; the chooser opens under them. */
-.box__shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px}
+/* "Fill and mix with" (parts.tsx Shortcuts): a header row, its title and chevron one disclosure button (the condensed label of "Box
+   size", the chevron turning as a flavour's does), and at its end the bin, Clear (Undo once the box is cleared, with its word, in
+   rose); under the header, closed until opened, the shape choice and one row of two equal tools, Fill with… and Mix evenly, each its
+   icon and its word on one line; the chooser opens under them. */
+.box__tools{margin-top:12px}
+.box__toolshead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.box__toolsbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:-6px;padding:0 8px 0 6px;color:var(--muted);font:700 19px/1 var(--label);letter-spacing:.02em;border-radius:var(--radius)}
+.box__toolsbtn:hover,.box__toolsbtn[aria-expanded=true]{color:var(--text)}
+.box__toolsbtn:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.box__toolschev{width:18px;height:18px}
+.box__toolsbtn[aria-expanded=true] .box__toolschev{transform:rotate(180deg)}
+.box__toolshead .box__clear{min-width:44px;padding-inline:12px}
+.box__toolsin[hidden]{display:none}
+.box__shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px}
 .box__shortcuts .box__ghost{padding-inline:8px;white-space:nowrap} /* one line each, at every width (tested): the words are short for it */
 .box__ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:5px 10px;color:var(--text);font-size:15px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__ghost .icon{width:18px;height:18px}
@@ -261,7 +275,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__panel{margin-top:14px}
   .box__send{margin-top:24px}
   .box__next{position:sticky;bottom:0;z-index:3;margin-inline:calc(-1 * var(--gutter));padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -12px 18px -14px rgba(5,1,3,.9)}
-  html[data-box-near]:has(.box__in[data-step="fill"]){scroll-padding:var(--box-strip-h,112px) 0 calc(84px + env(safe-area-inset-bottom))} /* only while the builder is on screen (hooks.ts useStrip): elsewhere the page's in-page links land where they should */
+  html[data-box-near]:has(.box__in[data-step="fill"]){scroll-padding:var(--box-strip-h,112px) 0 0} /* only while the builder is on screen (hooks.ts useStrip): elsewhere the page's in-page links land where they should */
+  html[data-box-near]:has(.box__in[data-step="fill"] .box__next){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))} /* and the pinned button's, once there is one (a full box) */
   .box__strip{display:block;position:fixed;top:0;right:0;left:0;z-index:7;padding:10px max(var(--gutter),env(safe-area-inset-left));background:var(--bg);box-shadow:0 12px 20px -12px rgba(5,1,3,.9);cursor:pointer;visibility:hidden}
   .box__strip[data-shown]{visibility:visible}
   .box__stripin{display:flex;align-items:center;gap:16px;min-height:88px}
@@ -283,7 +298,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 @media (forced-colors:active){
   .box__count,.box__ghost,.box__segface,.box__notebtn,.box .btn{border:1px solid ButtonText}
   .box__samplemark{border:1px solid CanvasText}
-  .box__steps button::after,.box__note,.box__summary,.box__chooser{border:1px solid CanvasText}
+  .box__steps button::after,.box__note,.box__summary,.box__chooser,.box__hint{border:1px solid CanvasText}
   .box__range{forced-color-adjust:none}
   .box__range::-webkit-slider-runnable-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
   .box__range::-moz-range-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
@@ -399,7 +414,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__done[data-present] .box__bigprice,.box__done[data-present] .box__stage .box__pricenote{animation:rise .3s var(--ease) both}
   .box__done[data-present=morph] .box__pic,.box__done[data-present=morph] .box__stage::before{animation-delay:.4s}
   /* the tools and the flavours: a disclosure's chevron turns over; the slider's thumb grows a touch while held */
-  .box__fillbtn .icon,.box__chev{transition:transform .2s var(--ease)}
+  .box__fillbtn .icon,.box__chev,.box__toolschev{transition:transform .2s var(--ease)}
+  .box__hint{animation:box-fade-in .15s var(--box-fade)}
   .box__range::-webkit-slider-thumb{transition:transform .15s var(--ease)}
   .box__range:active::-webkit-slider-thumb{transform:scale(1.12)}
   .box__range::-moz-range-thumb{transition:transform .15s var(--ease)}

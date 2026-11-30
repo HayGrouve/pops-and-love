@@ -10,6 +10,7 @@ import {
   boxFullNote,
   boxLabel,
   boxSummary,
+  clearNote,
   didntOpenNote,
   fillLastLabel,
   popMessage,
@@ -46,8 +47,10 @@ import {
   minus,
   openBox,
   openFlavour,
+  openTools,
   plus,
   popsOf,
+  recordLive,
   savedBeforeLoad,
   section,
   seeYourBox,
@@ -264,6 +267,7 @@ test.describe('the lineup', () => {
       async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await openBox(page, 'bg');
+        await openTools(page);
         const segs = await section(page)
           .locator('.box__segface')
           .evaluateAll((els) =>
@@ -412,16 +416,16 @@ test.describe('filling', () => {
 });
 
 test.describe('a full box', () => {
-  test('"See your box" becomes active; + shows the box-full note under its flavour; "Make it a box of 14" keeps every pop', async ({
+  test('"See your box" comes once the box is full (no button before); + shows the box-full note under its flavour; "Make it a box of 14" keeps every pop', async ({
     page,
   }) => {
     const t = words('en');
     await openBox(page, 'en');
     await setSize(page, 12);
     const go = section(page).locator('.box__go');
-    await expect(go).toHaveAttribute('aria-disabled', 'true');
-    await expect(go).toHaveText(toGoLabel(emptyBox(12), t));
+    await expect(section(page).locator('.box__next')).toHaveCount(0);
     await fillWith(page, 'en', 'raspberry');
+    await expect(go).toBeVisible();
     await expect(go).not.toHaveAttribute('aria-disabled');
     await expect(go).toHaveText(t.box.seeYourBox);
 
@@ -467,6 +471,7 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await setSize(page, 12);
     await add(page, 'en', disc('lemon'));
+    await openTools(page);
     // a disc added doesn't change what the shortcuts use: the cake pop, shown checked
     const shapes = section(page).getByRole('group', { name: t.box.shortcuts.shape });
     await expect(shapes.getByRole('radio', { name: t.box.popShapes.cakepop.label })).toBeChecked();
@@ -487,9 +492,9 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
     // no note with its own button: the bin's place is Undo now, until the box changes again, and a quiet line says what happened
     await expect(section(page).locator('.box__note')).toHaveCount(0);
-    await expect(section(page).locator('.box__shortcuts + .box__toolnote')).toHaveText(t.box.live.cleared.replace('{n}', '12'));
+    await expect(section(page).locator('.box__toolshead + .box__toolnote')).toHaveText(t.box.live.cleared.replace('{n}', '12'));
     await expect(section(page).getByRole('button', { name: t.box.shortcuts.clear })).toHaveCount(0);
-    await section(page).locator('.box__shortcuts').getByRole('button', { name: t.box.undo }).click();
+    await section(page).locator('.box__toolshead').getByRole('button', { name: t.box.undo }).click();
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
     await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
     await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
@@ -500,7 +505,7 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
     expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'disc')));
     await section(page).locator('.box__clear').click();
-    await section(page).locator('.box__shortcuts').getByRole('button', { name: t.box.undo }).click();
+    await section(page).locator('.box__toolshead').getByRole('button', { name: t.box.undo }).click();
     for (let i = 0; i < 6; i++) await section(page).locator('.box__stage .boxpic__pop[data-pop-shape="disc"]').first().click();
     await shapes.getByRole('radio', { name: t.box.popShapes.cakepop.label }).check();
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
@@ -546,6 +551,122 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
     await setSize(page, 24);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(8);
     await expect(section(page).locator('.box__note')).toHaveCount(0);
+  });
+});
+
+/* "Your box" before the box is full: aria-disabled but focusable, and a hover, focus, click or tap shows how many pops are to go
+   (the words the pinned "N more pops to go" button carried before it went) */
+test.describe('the step bar’s hint', () => {
+  for (const locale of ['en', 'bg'] as const) {
+    test(`${locale}: hover, focus and a click on "Your box" show how many are to go; Escape, blur and a tap elsewhere hide it @desktop`, async ({
+      page,
+    }) => {
+      const t = words(locale);
+      await openBox(page, locale);
+      await add(page, locale, 'raspberry');
+      const step = stepButton(page, 2);
+      const hint = section(page).locator('#box-step-hint');
+      const text = toGoLabel(boxOf(6, 'raspberry'), t);
+      await expect(step).toHaveAttribute('aria-disabled', 'true');
+      await expect(step).not.toHaveAttribute('disabled');
+      await expect(step).toHaveAccessibleDescription(text);
+      await expect(hint).toBeHidden();
+      // a hover shows it; the pointer leaving hides it
+      await step.hover();
+      await expect(hint).toBeVisible();
+      await expect(hint).toHaveText(text);
+      await page.mouse.move(0, 0);
+      await expect(hint).toBeHidden();
+      // focus shows it, Escape hides it, blur too
+      await step.focus();
+      await expect(hint).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(hint).toBeHidden();
+      await stepButton(page, 1).focus();
+      await step.focus();
+      await expect(hint).toBeVisible();
+      await stepButton(page, 1).focus();
+      await expect(hint).toBeHidden();
+      // a click shows it and says it, and stays on filling; a click elsewhere hides it
+      const said = await recordLive(page);
+      // (aria-disabled reads as not enabled to Playwright: forced past its check, as a visitor's click is not)
+      await step.click({ force: true });
+      await expect(hint).toBeVisible();
+      await expect(heading(page)).toHaveText(fillHeading(locale));
+      await expect.poll(said).toContain(text);
+      await page.mouse.click(5, 5);
+      await expect(hint).toBeHidden();
+      // a full box: no hint, the tab goes to "Your box"
+      await fillWith(page, locale, 'lemon');
+      await expect(hint).toHaveCount(0);
+      await expect(step).not.toHaveAttribute('aria-describedby');
+    });
+  }
+
+  test('a tap on a phone shows the hint, and a tap elsewhere hides it @phone', async ({ page }) => {
+    await openBox(page, 'bg');
+    const hint = section(page).locator('#box-step-hint');
+    await stepButton(page, 2).tap({ force: true });
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(toGoLabel(emptyBox(6), words('bg')));
+    const r = (await hint.boundingBox())!;
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x + r.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await heading(page).tap();
+    await expect(hint).toBeHidden();
+  });
+});
+
+/* "Fill and mix with": a section closed on every load, its title and chevron one disclosure, and the bin always at its right */
+test.describe('"Fill and mix with"', () => {
+  test('closed on every load; the bin is there while it is closed; opening and closing it leaves focus on its button @engines', async ({
+    page,
+  }) => {
+    const t = words('en');
+    await openBox(page, 'en');
+    const toggle = section(page).getByRole('button', { name: t.box.shortcuts.shape, exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-controls', 'box-tools');
+    await expect(section(page).locator('#box-tools')).toBeHidden();
+    await expect(section(page).getByRole('button', { name: t.box.shortcuts.fillRest })).toBeHidden();
+    const bin = section(page).getByRole('button', { name: t.box.shortcuts.clear, exact: true });
+    await expect(bin).toBeVisible();
+    await expect(bin).toHaveAttribute('aria-disabled', 'true');
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toBeFocused();
+    await expect(section(page).getByRole('group', { name: t.box.shortcuts.shape })).toBeVisible();
+    await expect(section(page).getByRole('button', { name: t.box.shortcuts.fillRest })).toBeVisible();
+    await expect(section(page).getByRole('button', { name: t.box.shortcuts.mixRest })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    // a reload: closed again
+    await toggle.click();
+    await add(page, 'en', 'raspberry');
+    await page.reload();
+    await expect(section(page).locator('.box__steps')).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('Clear and Undo from the header, the section closed: the bin empties the box, Undo in its place puts it back', async ({ page }) => {
+    const t = words('en');
+    await openBox(page, 'en');
+    await add(page, 'en', 'raspberry', 'lemon');
+    await expect(section(page).locator('.box__toolsbtn')).toHaveAttribute('aria-expanded', 'false');
+    const head = section(page).locator('.box__toolshead');
+    const bin = head.getByRole('button', { name: t.box.shortcuts.clear, exact: true });
+    await expect(bin).not.toHaveAttribute('aria-disabled');
+    await bin.click();
+    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
+    const undo = head.getByRole('button', { name: t.box.undo, exact: true });
+    await expect(undo).toBeVisible();
+    await expect(undo).toHaveText(t.box.undo);
+    await expect(head.locator('+ .box__toolnote')).toHaveText(clearNote(boxOf(6, 'raspberry', 'lemon'), t)!);
+    await undo.click();
+    expect(await drawnPops(page)).toEqual(popsOf(boxOf(6, 'raspberry', 'lemon')));
+    await expect(bin).toBeVisible();
   });
 });
 
@@ -833,6 +954,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
       test(`${locale} at ${width}px: every tool and pop shape label on one line`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await openBox(page, locale);
+        await openTools(page);
         const wrapped = await section(page)
           .locator('.box__shortcuts > button')
           .evaluateAll((els) =>
@@ -854,10 +976,18 @@ test.describe('layout', { tag: '@desktop' }, () => {
     }
   }
 
-  test('the pop shape choice and the tools under it share one grid, edge for edge', async ({ page }) => {
+  test('the pop shape choice and the two tools under it share one width, edge for edge', async ({ page }) => {
     await openBox(page, 'en');
-    const lefts = (sel: string) => section(page).locator(sel).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
-    expect(await lefts('.box__seg')).toEqual(await lefts('.box__shortcuts > button'));
+    await openTools(page);
+    const edges = (sel: string) =>
+      section(page)
+        .locator(sel)
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [Math.round(r.left), Math.round(r.right)]));
+    const segs = await edges('.box__seg');
+    const tools = await edges('.box__shortcuts > button');
+    expect(tools).toHaveLength(2);
+    expect([tools[0][0], tools[1][1]]).toEqual([segs[0][0], segs[2][1]]);
+    expect(Math.abs(tools[0][1] - tools[0][0] - (tools[1][1] - tools[1][0]))).toBeLessThanOrEqual(1);
   });
 });
 

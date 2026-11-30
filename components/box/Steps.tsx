@@ -24,7 +24,6 @@ import {
   shapeCountParts,
   shapesGroupLabel,
   takeOutLabel,
-  toGoLabel,
   type BoxWords,
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
@@ -101,6 +100,8 @@ export interface StepFillProps {
     tapSlot: (slot: number) => void;
     sizeUp: () => void;
     toggleChooser: () => void;
+    /** "Fill and mix with" opened or closed */
+    toggleTools: () => void;
     closeChooser: () => void;
     fill: (flavour: FlavourId) => void;
     mix: () => void;
@@ -191,10 +192,13 @@ export function StepFill(props: StepFillProps) {
           box={box}
           t={t}
           active={active}
+          expanded={s.tools}
+          onExpand={on.toggleTools}
           shape={s.shortcutShape}
           onShape={on.shortcutShape}
           open={s.chooser}
           canUndo={s.note?.kind === 'clear'}
+          note={s.note?.kind === 'clear' ? s.note.text : null}
           onToggle={on.toggleChooser}
           onClose={on.closeChooser}
           onFill={on.fill}
@@ -204,13 +208,15 @@ export function StepFill(props: StepFillProps) {
           fillRef={fillRef}
           clearRef={clearRef}
         />
-        {/* what Clear did, once, quietly, under the tools: the Clear button beside it reads Undo now */}
-        {s.note?.kind === 'clear' && <p className="box__toolnote">{s.note.text}</p>}
-        <div className="box__next">
-          <button type="button" className="btn box__go" aria-disabled={full ? undefined : 'true'} onClick={on.seeYourBox}>
-            {toGoLabel(box, t)}
-          </button>
-        </div>
+        {/* only for a full box (the owner: a greyed "5 more pops to go" just took room); until then the step bar's "Your box" says
+            how many are to go */}
+        {full && (
+          <div className="box__next">
+            <button type="button" className="btn box__go" onClick={on.seeYourBox}>
+              {t.box.seeYourBox}
+            </button>
+          </div>
+        )}
       </div>
       <Strip
         box={box}
