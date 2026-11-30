@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boxSizes } from '../lib/box';
-import { boxArt, boxLayerFiles, popSrc } from '../lib/box-art';
+import { boxFiles, popSrc } from '../lib/box-art';
 import { SAVED_BOX_KEY } from '../lib/box-storage';
 import { prices } from '../lib/prices';
 import { flavourIds } from '../dictionaries';
@@ -129,7 +129,7 @@ test.describe('targeted checks', () => {
   test.use({ reducedMotion: 'reduce' });
 
   for (const path of ['/bg', '/en']) {
-    test(`${path}: no section, and no box, shadow, lip or pop picture is asked for`, async ({ page }) => {
+    test(`${path}: no section, and no box, shadow, lip, pop or shape picture is asked for`, async ({ page }) => {
       const asked: string[] = [];
       page.on('request', (request) => asked.push(new URL(request.url()).pathname));
       await page.goto(path);
@@ -138,10 +138,10 @@ test.describe('targeted checks', () => {
       await expect(page.locator('footer')).toBeInViewport();
       await expect(page.locator('#box, #box-live, #box-title')).toHaveCount(0);
       const pictures = new Set<string>([
-        ...boxSizes.flatMap((size) => [boxArt[size].picture, ...boxLayerFiles(size)]),
+        ...boxSizes.flatMap((size) => boxFiles(size)),
         ...flavourIds.flatMap((id) => popSrc[id]),
       ]);
-      expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-'))).toEqual([]);
+      expect(asked.filter((url) => pictures.has(url) || url.startsWith('/img/box-') || url.startsWith('/img/shape-'))).toEqual([]);
     });
 
     test(`${path}: no script or stylesheet the page loads carries the builder`, async ({ page, request }) => {

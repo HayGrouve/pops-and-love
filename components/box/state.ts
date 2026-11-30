@@ -1,6 +1,6 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { DEFAULT_SHORTCUT_SIZE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
-import type { PopSize } from '@/lib/pop-size';
+import { DEFAULT_SHORTCUT_SHAPE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
+import type { PopShape } from '@/lib/pop-shape';
 import type { Drops, Entry } from './motion';
 
 /* The builder's state (components/BoxBuilder.tsx): plain data, changed only through its commit(). */
@@ -31,7 +31,7 @@ export interface State {
   step: Step;
   /** The furthest step reached */
   furthest: Step;
-  /** The flavour whose pop sizes are showing (one at a time), or none */
+  /** The flavour whose pop shapes are showing (one at a time), or none */
   open: FlavourId | null;
   note: Note | null;
   /**
@@ -42,10 +42,11 @@ export interface State {
   resizedFrom: Box | null;
   /** The saved box's line ("Your box is where you left it." or the off-menu line), until the first change or "Start over" */
   restored: string | null;
-  /** "Fill the rest with…" open */
+  /** "Fill and mix with" open (closed on every load), and its "Fill the rest with…" */
+  tools: boolean;
   chooser: boolean;
-  /** The pop size the shortcuts fill and mix with: Classic until the visitor picks another (shown on the shortcuts) */
-  shortcutSize: PopSize;
+  /** The pop shape the shortcuts fill and mix with: the cake pop until the visitor picks another (shown on the shortcuts) */
+  shortcutShape: PopShape;
   /** The price flash, a new key for every change */
   flash: { text: string; up: boolean; key: number } | null;
   /** "Your box"'s visible note after Send, Copy or a failed copy (plain text; #box-live says it) */
@@ -57,7 +58,7 @@ export interface State {
   entry: Entry;
 }
 
-/** The section as it opens: an empty box of 6, filling, with the first flavour's pop sizes showing */
+/** The section as it opens: an empty box of 6, filling, with the first flavour's pop shapes showing */
 export const start: State = {
   box: startBox,
   step: 'fill',
@@ -66,8 +67,9 @@ export const start: State = {
   note: null,
   resizedFrom: null,
   restored: null,
+  tools: false,
   chooser: false,
-  shortcutSize: DEFAULT_SHORTCUT_SIZE,
+  shortcutShape: DEFAULT_SHORTCUT_SHAPE,
   flash: null,
   said: null,
   change: null,
@@ -75,7 +77,7 @@ export const start: State = {
   entry: null,
 };
 
-const samePop = (a: Slot | undefined, b: Slot | undefined) => a?.flavour === b?.flavour && a?.size === b?.size;
+const samePop = (a: Slot | undefined, b: Slot | undefined) => a?.flavour === b?.flavour && a?.shape === b?.shape;
 
 /** The slots a change filled and emptied, in the same box size (a size change lays every pop in again: no slot-by-slot change) */
 export function slotChange(before: Box, after: Box, key: number): SlotChange | null {

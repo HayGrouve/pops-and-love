@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { emptyBox, type Pop } from '../lib/box';
 import { boxLabel, popMessage, stepHeading } from '../lib/box-text';
 import { SAVED_BOX_KEY } from '../lib/box-storage';
-import { add, boxOf, drawnPops, heading, large, live, mini, openBox, recordLive, section, setSize, slider, toDone, words } from './box-helpers';
+import { add, boxOf, drawnPops, heading, cakesicle, live, disc, openBox, recordLive, section, setSize, slider, toDone, words } from './box-helpers';
 
 /*
  * The saved box (#29) in a browser, on the sample build (issue #31, box-storage.spec.ts): restore after a reload and in a new tab,
@@ -12,7 +12,7 @@ import { add, boxOf, drawnPops, heading, large, live, mini, openBox, recordLive,
  */
 
 const HOUR = 60 * 60 * 1000;
-const classic = (flavour: Pop['flavour']): Pop => ({ flavour, size: 'classic' });
+const cakePop = (flavour: Pop['flavour']): Pop => ({ flavour, shape: 'cakepop' });
 const fillHeading = stepHeading('fill', emptyBox(6), words('en'));
 const doneHeading = (size: 6 | 12) => stepHeading('done', emptyBox(size), words('en'));
 const record = (page: Page) => page.evaluate((key) => localStorage.getItem(key), SAVED_BOX_KEY);
@@ -30,13 +30,13 @@ test('restore after a reload, filling, with the restored line said once; the pag
   const t = words('en');
   await openBox(page, 'en');
   await setSize(page, 12);
-  await add(page, 'en', 'raspberry', large('lemon'));
+  await add(page, 'en', 'raspberry', cakesicle('lemon'));
   const said = page.waitForFunction(() => document.getElementById('box-live')?.textContent !== '');
   await page.reload();
   await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
   await expect(heading(page)).toHaveText(fillHeading);
   await expect(slider(page)).toHaveValue('12');
-  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', large('lemon')), t));
+  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', cakesicle('lemon')), t));
   await said;
   await expect(live(page)).toHaveText(t.box.restored);
   // Opened afresh (a reload may put back the visitor's own scroll position, as WebKit does), the page stays at the top
@@ -73,7 +73,7 @@ test('the restored line is said exactly once', async ({ page }) => {
   await expect(live(page)).toHaveText(t.box.restored);
   // then one more message, so anything said in between would be in the list
   await add(page, 'en', 'raspberry');
-  const then = popMessage(boxOf(6, 'lemon', 'raspberry'), classic('raspberry'), t, 'en');
+  const then = popMessage(boxOf(6, 'lemon', 'raspberry'), cakePop('raspberry'), t, 'en');
   await expect(live(page)).toHaveText(then);
   expect(await page.evaluate(() => (window as unknown as { boxSaid: string[] }).boxSaid)).toEqual([t.box.restored, then]);
 });
@@ -102,10 +102,10 @@ test('a full box that reached "Your box" opens on it, in a new tab too', async (
 test('a box built on /bg reopens correctly on /en', async ({ page }) => {
   const en = words('en');
   await openBox(page, 'bg');
-  await add(page, 'bg', 'caramel', mini('strawberry'));
+  await add(page, 'bg', 'caramel', disc('strawberry'));
   await openBox(page, 'en');
   await expect(heading(page)).toHaveText(fillHeading);
-  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'caramel', mini('strawberry')), en));
+  await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'caramel', disc('strawberry')), en));
 });
 
 test('expiry on page.clock: gone after 24 h; reading and Send in between don’t restart the clock', async ({ page }) => {
@@ -129,7 +129,7 @@ test('expiry on page.clock: gone after 24 h; reading and Send in between don’t
   expect(await record(page)).toBeNull();
 });
 
-test('a record from the three-step flow (version 1) comes back, its pops Classic, on its step, rewritten as version 2', async ({ page }) => {
+test('a record from the three-step flow (version 1) comes back, its pops cake pops, on its step, rewritten as version 3', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
   await page.evaluate((key) => {
@@ -141,8 +141,8 @@ test('a record from the three-step flow (version 1) comes back, its pops Classic
   await expect(heading(page)).toHaveText(fillHeading);
   await expect(slider(page)).toHaveValue('12');
   const box = boxOf(12, 'raspberry', 'raspberry', 'lemon', 'lemon', 'lemon', 'vanilla');
-  expect(await drawnPops(page)).toEqual(box.slots.flatMap((pop) => (pop ? [`${pop.flavour}:classic`] : [])));
-  expect(JSON.parse((await record(page))!)).toMatchObject({ v: 2, size: 12, step: 'fill', slots: [['raspberry', 'classic'], ['raspberry', 'classic'], ['lemon', 'classic'], ['lemon', 'classic'], ['lemon', 'classic'], ['vanilla', 'classic'], null, null, null, null, null, null] });
+  expect(await drawnPops(page)).toEqual(box.slots.flatMap((pop) => (pop ? [`${pop.flavour}:cakepop`] : [])));
+  expect(JSON.parse((await record(page))!)).toMatchObject({ v: 3, size: 12, step: 'fill', slots: [['raspberry', 'cakepop'], ['raspberry', 'cakepop'], ['lemon', 'cakepop'], ['lemon', 'cakepop'], ['lemon', 'cakepop'], ['vanilla', 'cakepop'], null, null, null, null, null, null] });
   // a full one that reached step 3 opens on "Your box"
   await page.evaluate((key) => {
     const slots = Array(6).fill('lemon');
@@ -152,16 +152,27 @@ test('a record from the three-step flow (version 1) comes back, its pops Classic
   await expect(heading(page)).toHaveText(doneHeading(6));
 });
 
-test('a pop size no longer on the menu: only its pops come out, with their own line', async ({ page }) => {
+test('a record from the pop sizes (version 2): a Classic comes back a cake pop; Minis and Larges come out, with their own line', async ({
+  page,
+}) => {
   const t = words('en');
   await openBox(page, 'en');
   await page.evaluate((key) => {
-    const slots = [['raspberry', 'classic'], ['lemon', 'huge'], ['lemon', 'mini'], null, null, null];
-    localStorage.setItem(key, JSON.stringify({ v: 2, size: 6, slots, order: [0, 1, 2], step: 'fill', changed: Date.now() }));
+    const slots = [['raspberry', 'classic'], ['lemon', 'large'], ['lemon', 'mini'], ['vanilla', 'classic'], null, null];
+    localStorage.setItem(key, JSON.stringify({ v: 2, size: 6, slots, order: [0, 1, 2, 3], step: 'fill', changed: Date.now() }));
   }, SAVED_BOX_KEY);
   await page.reload();
   await expect(section(page).locator('.box__note--restored')).toContainText(t.box.offMenu.sizes);
-  expect(await drawnPops(page)).toEqual(['raspberry:classic', 'lemon:mini']);
+  expect(await drawnPops(page)).toEqual(['raspberry:cakepop', 'vanilla:cakepop']);
+  expect(JSON.parse((await record(page))!)).toMatchObject({ v: 3, slots: [['raspberry', 'cakepop'], null, null, ['vanilla', 'cakepop'], null, null] });
+  // only Classics: back as they were, with the plain restored line
+  await page.evaluate((key) => {
+    const slots = [['raspberry', 'classic'], ['lemon', 'classic'], null, null, null, null];
+    localStorage.setItem(key, JSON.stringify({ v: 2, size: 6, slots, order: [1, 0], step: 'fill', changed: Date.now() }));
+  }, SAVED_BOX_KEY);
+  await page.reload();
+  await expect(section(page).locator('.box__note--restored')).toContainText(t.box.restored);
+  expect(await drawnPops(page)).toEqual(['raspberry:cakepop', 'lemon:cakepop']);
 });
 
 test('a version-1 record written by another tab (the three-step flow still open there) comes in migrated, and is kept', async ({
@@ -178,17 +189,17 @@ test('a version-1 record written by another tab (the three-step flow still open 
     localStorage.setItem(key, JSON.stringify({ v: 1, size: 6, slots, order: [0, 1, 2], step: 2, changed: Date.now() }));
   }, SAVED_BOX_KEY);
   await expect(b.locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(6, 'raspberry', 'lemon', 'lemon'), t));
-  // B rewrote it as version 2, and it stays
-  await expect.poll(async () => JSON.parse((await record(b)) ?? 'null')?.v).toBe(2);
-  expect(JSON.parse((await record(b))!).slots[0]).toEqual(['raspberry', 'classic']);
+  // B rewrote it as version 3, and it stays
+  await expect.poll(async () => JSON.parse((await record(b)) ?? 'null')?.v).toBe(3);
+  expect(JSON.parse((await record(b))!).slots[0]).toEqual(['raspberry', 'cakepop']);
 });
 
 test('a record with a flavour no longer on the menu: those pops are gone, the gaps stay, filling', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
   await page.evaluate((key) => {
-    const slots = [['raspberry', 'mini'], ['pistachio', 'classic'], ['lemon', 'large'], null, null, null];
-    localStorage.setItem(key, JSON.stringify({ v: 2, size: 6, slots, order: [0, 1, 2], step: 'done', changed: Date.now() }));
+    const slots = [['raspberry', 'disc'], ['pistachio', 'cakepop'], ['lemon', 'cakesicle'], null, null, null];
+    localStorage.setItem(key, JSON.stringify({ v: 3, size: 6, slots, order: [0, 1, 2], step: 'done', changed: Date.now() }));
   }, SAVED_BOX_KEY);
   await page.reload();
   await expect(heading(page)).toHaveText(fillHeading);
@@ -201,9 +212,9 @@ test('a record with a flavour no longer on the menu: those pops are gone, the ga
 
 for (const [name, value] of [
   ['garbage', '{not json'],
-  ['an unknown version', JSON.stringify({ v: 9, size: 6, slots: [['lemon', 'classic'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
-  ['an unknown size', JSON.stringify({ v: 2, size: 7, slots: [['lemon', 'classic']], order: [0], step: 'fill', changed: 1 })],
-  ['a pop size that isn’t a word', JSON.stringify({ v: 2, size: 6, slots: [['lemon', 'Huge 2'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
+  ['an unknown version', JSON.stringify({ v: 9, size: 6, slots: [['lemon', 'cakepop'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
+  ['an unknown size', JSON.stringify({ v: 3, size: 7, slots: [['lemon', 'cakepop']], order: [0], step: 'fill', changed: 1 })],
+  ['a pop shape that isn’t a word', JSON.stringify({ v: 3, size: 6, slots: [['lemon', 'Huge 2'], null, null, null, null, null], order: [0], step: 'fill', changed: 1 })],
 ] as const) {
   test(`${name}: an empty box of 6, the record deleted, no console error`, async ({ page }) => {
     const errors = await noConsoleErrors(page);
@@ -231,7 +242,7 @@ test('storage that throws: the builder still works, with no console error', asyn
   await openBox(page, 'en');
   await setSize(page, 8);
   await add(page, 'en', 'lemon');
-  await expect(live(page)).toHaveText(popMessage(boxOf(8, 'lemon'), classic('lemon'), t, 'en'));
+  await expect(live(page)).toHaveText(popMessage(boxOf(8, 'lemon'), cakePop('lemon'), t, 'en'));
   expect(errors).toEqual([]);
 });
 
@@ -253,7 +264,7 @@ test('two tabs share one box: a change in A shows in B at once, B says nothing a
   // B's own next change builds on the newest box
   await add(b, 'en', 'caramel');
   await expect(a.locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(boxOf(12, 'raspberry', 'lemon', 'vanilla', 'caramel'), t));
-  const own = popMessage(boxOf(12, 'raspberry', 'lemon', 'vanilla', 'caramel'), classic('caramel'), t, 'en');
+  const own = popMessage(boxOf(12, 'raspberry', 'lemon', 'vanilla', 'caramel'), cakePop('caramel'), t, 'en');
   expect((await silent()).filter((text) => text !== own)).toEqual([]);
 });
 

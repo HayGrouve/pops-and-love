@@ -21,7 +21,7 @@ const bg = getDictionary('bg');
 const withoutWhatsApp = ORDER_CHANNELS.filter((channel) => channel.id !== 'whatsapp');
 
 function boxOf(...pops: FlavourId[]): Box {
-  return pops.reduce((box, flavour) => addPop(box, flavour, 'classic').box, emptyBox(6));
+  return pops.reduce((box, flavour) => addPop(box, flavour, 'cakepop').box, emptyBox(6));
 }
 
 test('the order channels are Viber, then WhatsApp', () => {

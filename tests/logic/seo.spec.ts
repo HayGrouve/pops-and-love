@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
 import { pageDictionary } from '../../lib/page-copy';
-import { classicPrices } from '../../lib/prices';
+import { cakePopPrices } from '../../lib/prices';
 import { decimalPrice, flavourOffers } from '../../lib/seo';
 
 /*
@@ -33,7 +33,7 @@ test.describe('the offers builder', () => {
       for (const id of flavourIds) {
         // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
         expect(Object.keys(offers![id]).sort()).toEqual(['@type', 'price', 'priceCurrency']);
-        expect(offers![id].price).toBe(decimalPrice(classicPrices[id].cents));
+        expect(offers![id].price).toBe(decimalPrice(cakePopPrices[id].cents));
         expect(offers![id].price).not.toMatch(/[€,\s]/);
       }
     });

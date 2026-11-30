@@ -1,16 +1,18 @@
 import type { FlavourId } from '@/dictionaries';
 // relative, not '@/': next.config.ts reads the price mode from here (the hidden build leaves the builder out)
 import { htmlLang, type Locale } from './i18n';
-import type { PopSize } from './pop-size';
+import type { PopShape } from './pop-shape';
 
 /**
- * Prices for Create your box (#23, #21): one price per flavour and pop size, euro only, final prices, in whole euro cents so every
- * box price is an exact sum. A box's price is the plain sum of its pops' prices.
+ * Prices for Create your box (#23, #21, #53): one price per flavour and pop shape, euro only, final prices, in whole euro cents so
+ * every box price is an exact sum. A box's price is the plain sum of its pops' prices.
  *
- * Classic is the bakery's own price, confirmed by the owner on 2026-11-26: €2.90 for Raspberry and Salted caramel, €2.50 for the
- * rest (#23's figures, kept as the real ones), VAT included. Mini and Large are NOT known yet: until the owner gives them they are
- * stand-ins (Mini = Classic − €0.70, Large = Classic + €1.20), marked `placeholder: true`, and the page shows "sample price" next to
- * them and next to any sum that includes one. A price change is a change in this table, plus CONTENT_UPDATED.home (lib/site.ts).
+ * The cake pop (the round pop the site has always shown) keeps the bakery's own price, confirmed by the owner on 2026-11-26: €2.90
+ * for Raspberry and Salted caramel, €2.50 for the rest (#23's figures, kept as the real ones), VAT included. The disc and the
+ * cakesicle are NOT known yet (#53): until the owner gives them they are stand-ins (disc = cake pop + €0.60, cakesicle = cake pop +
+ * €1.20), marked `placeholder: true`, and the page shows "sample price" next to them and next to any sum that includes one. Which
+ * shape the owner's €2.90 / €2.50 belong to is still an open owner fact: if it is the disc, that is one edit here. A price change is
+ * a change in this table, plus CONTENT_UPDATED.home (lib/site.ts).
  */
 export interface PopPrice {
   cents: number;
@@ -24,30 +26,30 @@ const owner = (cents: number): PopPrice => ({ cents, placeholder: false });
 const sample = (cents: number): PopPrice => ({ cents, placeholder: true });
 
 /**
- * The one table: every flavour × pop size, in cents. When the owner gives a Mini or Large price, write it here with owner(…) in
- * place of sample(…); the "sample price" markers go by themselves.
+ * The one table: every flavour × pop shape, in cents, prices going up with the shape (cake pop < disc < cakesicle). When the owner
+ * gives a disc or cakesicle price, write it here with owner(…) in place of sample(…); the "sample price" markers go by themselves.
  */
-export const popPrices: Record<FlavourId, Record<PopSize, PopPrice>> = {
-  raspberry: { mini: sample(220), classic: owner(290), large: sample(410) },
-  blueberry: { mini: sample(180), classic: owner(250), large: sample(370) },
-  caramel: { mini: sample(220), classic: owner(290), large: sample(410) },
-  strawberry: { mini: sample(180), classic: owner(250), large: sample(370) },
-  vanilla: { mini: sample(180), classic: owner(250), large: sample(370) },
-  lemon: { mini: sample(180), classic: owner(250), large: sample(370) },
+export const popPrices: Record<FlavourId, Record<PopShape, PopPrice>> = {
+  raspberry: { cakepop: owner(290), disc: sample(350), cakesicle: sample(410) },
+  blueberry: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
+  caramel: { cakepop: owner(290), disc: sample(350), cakesicle: sample(410) },
+  strawberry: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
+  vanilla: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
+  lemon: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
 };
 
 /** One pop's price */
-export function popPrice(flavour: FlavourId, size: PopSize, table: PriceTable = popPrices): PopPrice {
-  return table[flavour][size];
+export function popPrice(flavour: FlavourId, shape: PopShape, table: PriceTable = popPrices): PopPrice {
+  return table[flavour][shape];
 }
 
-/** Each flavour's Classic price: the menu's per-pop price (the JSON-LD offers, lib/seo.ts) */
-export const classicPrices: Record<FlavourId, PopPrice> = Object.fromEntries(
-  Object.entries(popPrices).map(([id, sizes]) => [id, sizes.classic]),
+/** Each flavour's cake pop price: the menu's per-pop price (the JSON-LD offers, lib/seo.ts) */
+export const cakePopPrices: Record<FlavourId, PopPrice> = Object.fromEntries(
+  Object.entries(popPrices).map(([id, shapes]) => [id, shapes.cakepop]),
 ) as Record<FlavourId, PopPrice>;
 
 export const prices = {
-  /** Prices confirmed: the owner has given the real Classic prices (2026-11-26), so Create your box is live everywhere */
+  /** Prices confirmed: the owner has given the real cake pop prices (2026-11-26), so Create your box is live everywhere */
   confirmed: true,
   /** The prices include VAT (the owner, 2026-11-26): picks the price note and the box summary's price line (spec ruling 12) */
   vatIncluded: true,
@@ -72,36 +74,36 @@ export function buildPriceMode(): PriceMode {
   return priceMode(prices.confirmed, process.env.VERCEL_ENV);
 }
 
-type PriceTable = Record<FlavourId, Record<PopSize, PopPrice>>;
+type PriceTable = Record<FlavourId, Record<PopShape, PopPrice>>;
 
 /** A pop as prices see it */
 export interface PricedPop {
   flavour: FlavourId;
-  size: PopSize;
+  shape: PopShape;
 }
 
 /** The sum of these pops' prices, in cents. A box's price, or its price so far, is this over its pops. */
 export function sumPopPrices(pops: Iterable<PricedPop>, table: PriceTable = popPrices): number {
   let cents = 0;
-  for (const pop of pops) cents += table[pop.flavour][pop.size].cents;
+  for (const pop of pops) cents += table[pop.flavour][pop.shape].cents;
   return cents;
 }
 
 /** Whether any of these pops' prices is a stand-in: a sum over them is then a sample too */
 export function hasPlaceholder(pops: Iterable<PricedPop>, table: PriceTable = popPrices): boolean {
-  for (const pop of pops) if (table[pop.flavour][pop.size].placeholder) return true;
+  for (const pop of pops) if (table[pop.flavour][pop.shape].placeholder) return true;
   return false;
 }
 
 /**
- * An empty box's price in Classic, the standard pop, as a range: every pop the cheapest flavour's Classic, to every pop the dearest's
- * ("€15.00–17.40 in Classic" for a 6). `min === max` when every flavour's Classic costs the same; `placeholder` if any Classic price
- * were a stand-in.
+ * The cake pop range: an empty box's price filled with cake pops, the shape Fill and Mix start on, as a range: every pop the cheapest
+ * flavour's cake pop, to every pop the dearest's ("€15.00–17.40 with cake pops" for a 6). `min === max` when every flavour's cake
+ * pop costs the same; `placeholder` if any cake pop price were a stand-in.
  */
-export function classicBoxRange(size: number, table: PriceTable = popPrices): { min: number; max: number; placeholder: boolean } {
-  const classics = Object.values(table).map((sizes) => sizes.classic);
-  const cents = classics.map((price) => price.cents);
-  return { min: size * Math.min(...cents), max: size * Math.max(...cents), placeholder: classics.some((price) => price.placeholder) };
+export function cakePopBoxRange(size: number, table: PriceTable = popPrices): { min: number; max: number; placeholder: boolean } {
+  const cakePops = Object.values(table).map((shapes) => shapes.cakepop);
+  const cents = cakePops.map((price) => price.cents);
+  return { min: size * Math.min(...cents), max: size * Math.max(...cents), placeholder: cakePops.some((price) => price.placeholder) };
 }
 
 const formats = new Map<string, Intl.NumberFormat>();

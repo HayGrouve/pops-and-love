@@ -8,29 +8,27 @@
 //   box-<n>-<hash>.webp          the empty box of n (any even number from 6 to 24, BOXES: a grid or a honeycomb) seen straight
 //                                down, with its soft shadow on the page, transparent elsewhere. A Blender render
 //                                (scripts/box-picture.py); the shadow is drawn here.
-// and per box, one layer image per pop size where it needs one (POP_SIZES; each from the same scene with a probe ball of that
-// size in one slot):
-//   box-<n>-shadow-<hash>.webp   Classic: the shadow it casts into and around its hole: black with alpha, half size (it is soft).
+// and per box, the two layers of its one pop look (#52: every slot shows the same round pop, whatever its shape; each from the
+// same scene with a probe ball in one slot):
+//   box-<n>-shadow-<hash>.webp   the shadow a pop casts into and around its hole: black with alpha, half size (it is soft).
 //                                Measured as the box rendered with an invisible ball in one slot, divided by the empty box.
-//   box-<n>-rim-<hash>.webp      Classic: the hole's lip as it looks with a pop in it, laid OVER the pop: the insert's edge hides
-//                                the rim of the ball all round, its cut edge catching the light as on an empty hole, with the
-//                                contact shadow where the ball goes in. From the same scene: the empty box's lip, the board with
-//                                the unseen ball's shadow, and a white ball with and without the box.
-//   box-<n>-mini-rim-<hash>.webp Mini: everything round the sunk ball as its render has it (the hole's dark depths, the lip clear
-//                                of the ball, the board), laid over the pop, and on the ball the shade of the lip and the hole.
-//   box-<n>-large-cast-<hash>.webp  Large: its shadow on the board and its neighbours, laid over everything, its own ball cut out.
-//                                A shadow catcher's (clean, no holes), scaled to the shadow the box render shows on the board.
-//   box-pop-<flavour>-<0-4>-<hash>.webp     one top-down pop per flavour and speckle variant, drawn by the hero's renderer;
-//                                every pop size uses it, drawn at its own radius.
-// and lib/box-art.ts: per box the picture's size, where the box and its opening are in it, the hole radius, every slot centre,
-// the speckle variant of each slot, and per pop size its radius and layers; the pop files; the per-slot size table (+-2%).
+//   box-<n>-rim-<hash>.webp      the hole's lip as it looks with a pop in it, laid OVER the pop: the insert's edge hides the rim
+//                                of the ball all round, its cut edge catching the light as on an empty hole, with the contact
+//                                shadow where the ball goes in. From the same scene: the empty box's lip, the board with the
+//                                unseen ball's shadow, and a white ball with and without the box.
+//   box-pop-<flavour>-<0-4>-<hash>.webp     one top-down pop per flavour and speckle variant, drawn by the hero's renderer.
+// and lib/box-art.ts: per box the picture's size, where the box and its opening are in it, the ball, hole and clip radii, every
+// slot centre, the speckle variant of each slot and its two layers; the pop files; the per-slot size table (+-2%).
 //
 // How the page lays a box out (all in percentages of the picture, so it scales smoothly): a wrapper the size of the box itself
-// (box: [x0, y0, x1, y1] in the picture), the picture hung over it; then four layers, each centred on the filled slots' centres:
-// ALL the shadows, then ALL the pops (2 * r * popSide / popBall wide, CSS `scale` from slotScale), then ALL the rims, then ALL the
-// casts (clipped to the box). Not slot by slot: a pop's shadow reaches its neighbours, so every shadow goes under every
-// pop, and a Large stands proud, so its shadow goes over its neighbours. Empty slots get none, and show the empty hole. The full
-// rules are written into lib/box-art.ts's header.
+// (box: [x0, y0, x1, y1] in the picture), the picture hung over it; then three layers, each centred on the filled slots' centres:
+// ALL the shadows, then ALL the pops (2 * ballR * popSide / popBall wide, CSS `scale` from slotScale), then ALL the rims. Not
+// slot by slot: a pop's shadow reaches its neighbours, so every shadow goes under every pop. Empty slots get none, and show the
+// empty hole. The full rules are written into lib/box-art.ts's header.
+//
+// Until the pop shapes (#58) the box drew three pop sizes, a Mini sunk loose in its hole and a Large resting on the lip with its
+// own rim and cast layers; those went with the box's one look (docs/adr/0001). scripts/box-picture.py still takes their settings
+// (pop, depth, the catch pass), unused here.
 //
 // The pops: the hero's renderer, copied (the block marked COPIED below, unchanged) from scripts/hero-bouquet.mjs on
 // feat/hero-smooth (PR #19, commit c539b09), so this script does not depend on that branch. Each flavour's colour and light are
@@ -48,7 +46,8 @@
 //     https://docs.ambientcg.com/license/), downloaded on the first run into $TMPDIR/box-pops-tex and checked against its hash.
 // Blender's renders are kept in $TMPDIR/box-pops-work, named by a hash of their settings, of scripts/box-picture.py and of the
 // Blender version, so they are redone only when one of those changes (RERENDER=1 redoes them anyway). From scratch it takes about
-// 80 minutes on 4 cores (ten renders a box, ten boxes); the box picture and the Classic's passes are the slow ones.
+// 80 minutes on 4 cores with the old pop sizes' ten renders a box; it is four now (the box picture and the shadow pass, the slow
+// ones, among them), so less.
 // Reproducing: Blender's denoiser isn't bit-exact from run to run (a value here and there is 1/65535 off), so a fresh render can
 // come out a level different in a few pixels of any picture. A new file whose pixels are all within 2 levels of the one already
 // committed for its role keeps the committed file and its name; only real changes get new files. The old files of a role are
@@ -74,7 +73,7 @@ const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(
 const VARIANTS = 5;                         // see popVariant in lib/box-art.ts: no two pops near each other share a picture
 const SPECKLE_TURN = [0, 72, 144, 216, 288]; // degrees, per variant
 const TONE = [1, 0.97, 1.03, 0.985, 1.015];  // the coating's brightness, per variant
-const POP_D = 380;                  // px across: a Large is up to about 150 css px, so 2x DPR (round 3: 256 was soft on a retina)
+const POP_D = 380;                  // px across: a pop is up to about 150 css px, so 2x DPR (round 3: 256 was soft on a retina)
 const MIRROR_BLEND = 0.3;           // how wide the pops' two halves are blended across the light's axis (see pop)
 const POP_WEBP = { quality: 86, alphaQuality: 90, smartSubsample: true, effort: 6 }; // the pops' WebP: high enough, with sharp
 // YUV, that the smooth coating keeps no blocks or streaks (78 left them in the saturated reds)
@@ -111,25 +110,13 @@ function probeSlot(rows) {
   const r = rows.length >= 3 ? 1 : 0;
   return rows.slice(0, r).reduce((t, n) => t + n, 0) + Math.floor((rows[r] - 1) / 2);
 }
-// The three pop sizes, by their ball's radius over a Classic's. How each sits in its hole is box-picture.py's ball_z: a Classic
-// pushed in, the lip over its edge; a Large rests on the lip, all of it in view; a Mini drops in loose, its top `depth` cm below
-// the board, the hole's dark depths showing round it. The pictures' sizes step evenly (what shows of each: the Mini's ball, the
-// Classic's opening, the Large's ball, each about 1.25x the last).
-const POP_SIZES = {
-  mini: { k: 0.71, depth: 0.3 },
-  classic: { k: 1 },
-  large: { k: 1.13 },
-};
-const SHADOW_HALF = 2.6;                       // the Classic's shadow image reaches 2.6 pop radii each way
-const RIM_HALF = 1.1;                          // its rim image (and the Mini's) 1.1
-const CAST_HALF = 3.4;                         // the Large's cast shadow 3.4: it falls well down and to the right
-const CATCH_HIGH = 0.4;                        // cm: over the neighbours' holes the Large's shadow is caught this high (see largeCast)
-const CLASSIC_CLIP = 0.985;                    // a Classic pop is clipped a hair inside its own edge (see PopArt.clip)
+// The pop's ball, by its radius over the slot's (box-picture.py's `pop`): 1, pushed into its hole with the lip over its edge (its
+// ball_z).
+const POP_K = 1;
+const SHADOW_HALF = 2.6;                       // the shadow image reaches 2.6 pop radii each way
+const RIM_HALF = 1.1;                          // the rim image 1.1
+const POP_CLIP = 0.985;                        // a pop is clipped a hair inside its own edge (see BoxArt.clipR)
 const LIP_BEVEL = 0.12;                        // cm: the rounded lip of each hole (BEV in box-picture.py)
-const MINI_RING = 0.85;                        // the Mini's ring keeps this much of the empty hole's lit floor (see miniRim)
-const MINI_WALL = 0.02;                        // linear: the hole's far wall, just under the lip, catching the sun round a Mini
-const MINI_DEEP = { k: 0.1, edge: 0.2 };       // and the ball itself, down in the hole, a little darker, most at its edge
-const LARGE_SIDE = 0.36;                       // a Large's shadow side: the darkening away from the sun at its limb (see largeCast)
 
 // ---------------------------------------------------------------- COPIED from scripts/hero-bouquet.mjs (PR #19), unchanged
 const LUT = Float32Array.from({ length: 256 }, (_, i) => {
@@ -416,7 +403,7 @@ const SUN = [Math.cos(rad(LIGHT.el)) * Math.cos(rad(LIGHT.az)), -Math.cos(rad(LI
 
 // ---- Writing files. Each role (box-12-rim-, box-pop-lemon-2-, ...) has one file. A new one within 2 levels of the committed one
 // keeps the committed file (see Reproducing above); anything of a role not written this run is removed at the end.
-const MINE = new RegExp(`^box-(?:\\d+(?:-shadow|-rim|-mini-rim|-large-cast)?|pop-(?:${FLAVOURS.join('|')})-[0-4])-[0-9a-f]{8}\\.webp$`);
+const MINE = new RegExp(`^box-(?:\\d+(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-4])-[0-9a-f]{8}\\.webp$`);
 const before = readdirSync(OUT).filter((f) => MINE.test(f));
 const keep = new Set();
 let sameAsBefore = 0;
@@ -600,103 +587,6 @@ async function tableShadow(alpha, W, H) {
   return wide.map((a, i) => 1 - (1 - a) * (1 - near[i]));
 }
 
-// How much the box darkens a probe ball, as black with alpha over its pop: the white ball in the box over the same ball alone,
-// divided by its value round the middle (`keep` of the middle's own darkening is kept: a sunk ball is in the hole's shade), at
-// strength k. Read at (px, py), pulled in to 2 px inside the ball's edge, where both renders are wholly ball: the edge pixels
-// themselves are part background, and reading them left a light, stepped fringe round the ball.
-function contactShade(Ct, Al, W, bx, by, r, k, keep = 0) {
-  const mid = [];
-  for (let y = Math.floor(by - r); y <= by + r; y++) for (let x = Math.floor(bx - r); x <= bx + r; x++) {
-    if (Math.hypot(x + 0.5 - bx, y + 0.5 - by) > 0.5 * r) continue;
-    const i = y * W + x;
-    if (Al.Y[i] > 1e-4) mid.push(Ct.Y[i] / Al.Y[i]);
-  }
-  const m0 = quantile(mid, 0.5) ** (1 - keep);
-  return {
-    m0,
-    at: (px, py) => {
-      const dx = px - bx, dy = py - by, d = Math.hypot(dx, dy), t = d > r - 2 ? (r - 2) / d : 1;
-      const qx = bx + dx * t, qy = by + dy * t, al = sample(Al, Al.Y, qx, qy);
-      const q = al > 1e-4 ? Math.min(1, sample(Ct, Ct.Y, qx, qy) / al / m0) : 1;
-      return k * (1 - q ** (1 / 2.2));
-    },
-  };
-}
-
-// The Mini's rim, laid over its pop: round the ball everything as its own render has it (the hole's dark depths with the ball's
-// shadow in them, the lip clear of the ball, the board), opaque to just past a Classic's edge and fading after, as the Classic's
-// rim does; on the ball, the shade the box casts on it (the lip's shadow across its sunlit side) and the hole's own darkness
-// (MINI_DEEP). In the ring round the ball the render is all but black (the ball blocks the light into the hole); the ring keeps
-// MINI_RING of what the empty hole shows there instead, where that is lighter: light off the floor round the ball, so it reads as
-// the same hole, dark at the upper left, its far side catching the light at the lower right.
-function miniRim(P, E, shade, W, bx, by, R, rM, lipIn) {
-  const cx = Math.round(bx), cy = Math.round(by), Q = Math.round(RIM_HALF * R), rs = 2 * Q, rim = Buffer.alloc(rs * rs * 4);
-  for (let y = 0; y < rs; y++) for (let x = 0; x < rs; x++) {
-    const X = cx - Q + x, Y = cy - Q + y, i = Y * W + X, o = (y * rs + x) * 4, px = X + 0.5, py = Y + 0.5;
-    const d = Math.hypot(px - bx, py - by);
-    const out = Math.min(1, Math.max(0, d - rM + 0.5));          // outside the ball, antialiased
-    const aO = out * (1 - ss(d / R, 1.03, 1.08));
-    const rho = Math.min(1, d / rM);
-    const onBall = 1 - Math.min(1, Math.max(0, d - rM - 0.5));  // the ball's shade reaches a pixel past its edge, so the edge's
-    // antialiased pixels are shaded like the rest (unshaded, they drew a light line along the top, where the lip's shadow is)
-    const aC = onBall * (1 - (1 - shade(px, py)) * (1 - MINI_DEEP.k - MINI_DEEP.edge * ss(rho, 0.55, 1)));
-    const a = aO + (1 - aO) * aC;
-    const ring = 1 - ss(d, lipIn - 2, lipIn + 1);                // inside the hole's opening
-    // the far wall under the lip, on the side away from the sun, catching it: the ring's outer half, most at the lower right
-    const away = ((px - bx) * -SUN[0] + (py - by) * -SUN[1]) / (Math.max(d, 1e-6) * Math.hypot(SUN[0], SUN[1]));
-    const wall = MINI_WALL * ring * Math.max(0, away) ** 1.5 * ss(d, rM + 0.35 * (lipIn - rM), lipIn - 1);
-    for (let c = 0; c < 3; c++) {
-      // the floor the empty hole shows there (its lit far side: the ring's lower right), and the wall
-      const v = Math.max(P.C[c][i], MINI_RING * ring * E.C[c][i]) + wall * [1, 0.93, 0.9][c];
-      rim[o + c] = a > 0 ? toS((v * aO) / a) : 0;
-    }
-    rim[o + 3] = Math.round(255 * Math.min(1, a));
-  }
-  return sharp(rim, { raw: { width: rs, height: rs, channels: 4 } }).webp({ quality: 85, alphaQuality: 100, effort: 6 }).toBuffer();
-}
-
-// The Large's cast: its shadow on everything round it (the board, its neighbours, their lips and pops), laid over all of them,
-// starting right at its own ball's edge (feathered over 1.5 px, so neither a gap nor a dark line shows there); and on the ball
-// its shadow side: darker towards the limb away from the sun, by how far the surface turns from it (a wide, soft falloff, no
-// terminator), so it reads as a ball sitting up in the light, not a disc. The shadow is the 'catch' render (the ball over a
-// flat shadow catcher, no holes: clean, and what a neighbour's pop catches is a smooth part of it), scaled to match the shadow
-// the box render shows on the bare board round the ball (least squares over the board; the holes' dark depths are left out). Over
-// the other holes, where a neighbour's pop stands up, the shadow is caught a little higher (CATCH_HIGH), blended in broadly: a
-// touch shorter there, never a hole cut in it, as one picture shades whatever stands next to the Large (a pop of any size, an
-// empty hole, or no slot at all).
-async function largeCast(E, P, Cr, Ch, meta, probe, R, rL, lipOut) {
-  const [bx, by] = meta.balls[probe], cx = Math.round(bx), cy = Math.round(by);
-  const S = Math.round(CAST_HALF * R), side = 2 * S;
-  const others = meta.balls.filter((_, k) => k !== probe);
-  let mc = 0, cc = 0;
-  for (let Y = cy - S; Y < cy + S; Y++) for (let X = cx - S; X < cx + S; X++) {
-    if (X < 0 || Y < 0 || X >= E.W || Y >= E.H) continue;
-    const i = Y * E.W + X, px = X + 0.5, py = Y + 0.5;
-    if (E.A[i] < 0.99 || P.A[i] < 0.99 || E.Y[i] < 2e-4 || Math.hypot(px - bx, py - by) < 1.05 * rL) continue;
-    if (others.some(([ox, oy]) => Math.hypot(px - ox, py - oy) < lipOut + 2)) continue;
-    const m = 1 - Math.min(1, P.Y[i] / E.Y[i]), c = Cr.A[i];
-    mc += m * c;
-    cc += c * c;
-  }
-  const k = Math.min(1.5, Math.max(0.5, mc / Math.max(cc, 1e-9)));
-  const out = Buffer.alloc(side * side * 2);
-  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-    const j = y * side + x, X = cx - S + x, Y = cy - S + y, d = Math.hypot(X + 0.5 - bx, Y + 0.5 - by);
-    const inPic = X >= 0 && Y >= 0 && X < E.W && Y < E.H, i = Y * E.W + X;
-    const near = Math.min(...others.map(([ox, oy]) => Math.hypot(X + 0.5 - ox, Y + 0.5 - oy)));
-    const up = 1 - ss(near, 0.5 * lipOut, 1.3 * rL);    // most over a neighbour's hole, none on the board between
-    const loss = inPic ? Math.min(1, k * (Cr.A[i] + (Ch.A[i] - Cr.A[i]) * up)) : 0;
-    const a = (1 - (1 - loss) ** (1 / 2.2)) * (1 - ss(d / R, CAST_HALF - 0.5, CAST_HALF - 0.05));
-    const cov = Math.min(1, Math.max(0, (d - rL) / 1.5 + 0.5)); // outside the ball, feathered
-    const u = (X + 0.5 - bx) / rL, v = (Y + 0.5 - by) / rL, nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
-    const lit = u * SUN[0] + v * SUN[1] + nz * SUN[2];
-    const inside = LARGE_SIDE * (1 - ss(lit, -0.15, 0.8));
-    out[j * 2 + 1] = Math.round(255 * Math.min(1, Math.max(0, cov * a + (1 - cov) * inside)));
-  }
-  const buf = await sharp(out, { raw: { width: side, height: side, channels: 2 } }).webp({ quality: 85, alphaQuality: 100, effort: 6 }).toBuffer();
-  return { buf, k };
-}
-
 // Which speckle variant each slot's pop uses (see popVariant in lib/box-art.ts). A grid: (column + 2 * row) mod 5, so no slot
 // shares its variant with any one or two places away along its row, its column or either diagonal. A honeycomb: the rule of the
 // same kind, (a * x + b * row) mod 5 with x in half slots, that keeps two slots sharing a variant furthest apart (no rule keeps all
@@ -724,15 +614,10 @@ function variants(rows, stagger) {
 async function makeBox(n) {
   const { rows, stagger = false } = BOXES[n], cols = Math.max(...rows), PROBE = probeSlot(rows), t0 = Date.now();
   const base = { rows, stagger, width: pictureWidth(cols), el: LIGHT.el, az: LIGHT.az };
-  const probe = (pop, pass, half, more = {}) =>
-    blender({ ...base, pass, probe: PROBE, half, samples: 128, pop: POP_SIZES[pop].k, ...(POP_SIZES[pop].depth ? { depth: POP_SIZES[pop].depth } : {}), ...more });
+  // (the settings as before the box's one look, so the renders already made are found in the cache)
+  const probe = (pass, half) => blender({ ...base, pass, probe: PROBE, half, samples: 128, pop: POP_K });
   const pic = blender({ ...base, pass: 'picture', samples: 64 });
-  const C = { shadow: probe('classic', 'shadow', SHADOW_HALF), contact: probe('classic', 'contact', RIM_HALF), alone: probe('classic', 'alone', RIM_HALF) };
-  const M = { shadow: probe('mini', 'shadow', RIM_HALF), contact: probe('mini', 'contact', RIM_HALF), alone: probe('mini', 'alone', RIM_HALF) };
-  const L = {
-    shadow: probe('large', 'shadow', CAST_HALF), catch: probe('large', 'catch', CAST_HALF),
-    catchHigh: probe('large', 'catch', CAST_HALF, { catchZ: CATCH_HIGH }),
-  };
+  const C = { shadow: probe('shadow', SHADOW_HALF), contact: probe('contact', RIM_HALF), alone: probe('alone', RIM_HALF) };
   const meta = pic.meta;
   const E = await linear16(pic.file);
 
@@ -820,40 +705,23 @@ async function makeBox(n) {
   }
   const rimBuf = await sharp(rim, { raw: { width: rs, height: rs, channels: 4 } }).webp({ quality: 85, alphaQuality: 95, effort: 6 }).toBuffer();
 
-  // the Mini's rim and the Large's cast
-  const rM = M.contact.meta.popR, rL = L.catch.meta.popR;
-  const mShade = contactShade(await linear16(M.contact.file), await linear16(M.alone.file), E.W, bx, by, rM, 1, 0.5);
-  const miniBuf = await miniRim(await linear16(M.shadow.file), E, mShade.at, E.W, bx, by, R, rM, lipIn);
-  const { buf: castBuf, k: castK } = await largeCast(E, await linear16(L.shadow.file), await linear16(L.catch.file), await linear16(L.catchHigh.file), meta, PROBE, R, rL, lipOut);
-
   const r1 = (v) => Math.round(v * 10) / 10;
   const files = {
     picture: await emit(`box-${n}-`, picBuf),
     shadow: await emit(`box-${n}-shadow-`, shadowBuf),
     rim: await emit(`box-${n}-rim-`, rimBuf),
-    miniRim: await emit(`box-${n}-mini-rim-`, miniBuf),
-    largeCast: await emit(`box-${n}-large-cast-`, castBuf),
   };
-  const castSide = 2 * Math.round(CAST_HALF * R);
   const art = {
     width: meta.width, height: meta.height, cols, rows: rows.length, rowLengths: rows, box: meta.box.map(r1),
-    opening: meta.opening.map(r1), ballR: r1(R),
-    holeR: r1(lipIn), balls: meta.balls.map(([x, y]) => [r1(x), r1(y)]), variant: variants(rows, stagger),
-    pops: {
-      mini: { r: r1(rM), clip: { r: r1(rM), follow: true }, shadow: null, rim: { src: files.miniRim.src, side: rs, follow: true }, cast: null },
-      classic: {
-        r: r1(R), clip: { r: r1(R * CLASSIC_CLIP), follow: true },
-        shadow: { src: files.shadow.src, side, follow: false }, rim: { src: files.rim.src, side: rs, follow: false }, cast: null,
-      },
-      large: { r: r1(rL), clip: null, shadow: null, rim: null, cast: { src: files.largeCast.src, side: castSide, follow: true } },
-    },
+    opening: meta.opening.map(r1), ballR: r1(R), holeR: r1(lipIn), clipR: r1(R * POP_CLIP),
+    balls: meta.balls.map(([x, y]) => [r1(x), r1(y)]), variant: variants(rows, stagger),
+    shadow: { src: files.shadow.src, side }, rim: { src: files.rim.src, side: rs },
     picture: files.picture.src,
   };
   const [x0, y0, x1, y1] = art.box;
   const kb = (f) => `${(f.bytes / 1024).toFixed(1)} KB`;
   console.log(`box of ${n} (${rows.join('-')}${stagger ? ', honeycomb' : ''}): picture ${art.width}x${art.height} ${kb(files.picture)}, ` +
-    `box ratio ${((x1 - x0) / (y1 - y0)).toFixed(3)}, shadow ${kb(files.shadow)}, rim ${kb(files.rim)}, mini rim ${kb(files.miniRim)}, ` +
-    `large cast ${kb(files.largeCast)} (catcher x${castK.toFixed(2)}); Mini contact middle ${mShade.m0.toFixed(2)}; ` +
+    `box ratio ${((x1 - x0) / (y1 - y0)).toFixed(3)}, shadow ${kb(files.shadow)}, rim ${kb(files.rim)}; ` +
     `${((Date.now() - t0) / 1000).toFixed(0)} s`);
   return { art, bytes: Object.values(files).reduce((t, f) => t + f.bytes, 0) };
 }
@@ -904,48 +772,23 @@ writeFileSync(
    - a wrapper the size of the box itself, ratio (x1 - x0) / (y1 - y0) of \`box\`;
    - the box picture hung over it: left -x0 / (x1 - x0), top -y0 / (y1 - y0), width width / (x1 - x0), height height / (y1 - y0);
      the box's soft shadow on the page hangs outside the wrapper (its section needs overflow-x: clip);
-   - then four layers, each image a square of its \`side\` centred on a filled slot's centre in \`balls\` (px of the picture), taken
-     from the box's \`pops\` entry for that slot's pop size; empty slots get none, and show the empty hole:
-     1. ALL the shadows (a Classic's: its shadow into and round its hole; the file is half size, being soft),
-     2. ALL the pops (2 * r * POP_SIDE_PER_BALL wide, r the pop size's; CSS \`scale\` from slotScale, never \`transform\`; a
-        layer marked \`follow\` takes the same scale, its edge being the ball's), each clipped to its \`clip\` circle where it has
-        one (CSS clip-path, in the pop's own frame: its radius over the slot's scale unless it follows),
-     3. ALL the rims (a Classic's: the hole's lip over its pop's edge; a Mini's: the hole round it, deep and dark, the lip clear of
-        it, and the lip's shade across its sunlit side),
-     4. ALL the casts (a Large's: its shadow down and to the right over the board and its neighbours, its own ball cut out),
-        each clipped to the \`box\`: the shadow runs on up the inner wall and over its folded top, and never onto the page.
-     Layer by layer, not slot by slot: a Classic's shadow reaches its neighbours, so it goes under every pop; a Large stands proud
-     of the insert, so its shadow falls on its neighbours' lips and pops too, over everything.
-   How the three pop sizes read from straight above: a Large is wider than its hole and rests on the lip, all of it in view, its
-   shadow broad and off to the lower right; a Classic sits in its hole, the lip over its edge (the hole's opening shows of it); a
-   Mini is narrower than its hole and drops in loose, a dark ring of hole all round it. What shows of each grows about 1.25x a
-   size. A Large is a whisker narrower than the pitch, so two side by side don't touch. */
+   - then three layers, each image a square of its \`side\` centred on a filled slot's centre in \`balls\` (px of the picture);
+     empty slots get none, and show the empty hole:
+     1. ALL the shadows (\`shadow\`: a pop's shadow into and round its hole; the file is half size, being soft),
+     2. ALL the pops (2 * ballR * POP_SIDE_PER_BALL wide; CSS \`scale\` from slotScale, never \`transform\`), each clipped to
+        a circle of \`clipR\` round its centre, which scales with it (CSS clip-path, in the pop's own frame),
+     3. ALL the rims (\`rim\`: the hole's lip over its pop's edge).
+     Layer by layer, not slot by slot: a pop's shadow reaches its neighbours, so it goes under every pop. The shadows and rims
+     keep their size whatever the slot's scale: they belong to the hole.
+   Every slot shows the same round pop, whatever its shape (#52, docs/adr/0001): it sits in its hole, the lip over its edge (the
+   hole's opening shows of it). */
 import type { FlavourId } from '@/dictionaries';
 import type { BoxSize } from '@/lib/box';
-import type { PopSize } from '@/lib/pop-size';
 
-/** One layer image: its file, its side (px of the picture), and whether it takes its pop's slotScale too (its edge is the ball's) */
+/** One layer image: its file and its side (px of the picture) */
 export interface PopLayer {
   src: string;
   side: number;
-  follow: boolean;
-}
-
-/** How a pop of one size is drawn in a box: its radius and its layers (null: that size has none of that layer) */
-export interface PopArt {
-  /** The pop's radius, px of the picture: its image is 2 * r * POP_SIDE_PER_BALL wide */
-  r: number;
-  /** The pop is clipped to a circle of radius r (px of the picture) round its slot: a Classic a hair inside its own edge, a Mini at
-      its edge, where its rim takes over; \`follow\`: the radius takes the slot's scale too. Null: no clip (a Large). Without it, at
-      phone size a resampled pop's edge reached past the lip and showed as a hairline of its colour. The clip is part of the ball,
-      so it never trims what shows of it, even mid-drop: it only stops the resampled edge, inside the lip's opaque band. */
-  clip: { r: number; follow: boolean } | null;
-  /** Layer 1, under every pop */
-  shadow: PopLayer | null;
-  /** Layer 3, over every pop */
-  rim: PopLayer | null;
-  /** Layer 4, over every rim */
-  cast: PopLayer | null;
 }
 
 export interface BoxArt {
@@ -961,15 +804,22 @@ export interface BoxArt {
   box: readonly [number, number, number, number];
   /** The tray's opening at the top of its walls (x0, y0, x1, y1), px */
   opening: readonly [number, number, number, number];
-  /** A Classic pop's radius, and the hole's (what the lip leaves of a Classic showing), px of the picture */
+  /** A pop's radius (its image is 2 * ballR * POP_SIDE_PER_BALL wide), and the hole's (what the lip leaves of it showing), px of
+      the picture */
   ballR: number;
   holeR: number;
+  /** A pop is clipped to a circle of this radius round its centre (px of the picture, taking the slot's scale with the pop): a hair
+      inside its own edge. Without it, at phone size a resampled pop's edge reached past the lip and showed as a hairline of its
+      colour. The clip is part of the ball, so it never trims what shows of it, even mid-drop: it only stops the resampled edge,
+      inside the lip's opaque band. */
+  clipR: number;
   /** Slot centres, px of the picture, row by row from the top left: exactly as many as the box holds */
   balls: readonly (readonly [number, number])[];
   /** Each slot's speckle variant (popVariant) */
   variant: readonly (0 | 1 | 2 | 3 | 4)[];
-  /** Per pop size, how a pop of it is drawn */
-  pops: Readonly<Record<PopSize, PopArt>>;
+  /** Layer 1, under every pop, and layer 3, over every pop */
+  shadow: PopLayer;
+  rim: PopLayer;
   /** The empty box picture */
   picture: string;
 }
@@ -984,24 +834,24 @@ const data = /* data */ ${JSON.stringify(data)} /* end data */ as const satisfie
 
 /** Every box's picture */
 export const boxArt: Readonly<Record<BoxSize, BoxArt>> = data.boxes;
-/** Each flavour's pop, in five speckle variants (one picture for every pop size: drawn at the size's r) */
+/** Each flavour's pop, in five speckle variants */
 export const popSrc: Readonly<Record<FlavourId, readonly [string, string, string, string, string]>> = data.pops;
 /** A pop image's side over its ball's diameter (the image has a little transparent margin) */
 export const POP_SIDE_PER_BALL = data.popSide / data.popBall;
-/** Per box size, each slot's pop size (about +-2%), by slot index: apply with CSS \`scale\` */
+/** Per box size, each slot's pop's scale (about +-2%), by slot index: apply with CSS \`scale\` */
 export const slotScale: Readonly<Record<BoxSize, readonly number[]>> = data.slotScale;
 /**
  * Which speckle variant a slot's pop uses: a fixed table per box. In a grid (column + 2 * row) mod 5, so no slot shares its
  * variant with any slot one or two places away along its row, its column or either diagonal; in a honeycomb the rule of that kind
  * that keeps two sharing a variant furthest apart (never neighbours). Pops of one flavour near each other never share a picture. It
- * doesn't depend on the flavour or the pop size.
+ * doesn't depend on the flavour or the pop shape.
  */
 export function popVariant(size: BoxSize, slot: number): 0 | 1 | 2 | 3 | 4 {
   return boxArt[size].variant[slot];
 }
-/** Every layer file a box can use besides its picture (to fetch them as the size is chosen) */
-export function boxLayerFiles(size: BoxSize): string[] {
-  return Object.values(boxArt[size].pops).flatMap((p) => [p.shadow, p.rim, p.cast].flatMap((l) => (l ? [l.src] : [])));
+/** Every file a box is drawn with: its picture, and its pops' shadow and rim (to fetch them before they are needed) */
+export function boxFiles(size: BoxSize): string[] {
+  return [boxArt[size].picture, boxArt[size].shadow.src, boxArt[size].rim.src];
 }
 `,
 );
