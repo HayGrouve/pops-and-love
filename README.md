@@ -20,7 +20,8 @@ pnpm lint
 pnpm exec tsc --noEmit           # after a build or `pnpm exec next typegen` (the route types are generated)
 pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no browser, no build
 pnpm exec playwright test        # browser tests of the build (see Tests and CI)
-pnpm facts                       # which of the owners' answers are in, and which can't be right (--launch: fails while a blocker is open)
+pnpm facts                       # which of the owners' answers are in, and which can't be right (--launch: fails while something stops it)
+pnpm facts --readback            # the answers as sentences, to send to the owners for their yes (docs/client-answers.md)
 pnpm photos                      # take in the owners' photographs (--check: only check; --remove NAME: take one off)
 ```
 
@@ -60,7 +61,8 @@ dictionaries/
 lib/
   site.ts                 SITE_URL, contact links, order channels, brand colours, the pages' content dates (CONTENT_UPDATED)
   rules.ts                what the site works with, each written once: prices, shapes made, box sizes, charges, VAT, lead time, contacts
-  facts.ts                the owners' other answers. Pages read them through facts-use.ts; facts-check.ts is `pnpm facts`
+  facts.ts                the owners' other answers. Pages read them through facts-use.ts; facts-check.ts and
+                          facts-readback.ts are `pnpm facts`
   prices.ts               sums and money formats over the rules' prices. A `placeholder` price shows as "sample price"
   photos.ts, photo-manifest.json   the owners' photographs that `pnpm photos` took in
   box.ts, box-text.ts, box-storage.ts   Create your box: its rules, its words, and the saved box

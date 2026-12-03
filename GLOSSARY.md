@@ -74,6 +74,10 @@ _Avoid_: disabled, out of stock
 Something only the owners can say (an allergen, an address, a day off), kept in lib/facts.ts, or in lib/rules.ts if the site works with it: known once they have said it, unknown until then. An unknown one is never shown as if it were true.
 _Avoid_: setting, config, placeholder
 
+**Read-back**:
+All the owner facts that are known, in short sentences with worked-out sums, sent to the owners to say yes to before launch (`pnpm facts --readback`). A yes is to one version of the answers; any later change needs a new one.
+_Avoid_: summary, confirmation, export
+
 ### Notes while filling
 
 **Undo note**:
