@@ -22,17 +22,17 @@
 @font-face{font-family:'Sofia Fallback Sans';src:local('Roboto Bold'),local('Roboto-Bold'),local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold'),local('Noto Sans Bold'),local('NotoSans-Bold'),local('Ubuntu Bold'),local('Ubuntu-Bold');font-weight:400 900;size-adjust:57.5%;ascent-override:156.5%;descent-override:52.2%;line-gap-override:0%}
 @font-face{font-family:'Sofia Fallback Wide';src:local('DejaVu Sans Bold'),local('DejaVuSans-Bold'),local('Verdana Bold'),local('Verdana-Bold');font-weight:400 900;size-adjust:51%;ascent-override:176.5%;descent-override:58.8%;line-gap-override:0%}
 /* The body's Sofia Sans, as wide as the real one on the hero's sentence and button (measured, each alphabet on its own;
-   the phones' a hair wider in English, so its sentence wraps on the same screens, where it only just does): Roboto
-   (Android), Arial or its twin, DejaVu Sans */
-@font-face{font-family:'Sofia Body Fallback';src:local('Roboto'),local('Roboto-Regular');font-weight:400 500;size-adjust:97.6%;ascent-override:92.2%;descent-override:30.7%;line-gap-override:0%}
+   the Latin 400 a hair narrower, so that where the English sentence just fits on a phone's one line, it fits in these too):
+   Roboto (Android), Arial or its twin, DejaVu Sans */
+@font-face{font-family:'Sofia Body Fallback';src:local('Roboto'),local('Roboto-Regular');font-weight:400 500;size-adjust:95.2%;ascent-override:94.5%;descent-override:31.5%;line-gap-override:0%}
 @font-face{font-family:'Sofia Body Fallback';src:local('Roboto'),local('Roboto-Regular');font-weight:400 500;size-adjust:93.8%;ascent-override:95.9%;descent-override:32.0%;line-gap-override:0%;unicode-range:U+0400-045F,U+2116}
 @font-face{font-family:'Sofia Body Fallback';src:local('Roboto Bold'),local('Roboto-Bold');font-weight:600 700;size-adjust:95.2%;ascent-override:94.5%;descent-override:31.5%;line-gap-override:0%}
 @font-face{font-family:'Sofia Body Fallback';src:local('Roboto Bold'),local('Roboto-Bold');font-weight:600 700;size-adjust:92.3%;ascent-override:97.5%;descent-override:32.5%;line-gap-override:0%;unicode-range:U+0400-045F,U+2116}
-@font-face{font-family:'Sofia Body Fallback Arial';src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('LiberationSans');font-weight:400 500;size-adjust:96.1%;ascent-override:93.7%;descent-override:31.2%;line-gap-override:0%}
+@font-face{font-family:'Sofia Body Fallback Arial';src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('LiberationSans');font-weight:400 500;size-adjust:94.2%;ascent-override:95.6%;descent-override:31.8%;line-gap-override:0%}
 @font-face{font-family:'Sofia Body Fallback Arial';src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('LiberationSans');font-weight:400 500;size-adjust:94.8%;ascent-override:94.9%;descent-override:31.6%;line-gap-override:0%;unicode-range:U+0400-045F,U+2116}
 @font-face{font-family:'Sofia Body Fallback Arial';src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold');font-weight:600 700;size-adjust:88.5%;ascent-override:101.7%;descent-override:33.9%;line-gap-override:0%}
 @font-face{font-family:'Sofia Body Fallback Arial';src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold');font-weight:600 700;size-adjust:89%;ascent-override:101.1%;descent-override:33.7%;line-gap-override:0%;unicode-range:U+0400-045F,U+2116}
-@font-face{font-family:'Sofia Body Fallback Wide';src:local('DejaVu Sans'),local('DejaVuSans');font-weight:400 500;size-adjust:84.2%;ascent-override:106.9%;descent-override:35.6%;line-gap-override:0%}
+@font-face{font-family:'Sofia Body Fallback Wide';src:local('DejaVu Sans'),local('DejaVuSans');font-weight:400 500;size-adjust:82.4%;ascent-override:109.2%;descent-override:36.4%;line-gap-override:0%}
 @font-face{font-family:'Sofia Body Fallback Wide';src:local('DejaVu Sans'),local('DejaVuSans');font-weight:400 500;size-adjust:83.3%;ascent-override:108.0%;descent-override:36.0%;line-gap-override:0%;unicode-range:U+0400-045F,U+2116}
 @font-face{font-family:'Sofia Body Fallback Wide';src:local('DejaVu Sans Bold'),local('DejaVuSans-Bold');font-weight:600 700;size-adjust:75.3%;ascent-override:119.5%;descent-override:39.8%;line-gap-override:0%}
 @font-face{font-family:'Sofia Body Fallback Wide';src:local('DejaVu Sans Bold'),local('DejaVuSans-Bold');font-weight:600 700;size-adjust:75.9%;ascent-override:118.6%;descent-override:39.5%;line-gap-override:0%;unicode-range:U+0400-045F,U+2116}
@@ -159,6 +159,7 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .hero__copy{position:relative;z-index:1}
 h1 span{display:block}
 .hero__sub{max-width:22.04em;margin-top:var(--gap);color:var(--muted);text-wrap:balance}
+@media (max-width:395px){.hero__sub:lang(en){max-width:18em}} /* two lines, as it is there anyway: in a narrower stand-in too */
 .hero__cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;margin-top:var(--gap)}
 .hero__photo{position:absolute;inset:0 auto 0 var(--photo-x);width:var(--photo-w);overflow:hidden;-webkit-mask-image:linear-gradient(to top,transparent,#000 22%);mask-image:linear-gradient(to top,transparent,#000 22%)}
 .hero__photo img{position:absolute;top:var(--photo-y);left:0;width:100%;max-width:none}
