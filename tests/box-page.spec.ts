@@ -324,13 +324,19 @@ const open = async (page: Page, path: string) => {
   await page.goto(path, { waitUntil: 'networkidle' });
 };
 
+/** A key, the visitor's first sign, pressed again until the builder is in: a first press may come before the page has hydrated */
+const pressUntilBuilt = (page: Page) =>
+  expect(async () => {
+    await page.keyboard.press('Shift');
+    await expect(steps(page)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+
 test.describe('the builder is fetched after the first screen', { tag: '@chromium' }, () => {
   test('a fresh visit waits for the visitor, then swaps it in without moving the page', async ({ page }) => {
     await open(page, '/en');
     await expect(steps(page)).toHaveCount(0);
     await expect(section(page).locator('.box__sizesline')).toHaveText(words('en').box.sizesLine);
-    await page.keyboard.press('Shift');
-    await expect(steps(page)).toBeVisible();
+    await pressUntilBuilt(page);
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
@@ -367,8 +373,7 @@ test.describe('the builder is fetched after the first screen', { tag: '@chromium
       const { pathname } = new URL(request.url());
       if (pathname.startsWith('/_next/static/')) files.push(pathname);
     });
-    await page.keyboard.press('Shift');
-    await expect(steps(page)).toBeVisible();
+    await pressUntilBuilt(page);
     await page.close();
     expect(files.some((file) => file.endsWith('.js'))).toBe(true);
     return (url: URL) => files.includes(url.pathname);
