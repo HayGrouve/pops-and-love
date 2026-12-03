@@ -239,7 +239,7 @@ for (const locale of locales) {
       const bakery = data['@graph'][0];
       expect([bakery.email, bakery.telephone, bakery.sameAs]).toEqual([CONTACT.email, CONTACT.telephone, [CONTACT.instagram, CONTACT.tiktok]]);
       Object.assign(bakery, { email: 'EMAIL', telephone: 'PHONE', sameAs: [] });
-      const fixed = JSON.parse(JSON.stringify(data).replaceAll(boxLimitsText(locale), 'SIZES'));
+      const fixed = JSON.parse(JSON.stringify(data).replaceAll('\u00a0', ' ').replaceAll(sizes[locale], 'SIZES'));
       // the snapshot holds http://localhost:3000 as the site's address: build with no NEXT_PUBLIC_SITE_URL
       expect(fixed).toEqual(JSON.parse(readFileSync(`${__dirname}/box-page.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8')));
     });
