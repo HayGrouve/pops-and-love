@@ -116,6 +116,7 @@ test('no console errors or CSP violations on any page', async ({ page }) => {
   for (const [path, status] of documents) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(status);
+    await page.waitForLoadState('networkidle'); // and the errors that come a moment after the load
     if (/^\/(bg|en)$/.test(path)) await hydrated(page);
     await page.evaluate(throughThePage);
     await expect.poll(() => loading.size).toBe(0);
