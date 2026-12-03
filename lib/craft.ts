@@ -25,7 +25,7 @@ export const craftPop = {
 } as const;
 
 /**
- * The opening, over --p: the number components/PageEffects.tsx writes on the figure as the section is scrolled into (0 where the
+ * The opening, over --p: the number components/effects/craft/ writes on the figure as the section is scrolled into (0 where the
  * closed pop has come on screen, 1 where the visitor is in the section), and "Craft" under Motion in app/globals.css draws from.
  * Everything is a share of that way unless it says otherwise.
  *   lid       it swings from 0 to `until`; of that swing it is solid up to `solid` and has faded out by `gone`; fully swung it
@@ -36,7 +36,7 @@ export const craftPop = {
  *   ring, line, words
  *             inside a callout's own span: its ring has landed by `ring`, its line draws from `line` to the end, its words
  *             fade in from `words` to the end
- * tests/craft-motion.spec.ts checks these numbers against the pop's geometry: nothing of a callout is ever drawn on the lid.
+ * tests/logic/craft-motion.spec.ts checks these numbers against the pop's geometry: nothing of a callout is ever drawn on the lid.
  */
 export const craftMotion = {
   lid: { until: 0.62, solid: 0.55, gone: 0.87, shift: { x: -0.36, y: 0.02 }, turn: -32 },
@@ -52,7 +52,7 @@ export const craftMotion = {
 
 /**
  * The pace of the opening: how much scrolling it takes. While the pop opens, the figure is pinned in the middle of the screen
- * (components/PageEffects.tsx, "Craft, pinned" in app/globals.css) and the page scrolls on under it for CRAFT_RUNWAY: the larger
+ * (components/effects/craft/pin.ts, "Craft, pinned" in app/globals.css) and the page scrolls on under it for CRAFT_RUNWAY: the larger
  * this is, the slower the slicing plays against the scroll.
  *   runway  the stretch of scroll the figure stays pinned for, in the screen's height (svh): 130 is 1.3 screens
  *   done    how far along it the opening is complete (--p reaches 1), and where a link to #craft lands; it rests open, still
