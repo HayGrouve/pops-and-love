@@ -1,6 +1,7 @@
 import { priceNoteText, sizeName, stepBarDetail, stepHeading, type BoxWords } from '@/lib/box-text';
 import { startBox } from '@/lib/box';
 import type { Locale } from '@/lib/i18n';
+import { CONTACT } from '@/lib/site';
 import './section.css';
 
 /**
@@ -10,6 +11,7 @@ import './section.css';
  * words are attributes, so they are not read out, found or indexed twice.
  */
 export function BoxFallback({ t, locale }: { t: BoxWords; locale: Locale }) {
+  const [before, after] = t.box.notLoaded.split('{phone}');
   return (
     <div className="box__in">
       <div className="box__head">
@@ -35,6 +37,13 @@ export function BoxFallback({ t, locale }: { t: BoxWords; locale: Locale }) {
           <noscript>
             <p className="box__noscript">{t.box.noScript}</p>
           </noscript>
+          <p className="box__noscript box__notloaded">
+            {before}
+            <a className="box__tel" href={`tel:${CONTACT.telephone}`}>
+              {CONTACT.telephoneLocal}
+            </a>
+            {after}
+          </p>
         </div>
         <div className="box__room box__roomfill" aria-hidden="true">
           <div className="box__roomsize">

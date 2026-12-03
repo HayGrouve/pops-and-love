@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 import type { BoxBuilderProps } from './BoxBuilder';
 
@@ -15,6 +15,12 @@ import type { BoxBuilderProps } from './BoxBuilder';
  */
 const IDLE_AFTER_LOAD = 3000;
 const SIGNS = ['scroll', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin', 'hashchange'] as const;
+/** After this many failed tries the fallback says so; the waits between tries double, up to the longest (ms) */
+const TRIES = 3;
+const FIRST_WAIT = 1000;
+const LONGEST_WAIT = 30_000;
+
+const fetchBuilder = () => import('@/components/BoxBuilder');
 
 function mustNotWait() {
   if (location.hash || scrollY > 0) return true;
@@ -27,18 +33,43 @@ function mustNotWait() {
   }
 }
 
-export function BoxLoader({ children, ...props }: BoxBuilderProps & { children: ReactNode }) {
+const whenIdle = (then: () => void) => {
+  if ('requestIdleCallback' in window) requestIdleCallback(then, { timeout: 2000 });
+  else setTimeout(then, 0);
+};
+
+/** Notes, as it goes, whether focus was in it: asked any later, the browser has already dropped it */
+function Fallback({ hadFocus, failed, children }: { hadFocus: RefObject<boolean>; failed: boolean; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    return () => {
+      hadFocus.current = !!el?.contains(document.activeElement);
+    };
+  }, [hadFocus]);
+  return (
+    <div ref={root} data-failed={failed || undefined}>
+      {children}
+    </div>
+  );
+}
+
+export function BoxLoader({ children, notLoaded, ...props }: BoxBuilderProps & { children: ReactNode; notLoaded: string }) {
   const [Builder, setBuilder] = useState<ComponentType<BoxBuilderProps> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const hadFocus = useRef(false);
 
   useEffect(() => {
     const stop = new AbortController();
     const { signal } = stop;
     let asked = false;
-    let timer = 0;
+    let tries = 0;
+    let idleTimer = 0;
+    let retryTimer = 0;
     function load() {
       if (asked) return;
       asked = true;
-      import('@/components/BoxBuilder').then(
+      fetchBuilder().then(
         ({ BoxBuilder }) => {
           if (signal.aborted) return;
           stop.abort();
@@ -47,27 +78,46 @@ export function BoxLoader({ children, ...props }: BoxBuilderProps & { children: 
           document.documentElement.dataset.boxSwap = '';
           startTransition(() => setBuilder(() => BoxBuilder));
         },
-        // no network: the next sign tries again
         () => {
-          asked = false;
+          if (signal.aborted) return;
+          tries += 1;
+          if (tries === TRIES) setFailed(true);
+          retryTimer = window.setTimeout(retry, Math.min(FIRST_WAIT * 2 ** (tries - 1), LONGEST_WAIT));
         },
       );
     }
+    function retry() {
+      clearTimeout(retryTimer);
+      asked = false;
+      load();
+    }
     if (mustNotWait()) load();
     for (const sign of SIGNS) addEventListener(sign, load, { passive: true, capture: true, signal });
-    const idle = () => {
-      timer = window.setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 2000 }) : load()), IDLE_AFTER_LOAD);
+    addEventListener('online', () => tries > 0 && retry(), { signal });
+    const loaded = () => {
+      idleTimer = window.setTimeout(() => whenIdle(load), IDLE_AFTER_LOAD);
+      // with the service worker in charge, what is fetched is kept for a visit without a network: worth doing in a short visit too
+      if (navigator.serviceWorker?.controller) whenIdle(() => void fetchBuilder().catch(() => {}));
     };
-    if (document.readyState === 'complete') idle();
-    else addEventListener('load', idle, { signal });
+    if (document.readyState === 'complete') loaded();
+    else addEventListener('load', loaded, { signal });
     return () => {
-      clearTimeout(timer);
+      clearTimeout(idleTimer);
+      clearTimeout(retryTimer);
       stop.abort();
     };
   }, []);
 
   useEffect(() => {
+    const live = document.getElementById('box-live');
+    if (failed && live) live.textContent = notLoaded;
+  }, [failed, notLoaded]);
+
+  useLayoutEffect(() => {
     if (!Builder) return;
+    if (hadFocus.current) document.getElementById('box-title')?.focus({ preventScroll: true });
+    const live = document.getElementById('box-live');
+    if (live) live.textContent = '';
     const restore = () => delete document.documentElement.dataset.boxSwap;
     const timer = window.setTimeout(restore, 300);
     return () => {
@@ -76,5 +126,10 @@ export function BoxLoader({ children, ...props }: BoxBuilderProps & { children: 
     };
   }, [Builder]);
 
-  return Builder ? <Builder {...props} /> : children;
+  if (Builder) return <Builder {...props} />;
+  return (
+    <Fallback hadFocus={hadFocus} failed={failed}>
+      {children}
+    </Fallback>
+  );
 }

@@ -14,6 +14,9 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
+.box__notloaded{display:none}
+[data-failed] .box__notloaded{display:block}
+.box__notloaded .box__tel{color:var(--text);text-decoration:underline;text-underline-offset:.2em;white-space:nowrap}
 /* The fallback's height until the builder comes (BoxFallback.tsx). In .box__room, unseen, the lines that wrap, set as box.css sets
    them, and under them the height of all that doesn't: the slider, the flavours with Raspberry open and the tools' closed header;
    stacked, the box too, a fifth of the screen. In a browser that can't tell whether scripts are on, there is none of it. */
