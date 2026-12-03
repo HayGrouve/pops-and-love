@@ -133,7 +133,8 @@ test.describe('words made from the rules', () => {
 test.describe('the sample facts', () => {
   test('only with FACTS=sample, and never in production', () => {
     for (const env of [{}, { FACTS: '' }, { VERCEL_ENV: 'production' }]) expect(loadFacts(env)).toBe(facts);
-    expect(factsInUse({})).toEqual(facts);
+    // the reviews' private notes are left out
+    expect({ ...factsInUse({}), reviews: null }).toEqual({ ...facts, reviews: null });
     expect(factsInUse({ FACTS: 'sample', VERCEL_ENV: 'preview' }).pickup).toEqual(sampleFacts.pickup);
     expect(() => factsInUse({ FACTS: 'sample', VERCEL_ENV: 'production' })).toThrow('must never be published');
     expect(() => factsInUse({ FACTS: 'smaple' })).toThrow('only "sample"');
