@@ -246,6 +246,7 @@ export const en: Dictionary = {
     },
     order: {
       title: 'Your order',
+      pops: 'The pops',
       box: 'The box',
       discount: 'Discount',
       total: 'Total',

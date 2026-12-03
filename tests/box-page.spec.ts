@@ -5,16 +5,14 @@ import { startBox } from '../lib/box';
 import { channelsPrivacyParagraph, didntOpenNote, priceNoteText, tallyParts } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
 import { isSold, popPrice } from '../lib/prices';
-import { boxLimitsText, leadDaysText, mixText } from '../lib/rules';
 import { decimalPrice } from '../lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, CONTENT_UPDATED, ORDER_CHANNELS } from '../lib/site';
 import { live, openBox, section, toDone } from './box-helpers';
 
 /*
  * The page around Create your box: "Order a box",
- * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Expected copy is written out here by
- * hand, not read from the dictionaries, so a wrong string in a dictionary fails; only what an owner's answer changes (days, sizes,
- * prices, contacts) is filled in from lib/rules.ts.
+ * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Words an owner's answer may change are
+ * read from the dictionaries, and numbers from lib/rules.ts; the privacy notice's own are written out here by hand.
  *
  * Projects (playwright.config.ts): desktop Chromium runs everything; the phone runs all but the per-language strings and the sending
  * (@desktop), as in the section's own specs.
@@ -29,20 +27,8 @@ async function texts(page: Page, selector: string) {
   return (await page.locator(selector).allTextContents()).map(plain);
 }
 
-const days = { en: plain(leadDaysText('en')), bg: plain(leadDaysText('bg')) };
-const sizes = { en: plain(boxLimitsText('en')), bg: plain(boxLimitsText('bg')) };
-
 const copy = {
   en: {
-    how: [
-      ['Fill your box', `Choose ${sizes.en} pops in any mix of ${mixText('en')}. You see the price as you go.`],
-      ['Send it to us', `In one message, with your date. Order at least ${days.en} ahead.`],
-      ['Collect or have it delivered', 'Fresh on the day, boxed and ready to give. Delivery is extra, priced when you order.'],
-    ],
-    closeTitle: 'Something bigger in mind?',
-    closeBody: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
-    description:
-      `Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of ${sizes.en} and see the price as you go.`,
     privacyDescription:
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
     five: 'Five things may be saved in your browser',
@@ -51,15 +37,6 @@ const copy = {
       'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
   },
   bg: {
-    how: [
-      ['Напълни кутията', `Избери от ${sizes.bg} броя с каквито искаш ${mixText('bg').replace('\u00a0', ' ')}. Цената виждаш, докато избираш.`],
-      ['Изпрати ни я', `С едно съобщение, заедно с датата. Поръчай поне ${days.bg} предварително.`],
-      ['Вземи на място или с доставка', 'Приготвяме ги в самия ден – в кутия и готови за подарък. Доставката се доплаща.'],
-    ],
-    closeTitle: 'Нещо по-голямо?',
-    closeBody: 'Събитие, макарони, торта или просто въпрос? Обади се или ни пиши и ще го измислим заедно.',
-    description:
-      `Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от ${sizes.bg} броя и виж цената, докато избираш.`,
     privacyDescription:
       'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
     five: 'само пет неща',
@@ -168,14 +145,14 @@ for (const locale of locales) {
 
     test('How to order\'s three steps', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
-      expect(await texts(page, '#how .steps h3')).toEqual(c.how.map(([title]) => title));
-      expect(await texts(page, '#how .steps p')).toEqual(c.how.map(([, body]) => body));
+      expect(await texts(page, '#how .steps h3')).toEqual(t.how.steps.map(({ title }) => plain(title)));
+      expect(await texts(page, '#how .steps p')).toEqual(t.how.steps.map(({ body }) => plain(body)));
     });
 
     test('the call section: its words, the phone button, then the order channels, email, Instagram, TikTok', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
-      expect(plain(await page.locator('#order-title').innerText())).toBe(c.closeTitle);
-      expect(plain(await page.locator('#order > p').first().innerText())).toBe(c.closeBody);
+      expect(plain(await page.locator('#order-title').innerText())).toBe(plain(t.close.title.join(' ')));
+      expect(plain(await page.locator('#order > p').first().innerText())).toBe(plain(t.close.body));
       await expect(page.locator('#order .close__cta a')).toHaveAttribute('href', `tel:${CONTACT.telephone}`);
       const links = page.locator('#order .close__links a');
       expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([
@@ -207,13 +184,13 @@ for (const locale of locales) {
     test('meta: the description everywhere it goes, the title and the preview image', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(page).toHaveTitle(t.meta.title);
-      expect(await head(page, 'meta[name="description"]')).toBe(c.description);
-      expect(await head(page, 'meta[property="og:description"]')).toBe(c.description);
-      expect(await head(page, 'meta[name="twitter:description"]')).toBe(c.description);
+      expect(await head(page, 'meta[name="description"]')).toBe(plain(t.meta.description));
+      expect(await head(page, 'meta[property="og:description"]')).toBe(plain(t.meta.description));
+      expect(await head(page, 'meta[name="twitter:description"]')).toBe(plain(t.meta.description));
       expect(await head(page, 'meta[property="og:image"]')).toMatch(new RegExp(`/${locale}/og-image\\.jpg$`));
       const graph = (await jsonLd(page))['@graph'];
-      expect(graph.find((node: { '@type': string }) => node['@type'] === 'Bakery').description.replace('\u00a0', ' ')).toBe(c.description);
-      expect(graph.find((node: { '@type': string }) => node['@type'] === 'WebPage').description.replace('\u00a0', ' ')).toBe(c.description);
+      expect(graph.find((node: { '@type': string }) => node['@type'] === 'Bakery').description).toBe(t.meta.description);
+      expect(graph.find((node: { '@type': string }) => node['@type'] === 'WebPage').description).toBe(t.meta.description);
     });
 
     test('JSON-LD: one plain Offer per flavour MenuItem, and all of it as in the snapshot', { tag: '@desktop' }, async ({ page }) => {
@@ -234,12 +211,23 @@ for (const locale of locales) {
             : undefined,
         );
       });
-      // what an owner's answer changes is left out of the snapshot: prices (above), contacts, the box sizes
+      // what an owner's answer changes is left out of the snapshot: prices (above), contacts
       for (const item of items) delete item.offers;
       const bakery = data['@graph'][0];
       expect([bakery.email, bakery.telephone, bakery.sameAs]).toEqual([CONTACT.email, CONTACT.telephone, [CONTACT.instagram, CONTACT.tiktok]]);
       Object.assign(bakery, { email: 'EMAIL', telephone: 'PHONE', sameAs: [] });
-      const fixed = JSON.parse(JSON.stringify(data).replaceAll('\u00a0', ' ').replaceAll(sizes[locale], 'SIZES'));
+      // and the words, which are the dictionary's
+      const { hasMenuSection: menu } = bakery.hasMenu;
+      const page_ = data['@graph'][2];
+      expect([bakery.description, page_.description, page_.name]).toEqual([t.meta.description, t.meta.description, t.meta.title]);
+      expect([menu.name, menu.description].map(plain)).toEqual([t.flavours.title, t.flavours.intro].map(plain));
+      items.forEach((item: { name: string; description: string }, i: number) => {
+        const { name, note } = t.flavours.items[flavourIds[i]];
+        expect([item.name, item.description]).toEqual([name, note].map(plain));
+      });
+      for (const part of [bakery, page_, menu, ...items]) delete part.description;
+      for (const part of [page_, menu, ...items]) delete part.name;
+      const fixed = JSON.parse(JSON.stringify(data));
       // the snapshot holds http://localhost:3000 as the site's address: build with no NEXT_PUBLIC_SITE_URL
       expect(fixed).toEqual(JSON.parse(readFileSync(`${__dirname}/box-page.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8')));
     });

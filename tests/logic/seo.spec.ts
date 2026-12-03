@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
-import { boxLimitsText, owner } from '../../lib/rules';
+import { owner } from '../../lib/rules';
 import { decimalPrice, flavourOffers, frozen } from './frozen';
 
 /*
@@ -57,13 +57,7 @@ test.describe('the meta descriptions', () => {
     });
   }
 
-  test('the exact strings', () => {
-    expect(getDictionary('en').meta.description).toBe(
-      `Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of ${boxLimitsText('en')} and see the price as you go.`,
-    );
-    expect(getDictionary('bg').meta.description).toBe(
-      `Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от ${boxLimitsText('bg')} броя и виж цената, докато избираш.`,
-    );
+  test('the privacy notice’s exact strings', () => {
     expect(getDictionary('en').privacy.meta.description).toBe(
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
     );

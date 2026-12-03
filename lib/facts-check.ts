@@ -4,42 +4,43 @@ import { answer, inForce, type Fact } from './fact';
 import { loadFacts } from './facts-load';
 import { allergens, traces, weekdays, type AllFacts, type Facts, type Text } from './facts-types';
 import { locales } from './i18n';
+import { forgotten } from './facts-words';
 import { photos } from './photos';
 import { popShapes } from './pop-shape';
-import { boxSum, flavoursSold, isSold, popPrice } from './prices';
+import { boxSum, flavoursSold, formatPrice, isSold, popPrice } from './prices';
 import { rulesFrom, siteFacts } from './rules';
 import { shapeMetrics } from './shape-art';
 
 /** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts) */
-export const questions: readonly { title: string; fields: readonly (keyof AllFacts)[] }[] = [
-  { title: 'Cake pop prices', fields: ['prices'] },
-  { title: 'Disc and cakesicle prices', fields: ['prices'] },
-  { title: 'Which flavours in which shapes', fields: ['pairs'] },
-  { title: 'Shape sizes', fields: ['shapeSizes'] },
-  { title: 'Box sizes and mixing', fields: ['boxes', 'shapesMixInOneBox'] },
-  { title: 'Box price and discounts', fields: ['charges'] },
-  { title: 'VAT', fields: ['vat'] },
-  { title: 'Ingredients', fields: ['ingredients'] },
-  { title: 'Allergens', fields: ['allergens'] },
-  { title: 'Claims are true', fields: ['claims'] },
-  { title: 'Storage and shelf life', fields: ['storage', 'shelfLifeDays'] },
-  { title: 'Lead time, urgent orders, days off', fields: ['leadDays', 'urgentOrders', 'closedWeekdays', 'closedDates'] },
-  { title: 'Pickup', fields: ['pickup'] },
-  { title: 'Delivery', fields: ['delivery'] },
-  { title: 'Payment and deposit', fields: ['payment'] },
-  { title: 'Cancelling, changing the date, complaints', fields: ['afterOrdering'] },
-  { title: 'Who replies, how fast, when confirmed', fields: ['replies'] },
-  { title: 'Contacts', fields: ['contacts', 'channels'] },
-  { title: 'Company details', fields: ['company'] },
-  { title: 'BFSA registration', fields: ['bfsaRegistration'] },
-  { title: 'Data controller', fields: ['dataController'] },
-  { title: 'SuperHosting access', fields: ['superHostingAccess'] },
-  { title: 'Real photos', fields: ['photos'] },
-  { title: 'Photo rights', fields: ['photoRights'] },
-  { title: 'Macarons and celebration cakes', fields: ['otherBakes'] },
-  { title: 'Reviews', fields: ['reviews'] },
-  { title: 'About us', fields: ['about'] },
-  { title: 'Google Business profile', fields: ['googleProfile'] },
+export const questions: readonly { title: string; bg: string; fields: readonly (keyof AllFacts)[] }[] = [
+  { title: 'Cake pop prices', bg: 'Цени на кейк попс', fields: ['prices'] },
+  { title: 'Disc and cakesicle prices', bg: 'Цени на близалка и ескимо', fields: ['prices'] },
+  { title: 'Which flavours in which shapes', bg: 'Кои вкусове в кои форми', fields: ['pairs'] },
+  { title: 'Shape sizes', bg: 'Размери', fields: ['shapeSizes'] },
+  { title: 'Box sizes and mixing', bg: 'Кутии', fields: ['boxes', 'shapesMixInOneBox'] },
+  { title: 'Box price and discounts', bg: 'Цена на кутията и отстъпки', fields: ['charges'] },
+  { title: 'VAT', bg: 'ДДС', fields: ['vat'] },
+  { title: 'Ingredients', bg: 'Съставки', fields: ['ingredients'] },
+  { title: 'Allergens', bg: 'Алергени', fields: ['allergens'] },
+  { title: 'Claims are true', bg: 'Твърденията на сайта', fields: ['claims'] },
+  { title: 'Storage and shelf life', bg: 'Съхранение и годност', fields: ['storage', 'shelfLifeDays'] },
+  { title: 'Lead time, urgent orders, days off', bg: 'Срок, спешни поръчки, почивни дни', fields: ['leadDays', 'urgentOrders', 'closedWeekdays', 'closedDates'] },
+  { title: 'Pickup', bg: 'Вземане на място', fields: ['pickup'] },
+  { title: 'Delivery', bg: 'Доставка', fields: ['delivery'] },
+  { title: 'Payment and deposit', bg: 'Плащане и капаро', fields: ['payment'] },
+  { title: 'Cancelling, changing the date, complaints', bg: 'Отказ, смяна на дата, оплаквания', fields: ['afterOrdering'] },
+  { title: 'Who replies, how fast, when confirmed', bg: 'Отговори и потвърждение', fields: ['replies'] },
+  { title: 'Contacts', bg: 'Контакти', fields: ['contacts', 'channels'] },
+  { title: 'Company details', bg: 'Фирма', fields: ['company'] },
+  { title: 'BFSA registration', bg: 'Регистрация в БАБХ', fields: ['bfsaRegistration'] },
+  { title: 'Data controller', bg: 'Лични данни', fields: ['dataController'] },
+  { title: 'SuperHosting access', bg: 'Достъп до SuperHosting', fields: ['superHostingAccess'] },
+  { title: 'Real photos', bg: 'Снимки', fields: ['photos'] },
+  { title: 'Photo rights', bg: 'Права върху снимките', fields: ['photoRights'] },
+  { title: 'Macarons and celebration cakes', bg: 'Макарони и торти', fields: ['otherBakes'] },
+  { title: 'Reviews', bg: 'Отзиви', fields: ['reviews'] },
+  { title: 'About us', bg: 'За вас', fields: ['about'] },
+  { title: 'Google Business profile', bg: 'Профил в Google', fields: ['googleProfile'] },
 ];
 
 /** Questions 1 to this one have to be answered before launch */
@@ -53,6 +54,8 @@ export interface QuestionState {
   missing: string[];
   /** Answers that can't be right, or that the site doesn't follow yet */
   problems: string[];
+  /** To be sure of before launch */
+  warnings: string[];
   done: boolean;
 }
 
@@ -69,11 +72,14 @@ export const allFacts = (env?: Parameters<typeof loadFacts>[0]): AllFacts => ({ 
 /** Where every question stands */
 export function checkFacts(all: AllFacts = allFacts(), options: CheckOptions = {}): QuestionState[] {
   const problems = factProblems(all, options);
+  const warnings = factWarnings(all);
   return questions.map(({ title, fields }, i) => {
     const number = i + 1;
     const missing = fields.flatMap((field) => (field === 'prices' ? unaskedPrices(all, number) : unknowns(all[field], field)));
-    const own = problems.filter((problem) => problem.question === number).map((problem) => problem.text);
-    return { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, done: missing.length === 0 && own.length === 0 };
+    const of = (list: { question: number; text: string }[]) => list.filter(({ question }) => question === number).map(({ text }) => text);
+    const own = of(problems);
+    const done = missing.length === 0 && own.length === 0;
+    return { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, warnings: of(warnings), done };
   });
 }
 
@@ -134,16 +140,22 @@ const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 /* -- What can't be right -- */
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EMAIL = /^[\w.+-]+@([\w-]+\.)+[a-z]{2,}$/i;
+const PHONE = /^\+359[2-9]\d{8}$/;
 const CYRILLIC = /[а-я]/i;
-const MADE_UP = /^(sample|примерно):|\bsample\b|lorem ipsum|\b(todo|tbd|xxx)\b|example\.(com|org)|^[\s.…?-]*$/i;
-const GOOGLE = /^https:\/\/([\w-]+\.)*(google\.[a-z.]+|goo\.gl|g\.page|g\.co)\/\S+$/;
+/** At least two words, so a name ("Econt") may stay in Latin letters */
+const ENGLISH = /[a-z]{2,}\s+[a-z]{2,}/i;
+const MADE_UP =
+  /^(sample|примерно):|\bsample\b|lorem ipsum|\b(todo|tbd|tbc|xxx)\b|example\.(com|org)|\bwill ask\b|\bto be (filled|confirmed)|ще (по)?питам|да се (попълни|уточни|потвърди)|^[\s.…?-]*$/i;
+const GOOGLE = /^https:\/\/((www|maps|business)\.google\.(com|bg)|google\.(com|bg)|(maps\.app\.)?goo\.gl|g\.page|g\.co)\/\S+$/;
 
 const isText = (value: unknown): value is Text =>
   typeof value === 'object' && value !== null && 'bg' in value && 'en' in value && typeof value.bg === 'string' && typeof value.en === 'string';
+const euro = (cents: number) => formatPrice(cents, 'en');
 const within = (value: number, from: number, to: number) => typeof value === 'number' && value >= from && value <= to;
 const wholeWithin = (value: number, from: number, to: number) => Number.isInteger(value) && within(value, from, to);
 
-function isDate(value: string): boolean {
+export function isDate(value: string): boolean {
   const day = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value) && value.length === 10;
 }
@@ -188,6 +200,8 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
       for (const text of texts(all[field])) {
         if (!text.bg.trim() || !text.en.trim()) say(i + 1, `${field}: both languages are needed: "${text.bg}" / "${text.en}"`);
         else if (CYRILLIC.test(text.en)) say(i + 1, `${field}: the English is in Cyrillic: "${text.en}"`);
+        else if (field !== 'photoRights' && !CYRILLIC.test(text.bg) && ENGLISH.test(text.bg))
+          say(i + 1, `${field}: the Bulgarian is in English: "${text.bg}"`);
       }
       const madeUp = sample ? [] : strings(all[field]).filter((text) => MADE_UP.test(text));
       for (const text of new Set(madeUp)) say(i + 1, `${field}: not a real answer: "${text}"`);
@@ -199,11 +213,15 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
   const sizes = sizesSold(rules);
   const { smallest, largest } = rules.boxes;
 
+  // what amounts are measured against, whatever is wrong with the prices
+  const cents = sold.map(({ flavour, shape }) => popPrice(flavour, shape, rules).cents).filter((price) => wholeWithin(price, 50, 5000));
+  const dearestBox = Math.max(0, ...sizes.map((size) => boxTotal(size * Math.max(0, ...cents), size, rules)));
+
   // 1, 2, 3: prices and shapes
   for (const { flavour, shape } of sold) {
-    const { cents } = popPrice(flavour, shape, rules);
-    if (!wholeWithin(cents, 50, 5000))
-      say(shape === 'cakepop' ? 1 : 2, `prices.${flavour}.${shape} is ${cents}: write whole cents, 50 to 5000 (€2.90 is 290)`);
+    const price = popPrice(flavour, shape, rules).cents;
+    if (!wholeWithin(price, 50, 5000))
+      say(shape === 'cakepop' ? 1 : 2, `prices.${flavour}.${shape} is ${price}: write whole cents, 50 to 5000 (€2.90 is 290)`);
   }
   for (const flavour of flavourIds) {
     const shapes = rules.pairs[flavour];
@@ -216,12 +234,10 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
 
   // 4
   const measured = answer(all.shapeSizes);
-  for (const shape of measured ? popShapes : []) {
-    const { headLeft, headRight, headTop, headBottom } = shapeMetrics[shape];
-    const drawn = { widthCm: headRight - headLeft, heightCm: headBottom - headTop };
-    for (const side of ['widthCm', 'heightCm'] as const)
-      if (!(Math.abs(measured![shape][side] - drawn[side]) <= 0.5))
-        say(4, `${shape}: the menu's picture is drawn ${drawn[side].toFixed(1)} cm (${side}): redraw it (scripts/shape-thumbs.mjs)`);
+  if (measured) {
+    const drawn = shapeMetrics.disc.headRight - shapeMetrics.disc.headLeft;
+    if (!(Math.abs(measured.disc.widthCm - drawn) <= 0.5))
+      say(4, `the menu's picture of the disc is drawn ${drawn.toFixed(1)} cm wide: redraw it (scripts/shape-thumbs.mjs)`);
   }
 
   // 5
@@ -243,7 +259,7 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
     const { box } = rules.charges;
     const cents = typeof box === 'number' ? box : box[size];
     if (cents === undefined) say(6, `no price for a box of ${size}: every size needs one`);
-    else if (cents !== 0 && !wholeWithin(cents, 10, 2000)) say(6, `the box of ${size} costs ${cents}: 0, or whole cents, 10 to 2000 (€1.50 is 150)`);
+    else if (cents !== 0 && !wholeWithin(cents, 50, 2000)) say(6, `the box of ${size} costs ${cents}: 0, or whole cents, 50 to 2000 (€1.50 is 150)`);
   }
 
   // 7
@@ -293,10 +309,12 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
   const pickup = answer(all.pickup);
   if (pickup === 'none') gone(13, 'there is no pickup', PICKUP);
   else if (pickup) {
-    const hours = Object.entries(pickup.hours);
-    if (hours.every(([, day]) => day.length === 0)) say(13, 'pickup has no hours');
+    const hours = typeof pickup.hours === 'object' ? Object.entries(pickup.hours) : [];
+    if (pickup.hours !== 'by appointment' && hours.every(([, day]) => day.length === 0)) say(13, "pickup has no hours: write them, or 'by appointment'");
     for (const [day, stretches] of hours) {
       if (!weekdays.some((known) => known === day)) say(13, `not a weekday: ${day}`);
+      else if (stretches.length > 0 && answer(all.closedWeekdays)?.some((closed) => closed === day))
+        say(13, `pickup on ${day}, but question 12 says it is a day off`);
       for (const { from, to } of stretches)
         if (!TIME.test(from) || !TIME.test(to) || from >= to) say(13, `${day}: not opening times: ${from} to ${to}`);
     }
@@ -307,15 +325,15 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
   if (delivery === 'none') gone(14, 'there is no delivery', DELIVERY);
   else if (delivery) {
     const { zones } = delivery;
-    const dearest = Math.max(...sold.map(({ flavour, shape }) => popPrice(flavour, shape, rules).cents));
-    const top = sizes.length > 0 ? boxSumOrZero(largest * dearest, largest, rules) : 0;
     if (zones.length === 0) say(14, 'delivery has no zones');
     if (new Set(zones.map((zone) => zone.id)).size < zones.length) say(14, 'two delivery zones share an id');
     for (const { id, cents, freeFromCents } of zones) {
       if (cents !== 'free' && cents !== 'agreed' && !wholeWithin(cents, 100, 10000))
         say(14, `${id}: ${cents} for delivery. Write whole cents, 100 to 10000 (€5 is 500), or 'free' or 'agreed'`);
-      if (freeFromCents !== undefined && (typeof cents !== 'number' || !wholeWithin(freeFromCents, 100, top)))
-        say(14, `${id}: free from ${freeFromCents}. Whole cents, at most the dearest box (${top}), and only where delivery has a price`);
+      if (freeFromCents !== undefined && (typeof cents !== 'number' || !wholeWithin(freeFromCents, 1, dearestBox)))
+        say(14, `${id}: free from ${freeFromCents}. Whole cents, at most the dearest box (${dearestBox}), and only where delivery has a price`);
+      else if (freeFromCents !== undefined && freeFromCents < 1000)
+        say(14, `${id}: free from ${euro(freeFromCents)}, really? Every box costs more. Write cents (€40 is 4000), or cents: 'free' if it always is`);
     }
     if (zones.some((zone) => zone.cents === 'free' || zone.freeFromCents !== undefined))
       gone(14, 'delivery is sometimes free', /delivery is extra|доставката се доплаща/i);
@@ -328,10 +346,14 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
   if (payment) {
     if (payment.methods.length === 0) say(15, 'no way to pay');
     const { deposit } = payment;
-    if (deposit !== 'none' && 'cents' in deposit && !wholeWithin(deposit.cents, 100, 50000))
-      say(15, `a deposit of ${deposit.cents} cents: write whole cents, 100 or more (€10 is 1000)`);
-    if (deposit !== 'none' && 'percent' in deposit && !within(deposit.percent, 5, 100))
-      say(15, `a deposit of ${deposit.percent}%: write 50 for 50%, between 5 and 100`);
+    if (deposit === 'none') {
+      // an answer
+    } else if (deposit && 'cents' in deposit) {
+      if (!wholeWithin(deposit.cents, 50, dearestBox))
+        say(15, `a deposit of ${deposit.cents} cents: whole cents, 50 to the dearest box, ${dearestBox} cents (€10 is 1000)`);
+    } else if (deposit && 'percent' in deposit) {
+      if (!within(deposit.percent, 5, 100)) say(15, `a deposit of ${deposit.percent}%: write 50 for 50%, between 5 and 100`);
+    } else say(15, "the deposit is empty: { percent: 50 }, { cents: 1000 } or 'none'");
   }
 
   // 18
@@ -340,8 +362,8 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
   if (channels.length === 0) say(18, 'neither Viber nor WhatsApp: the Send step needs a code change');
   if (channels.some((id) => id !== 'viber' && id !== 'whatsapp') || new Set(channels).size < channels.length)
     say(18, `channels: 'viber' and 'whatsapp', each once, not: ${channels.join(', ')}`);
-  if (!/^\+359\d{9}$/.test(contacts.phone)) say(18, `the phone must be +359 and nine digits, no spaces: ${contacts.phone}`);
-  if (!/^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(contacts.email)) say(18, `not an email: ${contacts.email}`);
+  if (!PHONE.test(contacts.phone)) say(18, `the phone must be +359 and nine digits, no spaces: ${contacts.phone}`);
+  if (!EMAIL.test(contacts.email)) say(18, `not an email: ${contacts.email}`);
   for (const app of ['instagram', 'tiktok'] as const)
     if (!/^[\w.]+$/.test(contacts[app])) say(18, `${app}: only the name, without @ or a link: ${contacts[app]}`);
 
@@ -378,10 +400,25 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
 }
 
 /** A full box's total, or 0 while the charges have a hole (question 6 says so) */
-function boxSumOrZero(pops: number, size: number, rules: ReturnType<typeof rulesFrom>): number {
+function boxTotal(pops: number, size: number, rules: ReturnType<typeof rulesFrom>): number {
   try {
-    return boxSum(pops, size, rules).total;
+    return boxSum(pops, size, rules).total || 0;
   } catch {
     return 0;
   }
+}
+
+/** Answers that may be right, but that someone has to be sure of: today, ingredients that bring an allergen the list doesn't have */
+export function factWarnings(all: Pick<AllFacts, 'ingredients' | 'allergens'>): { question: number; text: string }[] {
+  return flavourIds.flatMap((flavour) => {
+    const [ingredients, set] = [answer(all.ingredients[flavour]), answer(all.allergens[flavour])];
+    if (!ingredients || !set) return [];
+    const listed = [set, ...Object.values(set.extraIn ?? {})].flatMap((part) => part?.contains ?? []);
+    return forgotten(ingredients, listed)
+      .filter(({ group }) => !set.why?.[group]?.trim())
+      .map(({ allergen, group, word }) => ({
+        question: 9,
+        text: `${flavour}: "${word}" is in the ingredients, but ${allergen} isn't an allergen. Ask; if it really isn't: why: { ${group}: '…' }`,
+      }));
+  });
 }

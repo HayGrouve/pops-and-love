@@ -1,0 +1,368 @@
+import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
+import { emptyBox, fillRest, sizesSold, boxPriceParts } from './box';
+import { shapeWord } from './box-text';
+import { answer, type Fact } from './fact';
+import { checkFacts, isDate, questions } from './facts-check';
+import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
+import { htmlLang, type Locale } from './i18n';
+import { popShapes } from './pop-shape';
+import { flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
+import { rulesFrom } from './rules';
+
+/* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
+   easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
+
+const ALLERGENS: Record<Trace, Text> = {
+  gluten: { bg: 'глутен', en: 'gluten' },
+  'gluten:wheat': { bg: 'глутен (пшеница)', en: 'gluten (wheat)' },
+  'gluten:rye': { bg: 'глутен (ръж)', en: 'gluten (rye)' },
+  'gluten:barley': { bg: 'глутен (ечемик)', en: 'gluten (barley)' },
+  'gluten:oats': { bg: 'глутен (овес)', en: 'gluten (oats)' },
+  'gluten:spelt': { bg: 'глутен (спелта)', en: 'gluten (spelt)' },
+  'gluten:khorasan': { bg: 'глутен (камут)', en: 'gluten (khorasan)' },
+  crustaceans: { bg: 'ракообразни', en: 'crustaceans' },
+  eggs: { bg: 'яйца', en: 'eggs' },
+  fish: { bg: 'риба', en: 'fish' },
+  peanuts: { bg: 'фъстъци', en: 'peanuts' },
+  soybeans: { bg: 'соя', en: 'soya' },
+  milk: { bg: 'мляко', en: 'milk' },
+  nuts: { bg: 'ядки', en: 'nuts' },
+  'nuts:almonds': { bg: 'ядки (бадеми)', en: 'nuts (almonds)' },
+  'nuts:hazelnuts': { bg: 'ядки (лешници)', en: 'nuts (hazelnuts)' },
+  'nuts:walnuts': { bg: 'ядки (орехи)', en: 'nuts (walnuts)' },
+  'nuts:cashews': { bg: 'ядки (кашу)', en: 'nuts (cashews)' },
+  'nuts:pecans': { bg: 'ядки (пекан)', en: 'nuts (pecans)' },
+  'nuts:brazils': { bg: 'ядки (бразилски орех)', en: 'nuts (Brazil nuts)' },
+  'nuts:pistachios': { bg: 'ядки (шамфъстък)', en: 'nuts (pistachios)' },
+  'nuts:macadamias': { bg: 'ядки (макадамия)', en: 'nuts (macadamias)' },
+  celery: { bg: 'целина', en: 'celery' },
+  mustard: { bg: 'синап', en: 'mustard' },
+  sesame: { bg: 'сусам', en: 'sesame' },
+  sulphites: { bg: 'сулфити', en: 'sulphites' },
+  lupin: { bg: 'лупина', en: 'lupin' },
+  molluscs: { bg: 'мекотели', en: 'molluscs' },
+};
+const DAYS: Record<Weekday, Text> = {
+  mon: { bg: 'понеделник', en: 'Monday' },
+  tue: { bg: 'вторник', en: 'Tuesday' },
+  wed: { bg: 'сряда', en: 'Wednesday' },
+  thu: { bg: 'четвъртък', en: 'Thursday' },
+  fri: { bg: 'петък', en: 'Friday' },
+  sat: { bg: 'събота', en: 'Saturday' },
+  sun: { bg: 'неделя', en: 'Sunday' },
+};
+const METHODS = {
+  cash: { bg: 'в брой', en: 'cash' },
+  card: { bg: 'с карта', en: 'card' },
+  'bank-transfer': { bg: 'по банков път', en: 'bank transfer' },
+  revolut: { bg: 'с Revolut', en: 'Revolut' },
+  'cash-on-delivery': { bg: 'с наложен платеж', en: 'cash on delivery' },
+} as const;
+const CLAIMS = {
+  madagascanVanilla: { bg: 'ванилията е от Мадагаскар', en: 'the vanilla is Madagascan' },
+  realChocolate: { bg: 'шоколадът е истински', en: 'the chocolate is real' },
+  handmade: { bg: 'всичко е ръчна изработка', en: 'everything is handmade' },
+  bakedForTheDay: { bg: 'приготвят се за деня на поръчката', en: 'they are baked for the day of the order' },
+} as const;
+/** Parts of a question, for the list of what is still open */
+const PARTS: Record<string, Text> = {
+  boxes: { bg: 'най-малка и най-голяма', en: 'smallest and biggest' },
+  shapesMixInOneBox: { bg: 'различни форми в една кутия', en: 'shapes mixed in one box' },
+  storage: { bg: 'съхранение', en: 'storage' },
+  shelfLifeDays: { bg: 'годност', en: 'shelf life' },
+  leadDays: { bg: 'срок', en: 'lead time' },
+  urgentOrders: { bg: 'спешни поръчки', en: 'urgent orders' },
+  closedWeekdays: { bg: 'почивни дни', en: 'days off' },
+  closedDates: { bg: 'затворени дати', en: 'closed dates' },
+  contacts: { bg: 'телефон, имейл, профили', en: 'phone, email, profiles' },
+  channels: { bg: 'Viber и WhatsApp', en: 'Viber and WhatsApp' },
+};
+
+export interface ReadBack {
+  /** Per question, or per pair of questions that belong together */
+  answers: { title: string; lines: string[] }[];
+  /** What is still not answered */
+  open: string[];
+}
+
+export function readBack(all: AllFacts, locale: Locale): ReadBack {
+  const t = getDictionary(locale);
+  const rules = rulesFrom(all);
+  const in_ = (text: Text) => text[locale];
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const money = (cents: number) => formatPrice(cents, locale).replace(' ', ' ');
+  const list = (items: readonly string[]) => items.join(', ');
+  const flavour = (id: FlavourId) => t.flavours.items[id].name.replace(/ /g, ' ');
+  const shape = (id: (typeof popShapes)[number]) => t.box.popShapes[id].label;
+  const day = (date: string) => new Intl.DateTimeFormat(htmlLang[locale], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date)).replace(/ /g, ' ');
+  const given = <T>(fact: Fact<T>, lines: (value: T) => (string | false | null | undefined)[]): string[] => {
+    const value = answer(fact);
+    return value === undefined ? [] : lines(value).filter((line): line is string => !!line);
+  };
+
+  // the box every sum is worked out on: full of one flavour's cake pops, with the first discount if there is one
+  const from = Math.min(...rules.charges.discounts.map((discount) => discount.from));
+  const sizes = sizesSold(rules);
+  const size = sizes.find((other) => other >= from) ?? (sizes.includes(12) ? 12 : sizes[0]);
+  const [example] = flavoursSold('cakepop', rules);
+  const box = fillRest(emptyBox(size), example, 'cakepop', rules);
+  const sum = boxPriceParts(box, rules);
+  const price = popPrice(example, 'cakepop', rules);
+  const boxName = `${say('кутия с', 'a box of')} ${size} ${shapeWord('cakepop', size, t)} ${say(flavour(example), `(${flavour(example)})`)}`;
+  const unsure = price.placeholder || price.asked ? say(` (при ${money(price.cents)} за брой, което още не сте потвърдили)`, ` (at ${money(price.cents)} each, which you haven’t confirmed yet)`) : '';
+
+  const prices = (shapes: readonly (typeof popShapes)[number][]) =>
+    shapes.flatMap((id) => {
+      const sure = flavoursSold(id, rules).filter((other) => !popPrice(other, id, rules).placeholder && !popPrice(other, id, rules).asked);
+      return sure.length === 0 ? [] : [`${shape(id)}: ${list(sure.map((other) => `${flavour(other)} ${money(popPrice(other, id, rules).cents)}`))}.`];
+    });
+
+  const names = (set: readonly Trace[] | undefined) => (!set ? '?' : set.length === 0 ? say('няма', 'none') : list(set.map((name) => in_(ALLERGENS[name]))));
+  const allergensIn = (set: AllergenSet) => `${names(set.contains)}. ${say('Може да има следи от', 'May contain traces of')}: ${names(set.traces)}.`;
+  const allergenLines = (set: FlavourAllergens) => [
+    `  ${say('Алергени', 'Allergens')}: ${allergensIn(set)}`,
+    ...popShapes.flatMap((id) => {
+      const extra = set.extraIn?.[id];
+      return extra ? [`  ${say('Отгоре на това', 'On top of that')}, ${shape(id).toLowerCase()}: ${allergensIn(extra)}`] : [];
+    }),
+    ...(set.extraIn && Object.keys(set.extraIn).length === 0 ? [`  ${say('Еднакво за всички форми.', 'The same in every shape.')}`] : []),
+    ...(Object.entries(set.why ?? {}) as [Trace, string][]).map(([name, why]) => `  ${say('Без', 'No')} ${in_(ALLERGENS[name])}, ${say('защото', 'because')}: ${why}`),
+  ];
+  const label = flavourIds.flatMap((id) => {
+    const [ingredients, set] = [answer(all.ingredients[id]), answer(all.allergens[id])];
+    if (!ingredients && !set) return [];
+    const waiting = say('още чакаме', 'still waiting');
+    return [
+      `${flavour(id)}`,
+      `  ${say('Съставки', 'Ingredients')}: ${ingredients ? in_(ingredients) : waiting}`,
+      ...(set ? allergenLines(set) : [`  ${say('Алергени', 'Allergens')}: ${waiting}`]),
+    ];
+  });
+
+  const claims = (Object.keys(CLAIMS) as (keyof typeof CLAIMS)[]).flatMap((id) =>
+    given(all.claims[id], (is) => [`${is ? say('Вярно е', 'True') : say('НЕ е вярно', 'NOT true')}: ${in_(CLAIMS[id])}.`]),
+  );
+
+  const parts: Record<string, string[]> = {
+    '1, 2': [...prices(popShapes)],
+    '3': given(all.pairs, () => [
+      ...flavourIds.map((id) => `${flavour(id)}: ${list(shapesSold(id, rules).map(shape))}.`),
+      ...flavourIds.flatMap((id) => {
+        const not = popShapes.filter((other) => !shapesSold(id, rules).includes(other));
+        return not.length === 0 ? [] : [`${say('НЕ правите', 'You DON’T make')}: ${flavour(id)} – ${list(not.map((other) => shape(other).toLowerCase()))}.`];
+      }),
+    ]),
+    '4': given(all.shapeSizes, (measured) =>
+      popShapes.map((id) => {
+        const { widthCm, heightCm } = measured[id];
+        const cm = (value: number) => value.toLocaleString(htmlLang[locale]);
+        return `${shape(id)}: ${cm(widthCm)}${heightCm === undefined ? '' : ` × ${cm(heightCm)}`} ${say('см, без клечката', 'cm, without the stick')}.`;
+      }),
+    ),
+    '5': [
+      ...given(all.boxes, ({ smallest, largest }) => [say(`Кутии с четен брой, от ${smallest} до ${largest}.`, `Boxes with an even number, from ${smallest} to ${largest}.`)]),
+      ...given(all.shapesMixInOneBox, (mix) => [
+        mix ? say('В една кутия може да има различни форми.', 'One box can hold different shapes.') : say('В една кутия е само една форма.', 'One box holds only one shape.'),
+      ]),
+    ],
+    '6': given(all.charges, ({ box: own, discounts }) => [
+      own === 0
+        ? say('Кутията влиза в цената.', 'The box is included in the price.')
+        : typeof own === 'number'
+          ? say(`Кутията се плаща отделно: ${money(own)}.`, `The box is paid for separately: ${money(own)}.`)
+          : `${say('Кутията се плаща отделно', 'The box is paid for separately')}: ${list(sizes.map((n) => `${say(`за ${n} броя`, `for ${n}`)} ${own[n] === undefined ? '?' : money(own[n])}`))}.`,
+      discounts.length === 0 && say('Няма отстъпки.', 'No discounts.'),
+      ...discounts.map((discount) => {
+        const off = 'percent' in discount ? `${discount.percent}%` : money(discount.cents);
+        return say(`Отстъпка ${off} от ${discount.from} броя нагоре, само от цената на попсовете.`, `${off} off from ${discount.from} pops up, off the pops only.`);
+      }),
+      discounts.length > 1 && say('Важи само най-голямата отстъпка, не се събират.', 'Only the biggest discount counts; they don’t add up.'),
+      sum &&
+        `${say('Пример', 'Example')}: ${boxName} = ${money(sum.pops)}${sum.box > 0 ? ` + ${money(sum.box)} ${say('за кутията', 'for the box')}` : ''}${
+          sum.discount > 0 ? ` − ${money(sum.discount)} ${say('отстъпка', 'discount')}` : ''
+        }${sum.box > 0 || sum.discount > 0 ? ` = ${money(sum.total)}` : ''}${unsure}.`,
+    ]),
+    '7': given(all.vat, (vat) => [
+      vat === 'included'
+        ? say('Регистрирани сте по ДДС. Цените са крайни, с включен ДДС.', 'You are VAT-registered. Prices are final and include VAT.')
+        : say('НЕ сте регистрирани по ДДС. Цените са крайни и никъде не пише ДДС.', 'You are NOT VAT-registered. Prices are final and VAT is named nowhere.'),
+    ]),
+    '8, 9': label,
+    '10': claims,
+    '11': [
+      ...given(all.storage, (text) => [in_(text)]),
+      ...given(all.shelfLifeDays, (days) => [say(`Годни са ${days} ${days === 1 ? 'ден' : 'дни'}.`, `They keep for ${days} ${days === 1 ? 'day' : 'days'}.`)]),
+    ],
+    '12': [
+      ...given(all.leadDays, (days) => [
+        say(`Поръчва се поне ${days} ${days === 1 ? 'ден' : 'дни'} предварително.`, `Orders at least ${days} ${days === 1 ? 'day' : 'days'} ahead.`),
+      ]),
+      ...given(all.urgentOrders, ({ possible, note }) => [
+        `${possible ? say('Приемате спешни поръчки', 'You take urgent orders') : say('НЕ приемате спешни поръчки', 'You DON’T take urgent orders')}.${note ? ` ${in_(note)}` : ''}`,
+      ]),
+      ...given(all.closedWeekdays, (days) => [
+        days.length === 0 ? say('Нямате почивен ден през седмицата.', 'No day off in the week.') : `${say('Почивни дни', 'Days off')}: ${list(days.map((id) => in_(DAYS[id])))}.`,
+      ]),
+      ...given(all.closedDates, (dates) => [
+        dates.length === 0
+          ? say('Няма дати, на които сте затворени.', 'No dates when you are closed.')
+          : `${say('Затворено', 'Closed')}: ${list(dates.map(({ from, to }) => (from === to ? day(from) : `${day(from)} – ${day(to)}`)))}`,
+      ]),
+    ],
+    '13': given(all.pickup, (pickup) =>
+      pickup === 'none'
+        ? [say('Поръчки НЕ се взимат на място.', 'Orders can’t be picked up.')]
+        : [
+            say(`Вземане на място: ${in_(pickup.city)}.`, `Pickup: ${in_(pickup.city)}.`),
+            pickup.address
+              ? say(`Адресът СЕ ВИЖДА на сайта: ${in_(pickup.address)}.`, `The address SHOWS on the site: ${in_(pickup.address)}.`)
+              : say('Адресът не се вижда на сайта.', 'The address doesn’t show on the site.'),
+            ...(pickup.hours === 'by appointment'
+              ? [say('Часът се уговаря за всяка поръчка.', 'The time is agreed for each order.')]
+              : (Object.entries(pickup.hours) as [Weekday, readonly { from: string; to: string }[]][])
+                  .filter(([, stretches]) => stretches.length > 0)
+                  .map(([id, stretches]) => `${in_(DAYS[id])}: ${list(stretches.map((hours) => `${hours.from}–${hours.to}`))}`)),
+            pickup.note && in_(pickup.note),
+          ],
+    ),
+    '14': given(all.delivery, (delivery) => {
+      if (delivery === 'none') return [say('НЕ доставяте.', 'You DON’T deliver.')];
+      const zone = delivery.zones.find(({ cents }) => cents !== 'agreed');
+      const fee = !zone || !sum || zone.cents === 'agreed' ? undefined : zone.cents === 'free' || sum.total >= (zone.freeFromCents ?? Infinity) ? 0 : zone.cents;
+      return [
+        in_(delivery.how),
+        ...delivery.zones.map(({ name, cents, freeFromCents }) => {
+          const cost = cents === 'free' ? say('безплатно', 'free') : cents === 'agreed' ? say('цената се уговаря', 'the price is agreed') : money(cents);
+          return `${in_(name)}: ${cost}${freeFromCents === undefined ? '' : say(`, безплатно от ${money(freeFromCents)} нагоре`, `, free from ${money(freeFromCents)} up`)}.`;
+        }),
+        zone &&
+          sum &&
+          fee !== undefined &&
+          `${say('Пример за поръчка', 'Example order')}: ${boxName} ${money(sum.total)} + ${say(`доставка (${in_(zone.name)})`, `delivery (${in_(zone.name)})`)} ${money(fee)} = ${money(sum.total + fee)}${unsure}.`,
+      ];
+    }),
+    '15': given(all.payment, ({ methods, deposit, how }) => [
+      `${say('Плаща се', 'People pay by')}: ${list(methods.map((id) => in_(METHODS[id])))}.`,
+      deposit === 'none'
+        ? say('Без капаро.', 'No deposit.')
+        : 'cents' in deposit
+          ? say(`Капаро ${money(deposit.cents)}.`, `A deposit of ${money(deposit.cents)}.`)
+          : say(`Капаро ${deposit.percent}%`, `A deposit of ${deposit.percent}%`) +
+            (sum ? say(`: за кутия от ${money(sum.total)} това са ${money(Math.round((sum.total * deposit.percent) / 100))}.`, `: for a box of ${money(sum.total)} that is ${money(Math.round((sum.total * deposit.percent) / 100))}.`) : '.'),
+      in_(how),
+    ]),
+    '16': given(all.afterOrdering, ({ cancel, changeDate, complaints }) => [
+      `${say('Отказ', 'Cancelling')}: ${in_(cancel)}`,
+      `${say('Смяна на датата', 'Changing the date')}: ${in_(changeDate)}`,
+      `${say('Оплаквания', 'Complaints')}: ${in_(complaints)}`,
+    ]),
+    '17': given(all.replies, ({ who, howFast, confirmedWhen }) => [
+      `${say('Отговаря', 'Who replies')}: ${in_(who)}`,
+      `${say('Колко бързо', 'How fast')}: ${in_(howFast)}`,
+      `${say('Поръчката е потвърдена', 'The order is confirmed')}: ${in_(confirmedWhen)}`,
+    ]),
+    '18': [
+      ...given(all.contacts, ({ phone, email, instagram, tiktok }) => [
+        `${say('Телефон', 'Phone')}: ${phone}`,
+        `${say('Имейл', 'Email')}: ${email}`,
+        `Instagram: @${instagram}, TikTok: @${tiktok}`,
+      ]),
+      ...given(all.channels, (channels) => [
+        `${say('На този телефон имате', 'That phone is on')}: ${list(channels.map((id) => (id === 'viber' ? 'Viber' : 'WhatsApp')))}.`,
+      ]),
+    ],
+    '19': given(all.company, ({ name, eik, address, vatNumber }) => [
+      `${in_(name)}, ${say('ЕИК', 'EIK')} ${eik}`,
+      `${say('Адрес', 'Address')}: ${in_(address)}`,
+      vatNumber === 'none' ? say('Няма ДДС номер.', 'No VAT number.') : `${say('ДДС номер', 'VAT number')}: ${vatNumber}`,
+    ]),
+    '20': given(all.bfsaRegistration, (number) => [`${say('Номер', 'Number')}: ${number}`]),
+    '21': given(all.dataController, ({ name, messagesKeptFor }) => [
+      `${say('Отговаря', 'Responsible')}: ${in_(name)}`,
+      `${say('Съобщенията се пазят', 'Messages are kept for')}: ${in_(messagesKeptFor)}`,
+    ]),
+    '22': given(all.superHostingAccess, () => [say('Имаме достъп.', 'We have access.')]),
+    '23': given(all.photos, (photos) => [photos === 'none' ? say('Няма да има ваши снимки.', 'There won’t be photos of yours.') : say('Получихме снимките ви.', 'We have your photos.')]),
+    '24': given(all.photoRights, ({ mayPublish, credit }) => [
+      mayPublish ? say('Може да публикуваме снимките.', 'We may publish the photos.') : say('НЕ може да публикуваме снимките.', 'We may NOT publish the photos.'),
+      credit && `${say('До тях пише', 'Next to them it says')}: ${in_(credit)}`,
+    ]),
+    '25': given(all.otherBakes, ({ macarons, celebrationCakes, note }) => [
+      `${say('Макарони', 'Macarons')}: ${macarons ? say('да', 'yes') : say('не', 'no')}. ${say('Торти за празници', 'Celebration cakes')}: ${celebrationCakes ? say('да', 'yes') : say('не', 'no')}.`,
+      note && in_(note),
+    ]),
+    '26': given(all.reviews, (reviews) => [
+      reviews.length === 0 && say('Без отзиви.', 'No reviews.'),
+      ...reviews.map(({ text, name, permission }) => `„${text}“ – ${name} (${say('съгласие', 'permission')}: ${permission})`),
+    ]),
+    '27': given(all.about, (paragraphs) => paragraphs.map(in_)),
+    '28': given(all.googleProfile, (link) => [link === 'none' ? say('Нямате профил.', 'You have no profile.') : link]),
+  };
+
+  const title = (numbers: string) =>
+    numbers
+      .split(', ')
+      .map((n) => questions[Number(n) - 1])
+      .map((question, i) => (i === 0 ? say(question.bg, question.title) : say(question.bg, question.title).toLowerCase()))
+      .join(say(' и ', ' and '));
+  // whole-number keys come first in an object, so '8, 9' needs putting back in its place
+  const answers = Object.entries(parts)
+    .sort(([a], [b]) => parseInt(a) - parseInt(b))
+    .flatMap(([numbers, lines]) => (lines.length > 0 ? [{ title: `${numbers}. ${title(numbers)}`, lines }] : []));
+
+  const open = checkFacts(all, { words: [] }).flatMap(({ number, missing }) => {
+    if (missing.length === 0) return [];
+    const { bg, title: en, fields } = questions[number - 1];
+    const flavours = flavourIds.filter((id) => missing.some((field) => field.includes(id)));
+    const some =
+      flavours.length > 0 && flavours.length < flavourIds.length
+        ? flavours.map(flavour)
+        : fields.length > 1 && missing.length < fields.length
+          ? missing.map((field) => in_(PARTS[field.split(' ')[0]]))
+          : [];
+    return [`${number}. ${say(bg, en)}${some.length > 0 ? ` (${list(some)})` : ''}`];
+  });
+  return { answers, open };
+}
+
+/** The whole message, ready to paste into a chat */
+export function readBackText(all: AllFacts, locale: Locale): string {
+  const { answers, open } = readBack(all, locale);
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  return [
+    say('Така разбрахме отговорите ви. Моля, прочетете всичко и ни пишете „да“ или какво да поправим.', 'This is how we understood your answers. Please read everything and reply "yes", or what to correct.'),
+    ...answers.flatMap((part) => ['', part.title, ...part.lines]),
+    ...(open.length > 0 ? ['', say('Още чакаме отговор за:', 'Still waiting for an answer on:'), ...open] : []),
+    '',
+    say(`Версия ${versionOf(all)}`, `Version ${versionOf(all)}`),
+  ].join('\n');
+}
+
+/** A short code of every answer: it changes with any of them */
+export function versionOf(all: AllFacts): string {
+  const sorted = (_key: string, value: unknown) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value;
+  const { createHash } = process.getBuiltinModule('node:crypto');
+  return createHash('sha256').update(JSON.stringify(all, sorted)).digest('hex').slice(0, 8);
+}
+
+/** The owners' yes to a read-back (docs/client-yes.json) */
+export interface Yes {
+  date: string;
+  version: string;
+}
+
+/** The yes to keep: only one to these very answers */
+export function yesTo(version: string, date: string, all: AllFacts): Yes {
+  const now = versionOf(all);
+  if (version !== now) throw new Error(`The answers are version ${now} now, not ${version}: send the owners a new read-back.`);
+  if (!isDate(date)) throw new Error(`Not a date (2027-01-31): ${date}`);
+  return { date, version };
+}
+
+/** Whether the owners have said yes to the answers as they are now; if not, why not */
+export function yesProblem(yes: Yes | undefined, all: AllFacts): string | undefined {
+  if (!yes) return 'the owners haven’t said yes to a read-back';
+  if (yes.version !== versionOf(all)) return `an answer changed after the owners’ yes of ${yes.date}: send a new read-back`;
+  return undefined;
+}

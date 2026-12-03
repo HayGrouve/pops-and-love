@@ -148,16 +148,18 @@ test.describe('taking photos in', () => {
     await (await picture(1300, 1250)).jpeg().toFile(join(at.drop, 'process-dipped-1.jpg'));
     await (await picture(300, 300)).jpeg().toFile(join(at.drop, 'cut-lemon-1.jpg'));
     writeFileSync(join(at.drop, 'IMG_1.jpg'), 'x');
+    mkdirSync(join(at.drop, 'hero-3.jpg'));
     await (await picture(1300, 1250)).png().toFile(join(at.drop, 'process-dipped-1.png'));
     // the start of a real photo: its size reads fine, its picture doesn't
     const whole = await (await picture(1300, 1250)).jpeg().toBuffer();
     writeFileSync(join(at.drop, 'hero-1.jpg'), (await (await picture(2000, 2000)).jpeg().toBuffer()).subarray(0, 4000));
     writeFileSync(join(at.drop, 'cut-lemon-2.jpg'), whole.subarray(0, whole.length / 2));
-    expect((await takeIn({ ...at, check: true })).failed).toBe(5);
-    expect((await takeIn(at)).failed).toBe(5);
-    expect(at.lines.at(-1)).toContain('1 photo taken in, 5 refused');
+    expect((await takeIn({ ...at, check: true })).failed).toBe(6);
+    expect((await takeIn(at)).failed).toBe(6);
+    expect(at.lines.at(-1)).toContain('1 photo taken in, 6 refused');
     expect(at.saved().map((photo) => [photo.name, photo.webp.map((file) => file.width)])).toEqual([['process-dipped-1', [640, 1080, 1300]]]);
     expect(at.lines.join('\n')).toContain('the same name as process-dipped-1.jpg');
+    expect(at.lines.join('\n')).toContain('✗ hero-3.jpg\n    a folder: put the photos themselves here');
   });
 
   test('see-through parts take the page’s colour, never black or see-through', async () => {

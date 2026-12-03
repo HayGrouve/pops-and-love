@@ -312,7 +312,9 @@ export interface BoxCopy {
   /** "Your box": the order laid out like a receipt (box-text boxOrder), and the message under it */
   order: {
     title: string;
-    /** The box's own price and a discount (lib/prices.ts boxCharges), over the total and in the message; not shown while there are none */
+    /** What the pops cost together, the box's own price and a discount, over the total and in the message; none of them shows while
+        the pops are all there is to pay */
+    pops: string;
     box: string;
     discount: string;
     total: string;

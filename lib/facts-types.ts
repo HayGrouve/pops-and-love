@@ -30,11 +30,11 @@ export const kindsOf = {
   gluten: ['wheat', 'rye', 'barley', 'oats', 'spelt', 'khorasan'],
   nuts: ['almonds', 'hazelnuts', 'walnuts', 'cashews', 'pecans', 'brazils', 'pistachios', 'macadamias'],
 } as const;
-type Group = (typeof allergenGroups)[number];
+export type AllergenGroup = (typeof allergenGroups)[number];
 type WithKind = keyof typeof kindsOf;
 
 /** 'milk', 'gluten:wheat', 'nuts:almonds' */
-export type Allergen = Exclude<Group, WithKind> | { [G in WithKind]: `${G}:${(typeof kindsOf)[G][number]}` }[WithKind];
+export type Allergen = Exclude<AllergenGroup, WithKind> | { [G in WithKind]: `${G}:${(typeof kindsOf)[G][number]}` }[WithKind];
 /** A trace of "nuts" may be all anyone can say */
 export type Trace = Allergen | WithKind;
 
@@ -53,6 +53,8 @@ export interface AllergenSet {
 /** A flavour's allergens in every shape, and what a shape has on top (it can only add, so a slip never hides one) */
 export interface FlavourAllergens extends AllergenSet {
   extraIn: Partial<Record<PopShape, AllergenSet>>;
+  /** For our own check only: why an allergen the ingredients seem to bring isn't there, e.g. { soybeans: 'sunflower lecithin' } */
+  why?: Partial<Record<AllergenGroup, string>>;
 }
 
 export const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -68,8 +70,8 @@ export interface Pickup {
   city: Text;
   /** Leave it out if the owners don't want it on the site */
   address?: Text;
-  /** Opening times per day; a day left out has none */
-  hours: Partial<Record<Weekday, readonly { from: string; to: string }[]>>;
+  /** Opening times per day, a day left out has none; or only when agreed with the customer */
+  hours: Partial<Record<Weekday, readonly { from: string; to: string }[]>> | 'by appointment';
   note?: Text;
 }
 
@@ -109,7 +111,8 @@ export interface Review {
 }
 
 export interface Facts {
-  shapeSizes: Fact<Record<PopShape, { widthCm: number; heightCm: number }>>;
+  /** The coated part, without the stick */
+  shapeSizes: Fact<Record<PopShape, { widthCm: number; heightCm?: number }>>;
   shapesMixInOneBox: Fact<boolean>;
   ingredients: Record<FlavourId, Fact<Text>>;
   allergens: Record<FlavourId, Fact<FlavourAllergens>>;

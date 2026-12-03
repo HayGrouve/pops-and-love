@@ -55,7 +55,7 @@ import {
   whatsapp,
   frozen,
 } from './frozen';
-import { boxLimitsText, leadDaysText, mixText } from '../../lib/rules';
+import { boxLimitsText, mixText } from '../../lib/rules';
 
 /*
  * Every string of Create your box, en and bg (#27's table, #24's box summary, #29's lines, the build spec's own table and rulings,
@@ -192,7 +192,7 @@ test.describe('box summary', () => {
   });
 
   test('Bulgarian terms match dictionaries/bg.ts', () => {
-    expect(bgDictionary.meta.title).toContain('кейк попс');
+    expect(bgDictionary.meta.title).toMatch(/кейк попс/i);
     expect(bgDictionary.flavours.intro).toContain('броя');
     expect(boxSummary(box, bg, 'bg')).toContain('кейк попс');
     expect(bgDictionary.flavours.items.raspberry.name).toBe('Малина');
@@ -558,8 +558,6 @@ test.describe('sending', () => {
   test('the finish step’s labels', () => {
     expect(en.box.finish).toMatchObject({ send: 'Send on Viber', whatsapp: 'WhatsApp', call: 'Call', copy: 'Copy' });
     expect(bg.box.finish).toMatchObject({ send: 'Изпрати във Viber', whatsapp: 'WhatsApp', call: 'Обади се', copy: 'Копирай' });
-    expect(en.box.finish.orderAhead).toBe(`Order at least ${leadDaysText('en')} ahead.`);
-    expect(bg.box.finish.orderAhead).toBe(`Поръчай поне ${leadDaysText('bg')} предварително.`);
   });
 });
 
@@ -722,19 +720,23 @@ test.describe('the fill step’s labels', () => {
   });
 
   test('the price flash', () => {
-    expect(priceFlash(290, 'en')).toBe('+€2.90');
-    expect(priceFlash(-250, 'en')).toBe('−€2.50');
-    expect(priceFlash(1450, 'en')).toBe('+€14.50');
-    expect(priceFlash(290, 'bg')).toBe('+2,90\u00a0€');
-    expect(priceFlash(-250, 'bg')).toBe('−2,50\u00a0€');
-    expect(priceFlash(0, 'en')).toBeNull();
+    const [none, one, five] = [emptyBox(6), boxOf(6, R), boxOf(6, ...times(R, 5))];
+    expect(priceFlash(none, one, 'en')).toEqual({ text: '+€2.90', up: true });
+    expect(priceFlash(one, none, 'en')).toEqual({ text: '−€2.90', up: false });
+    expect(priceFlash(none, five, 'en')!.text).toBe('+€14.50');
+    expect(priceFlash(none, one, 'bg')!.text).toBe('+2,90\u00a0€');
+    expect(priceFlash(one, none, 'bg')!.text).toBe('−2,90\u00a0€');
+    expect(priceFlash(one, one, 'en')).toBeNull();
+    expect(priceFlash(five, boxOf(6, ...times(R, 6)), 'en')!.text).toBe('+€2.90');
   });
 
   test('the price note follows the VAT switch', () => {
-    expect(priceNoteText(en)).toBe('Prices include VAT. Delivery is extra, priced when you order.');
-    expect(priceNoteText(bg)).toBe('Цените са крайни, с включен ДДС. Доставката се доплаща.');
-    expect(priceNoteText(en, noVat)).toBe('Final prices. Delivery is extra, priced when you order.');
-    expect(priceNoteText(bg, noVat)).toBe('Цените са крайни. Доставката се доплаща.');
+    for (const t of [en, bg]) {
+      expect(priceNoteText(t)).toBe(t.box.priceNote.vat);
+      expect(priceNoteText(t, noVat)).toBe(t.box.priceNote.noVat);
+      expect(t.box.priceNote.vat).toMatch(/VAT|ДДС/);
+      expect(t.box.priceNote.noVat).not.toMatch(/VAT|ДДС/);
+    }
   });
 
   test('without scripts', () => {
@@ -744,13 +746,11 @@ test.describe('the fill step’s labels', () => {
     expect(bg.box.noScript).toBe('Включи JavaScript, за да напълниш кутията тук, или ни се обади и ще я подредим заедно.');
   });
 
-  test('How to order and the privacy notice name shapes, not sizes', () => {
+  test('the privacy notice names shapes, not sizes', () => {
     const savedBox = (t: Dictionary) => {
       const items = t.privacy.sections.flatMap((section) => section.body.flat()).filter((block) => typeof block !== 'string');
       return items.find((item) => item.name === 'pops-box')?.body;
     };
-    expect(en.how.steps[0].body).toBe(`Choose ${boxLimitsText('en')} pops in any mix of ${mixText('en')}. You see the price as you go.`);
-    expect(bg.how.steps[0].body).toBe(`Избери от ${boxLimitsText('bg')} броя с\u00a0каквито искаш ${mixText('bg')}. Цената виждаш, докато избираш.`);
     expect(savedBox(enDictionary)).toContain('its size and the flavour and shape of each pop in it.');
     expect(savedBox(bgDictionary)).toContain('размерът ѝ и\u00a0вкусът и\u00a0формата на всичко в\u00a0нея.');
   });

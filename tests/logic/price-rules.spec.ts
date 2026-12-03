@@ -23,6 +23,7 @@ import {
   nextSize,
   popsCents,
   popsIn,
+  priceFlash,
   priceNow,
   restoredLine,
   saveBox,
@@ -49,6 +50,7 @@ const fewer: Rules = {
   },
 };
 const charged = (charges: BoxCharges): Rules => ({ ...frozen, charges });
+const box11 = () => Array.from({ length: 11 }).reduce<Box>((box) => addPop(box, 'lemon', 'cakepop').box, emptyBox(12));
 const lemons = (size: (typeof boxSizes)[number]) => fillRest(emptyBox(size), 'lemon', 'cakepop');
 
 function store(box: Box) {
@@ -71,7 +73,7 @@ test('with the box included and no discounts, a box costs what its pops cost', (
   }
   const box = lemons(12);
   expect(boxOrder(box, getDictionary('en'), 'en')!.charges).toEqual([]);
-  expect(boxSummary(box, getDictionary('en'), 'en')).not.toMatch(/The box|Discount/);
+  expect(boxSummary(box, getDictionary('en'), 'en')).not.toMatch(/The pops|The box|Discount/);
 });
 
 test.describe('a pair that isn’t sold', () => {
@@ -154,6 +156,17 @@ test.describe('the box’s own price and discounts', () => {
     expect(priceNow(lemons(12), charged(charges))).toBe(3000);
   });
 
+  test('the price flash says the new price when they start or stop, not their difference', () => {
+    const eleven = box11();
+    const discount = charged({ box: 0, discounts: [{ from: 12, percent: 10 }] });
+    // 27.50 + 2.50 − 3.00: "−€0.50" for a pop put in would puzzle
+    expect(priceFlash(eleven, lemons(12), 'en', discount)).toEqual({ text: '€27.00', up: false });
+    expect(priceFlash(lemons(12), eleven, 'en', discount)).toEqual({ text: '€27.50', up: true });
+    expect(priceFlash(eleven, lemons(12), 'en', charged({ box: 100, discounts: [] }))).toEqual({ text: '€31.00', up: true });
+    // below the discount's size nothing changes
+    expect(priceFlash(emptyBox(6), lemons(6), 'en', discount)).toEqual({ text: '+€15.00', up: true });
+  });
+
   test('an empty box’s range is what it would cost full', () => {
     expect(cakePopBoxRange(6, charged(charges))).toMatchObject({ min: 1650, max: 1890 });
     expect(cakePopBoxRange(12, charged(charges))).toMatchObject({ min: 3000, max: 3456 });
@@ -165,12 +178,13 @@ test.describe('the box’s own price and discounts', () => {
     const order = boxOrder(box, en, 'en', charged(charges))!;
     expect(order.lines.map((line) => line.price)).toEqual(['€30.00']);
     expect(order.charges).toEqual([
+      { label: 'The pops', price: '€30.00' },
       { label: 'The box', price: '€1.50' },
       { label: 'Discount', price: '−€1.50' },
     ]);
     expect(order.total).toBe('€30.00');
-    expect(boxSummary(box, en, 'en', charged(charges))).toContain('The box: €1.50\nDiscount: −€1.50\nPrice: €30.00, VAT included');
-    expect(boxSummary(box, getDictionary('bg'), 'bg', charged(charges))).toContain('Кутията: 1,50 €\nОтстъпка: −1,50 €');
+    expect(boxSummary(box, en, 'en', charged(charges))).toContain('The pops: €30.00\nThe box: €1.50\nDiscount: −€1.50\nPrice: €30.00, VAT included');
+    expect(boxSummary(box, getDictionary('bg'), 'bg', charged(charges))).toContain('Попсовете: 30,00\u00a0€\nКутията: 1,50 €\nОтстъпка: −1,50 €');
   });
 });
 

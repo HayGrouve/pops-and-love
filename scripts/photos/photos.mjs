@@ -132,7 +132,9 @@ const filesOf = (photo) => [...photo.avif, ...photo.webp].map(({ src }) => src.s
  * the drop folder isn't in the repository, so an empty one doesn't mean "no photos".
  */
 export async function takeIn({ drop, out, manifest, check = false, log = console.log }) {
-  const files = readdirSync(drop).filter((file) => !file.startsWith('.')).sort();
+  const entries = readdirSync(drop, { withFileTypes: true }).filter(({ name }) => !name.startsWith('.'));
+  const folders = new Set(entries.filter((entry) => entry.isDirectory()).map(({ name }) => name));
+  const files = entries.map(({ name }) => name).sort();
   const photos = new Map(readManifest(manifest).map((photo) => [photo.name, photo]));
   const taken = new Map();
   let failed = 0;
@@ -143,6 +145,10 @@ export async function takeIn({ drop, out, manifest, check = false, log = console
       log(`✗ ${file}`);
       for (const error of errors) log(`    ${error}`);
     };
+    if (folders.has(file)) {
+      fail(['a folder: put the photos themselves here']);
+      continue;
+    }
     if (photo.error) {
       fail([photo.error]);
       continue;

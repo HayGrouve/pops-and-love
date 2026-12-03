@@ -253,6 +253,7 @@ export const bg: Dictionary = {
     },
     order: {
       title: 'Твоята поръчка',
+      pops: 'Попсовете',
       box: 'Кутията',
       discount: 'Отстъпка',
       total: 'Общо',

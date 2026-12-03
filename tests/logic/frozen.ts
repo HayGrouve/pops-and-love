@@ -72,6 +72,7 @@ export const popPriceText = bind(text.popPriceText);
 export const tally = bind(text.tally);
 export const tallyParts = bind(text.tallyParts);
 export const stripTally = bind(text.stripTally);
+export const priceFlash = bind(text.priceFlash);
 export const priceNoteText = bind(text.priceNoteText);
 export const popMessage = bind(text.popMessage);
 export const boxFullNote = bind(text.boxFullNote);

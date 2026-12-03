@@ -32,7 +32,6 @@ import {
   isFull,
   mixRest,
   popCounts,
-  priceNow,
   sizeUpAndAdd,
   stepForBox,
   takeOutPop,
@@ -135,13 +134,10 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
-      const delta = priceNow(next.box) - priceNow(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
         // the flash says what a change cost; none from another tab, and none as the box empties (it shows the cake pop range then)
-        const flash =
-          !options.remote && delta !== 0 && !isEmpty(next.box)
-            ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }
-            : null;
+        const price = options.remote || isEmpty(next.box) ? null : priceFlash(options.flashFrom ?? before.box, next.box, locale);
+        const flash = price && { ...price, key: (before.flash?.key ?? 0) + 1 };
         next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
       } else if (next.step !== before.step) next = { ...next, flash: null };
 

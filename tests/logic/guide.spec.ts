@@ -1,0 +1,153 @@
+import { ESLint } from 'eslint';
+import { expect, test } from '@playwright/test';
+import { flavourIds, getDictionary } from '../../dictionaries';
+import { boxOrder, boxPriceParts, boxSummary, emptyBox, fillRest, sizesSold } from './frozen';
+import { known } from '../../lib/fact';
+import { checkFacts, factProblems, factWarnings, questions, siteWords } from '../../lib/facts-check';
+import { readBack, readBackText } from '../../lib/facts-readback';
+import type { AllFacts } from '../../lib/facts-types';
+import { allergensComplete } from '../../lib/facts-use';
+import { photos } from '../../lib/photos';
+import { owner, rulesFrom } from '../../lib/rules';
+import { examples, files, fill, guide, original, root, run, typeErrors, type AnswerFile } from './guide-examples';
+
+/* The guide is followed here as a person would follow it: its examples in lib/rules.ts and lib/facts.ts, and two whole sets of answers. */
+
+/** Both files with every example that isn't an "or" in them, a flavour's one in all six */
+const filled = examples
+  .filter((example) => !example.or)
+  .reduce((texts, example) => ({ ...texts, [example.file]: fill(texts[example.file], example, flavourIds) }), original);
+const answersIn = (texts: Record<AnswerFile, string>) => Object.assign({}, ...files.map((file) => run(texts[file]))) as AllFacts;
+/** The photos that are really there decide one answer */
+const withPhotos = (all: AllFacts): AllFacts => ({ ...all, photos: known(photos.length > 0 ? 'received' : 'none') });
+const ordinary = withPhotos(answersIn(filled));
+const notDone = (all: AllFacts, words = siteWords()) => checkFacts(all, { words }).filter((state) => !state.done || state.warnings.length > 0);
+const euros = (text: string) => text.replace(/ /g, ' ');
+
+test.describe('the guide’s examples', () => {
+  test('every question has one for each of its fields, and every block is one', () => {
+    for (const [i, { fields }] of questions.entries()) {
+      const own = examples.filter((example) => example.question === i + 1);
+      expect([...new Set(own.map(({ field }) => field))].sort(), `${i + 1}`).toEqual([...fields].sort());
+      for (const example of own) expect(files, `${i + 1}`).toContain(example.file);
+    }
+    expect(guide.match(/^```ts$/gm)).toHaveLength(examples.length);
+  });
+
+  for (const [i, example] of examples.entries())
+    test(`${i + 1}: question ${example.question}, ${example.field}`, () => {
+      const text = fill(original[example.file], example);
+      expect(typeErrors(example.file, text)).toEqual([]);
+      // in an otherwise ordinary set of answers it is a good answer to its question
+      const all = { ...answersIn({ ...filled, [example.file]: fill(filled[example.file], example, flavourIds) }) };
+      const own = factProblems(all, { words: [] }).filter(({ question, text }) => question === example.question && !text.includes('pnpm photos'));
+      expect(own).toEqual([]);
+      expect(factWarnings(all)).toEqual([]);
+    });
+
+  test('all of them at once: the types and lint are fine, and nothing is missing or wrong', async () => {
+    const eslint = new ESLint({ cwd: root });
+    for (const file of files) {
+      expect(typeErrors(file, filled[file]), file).toEqual([]);
+      const [{ messages }] = await eslint.lintText(filled[file], { filePath: `${root}/${file}` });
+      expect(messages.map(({ message }) => message), file).toEqual([]);
+    }
+  });
+});
+
+const t = (bg: string, en: string) => ({ bg, en });
+const cents = { cakepop: owner(250), disc: owner(310), cakesicle: owner(380) };
+const all = ['cakepop', 'disc', 'cakesicle'] as const;
+const each = <T>(value: T) => Object.fromEntries(flavourIds.map((id) => [id, value])) as Record<(typeof flavourIds)[number], T>;
+
+/** Not VAT-registered, no Lemon cakesicle, at most 20, the box €1, 10% off from 18, three days ahead, closed on Mondays, pickup by
+    appointment, two delivery zones, traces of nuts */
+const awkward: AllFacts = withPhotos({
+  ...ordinary,
+  prices: { ...each(cents), raspberry: { cakepop: owner(290), disc: owner(350), cakesicle: owner(420) } },
+  pairs: known({ ...each(all), lemon: ['cakepop', 'disc'] }),
+  boxes: known({ smallest: 6, largest: 20 }),
+  charges: known({ box: 100, discounts: [{ from: 18, percent: 10 }] }),
+  vat: known('not registered'),
+  company: known({ name: t('„Сладка роза“ ЕООД', 'Sladka Roza EOOD'), eik: '123456786', address: t('София, ул. „Роза“ 1', '1 Roza Street, Sofia'), vatNumber: 'none' }),
+  leadDays: known(3),
+  closedWeekdays: known(['mon']),
+  allergens: each(known({ contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'] as const, traces: ['nuts'] as const, extraIn: {} })),
+  pickup: known({ city: t('София', 'Sofia'), hours: 'by appointment' }),
+  delivery: known({
+    how: t('С наша кола.', 'By our own car.'),
+    zones: [
+      { id: 'centre', name: t('център', 'the centre'), cents: 500 },
+      { id: 'rest', name: t('останалите квартали', 'the other districts'), cents: 800, freeFromCents: 6000 },
+    ],
+  }),
+});
+
+test.describe('an ordinary set of answers', () => {
+  test('28 of 28, nothing wrong, and a read-back of everything', () => {
+    expect(notDone(ordinary)).toEqual([]);
+    expect(allergensComplete(ordinary)).toBe(true);
+    for (const locale of ['bg', 'en'] as const) {
+      const { answers, open } = readBack(ordinary, locale);
+      expect(open).toEqual([]);
+      expect(answers.flatMap(({ title }) => title.match(/^[\d, ]+/)![0].split(', ').map(Number))).toEqual(questions.map((_, i) => i + 1));
+      expect(readBackText(ordinary, locale)).not.toMatch(/undefined|NaN|null|\[object/);
+    }
+  });
+
+  test('sums: 12 Raspberry cake pops', () => {
+    const box = fillRest(emptyBox(12), 'raspberry', 'cakepop');
+    expect(boxPriceParts(box, rulesFrom(ordinary))).toEqual({ pops: 3000, box: 0, discount: 0, total: 3000 });
+  });
+});
+
+test.describe('an awkward set of answers', () => {
+  // the one thing left to do by hand: the site says the price of delivery is agreed, and these have prices
+  const words = siteWords().filter(({ text }) => !/priced when you order|Доставката се доплаща/.test(text));
+
+  test('28 of 28 and nothing wrong, once the sentence about delivery is rewritten', () => {
+    expect(notDone(awkward, words)).toEqual([]);
+    const still = { at: 'en here', text: 'Delivery is extra, priced when you order.' };
+    expect(notDone(awkward, [...words, still]).map(({ number }) => number)).toEqual([14]);
+  });
+
+  test('sums: 18 Raspberry cake pops, the box, the discount; nothing for a box of 16', () => {
+    const rules = rulesFrom(awkward);
+    expect(sizesSold(rules)).toEqual([6, 8, 10, 12, 14, 16, 18, 20]);
+    // 18 × 2.90 = 52.20, + 1.00, − 5.22
+    expect(boxPriceParts(fillRest(emptyBox(18), 'raspberry', 'cakepop', rules), rules)).toEqual({ pops: 5220, box: 100, discount: 522, total: 4798 });
+    expect(boxPriceParts(fillRest(emptyBox(16), 'raspberry', 'cakepop', rules), rules)).toEqual({ pops: 4640, box: 100, discount: 0, total: 4740 });
+    const bg = getDictionary('bg');
+    const box = fillRest(emptyBox(18), 'raspberry', 'cakepop', rules);
+    expect(boxOrder(box, bg, 'bg', rules)!.charges.map(({ label, price }) => euros(`${label} ${price}`))).toEqual(['Попсовете 52,20 €', 'Кутията 1,00 €', 'Отстъпка −5,22 €']);
+    expect(euros(boxSummary(box, bg, 'bg', rules)!)).toContain('Попсовете: 52,20 €\nКутията: 1,00 €\nОтстъпка: −5,22 €\nЦена: 47,98 €\n');
+  });
+
+  test('the read-back says it as the owners would', () => {
+    const bg = readBackText(awkward, 'bg');
+    for (const line of [
+      'Кейк поп: Малина 2,90 €, Боровинка 2,50 €, Солен карамел 2,50 €, Ягода със сметана 2,50 €, Ванилия 2,50 €, Лимон 2,50 €.',
+      'НЕ правите: Лимон – ескимо.',
+      'Кутии с четен брой, от 6 до 20.',
+      'Кутията се плаща отделно: 1,00 €.',
+      'Отстъпка 10% от 18 броя нагоре, само от цената на попсовете.',
+      'Пример: кутия с 18 кейк попс Малина = 52,20 € + 1,00 € за кутията − 5,22 € отстъпка = 47,98 €.',
+      'НЕ сте регистрирани по ДДС. Цените са крайни и никъде не пише ДДС.',
+      'Малина\n  Съставки: захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, лимонов сок\n  Алергени: глутен (пшеница), яйца, мляко, соя. Може да има следи от: ядки.\n  Еднакво за всички форми.',
+      'Поръчва се поне 3 дни предварително.',
+      'Почивни дни: понеделник.',
+      'Часът се уговаря за всяка поръчка.',
+      'център: 5,00 €.\nостаналите квартали: 8,00 €, безплатно от 60,00 € нагоре.',
+      'Пример за поръчка: кутия с 18 кейк попс Малина 47,98 € + доставка (център) 5,00 € = 52,98 €.',
+      'Капаро 50%: за кутия от 47,98 € това са 23,99 €.',
+    ])
+      expect(bg).toContain(line);
+    const en = readBackText(awkward, 'en');
+    for (const line of [
+      'Example: a box of 18 cake pops (Raspberry) = €52.20 + €1.00 for the box − €5.22 discount = €47.98.',
+      'You DON’T make: Lemon – cakesicle.',
+      'Example order: a box of 18 cake pops (Raspberry) €47.98 + delivery (the centre) €5.00 = €52.98.',
+    ])
+      expect(en).toContain(line);
+  });
+});

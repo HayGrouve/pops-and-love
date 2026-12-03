@@ -1,12 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { getDictionary } from '../../dictionaries';
 import { answer, inForce, known, unconfirmed, unknown, type Fact } from '../../lib/fact';
 import { facts } from '../../lib/facts';
-import { allFacts, checkFacts, factProblems, isEik, LAST_BLOCKER, questions, siteWords } from '../../lib/facts-check';
+import { allFacts, checkFacts, factProblems, factWarnings, isEik, LAST_BLOCKER, questions, siteWords } from '../../lib/facts-check';
 import { loadFacts } from '../../lib/facts-load';
+import { versionOf, yesProblem, yesTo } from '../../lib/facts-readback';
+import { forgotten } from '../../lib/facts-words';
 import { allergenGroups, allergens, type AllFacts, type Company } from '../../lib/facts-types';
 import { allergensComplete, allergensOf, factsInUse } from '../../lib/facts-use';
 import { photos } from '../../lib/photos';
@@ -187,9 +189,10 @@ test.describe('the facts stay on the server', () => {
   };
   for (const dir of ['app', 'components', 'dictionaries', 'lib']) walk(dir);
   /** The files a file's code imports (type imports are gone once it is built) */
+  const pathsIn = (source: string) =>
+    [...source.matchAll(/(?:^|[;\s])(?:(?:import|export)\s(?!type\b)[^;'"]*?from\s*|import\s*\(?\s*)(['"])([^'"]+)\1/gm)].map((match) => match[2]);
   const importsOf = (file: string) =>
-    [...sources.get(file)!.matchAll(/^(?:import|export)\s(?!type\b)[^;]*?from\s+'([^']+)'|\bimport\('([^']+)'\)|^import\s+'([^']+)'/gm)]
-      .map((match) => match[1] ?? match[2] ?? match[3])
+    pathsIn(sources.get(file)!)
       .filter((path) => /^[.@]\.?\//.test(path))
       .map((path) => (path.startsWith('@/') ? path.slice(2) : join(dirname(file), path)))
       .flatMap((base) => [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].filter((path) => sources.has(path)).slice(0, 1));
@@ -199,7 +202,14 @@ test.describe('the facts stay on the server', () => {
     return seen;
   };
   const client = reach([...sources].filter(([, source]) => /^['"]use client['"]/m.test(source)).map(([file]) => file));
-  const private_ = ['lib/facts.ts', 'lib/facts-load.ts', 'lib/facts-use.ts', 'lib/facts-check.ts'];
+  const private_ = ['lib/facts.ts', 'lib/facts-load.ts', 'lib/facts-use.ts', 'lib/facts-check.ts', 'lib/facts-readback.ts', 'lib/facts-words.ts'];
+
+  test('every way to import is seen', () => {
+    const source = `import { a } from './a'; import b from "./b";import './c'\nexport * from "./d"; const e = import("./e");
+      import type { F } from './f'; import { g,
+        h } from './g'; const i = await import('./i');`;
+    expect(pathsIn(source)).toEqual(['./a', './b', './c', './d', './e', './g', './i']);
+  });
 
   test('no file the browser gets reaches them', () => {
     // the walk works: it finds the builder and what it is made from
@@ -257,12 +267,17 @@ test.describe('answers that can’t be right are found', () => {
   test('words: both languages, the right way round', () => {
     expect(wrong(11, { storage: known({ bg: 'В хладилник', en: ' ' }) })).toHaveLength(1);
     expect(wrong(11, { storage: known({ bg: 'In the fridge', en: 'В хладилник' }) })).toHaveLength(1);
+    expect(wrong(11, { storage: known({ bg: 'Keep in the fridge', en: 'Keep in the fridge' }) })[0]).toContain('in English');
+    // a name may be the same in both
+    expect(wrong(14, { delivery: known({ how: t, zones: [{ id: 'a', name: { bg: 'Econt', en: 'Econt' }, cents: 500 }] }) })).toEqual([]);
+    expect(wrong(24, { photoRights: known({ mayPublish: true, credit: { bg: 'Ann Lee', en: 'Ann Lee' } }) })).toEqual([]);
     expect(wrong(8, { ingredients: { ...sample.ingredients, lemon: known({ bg: '', en: '' }) } })).toHaveLength(1);
   });
   test('made-up text', () => {
     const real = (change: Partial<AllFacts>) => factProblems({ ...sample, ...change }).filter((problem) => problem.question === 11);
     expect(real({ storage: known({ bg: 'В хладилник, примерно на 5 градуса', en: 'In the fridge' }) })).toEqual([]);
-    for (const en of ['Sample: in the fridge', 'TODO', '…', 'Lorem ipsum']) expect(real({ storage: known({ bg: 'В хладилник', en }) })).toHaveLength(1);
+    for (const bg of ['ще питам', 'Да се попълни.']) expect(real({ storage: known({ bg, en: 'In the fridge' }) }), bg).toHaveLength(1);
+    for (const en of ['Sample: in the fridge', 'TODO', '…', 'Lorem ipsum', 'Will ask them']) expect(real({ storage: known({ bg: 'В хладилник', en }) })).toHaveLength(1);
     // every question answered with the sample facts' words is caught
     const caught = new Set(factProblems(sample).map((problem) => problem.question));
     for (const question of [8, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 24, 26, 27, 28]) expect([...caught]).toContain(question);
@@ -304,7 +319,7 @@ test.describe('answers that can’t be right are found', () => {
       { from: 6, cents: 1400 },
     ])
       expect(charges({ box: 0, discounts: [discount] }), JSON.stringify(discount)).toHaveLength(1);
-    for (const box of [1.5, -100, 2001]) expect(charges({ box, discounts: [] }).length, `${box}`).toBeGreaterThan(0);
+    for (const box of [1.5, 49, -100, 2001]) expect(charges({ box, discounts: [] }).length, `${box}`).toBeGreaterThan(0);
     expect(charges({ box: { 6: 100 }, discounts: [] })).toHaveLength(9);
   });
   test('VAT and lead time', () => {
@@ -313,7 +328,7 @@ test.describe('answers that can’t be right are found', () => {
   });
   test('contacts and channels', () => {
     const contacts = valueOf(sample.contacts);
-    for (const change of [{ phone: '0888 000 000' }, { phone: '+35988800000' }, { email: 'a.b.bg' }, { instagram: '@a' }, { tiktok: 'https://tiktok.com/@a' }])
+    for (const change of [{ phone: '0888 000 000' }, { phone: '+35988800000' }, { phone: '+359088800000' }, { email: 'a@b' }, { email: 'a b@c.bg' }, { email: 'a.b.bg' }, { instagram: '@a' }, { tiktok: 'https://tiktok.com/@a' }])
       expect(wrong(18, { contacts: known({ ...contacts, ...change }) }), JSON.stringify(change)).toHaveLength(1);
     expect(wrong(18, { channels: known([]) })).toHaveLength(1);
     expect(wrong(18, { channels: known(['viber', 'viber']) })).toHaveLength(1);
@@ -366,8 +381,9 @@ test.describe('answers that can’t be right are found', () => {
     expect(siteWords().length).toBeGreaterThan(300);
   });
   test('sizes the pictures don’t match', () => {
-    const size = { widthCm: 3.8, heightCm: 4 };
-    expect(wrong(4, { shapeSizes: known({ cakepop: size, disc: size, cakesicle: size }) })).toHaveLength(4);
+    const ours = { cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } };
+    expect(wrong(4, { shapeSizes: known(ours) })).toEqual([]);
+    expect(wrong(4, { shapeSizes: known({ ...ours, disc: { widthCm: 7.1 } }) })).toHaveLength(1);
   });
   test('allergens: the law’s words, gluten and nuts with their kind', () => {
     const one = (set: object) => wrong(9, { allergens: { ...sample.allergens, lemon: known({ traces: [], extraIn: {}, ...set } as never) } });
@@ -379,16 +395,51 @@ test.describe('answers that can’t be right are found', () => {
     expect(one({ contains: ['milk'], extraIn: { disc: { contains: ['almonds'], traces: [] } } })).toHaveLength(1);
     expect(one({ contains: ['milk'], extraIn: { ball: { contains: ['eggs'], traces: [] } } })).toHaveLength(1);
   });
+  test('ingredients that bring an allergen the list doesn’t have: to be sure of before launch', () => {
+    const missing = (bg: string, en: string, listed: never[] = []) => forgotten({ bg, en }, listed).map(({ allergen }) => allergen);
+    expect(missing('захар, пшенично брашно', 'sugar, wheat flour')).toEqual(['gluten']);
+    expect(missing('ванилов пандишпан', 'vanilla sponge')).toEqual(['gluten']);
+    expect(missing('яйца', 'eggs')).toEqual(['eggs']);
+    for (const milk of ['масло', 'бита сметана', 'ванилов крем', 'бял шоколад', 'млечен шоколад', 'сухо мляко']) expect(missing(milk, '-'), milk).toEqual(['milk']);
+    for (const milk of ['butter', 'whipped cream', 'white chocolate', 'milk chocolate']) expect(missing('-', milk), milk).toEqual(['milk']);
+    expect(missing('лецитин от соя', 'soya lecithin')).toEqual(['soybeans']);
+    expect(missing('соев лецитин', 'soy lecithin')).toEqual(['soybeans']);
+    expect(missing('бадеми', 'almonds')).toEqual(['nuts:almonds']);
+    expect(missing('лешници, орехи', 'hazelnuts, walnuts')).toEqual(['nuts', 'nuts:hazelnuts', 'nuts:walnuts']);
+    expect(missing('фъстъци', 'peanuts')).toEqual(['peanuts']);
+    expect(missing('какаово масло, слънчогледово масло, кокосов орех, захар, малини', 'cocoa butter, sunflower oil, coconut, sugar, raspberries')).toEqual([]);
+    expect(missing('брашно, бадеми', 'flour, almonds', ['gluten:oats', 'nuts:almonds'] as never[])).toEqual([]);
+
+    const lemon = (more: object) => ({
+      ingredients: { ...sample.ingredients, lemon: known({ bg: 'брашно, соев лецитин, масло', en: 'flour, soya lecithin, butter' }) },
+      allergens: { ...sample.allergens, lemon: known({ contains: ['gluten:wheat', 'milk'], traces: [], extraIn: {}, ...more } as never) },
+    });
+    const [warning, ...rest] = factWarnings(lemon({}));
+    expect(rest).toEqual([]);
+    expect(warning).toMatchObject({ question: 9, text: expect.stringMatching(/^lemon: ".*" is in the ingredients, but soybeans/) });
+    expect(factWarnings(lemon({ why: { soybeans: 'sunflower lecithin' } }))).toEqual([]);
+    expect(factWarnings(lemon({ why: { milk: 'x', soybeans: ' ' } }))).toHaveLength(1);
+    expect(factWarnings(lemon({ extraIn: { disc: { contains: ['soybeans'], traces: [] } } }))).toEqual([]);
+    // a trace isn't enough
+    expect(factWarnings(lemon({ traces: ['soybeans'] }))).toHaveLength(1);
+    expect(checkFacts({ ...sample, ...lemon({}) }, { sample: true })[8]).toMatchObject({ done: true, problems: [], warnings: [warning.text] });
+  });
   test('days, dates and times', () => {
     for (const days of [0, 1.5, 61]) expect(wrong(11, { shelfLifeDays: known(days) })).toHaveLength(1);
     expect(wrong(12, { closedWeekdays: known(['monday' as never]) })).toHaveLength(1);
     expect(wrong(12, { closedDates: known([{ from: '2027-02-30', to: '2027-03-02' }]) })).toHaveLength(1);
     expect(wrong(12, { closedDates: known([{ from: '2027-03-02', to: '2027-03-01' }]) })).toHaveLength(1);
-    const pickup = (hours: never) => wrong(13, { pickup: known({ city: t, hours }) });
+    const pickup = (hours: never) => wrong(13, { closedWeekdays: known([]), pickup: known({ city: t, hours }) });
     expect(pickup({} as never)).toHaveLength(1);
     expect(pickup({ mon: [{ from: '18:00', to: '10:00' }] } as never)).toHaveLength(1);
     expect(pickup({ mon: [{ from: '9', to: '18' }] } as never)).toHaveLength(1);
-    expect(pickup({ mon: [{ from: '09:00', to: '18:00' }] } as never)).toEqual([]);
+    const monday = { mon: [{ from: '09:00', to: '18:00' }] };
+    expect(pickup(monday as never)).toEqual([]);
+    expect(pickup('by appointment' as never)).toEqual([]);
+    expect(pickup('when we like' as never)).toHaveLength(1);
+    const off = { closedWeekdays: known(['mon'] as const) };
+    expect(wrong(13, { ...off, pickup: known({ city: t, hours: monday }) })).toHaveLength(1);
+    expect(wrong(13, { ...off, pickup: known({ city: t, hours: { tue: monday.mon } }) })).toEqual([]);
   });
   test('delivery and payment', () => {
     const zone = { id: 'a', name: t, cents: 500 };
@@ -398,14 +449,17 @@ test.describe('answers that can’t be right are found', () => {
     for (const cents of [0, 5, 99, 4.5, 10001, null]) expect(one({ cents }), `${cents}`).toHaveLength(1);
     for (const cents of [100, 500, 'free', 'agreed']) expect(one({ cents }), `${cents}`).toEqual([]);
     expect(one({ freeFromCents: 5000 })).toEqual([]);
+    expect(one({ freeFromCents: 999 })[0]).toContain('really?');
+    const noPrices = Object.fromEntries(Object.entries(sample.prices).map(([id]) => [id, { cakepop: owner(NaN), disc: owner(NaN), cakesicle: owner(NaN) }]));
+    for (const text of wrong(14, { prices: noPrices as never, delivery: known({ how: t, zones: [{ ...zone, freeFromCents: 5000 }] }) })) expect(text).not.toContain('NaN');
     for (const freeFromCents of [50, 50.5, 99999]) expect(one({ freeFromCents }), `${freeFromCents}`).toHaveLength(1);
     expect(one({ cents: 'agreed', freeFromCents: 5000 })).toHaveLength(1);
     expect(wrong(14, { delivery: known('none'), pickup: known('none') })).toHaveLength(1);
     expect(wrong(14, { delivery: known('none') })).toEqual([]);
     const payment = valueOf(sample.payment);
     expect(wrong(15, { payment: known({ ...payment, methods: [] }) })).toHaveLength(1);
-    for (const deposit of [{ percent: 0 }, { percent: 0.5 }, { percent: 101 }, { cents: 10 }, { cents: 10.5 }])
-      expect(wrong(15, { payment: known({ ...payment, deposit }) }), JSON.stringify(deposit)).toHaveLength(1);
+    for (const deposit of [{ percent: 0 }, { percent: 0.5 }, { percent: 101 }, { cents: 10 }, { cents: 10.5 }, { cents: 10000 }, {}, undefined])
+      expect(wrong(15, { payment: known({ ...payment, deposit: deposit as never }) }), JSON.stringify(deposit)).toHaveLength(1);
     expect(wrong(15, { payment: known({ ...payment, deposit: 'none' }) })).toEqual([]);
   });
   test('the company: the EIK’s check digit, and the VAT number agreeing with question 7', () => {
@@ -425,7 +479,7 @@ test.describe('answers that can’t be right are found', () => {
     const review = valueOf(sample.reviews)[0];
     expect(wrong(26, { reviews: known([{ ...review, permission: '' }]) })).toHaveLength(1);
     const profile = (link: string) => factProblems({ ...sample, googleProfile: known(link) }).filter((problem) => problem.question === 28);
-    for (const link of ['maps', 'http://maps.google.com/x', 'https://facebook.com/google.com/x']) expect(profile(link), link).toHaveLength(1);
+    for (const link of ['maps', 'http://maps.google.com/x', 'https://facebook.com/google.com/x', 'https://google.evil.com/maps', 'https://notgoogle.com/x', 'https://evil.com.goo.gl/x']) expect(profile(link), link).toHaveLength(1);
     for (const link of ['none', 'https://maps.app.goo.gl/abc', 'https://www.google.com/maps/place/x', 'https://g.page/x']) expect(profile(link), link).toEqual([]);
     const received = factProblems({ ...sample, photos: known('received') }).filter((problem) => problem.question === 23);
     expect(received).toHaveLength(photos.length === 0 ? 1 : 0);
@@ -442,12 +496,13 @@ test.describe('pnpm facts', () => {
     return { code: result.status, out: result.stdout, err: result.stderr };
   };
   const open = checkFacts().filter((state) => state.blocker && !state.done).length;
+  const said = existsSync(join(root, 'docs/client-yes.json'));
 
   test('lists every question and ends well; with --launch it fails while a blocker is open', () => {
     const list = run();
     expect(list.code, list.err).toBe(0);
     questions.forEach(({ title }, i) => expect(list.out).toMatch(new RegExp(`^ ?${i + 1}  (done   |missing|PROBLEM)  .*${title}$`, 'm')));
-    expect(run(['--launch']).code).toBe(open > 0 ? 1 : 0);
+    if (open > 0 || !said) expect(run(['--launch']).code).toBe(1);
   });
 
   test('a launch is checked against the owners’ answers, never the sample ones', () => {
@@ -455,7 +510,38 @@ test.describe('pnpm facts', () => {
     expect(sampled.out).toContain('made-up sample facts');
     expect(run(['--launch'], { FACTS: 'sample' }).out).toBe(run(['--launch']).out);
     expect(run([], { FACTS: 'sample', VERCEL_ENV: 'production' }).code).toBe(1);
-    expect(run(['--lunch'])).toMatchObject({ code: 1, out: '' });
+    for (const args of [['--lunch'], ['--launch', '--en'], ['--yes'], ['--readback', 'bg'], ['--en']]) expect(run(args), `${args}`).toMatchObject({ code: 1, out: '' });
+  });
+});
+
+test.describe('the owners’ yes', () => {
+  test('is to these very answers: any later change needs a new one', () => {
+    const yes = yesTo(versionOf(sample), '2027-01-31', sample);
+    expect(yes).toEqual({ date: '2027-01-31', version: versionOf(sample) });
+    expect(yesProblem(yes, sample)).toBeUndefined();
+    expect(yesProblem(undefined, sample)).toContain('haven’t said yes');
+    const changes: Partial<AllFacts>[] = [
+      { leadDays: known(4) },
+      { leadDays: unconfirmed(5) },
+      { prices: { ...sample.prices, lemon: { ...sample.prices.lemon, cakepop: owner(251) } } },
+      { allergens: { ...sample.allergens, lemon: known({ ...valueOf(sample.allergens.lemon), traces: [] }) } },
+    ];
+    for (const change of changes) expect(yesProblem(yes, { ...sample, ...change }), JSON.stringify(change)).toContain('changed after');
+    // the order the fields are written in is not an answer
+    expect(versionOf(Object.fromEntries(Object.entries(sample).reverse()) as unknown as AllFacts)).toBe(versionOf(sample));
+  });
+
+  test('is written down only with the read-back’s version and a date', () => {
+    expect(() => yesTo('00000000', '2027-01-31', sample)).toThrow('send the owners a new read-back');
+    for (const date of ['31.01.2027', '2027-02-30', 'today', '2027-13-01']) expect(() => yesTo(versionOf(sample), date, sample), date).toThrow('Not a date');
+  });
+
+  test('pnpm facts --readback prints the sample answers; --yes with another version writes nothing', () => {
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, ['scripts/facts.mjs', ...args], { cwd: root, encoding: 'utf8', env: { PATH: process.env.PATH, NODE_ENV: 'test', FACTS: 'sample' } });
+    expect(run('--readback').stdout).toContain('Адресът СЕ ВИЖДА на сайта: Примерно: ул. „Примерна“ 1.');
+    expect(run('--readback', '--en').stdout).toContain('The address SHOWS on the site: Sample: Sample Street 1.');
+    expect(run('--yes', 'nothing!', '2027-01-31').status).toBe(1);
   });
 });
 

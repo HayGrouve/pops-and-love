@@ -8,6 +8,7 @@ import {
   nextSize,
   popCount,
   popCounts,
+  popsCents,
   popsIn,
   priceNow,
   type Box,
@@ -203,9 +204,15 @@ export function fillLastLabel(box: Box, shape: PopShape, t: BoxWords): string {
     : fill(t.box.shortcuts.fillLast, { n: free, shape: shapeWord(shape, free, t) });
 }
 
-/** The price flash: "+€2.90", "−€2.50", one per change (e.g. "+€14.50" for a shortcut). None for no change. */
-export function priceFlash(cents: number, locale: Locale): string | null {
-  return cents === 0 ? null : formatPriceChange(cents, locale);
+/** The price flash: "+€2.90", "−€2.50", one per change (e.g. "+€14.50" for a shortcut). None for no change. When the box's own price
+    or a discount starts or stops with the change, its difference would puzzle ("−€0.96" for a pop put in), so it says the new price. */
+export function priceFlash(before: Box, after: Box, locale: Locale, r: Rules = rules): { text: string; up: boolean } | null {
+  const now = priceNow(after, r);
+  const change = now - priceNow(before, r);
+  if (change === 0) return null;
+  const charged = (box: Box) => priceNow(box, r) !== popsCents(box, r);
+  const text = charged(before) || charged(after) ? formatPrice(now, locale) : formatPriceChange(change, locale);
+  return { text, up: change > 0 };
 }
 
 /** The price note, the line beside the price */
@@ -415,9 +422,11 @@ export function boxSummary(
   ].join('\n');
 }
 
-/** The box itself and any discount as their own lines, so the flavours' sums and the total always add up; none while there are none */
+/** The pops together, the box itself and any discount, so the lines add up to the total; none while the pops are all there is to pay */
 function chargeLines(sum: BoxSum, t: BoxWords, locale: Locale): { label: string; price: string }[] {
+  if (sum.box === 0 && sum.discount === 0) return [];
   return [
+    { label: t.box.order.pops, price: formatPrice(sum.pops, locale) },
     ...(sum.box > 0 ? [{ label: t.box.order.box, price: formatPrice(sum.box, locale) }] : []),
     ...(sum.discount > 0 ? [{ label: t.box.order.discount, price: formatPriceChange(-sum.discount, locale) }] : []),
   ];

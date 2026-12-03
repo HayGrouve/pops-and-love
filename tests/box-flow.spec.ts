@@ -42,7 +42,7 @@ import {
   toGoLabel,
 } from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
-import { flavoursSold, formatPrice, popPrice, shapesOnSale, shapesSold } from '../lib/prices';
+import { flavoursSold, formatPrice, shapesOnSale, shapesSold } from '../lib/prices';
 import { ORDER_CHANNELS, telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
 import {
   add,
@@ -369,7 +369,7 @@ test.describe('filling', () => {
     let box = boxOf(12, 'raspberry');
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     const flash = section(page).locator('.box__stage .box__flash');
-    await expect(flash).toHaveText(priceFlash(popPrice('raspberry', 'cakepop').cents, 'en')!);
+    await expect(flash).toHaveText(priceFlash(emptyBox(12), box, 'en')!.text);
     await expect(flash).toHaveAttribute('aria-hidden', 'true');
 
     // opening Lemon closes Raspberry, which now says what of it is in the box
@@ -390,7 +390,7 @@ test.describe('filling', () => {
     await plus(page, 'en', 'lemon', 'cakesicle').click();
     box = boxOf(12, 'raspberry', cakesicle('lemon'));
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
-    await expect(flash).toHaveText(priceFlash(popPrice('lemon', big).cents, 'en')!);
+    await expect(flash).toHaveText(priceFlash(boxOf(12, 'raspberry'), box, 'en')!.text);
     await add(page, 'en', disc('lemon'), disc('lemon'), 'vanilla');
     box = boxOf(12, 'raspberry', cakesicle('lemon'), disc('lemon'), disc('lemon'), 'vanilla');
     expect(await drawnPops(page)).toEqual(popsOf(box));
@@ -403,8 +403,9 @@ test.describe('filling', () => {
       String(popCounts(box).lemon[middle]),
     );
     await minus(page, 'en', 'lemon', middle).click();
+    const before = box;
     box = takeOutPop(box, 'lemon', middle);
-    await expect(flash).toHaveText(priceFlash(-popPrice('lemon', middle).cents, 'en')!);
+    await expect(flash).toHaveText(priceFlash(before, box, 'en')!.text);
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="3"]')).toHaveCount(0);
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(box, t));
@@ -428,7 +429,8 @@ test.describe('filling', () => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry');
     await fillWith(page, 'en', 'vanilla');
-    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(boxPrice(filledWith(boxOf(SMALLEST_BOX, 'raspberry'), 'vanilla'))! - popPrice('raspberry', 'cakepop').cents, 'en')!);
+    const one = boxOf(SMALLEST_BOX, 'raspberry');
+    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(one, filledWith(one, 'vanilla'), 'en')!.text);
   });
 });
 

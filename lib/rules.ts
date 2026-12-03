@@ -1,10 +1,13 @@
 import type { FlavourId } from '@/dictionaries';
-import { inForce, unconfirmed, type ShownFact } from './fact';
+import { inForce, known, unconfirmed, type ShownFact } from './fact';
 import type { PopShape } from './pop-shape';
 import type { OrderChannelId } from './site';
 
 /* What the site works with: prices, boxes, days, contacts. Each is written here and nowhere else, together with whether the owners
    have confirmed it. The browser gets this file, so nothing private goes in it. It imports only types and lib/fact.ts. */
+
+// for the answers: the imports stay whatever is known
+export { known, unconfirmed };
 
 export interface PopPrice {
   cents: number;
@@ -57,11 +60,11 @@ export const asked = (cents: number): PopPrice => ({ cents, placeholder: false, 
 /** A stand-in until the owners give the price */
 export const sample = (cents: number): PopPrice => ({ cents, placeholder: true });
 
-const everyShape = ['cakepop', 'disc', 'cakesicle'] as const;
+export const everyShape = ['cakepop', 'disc', 'cakesicle'] as const;
 
 /**
  * To put in an answer: change the value if it is different, and unconfirmed(…) to known(…). For prices, asked(…) and sample(…)
- * become owner(…). Money is whole cents. The guide is docs/client-answers.md; then run `pnpm facts`.
+ * become owner(…). Money is whole cents. docs/client-answers.md has an example of every answer; then run `pnpm facts`.
  */
 export const siteFacts: SiteFacts = {
   // 1, 2. Cake pop prices, then disc and cakesicle prices
@@ -74,7 +77,7 @@ export const siteFacts: SiteFacts = {
     lemon: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
   },
 
-  // 3. The shapes each flavour is made in. One that isn't made all year: e.g. lemon: ['cakepop', 'disc']. Its price is then unused.
+  // 3. The shapes each flavour is made in. The price of one that isn't is unused.
   pairs: unconfirmed({
     raspberry: everyShape,
     blueberry: everyShape,
@@ -87,7 +90,7 @@ export const siteFacts: SiteFacts = {
   // 5. The smallest and the biggest box
   boxes: unconfirmed({ smallest: 6, largest: 24 }),
 
-  // 6. The box's own price (0: included) and discounts, e.g. { box: 150, discounts: [{ from: 12, percent: 5 }] }
+  // 6. The box's own price (0: included) and discounts
   charges: unconfirmed({ box: 0, discounts: [] }),
 
   // 7. 'included': VAT-registered, and the prices include VAT. 'not registered': no VAT is named anywhere.
