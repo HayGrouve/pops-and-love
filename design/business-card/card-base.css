@@ -4,7 +4,7 @@
    anything meant to bleed (backgrounds, photos) runs past it into the 3 mm. Safe zone: 4 mm inside the trim. */
 
 :root{
-  --bg:#1F0D17;          /* black cherry: the website's page */
+  --bg:#3B192C;          /* black cherry, a step lighter than the website's page (#1F0D17): that one printed almost black */
   --surface:#2A1420;
   --text:#F4E6DF;        /* cream */
   --muted:#BBA8B0;
