@@ -6,7 +6,7 @@ import { hiddenSpecs, sampleSpecs } from '../../playwright.config';
  * absolute path, so a pattern without a leading separator would also catch a longer name ending the same way.
  */
 const root = '/home/ci/pops-and-love/tests';
-const hidden = ['smoke.spec.ts', 'a11y.spec.ts', 'box-flag-off.spec.ts'];
+const hidden = ['smoke-page.spec.ts', 'smoke-craft-pin.spec.ts', 'a11y.spec.ts', 'box-flag-off.spec.ts'];
 const sample = ['box-page.spec.ts', 'box-flow.spec.ts', 'box-a11y.spec.ts', 'box-motion.spec.ts', 'box-storage.spec.ts'];
 
 test('each browser spec runs against exactly one build: today’s specs on hidden, the section’s on sample', () => {

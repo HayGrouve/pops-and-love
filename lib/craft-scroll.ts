@@ -49,7 +49,7 @@ export function pinnedRange(
   { rest, inside, place, stretch }: { rest: number; inside: number; place: number; stretch: number },
 ): CraftRange & { pinned: number } {
   const pinned = rest - (place - inside);
-  const to = pinned + craftPin.done * stretch - 1; // a pixel early: a link must land on 1
+  const to = pinned + craftPin.done * stretch - 1; // a pixel early
   return { pinned, to, from: Math.min(rest + inside - start(s), to - SHORTEST_IN_SCREENS * s.screen) };
 }
 
