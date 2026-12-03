@@ -6,13 +6,10 @@
       "@id": "http://localhost:3000/#bakery",
       "name": "Pops and Love",
       "url": "http://localhost:3000",
-      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии от 6 до 24 броя и поръчай по телефона.",
-      "email": "popsandlove@gmail.com",
-      "telephone": "+359878837052",
-      "sameAs": [
-        "https://www.instagram.com/popsandlovee/",
-        "https://www.tiktok.com/@popsandlovee"
-      ],
+      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от SIZES броя и виж цената, докато избираш.",
+      "email": "EMAIL",
+      "telephone": "PHONE",
+      "sameAs": [],
       "image": "http://localhost:3000/img/pop-11-hero-smooth-1200.webp",
       "logo": "http://localhost:3000/icons/icon-512.png",
       "areaServed": {
@@ -32,7 +29,7 @@
         "hasMenuSection": {
           "@type": "MenuSection",
           "name": "Нашите вкусове",
-          "description": "Комбинирай ги, както пожелаеш – в кутии от 6 до 24 броя.",
+          "description": "Комбинирай ги, както пожелаеш – в кутии от SIZES броя.",
           "hasMenuItem": [
             {
               "@type": "MenuItem",
@@ -98,7 +95,7 @@
       "@id": "http://localhost:3000/bg#webpage",
       "url": "http://localhost:3000/bg",
       "name": "Pops and Love | Ръчно правени кейк попс по поръчка в България",
-      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии от 6 до 24 броя и поръчай по телефона.",
+      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от SIZES броя и виж цената, докато избираш.",
       "inLanguage": "bg",
       "isPartOf": {
         "@id": "http://localhost:3000/#website"

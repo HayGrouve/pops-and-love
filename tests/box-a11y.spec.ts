@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { flavourIds } from '../dictionaries';
-import { changeSize, emptyBox, mixRest, popCounts, sizeUpAndAdd } from '../lib/box';
+import { changeSize, emptyBox, LARGEST_BOX, mixRest, popCounts, sizeUpAndAdd } from '../lib/box';
 import {
   addLabel,
   boxFullMessage,
@@ -22,6 +22,7 @@ import {
   takeOutLabel,
   undoMessage,
 } from '../lib/box-text';
+import { shapesSold } from '../lib/prices';
 import type { Locale } from '../lib/i18n';
 import { popShapes } from '../lib/pop-shape';
 import {
@@ -43,6 +44,7 @@ import {
   section,
   seeYourBox,
   setSize,
+  shapesTest,
   slider,
   stepButton,
   toDone,
@@ -50,7 +52,7 @@ import {
 } from './box-helpers';
 
 /*
- * Create your box, accessibility (#27), on the sample build (issue #31, box-a11y.spec.ts). axe and the strings run in desktop
+ * Create your box, accessibility. axe and the strings run in desktop
  * Chromium and on the phone; keyboard and focus (@focus) in desktop Chromium, Firefox and WebKit, where focus behaviour differs.
  * Under reduced motion, like a11y.spec.ts. Strings come from the dictionaries through lib/box-text.
  */
@@ -124,7 +126,7 @@ test.describe('axe', () => {
   });
 
   for (const path of ['/en', '/bg', '/en/privacy', '/bg/privacy']) {
-    test(`the whole flag-on page ${path}`, async ({ page }) => {
+    test(`the whole page ${path}`, async ({ page }) => {
       await page.goto(path);
       if (!path.includes('privacy')) await expect(page.locator('.pops.live')).toHaveCount(1);
       expect(await axe(page)).toEqual([]);
@@ -166,7 +168,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
       await plus(page, locale, 'lemon', 'disc').click({ force: true });
       await expect(live(page)).toHaveText(boxFullMessage(full, t));
       await section(page).locator('.box__note--full button').click();
-      const after = sizeUpAndAdd(full, 'lemon', 'disc')!;
+      const after = sizeUpAndAdd(full, 'lemon', disc('lemon').shape)!;
       await expect(live(page)).toHaveText(sizeUpMessage(after, disc('lemon'), t, locale));
 
       const mixed = mixRest(after, 'cakepop');
@@ -220,7 +222,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
     await page.evaluate((label) => {
       const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
       for (let i = 0; i < 5; i++) button.click();
-    }, addLabel('caramel', 'disc', t));
+    }, addLabel('caramel', disc('caramel').shape, t));
     const box = boxOf(12, ...Array(5).fill(disc('caramel')));
     await expect(live(page)).toHaveText(popMessage(box, disc('caramel'), t, 'en'));
     expect(await said()).toEqual([popMessage(box, disc('caramel'), t, 'en')]);
@@ -239,7 +241,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
 
 /* -- Semantics -- */
 test.describe('semantics', { tag: '@desktop' }, () => {
-  test('the box size slider: a native range named by its label, 6 to 24 in steps of 2, its value in words', async ({ page }) => {
+  test('the box size slider: a native range named by its label, from the smallest box to the biggest in steps of 2, its value in words', async ({ page }) => {
     for (const locale of ['en', 'bg'] as Locale[]) {
       const t = words(locale);
       await openBox(page, locale);
@@ -247,7 +249,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
       await expect(range).toHaveCount(1);
       await expect(range).toHaveAttribute('type', 'range');
       await expect(range).toHaveAttribute('min', '6');
-      await expect(range).toHaveAttribute('max', '24');
+      await expect(range).toHaveAttribute('max', String(LARGEST_BOX));
       await expect(range).toHaveAttribute('step', '2');
       await expect(range).toHaveAttribute('aria-valuetext', sizeName(6, t));
       // the large value beside the label is the same words, hidden: the slider says them
@@ -464,17 +466,17 @@ test.describe('phone, 360×740', { tag: '@phone' }, () => {
 test.describe('forced colours', { tag: '@desktop' }, () => {
   test.use({ forcedColors: 'active' });
 
-  test('the chosen pop shape is filled, not ringed, so the focus ring stays the only ring; the slider keeps an outline on focus', async ({
+  shapesTest('the chosen pop shape is filled, not ringed, so the focus ring stays the only ring; the slider keeps an outline on focus', async ({
     page,
   }) => {
     await openBox(page, 'en');
     await openTools(page);
     const cakePop = section(page).locator('.box__seg input[value="cakepop"]');
     await cakePop.focus();
-    await page.keyboard.press('ArrowRight'); // moves the choice (and focus) to the disc
-    const disc = section(page).locator('.box__seg input[value="disc"]');
-    await expect(disc).toBeChecked();
-    const style = await disc.evaluate((input) => {
+    await page.keyboard.press('ArrowRight'); // moves the choice (and focus) to the next shape
+    const next = section(page).locator('.box__seg input').nth(1);
+    await expect(next).toBeChecked();
+    const style = await next.evaluate((input) => {
       const span = getComputedStyle(input.nextElementSibling!);
       return { outline: span.outlineStyle, outlineWidth: span.outlineWidth, background: span.backgroundColor, adjust: span.forcedColorAdjust };
     });
@@ -585,19 +587,15 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await openBox(page, 'en');
     await slider(page).focus();
     const names: string[] = [];
-    for (let i = 0; i < 9; i++) {
+    const sold = shapesSold('raspberry');
+    for (let i = 0; i < 2 * sold.length + 3; i++) {
       await page.keyboard.press('Tab');
       // a flavour's name is its hidden text; − and + are named by aria-label
       names.push(await page.evaluate(() => document.activeElement?.querySelector('.sr-only')?.textContent ?? document.activeElement?.getAttribute('aria-label') ?? ''));
     }
     expect(names).toEqual([
       'Raspberry',
-      takeOutLabel('raspberry', 'cakepop', t),
-      addLabel('raspberry', 'cakepop', t),
-      takeOutLabel('raspberry', 'disc', t),
-      addLabel('raspberry', 'disc', t),
-      takeOutLabel('raspberry', 'cakesicle', t),
-      addLabel('raspberry', 'cakesicle', t),
+      ...sold.flatMap((shape) => [takeOutLabel('raspberry', shape, t), addLabel('raspberry', shape, t)]),
       'Blueberry',
       'Salted caramel',
     ]);

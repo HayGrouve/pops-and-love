@@ -1,10 +1,11 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
 import { addPop, emptyBox, fillRest, type Box, type BoxSize, type Pop } from '../lib/box';
 import { addLabel, takeOutLabel } from '../lib/box-text';
 import { SAVED_BOX_KEY, saveBox } from '../lib/box-storage';
 import type { Locale } from '../lib/i18n';
 import type { PopShape } from '../lib/pop-shape';
+import { isSold, shapesOnSale, shapesSold } from '../lib/prices';
 
 /*
  * Shared by the Create your box browser specs (box-flow, box-a11y, box-motion, box-storage, box-page). Every visible or spoken string
@@ -64,15 +65,22 @@ export async function openFlavour(page: Page, flavour: FlavourId) {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** The shape a test wants, or the biggest one the flavour is made in: the owners may stop making some (lib/rules.ts) */
+export const shapeOf = (flavour: FlavourId, wanted: PopShape): PopShape =>
+  isSold(flavour, wanted) ? wanted : shapesSold(flavour).at(-1)!;
+
+/** For what there is only with more than one shape, such as the shape choice on the tools */
+export const shapesTest = shapesOnSale().length > 1 ? test : test.skip;
+
 export const plus = (page: Page, locale: Locale, flavour: FlavourId, shape: PopShape = 'cakepop') =>
-  section(page).getByRole('button', { name: addLabel(flavour, shape, words(locale)), exact: true });
+  section(page).getByRole('button', { name: addLabel(flavour, shapeOf(flavour, shape), words(locale)), exact: true });
 export const minus = (page: Page, locale: Locale, flavour: FlavourId, shape: PopShape = 'cakepop') =>
-  section(page).getByRole('button', { name: takeOutLabel(flavour, shape, words(locale)), exact: true });
+  section(page).getByRole('button', { name: takeOutLabel(flavour, shapeOf(flavour, shape), words(locale)), exact: true });
 
 type PopLike = FlavourId | Pop;
 const asPop = (pop: PopLike): Pop => (typeof pop === 'string' ? { flavour: pop, shape: 'cakepop' } : pop);
-export const disc = (flavour: FlavourId): Pop => ({ flavour, shape: 'disc' });
-export const cakesicle = (flavour: FlavourId): Pop => ({ flavour, shape: 'cakesicle' });
+export const disc = (flavour: FlavourId): Pop => ({ flavour, shape: shapeOf(flavour, 'disc') });
+export const cakesicle = (flavour: FlavourId): Pop => ({ flavour, shape: shapeOf(flavour, 'cakesicle') });
 
 /** + for each pop, opening its flavour first */
 export async function add(page: Page, locale: Locale, ...pops: PopLike[]) {
@@ -106,7 +114,7 @@ export function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
 }
 export const filledWith = (box: Box, flavour: FlavourId, shape: PopShape = 'cakepop') => fillRest(box, flavour, shape);
 
-/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all cake pops (€2.90 × 2 + €2.50 × 10 = €30.80) */
+/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all cake pops */
 export async function toDone(page: Page, locale: Locale) {
   await setSize(page, 12);
   await add(page, locale, 'raspberry', 'raspberry');

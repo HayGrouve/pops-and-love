@@ -2,8 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 /* axe-core on every page, after PageEffects has run (it unhides the pops' buttons and labels the bubbles), against WCAG 2.2 A/AA
-   and axe's best practices. Engine-independent, so it runs in Chromium on desktop and on the phone. */
-test.skip(({ browserName }) => browserName !== 'chromium');
+   and axe's best practices. Engine-independent, so it runs in Chromium on desktop and on the phone (playwright.config.ts). */
 /* Reduced motion: no entrance animation or scroll reveal is half-way through its fade when axe measures contrast (the colours are
    the same either way); the motion itself is covered by the smoke tests. */
 test.use({ reducedMotion: 'reduce' });

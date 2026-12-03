@@ -74,10 +74,6 @@ _Avoid_: disabled, out of stock
 Something only the owners can say (an allergen, an address, a day off), kept in lib/facts.ts: known once they have said it, unknown until then. An unknown one is never shown as if it were true.
 _Avoid_: setting, config, placeholder
 
-**Prices confirmed**:
-The state once the owner has given the real cake pop prices (2026-11-26); until then prices are not public.
-_Avoid_: prices live, launch
-
 ### Notes while filling
 
 **Undo note**:

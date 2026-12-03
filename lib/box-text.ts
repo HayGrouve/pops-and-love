@@ -16,6 +16,7 @@ import {
   type PopCounts,
   type Step,
 } from '@/lib/box';
+import type { RestoredBox } from '@/lib/box-storage';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
 import {
@@ -24,11 +25,9 @@ import {
   formatPriceChange,
   formatPriceRange,
   popPrice,
-  prices,
-  type BoxCharges,
   type BoxSum,
-  type PriceMode,
 } from '@/lib/prices';
+import { rules, type Rules } from '@/lib/rules';
 import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
 /**
@@ -83,8 +82,8 @@ function flavourParts(box: Box, t: BoxWords, template: string, flavourText = (id
 }
 
 /** A price in a message, with " (includes sample prices)" when it includes a stand-in */
-function spokenPrice(box: Box, locale: Locale, t: BoxWords): string {
-  return formatPrice(priceNow(box), locale) + (hasSamplePrice(box) ? t.box.live.sampleSuffix : '');
+function spokenPrice(box: Box, locale: Locale, t: BoxWords, r: Rules = rules): string {
+  return formatPrice(priceNow(box, r), locale) + (hasSamplePrice(box, r) ? t.box.live.sampleSuffix : '');
 }
 
 /* -- The box size -- */
@@ -97,8 +96,8 @@ export function sizeName(size: BoxSize, t: BoxWords): string {
 /* -- The flavours and their pop shapes -- */
 
 /** A pop shape's price beside its stepper, and whether it is a stand-in (the "sample price" marker goes beside it) */
-export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale): { price: string; sample: boolean } {
-  const price = popPrice(flavour, shape);
+export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale, r: Rules = rules): { price: string; sample: boolean } {
+  const price = popPrice(flavour, shape, r);
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
@@ -141,8 +140,8 @@ export function boxLabel(box: Box, t: BoxWords): string {
 }
 
 /** The visible tally: "€30.00–34.80 with cake pops" while empty (the slider above names the size), "8 of 12 · €21.20 so far", "12 of 12 · €31.60 box price" */
-export function tally(box: Box, t: BoxWords, locale: Locale): string {
-  const { before, price, after } = tallyParts(box, t, locale);
+export function tally(box: Box, t: BoxWords, locale: Locale, r: Rules = rules): string {
+  const { before, price, after } = tallyParts(box, t, locale, r);
   return before + price + after;
 }
 
@@ -153,19 +152,19 @@ const MONEY = '\u0000';
  * The tally in parts, so the page can set the money in the display face: the words before it, the money, the words after; and
  * whether the money includes a stand-in price (the page puts the "includes sample prices" marker after it)
  */
-export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: string; price: string; after: string; sample: boolean } {
+export function tallyParts(box: Box, t: BoxWords, locale: Locale, r: Rules = rules): { before: string; price: string; after: string; sample: boolean } {
   let text: string;
   let price: string;
   let sample: boolean;
   if (isEmpty(box)) {
     // the cake pop range, named by the cake pop's word (#53: the shape Fill and Mix start on)
-    const range = cakePopBoxRange(box.size);
+    const range = cakePopBoxRange(box.size, r);
     price = formatPriceRange(range.min, range.max, locale);
     sample = range.placeholder;
     text = fill(t.box.inShape, { price: MONEY, shape: shapeWord('cakepop', 2, t) });
   } else {
-    price = formatPrice(priceNow(box), locale);
-    sample = hasSamplePrice(box);
+    price = formatPrice(priceNow(box, r), locale);
+    sample = hasSamplePrice(box, r);
     text = isFull(box)
       ? fill(t.box.tally.full, { size: box.size, price: MONEY })
       : fill(t.box.tally.soFar, { count: popCount(box), size: box.size, price: MONEY });
@@ -175,11 +174,11 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
 }
 
 /** The phone strip's short tally, words dropped so it stays on one line: "14/14" and the money (none while empty) */
-export function stripTally(box: Box, locale: Locale): { count: string; price: string | null; sample: boolean } {
+export function stripTally(box: Box, locale: Locale, r: Rules = rules): { count: string; price: string | null; sample: boolean } {
   return {
     count: `${popCount(box)}/${box.size}`,
-    price: isEmpty(box) ? null : formatPrice(priceNow(box), locale),
-    sample: hasSamplePrice(box),
+    price: isEmpty(box) ? null : formatPrice(priceNow(box, r), locale),
+    sample: hasSamplePrice(box, r),
   };
 }
 
@@ -209,25 +208,23 @@ export function priceFlash(cents: number, locale: Locale): string | null {
   return cents === 0 ? null : formatPriceChange(cents, locale);
 }
 
-/** The line beside the price: "Sample prices, not real" in sample mode, the price note when live, nothing when hidden */
-export function priceNoteText(mode: PriceMode, t: BoxWords, vatIncluded: boolean = prices.vatIncluded): string | null {
-  if (mode === 'hidden') return null;
-  if (mode === 'sample') return t.box.sample;
-  return vatIncluded ? t.box.priceNote.vat : t.box.priceNote.noVat;
+/** The price note, the line beside the price */
+export function priceNoteText(t: BoxWords, r: Rules = rules): string {
+  return r.vatIncluded ? t.box.priceNote.vat : t.box.priceNote.noVat;
 }
 
 /* -- What #box-live says (#27 item 11) -- */
 
 /** The state after a sentence: "8 of 12, €21.20 so far" or "12 of 12, box price €31.60" (the price with " (includes sample
     prices)" when it does) */
-function state(box: Box, t: BoxWords, locale: Locale): string {
-  const price = spokenPrice(box, locale, t);
+function state(box: Box, t: BoxWords, locale: Locale, r: Rules = rules): string {
+  const price = spokenPrice(box, locale, t, r);
   if (isFull(box)) return fill(t.box.live.full, { size: box.size, price });
   return fill(t.box.live.soFar, { count: popCount(box), size: box.size, price });
 }
 
 /** After an add or a take-out (−/+, a slot tap), with the box as it is now: "Raspberry: 2 discs in the box. …" */
-export function popMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale): string {
+export function popMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale, r: Rules = rules): string {
   const count = popCounts(box)[pop.flavour][pop.shape];
   const flavour = flavourName(pop.flavour, t);
   const first =
@@ -236,24 +233,24 @@ export function popMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale): str
       : fill(t.box.live.noneInBox, { flavour, shape: shapeWord(pop.shape, 2, t) });
   let then: string;
   if (isEmpty(box)) then = t.box.live.nowEmpty;
-  else if (isFull(box)) then = nowFull(box, t, locale);
-  else then = `${state(box, t, locale)}.`;
+  else if (isFull(box)) then = nowFull(box, t, locale, r);
+  else then = `${state(box, t, locale, r)}.`;
   return `${first} ${then}`;
 }
 
-function nowFull(box: Box, t: BoxWords, locale: Locale): string {
-  return fill(t.box.live.nowFull, { size: box.size, price: spokenPrice(box, locale, t) });
+function nowFull(box: Box, t: BoxWords, locale: Locale, r: Rules = rules): string {
+  return fill(t.box.live.nowFull, { size: box.size, price: spokenPrice(box, locale, t, r) });
 }
 
 /** The box-full note (+ on a full box): "Your box is full.", its button offering the next size up (two more); on a 24, take a pop
     out */
-export function boxFullNote(box: Box, t: BoxWords): string {
-  return nextSize(box.size) ? t.box.boxFull.offer : t.box.boxFull.last;
+export function boxFullNote(box: Box, t: BoxWords, r: Rules = rules): string {
+  return nextSize(box.size, r) ? t.box.boxFull.offer : t.box.boxFull.last;
 }
 
 /** What #box-live says for it: the offer in words, as the note's button follows it out of hearing */
-export function boxFullMessage(box: Box, t: BoxWords): string {
-  const next = nextSize(box.size);
+export function boxFullMessage(box: Box, t: BoxWords, r: Rules = rules): string {
+  const next = nextSize(box.size, r);
   return next ? fill(t.box.boxFull.said, { size: next }) : t.box.boxFull.last;
 }
 
@@ -263,8 +260,8 @@ export function sizeUpButton(size: BoxSize, t: BoxWords): string {
 }
 
 /** After "Make it a box of 14", with the box as it is now */
-export function sizeUpMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale): string {
-  return `${fill(t.box.live.nowSize, { size: box.size })} ${popMessage(box, pop, t, locale)}`;
+export function sizeUpMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale, r: Rules = rules): string {
+  return `${fill(t.box.live.nowSize, { size: box.size })} ${popMessage(box, pop, t, locale, r)}`;
 }
 
 /** "The last one is a Lemon disc.", „Последната е близалка Лимон.“: the shape's own sentence (bg agrees with it) */
@@ -274,22 +271,22 @@ function lastOne(pop: Pop, t: BoxWords): string {
 
 /** After "Fill the rest with…": "The last 5 are Lemon discs. Your box is full: …". Null when nothing was empty (Fill was
     inactive). */
-export function fillRestMessage(before: Box, after: Box, pop: Pop, t: BoxWords, locale: Locale): string | null {
+export function fillRestMessage(before: Box, after: Box, pop: Pop, t: BoxWords, locale: Locale, r: Rules = rules): string | null {
   const n = empties(before);
   if (n === 0) return null;
   const first =
     n === 1 ? lastOne(pop, t) : fill(t.box.live.filled, { n, flavour: flavourName(pop.flavour, t), shape: shapeWord(pop.shape, n, t) });
-  return `${first} ${nowFull(after, t, locale)}`;
+  return `${first} ${nowFull(after, t, locale, r)}`;
 }
 
 /** After "Mix the rest evenly": "The last 5 are mixed evenly, all cake pops. Your box is full: …" (one slot left: it names that pop).
     Null when nothing was empty (Mix was inactive). */
-export function mixRestMessage(before: Box, after: Box, t: BoxWords, locale: Locale): string | null {
+export function mixRestMessage(before: Box, after: Box, t: BoxWords, locale: Locale, r: Rules = rules): string | null {
   const n = empties(before);
   if (n === 0) return null;
   const first = after.slots[before.slots.indexOf(null)] as Pop;
-  if (n === 1) return `${lastOne(first, t)} ${nowFull(after, t, locale)}`;
-  return `${fill(t.box.live.mixed, { n, shape: shapeWord(first.shape, n, t) })} ${nowFull(after, t, locale)}`;
+  if (n === 1) return `${lastOne(first, t)} ${nowFull(after, t, locale, r)}`;
+  return `${fill(t.box.live.mixed, { n, shape: shapeWord(first.shape, n, t) })} ${nowFull(after, t, locale, r)}`;
 }
 
 /** What Clear did (announced, and shown under the tools while the bin is Undo), from the box before Clear: "Your box is empty:
@@ -318,9 +315,9 @@ export function sizeDownMessage(size: BoxSize, removed: readonly Pop[], t: BoxWo
 }
 
 /** After Undo, with the restored box: Clear and "Start over" say "Back as it was.", a size change "Back to a box of 12." */
-export function undoMessage(kind: 'clear' | 'size' | 'start-over', box: Box, t: BoxWords, locale: Locale): string {
+export function undoMessage(kind: 'clear' | 'size' | 'start-over', box: Box, t: BoxWords, locale: Locale, r: Rules = rules): string {
   const first = kind === 'size' ? fill(t.box.live.backToSize, { size: box.size }) : t.box.live.backAsItWas;
-  return `${first} ${state(box, t, locale)}.`;
+  return `${first} ${state(box, t, locale, r)}.`;
 }
 
 /** How the off-menu line names a flavour: `box.offMenu.names` first, else the menu's own name. Ids come from a saved record, so
@@ -347,6 +344,18 @@ export function offMenuLine(removed: readonly string[], t: BoxWords, locale: Loc
   return fill(t.box.offMenu.many, { flavours: list(named.map((entry) => entry.name), locale) });
 }
 
+/** Why a saved box isn't as it was left, one sentence per reason; the plain restored line when it is (or nothing can be named) */
+export function restoredLine(saved: RestoredBox, t: BoxWords, locale: Locale): string {
+  const { removed, droppedSizes, unsold, resized } = saved;
+  const lines = [
+    removed.length > 0 && offMenuLine(removed, t, locale),
+    droppedSizes && t.box.offMenu.sizes,
+    unsold && t.box.offMenu.pairs,
+    resized && fill(resized.out > 0 ? t.box.offMenu.size.out : t.box.offMenu.size.kept, resized),
+  ].filter((line) => typeof line === 'string');
+  return lines.length > 0 ? lines.join(' ') : t.box.restored;
+}
+
 /* -- Steps -- */
 
 /** A step's <h2>: "Fill your box", "Your box of 12" */
@@ -358,18 +367,18 @@ export function stepHeading(step: Step, box: Box, t: BoxWords): string {
  * A step bar button's accessible name: the visible label, then hidden words in order. "Step 1: Fill it, 7 of 12",
  * "Step 2: Your box, €31.60"; "Your box"'s price only for a full box.
  */
-export function stepBarName(step: Step, box: Box, t: BoxWords, locale: Locale): string {
+export function stepBarName(step: Step, box: Box, t: BoxWords, locale: Locale, r: Rules = rules): string {
   const i = step === 'fill' ? 0 : 1;
   const name = fill(t.box.steps.name, { n: i + 1, label: t.box.steps.labels[i] });
   if (step === 'fill') return name + fill(t.box.steps.detail[0], { count: popCount(box), size: box.size });
-  return isFull(box) ? name + fill(t.box.steps.detail[1], { price: spokenPrice(box, locale, t) }) : name;
+  return isFull(box) ? name + fill(t.box.steps.detail[1], { price: spokenPrice(box, locale, t, r) }) : name;
 }
 
 /** The detail the step bar shows beside a step's label (its name says it in words): "7/12", the box price; none for "Your box"
     before the box is full */
-export function stepBarDetail(step: Step, box: Box, locale: Locale): string | null {
+export function stepBarDetail(step: Step, box: Box, locale: Locale, r: Rules = rules): string | null {
   if (step === 'fill') return `${popCount(box)}/${box.size}`;
-  const price = boxPrice(box);
+  const price = boxPrice(box, r);
   return price === null ? null : formatPrice(price, locale);
 }
 
@@ -385,10 +394,9 @@ export function boxSummary(
   box: Box,
   t: BoxWords,
   locale: Locale,
-  vatIncluded: boolean = prices.vatIncluded,
-  charges?: BoxCharges,
+  r: Rules = rules,
 ): string | null {
-  const sum = boxPriceParts(box, charges);
+  const sum = boxPriceParts(box, r);
   if (!sum) return null;
   const s = t.box.summary;
   const lines = flavourParts(box, t, s.line, (id) => flavourName(id, t).replace(/\u00a0/g, ' '));
@@ -399,8 +407,8 @@ export function boxSummary(
     fill(s.size, { size: box.size }),
     ...lines,
     ...chargeLines(sum, t, locale).map((line) => fill(s.charge, line)),
-    fill(vatIncluded ? s.price : s.priceNoVat, { price }),
-    ...(hasSamplePrice(box) ? [s.sampleNote] : []),
+    fill(r.vatIncluded ? s.price : s.priceNoVat, { price }),
+    ...(hasSamplePrice(box, r) ? [s.sampleNote] : []),
     '',
     s.date,
     s.delivery,
@@ -429,8 +437,7 @@ export function boxOrder(
   box: Box,
   t: BoxWords,
   locale: Locale,
-  vatIncluded: boolean = prices.vatIncluded,
-  charges?: BoxCharges,
+  r: Rules = rules,
 ): {
   size: string;
   lines: OrderLine[];
@@ -439,13 +446,13 @@ export function boxOrder(
   vat: string | null;
   sample: boolean;
 } | null {
-  const sum = boxPriceParts(box, charges);
+  const sum = boxPriceParts(box, r);
   if (!sum) return null;
   const counts = popCounts(box);
   const lines = flavourIds.flatMap((flavour): OrderLine[] => {
     const shapes = popShapes.filter((shape) => counts[flavour][shape] > 0);
     if (shapes.length === 0) return [];
-    const cents = shapes.reduce((sum, shape) => sum + counts[flavour][shape] * popPrice(flavour, shape).cents, 0);
+    const cents = shapes.reduce((sum, shape) => sum + counts[flavour][shape] * popPrice(flavour, shape, r).cents, 0);
     return [{ flavour, name: flavourName(flavour, t), shapes: shapeCountParts(counts[flavour], t), price: formatPrice(cents, locale) }];
   });
   return {
@@ -453,8 +460,8 @@ export function boxOrder(
     lines,
     charges: chargeLines(sum, t, locale),
     total: formatPrice(sum.total, locale),
-    vat: vatIncluded ? t.box.order.vatIncluded : null,
-    sample: hasSamplePrice(box),
+    vat: r.vatIncluded ? t.box.order.vatIncluded : null,
+    sample: hasSamplePrice(box, r),
   };
 }
 
@@ -472,7 +479,7 @@ export function didntOpenNote(t: BoxWords, locale: Locale, channels: readonly Or
   return fill(t.box.finish.didntOpen.others, { channels: channelPhrase(others, t, locale) });
 }
 
-/** The privacy notice's messages-and-calls paragraph (#24), naming the order channels and who runs them */
+/** The privacy notice's messages-and-calls paragraph, naming the order channels and who runs them */
 export function channelsPrivacyParagraph(
   t: BoxWords & { privacy: Dictionary['privacy'] },
   locale: Locale,
@@ -482,6 +489,6 @@ export function channelsPrivacyParagraph(
     channels.map((channel) => `${channel.name} (${channel.company})`),
     locale,
   );
-  const template = channels.length === 1 ? t.privacy.box.messages.one : t.privacy.box.messages.many;
+  const template = channels.length === 1 ? t.privacy.messages.one : t.privacy.messages.many;
   return fill(template, { channels: channelPhrase(channels, t, locale), carriers });
 }

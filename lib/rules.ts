@@ -1,0 +1,149 @@
+import type { FlavourId } from '@/dictionaries';
+import { inForce, unconfirmed, type ShownFact } from './fact';
+import type { PopShape } from './pop-shape';
+import type { OrderChannelId } from './site';
+
+/* What the site works with: prices, boxes, days, contacts. Each is written here and nowhere else, together with whether the owners
+   have confirmed it. The browser gets this file, so nothing private goes in it. It imports only types and lib/fact.ts. */
+
+export interface PopPrice {
+  cents: number;
+  /** A stand-in: the page marks it "sample price" */
+  placeholder: boolean;
+  /** On the site as a real price, but the owners are being asked whether it stays */
+  asked?: true;
+}
+
+export type PriceTable = Readonly<Record<FlavourId, Readonly<Record<PopShape, PopPrice>>>>;
+
+export interface BoxCharges {
+  /** Cents for the box itself: one amount for every size (0: included), or an amount per size, e.g. { 6: 100, 8: 100, … } */
+  box: number | Readonly<Record<number, number>>;
+  /** Off the pops (never off the box itself), from this many pops up, as a percentage or in cents. The best one for the
+      customer counts; they don't add up. */
+  discounts: readonly ({ from: number; percent: number } | { from: number; cents: number })[];
+}
+
+/** The smallest and the biggest box; every even number between them is sold */
+export interface BoxLimits {
+  smallest: number;
+  largest: number;
+}
+
+export interface Contacts {
+  /** +359 and nine digits, no spaces: every other form is made from it */
+  phone: string;
+  email: string;
+  /** Without the @ */
+  instagram: string;
+  tiktok: string;
+}
+
+export interface SiteFacts {
+  prices: PriceTable;
+  pairs: ShownFact<Readonly<Record<FlavourId, readonly PopShape[]>>>;
+  boxes: ShownFact<BoxLimits>;
+  charges: ShownFact<BoxCharges>;
+  vat: ShownFact<'included' | 'not registered'>;
+  leadDays: ShownFact<number>;
+  contacts: ShownFact<Contacts>;
+  channels: ShownFact<readonly OrderChannelId[]>;
+}
+
+/** The owners' price */
+export const owner = (cents: number): PopPrice => ({ cents, placeholder: false });
+/** On the site as a real price; the owners are asked whether it stays */
+export const asked = (cents: number): PopPrice => ({ cents, placeholder: false, asked: true });
+/** A stand-in until the owners give the price */
+export const sample = (cents: number): PopPrice => ({ cents, placeholder: true });
+
+const everyShape = ['cakepop', 'disc', 'cakesicle'] as const;
+
+/**
+ * To put in an answer: change the value if it is different, and unconfirmed(…) to known(…). For prices, asked(…) and sample(…)
+ * become owner(…). Money is whole cents. The guide is docs/client-answers.md; then run `pnpm facts`.
+ */
+export const siteFacts: SiteFacts = {
+  // 1, 2. Cake pop prices, then disc and cakesicle prices
+  prices: {
+    raspberry: { cakepop: asked(290), disc: sample(350), cakesicle: sample(410) },
+    blueberry: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
+    caramel: { cakepop: asked(290), disc: sample(350), cakesicle: sample(410) },
+    strawberry: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
+    vanilla: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
+    lemon: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
+  },
+
+  // 3. The shapes each flavour is made in. One that isn't made all year: e.g. lemon: ['cakepop', 'disc']. Its price is then unused.
+  pairs: unconfirmed({
+    raspberry: everyShape,
+    blueberry: everyShape,
+    caramel: everyShape,
+    strawberry: everyShape,
+    vanilla: everyShape,
+    lemon: everyShape,
+  }),
+
+  // 5. The smallest and the biggest box
+  boxes: unconfirmed({ smallest: 6, largest: 24 }),
+
+  // 6. The box's own price (0: included) and discounts, e.g. { box: 150, discounts: [{ from: 12, percent: 5 }] }
+  charges: unconfirmed({ box: 0, discounts: [] }),
+
+  // 7. 'included': VAT-registered, and the prices include VAT. 'not registered': no VAT is named anywhere.
+  vat: unconfirmed('included'),
+
+  // 12. Days ahead
+  leadDays: unconfirmed(5),
+
+  // 18. Contacts, and the apps that phone number is on, first one first
+  contacts: unconfirmed({
+    phone: '+359878837052',
+    email: 'popsandlove@gmail.com',
+    instagram: 'popsandlovee',
+    tiktok: 'popsandlovee',
+  }),
+  channels: unconfirmed(['viber', 'whatsapp']),
+};
+
+/** The same, as the pricing, box and text code takes it */
+export interface Rules {
+  prices: PriceTable;
+  pairs: Readonly<Record<FlavourId, readonly PopShape[]>>;
+  boxes: BoxLimits;
+  charges: BoxCharges;
+  vatIncluded: boolean;
+  leadDays: number;
+}
+
+export function rulesFrom(facts: SiteFacts): Rules {
+  return {
+    prices: facts.prices,
+    pairs: inForce(facts.pairs),
+    boxes: inForce(facts.boxes),
+    charges: inForce(facts.charges),
+    vatIncluded: inForce(facts.vat) === 'included',
+    leadDays: inForce(facts.leadDays),
+  };
+}
+
+/** The live rules: what every function that takes rules uses unless it is given others */
+export const rules: Rules = rulesFrom(siteFacts);
+
+/** "5 days", „5 дни“, held on one line */
+export function leadDaysText(locale: 'bg' | 'en', r: Rules = rules): string {
+  const one = r.leadDays === 1;
+  return `${r.leadDays} ${locale === 'bg' ? (one ? 'ден' : 'дни') : one ? 'day' : 'days'}`;
+}
+
+/** What a box mixes: "flavours and shapes", or only "flavours" when all the pops are made in one shape */
+export function mixText(locale: 'bg' | 'en', r: Rules = rules): string {
+  const oneShape = new Set(Object.values(r.pairs).flat()).size === 1;
+  if (locale === 'bg') return oneShape ? 'вкусове' : 'вкусове и\u00a0форми';
+  return oneShape ? 'flavours' : 'flavours and shapes';
+}
+
+/** "6 to 24", „6 до 24“: the numbers hold together */
+export function boxLimitsText(locale: 'bg' | 'en', r: Rules = rules): string {
+  return `${r.boxes.smallest} ${locale === 'bg' ? 'до' : 'to'} ${r.boxes.largest}`;
+}

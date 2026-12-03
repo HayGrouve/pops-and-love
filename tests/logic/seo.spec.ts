@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
-import { pageDictionary } from '../../lib/page-copy';
-import { cakePopPrices } from '../../lib/prices';
-import { decimalPrice, flavourOffers } from '../../lib/seo';
+import { boxLimitsText, owner } from '../../lib/rules';
+import { decimalPrice, flavourOffers, frozen } from './frozen';
 
 /*
- * Search and link previews with Create your box (#28; #31 "seo.spec.ts"): the menu's Offers in the JSON-LD and the flag-on meta
- * descriptions. What the pages actually emit is checked in tests/box-page.spec.ts (sample) and tests/box-flag-off.spec.ts (hidden).
+ * Search and link previews: the menu's Offers in the JSON-LD and the meta descriptions. What the pages emit is checked in
+ * tests/box-page.spec.ts.
  */
 
 test.describe('the offers builder', () => {
@@ -20,31 +19,25 @@ test.describe('the offers builder', () => {
     expect(() => decimalPrice(-1)).toThrow();
   });
 
-  for (const mode of ['sample', 'live'] as const) {
-    test(`${mode}: one plain Offer per flavour, its price from the price data, in EUR`, () => {
-      const offers = flavourOffers(mode);
-      expect(offers).not.toBeNull();
-      expect(Object.keys(offers!)).toEqual([...flavourIds]);
-      expect(offers!.raspberry).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
-      expect(offers!.caramel).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
-      for (const id of ['blueberry', 'strawberry', 'vanilla', 'lemon'] as const) {
-        expect(offers![id]).toEqual({ '@type': 'Offer', price: '2.50', priceCurrency: 'EUR' });
-      }
-      for (const id of flavourIds) {
-        // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
-        expect(Object.keys(offers![id]!).sort()).toEqual(['@type', 'price', 'priceCurrency']);
-        expect(offers![id]!.price).toBe(decimalPrice(cakePopPrices[id]!.cents));
-        expect(offers![id]!.price).not.toMatch(/[€,\s]/);
-      }
-    });
-  }
+  test('one plain Offer per flavour made as a cake pop, at its price, in EUR', () => {
+    const offers = flavourOffers();
+    expect(Object.keys(offers)).toEqual([...flavourIds]);
+    expect(offers.raspberry).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
+    expect(offers.caramel).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
+    for (const id of ['blueberry', 'strawberry', 'vanilla', 'lemon'] as const) {
+      expect(offers[id]).toEqual({ '@type': 'Offer', price: '2.50', priceCurrency: 'EUR' });
+    }
+    for (const id of flavourIds) {
+      // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
+      expect(Object.keys(offers[id]!).sort()).toEqual(['@type', 'price', 'priceCurrency']);
+      expect(offers[id]!.price).not.toMatch(/[€,\s]/);
+    }
+  });
 
   test('any price table: the price follows it', () => {
-    const table = Object.fromEntries(flavourIds.map((id, i) => [id, { cents: 300 + i * 5 }])) as Record<
-      (typeof flavourIds)[number],
-      { cents: number }
-    >;
-    expect(Object.values(flavourOffers('live', table)!).map((offer) => offer.price)).toEqual([
+    const prices = { ...frozen.prices };
+    flavourIds.forEach((id, i) => (prices[id] = { ...prices[id], cakepop: owner(300 + i * 5) }));
+    expect(Object.values(flavourOffers({ ...frozen, prices })).map((offer) => offer.price)).toEqual([
       '3.00',
       '3.05',
       '3.10',
@@ -53,47 +46,28 @@ test.describe('the offers builder', () => {
       '3.25',
     ]);
   });
-
-  test('hidden: no offers at all', () => {
-    expect(flavourOffers('hidden')).toBeNull();
-  });
 });
 
 test.describe('the meta descriptions', () => {
   for (const locale of ['en', 'bg'] as const) {
-    test(`${locale}: with Create your box, at most 155 characters; the home one keeps today’s first sentence`, () => {
-      const today = getDictionary(locale);
-      for (const mode of ['sample', 'live'] as const) {
-        const t = pageDictionary(locale, mode);
-        expect(t.meta.description.length).toBeLessThanOrEqual(155);
-        expect(t.privacy.meta.description.length).toBeLessThanOrEqual(155);
-        expect(t.meta.description).not.toBe(today.meta.description);
-        expect(t.privacy.meta.description).not.toBe(today.privacy.meta.description);
-        const first = today.meta.description.slice(0, today.meta.description.indexOf('. ') + 1);
-        expect(first.length).toBeGreaterThan(40);
-        expect(t.meta.description.startsWith(`${first} `)).toBe(true);
-        // titles never change
-        expect(t.meta.title).toBe(today.meta.title);
-        expect(t.privacy.meta.title).toBe(today.privacy.meta.title);
-      }
-    });
-
-    test(`${locale}: hidden is today’s dictionary, untouched`, () => {
-      expect(pageDictionary(locale, 'hidden')).toBe(getDictionary(locale));
+    test(`${locale}: at most 155 characters`, () => {
+      const t = getDictionary(locale);
+      expect(t.meta.description.length).toBeLessThanOrEqual(155);
+      expect(t.privacy.meta.description.length).toBeLessThanOrEqual(155);
     });
   }
 
-  test('the exact flag-on strings (#28)', () => {
-    expect(pageDictionary('en', 'sample').meta.description).toBe(
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
+  test('the exact strings', () => {
+    expect(getDictionary('en').meta.description).toBe(
+      `Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of ${boxLimitsText('en')} and see the price as you go.`,
     );
-    expect(pageDictionary('bg', 'sample').meta.description).toBe(
-      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.',
+    expect(getDictionary('bg').meta.description).toBe(
+      `Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от ${boxLimitsText('bg')} броя и виж цената, докато избираш.`,
     );
-    expect(pageDictionary('en', 'live').privacy.meta.description).toBe(
+    expect(getDictionary('en').privacy.meta.description).toBe(
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
     );
-    expect(pageDictionary('bg', 'live').privacy.meta.description).toBe(
+    expect(getDictionary('bg').privacy.meta.description).toBe(
       'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
     );
   });

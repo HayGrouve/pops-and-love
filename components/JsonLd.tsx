@@ -1,8 +1,6 @@
-import { flavourIds } from '@/dictionaries';
+import { flavourIds, getDictionary } from '@/dictionaries';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { iconUrl } from '@/lib/manifest-icons';
-import { pageDictionary } from '@/lib/page-copy';
-import { buildPriceMode } from '@/lib/prices';
 import { flavourOffers } from '@/lib/seo';
 import { CONTACT, SITE_NAME, SITE_URL } from '@/lib/site';
 
@@ -15,19 +13,18 @@ const plain = (text: string) => text.replace(/\u00a0/g, ' ');
  *
  * The bakery is one entity in both languages: the same @id and url (the site's root, which proxy.ts sends to the visitor's
  * language) on /bg and /en, described in each page's language; each language's WebPage points at it (about). Their descriptions
- * are the page's meta description (lib/page-copy.ts picks it for the price mode).
+ * are the page's meta description.
  *
  * Its six flavours are its menu (hasMenu, a FoodEstablishment's own property: Menu > MenuSection > MenuItem), each with its name
  * and the short note shown under its pop. MenuItem is an Intangible, not a Product: Google reads only Products for its product
  * snippets and merchant listings, so a MenuItem's offers are not validated against what those ask for (shipping, returns, reviews),
- * which a bakery without a checkout can't give. Once Create your box shows its prices (sample and live price modes), each MenuItem
- * carries one plain Offer, its cake pop price from lib/prices.ts as the builder shows it ("€2.90"), and nothing else: no box
- * offers, no AggregateOffer, no priceRange, no VAT properties (#28). In hidden mode there are no offers. Menus have no Google rich
- * result, so they stay plain, truthful data.
+ * which a bakery without a checkout can't give. Each MenuItem carries
+ * one plain Offer, its cake pop price from lib/rules.ts as the builder shows it, and nothing else: no box offers, no AggregateOffer,
+ * no priceRange, no VAT properties. Menus have no Google rich result, so they stay plain, truthful data.
  */
 export function JsonLd({ locale }: { locale: Locale }) {
-  const t = pageDictionary(locale);
-  const offers = flavourOffers(buildPriceMode());
+  const t = getDictionary(locale);
+  const offers = flavourOffers();
   const pageUrl = `${SITE_URL}/${locale}`;
   const bakeryId = `${SITE_URL}/#bakery`;
   const websiteId = `${SITE_URL}/#website`;
@@ -67,7 +64,7 @@ export function JsonLd({ locale }: { locale: Locale }) {
                 // the note under the pop, as the page shows it (the bubbles' ingredient lists are stand-ins until confirmed)
                 description: plain(f.note),
                 image: `${SITE_URL}/img/pop-flavour-${id}-cut.webp`,
-                ...(offers && { offers: offers[id] }),
+                offers: offers[id],
               };
             }),
           },

@@ -2,7 +2,20 @@ import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import type { FlavourId } from '../dictionaries';
 import { flavourIds } from '../dictionaries';
-import { boxSizes, changeSize, emptyBox, mixRest, popCounts, takeOutPop, type Box, type BoxSize } from '../lib/box';
+import {
+  boxPrice,
+  boxSizes,
+  changeSize,
+  emptyBox,
+  hasSamplePrice,
+  LARGEST_BOX,
+  mixRest,
+  popCounts,
+  SMALLEST_BOX,
+  takeOutPop,
+  type Box,
+  type BoxSize,
+} from '../lib/box';
 import { boxArt, boxFiles, popSrc } from '../lib/box-art';
 import { shapeArt, shapeMetrics } from '../lib/shape-art';
 import {
@@ -30,8 +43,8 @@ import {
 } from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
 import { popShapes } from '../lib/pop-shape';
-import { prices } from '../lib/prices';
-import { telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
+import { formatPrice, popPrice, shapesSold } from '../lib/prices';
+import { ORDER_CHANNELS, telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
 import {
   add,
   bigBox,
@@ -56,6 +69,8 @@ import {
   section,
   seeYourBox,
   setSize,
+  shapeOf,
+  shapesTest,
   slider,
   stepButton,
   toDone,
@@ -63,10 +78,8 @@ import {
 } from './box-helpers';
 
 /*
- * Create your box, the flow (#25 flow C with #27's rules, the build spec's rulings, and the box-size rework: the section opens on a
- * box of 6, a slider sets the size, a flavour opens onto its three pop shapes), on the sample build (issue #31, box-flow.spec.ts).
- * Desktop Chromium runs everything; the phone what its width changes (rules that don't depend on it are @desktop, #31's first cut
- * for the CI budget); Firefox and WebKit only the @engines happy paths.
+ * Create your box, the flow: the section opens on a box of 6, a slider sets the size, a flavour opens onto its three pop shapes.
+ * Desktop Chromium runs everything; the phone what its width changes (rules that don't depend on it are @desktop); Firefox and WebKit only the @engines happy paths.
  * Strings come from the dictionaries through lib/box-text; boxes are built with lib/box.
  */
 
@@ -79,14 +92,14 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       const t = words(locale);
       await openBox(page, locale);
       await expect(heading(page)).toHaveText(fillHeading(locale));
-      await expect(slider(page)).toHaveValue('6');
+      await expect(slider(page)).toHaveValue(String(SMALLEST_BOX));
       await expect(slider(page)).toHaveAttribute('aria-valuetext', sizeName(6, t));
       await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(6, t));
       await expect(tallyText(page)).toHaveText(tally(emptyBox(6), t, locale));
       // the empty box's cake pop range is the owner's: no sample marker
       await expect(section(page).locator('.box__stage .box__samplemark')).toHaveCount(0);
       await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
-      await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(prices.confirmed ? 'live' : 'sample', t)!);
+      await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(t));
       // no size cards any more
       await expect(section(page).locator('.box__card')).toHaveCount(0);
 
@@ -188,12 +201,12 @@ test.describe('the lineup', () => {
     });
   }
 
-  const tens = Array.from({ length: 10 }, () => ['raspberry', disc('raspberry')] as const).flat();
-  /* the longest lines a box of 24 can make: two-digit counts of cake pops and discs in Raspberry with one cakesicle and one of each
+  const tens = Array.from({ length: Math.floor((LARGEST_BOX - 4) / 2) }, () => ['raspberry', disc('raspberry')] as const).flat();
+  /* the longest lines the biggest box can make: two-digit counts (of a 24) of cake pops and discs in Raspberry with one cakesicle and one of each
      in Blueberry; and Raspberry alone, 10 cake pops, 10 discs and 4 cakesicles */
   const longLines = [
-    boxOf(24, ...tens, cakesicle('raspberry'), 'blueberry', disc('blueberry'), cakesicle('blueberry')),
-    boxOf(24, ...tens, ...Array.from({ length: 4 }, () => cakesicle('raspberry'))),
+    boxOf(LARGEST_BOX, ...tens, cakesicle('raspberry'), 'blueberry', disc('blueberry'), cakesicle('blueberry')),
+    boxOf(LARGEST_BOX, ...tens, ...Array.from({ length: 4 }, () => cakesicle('raspberry'))),
   ];
   for (const [locale, width] of [['bg', 320], ['bg', 360], ['en', 360], ['bg', 1280]] as const) {
     test(
@@ -315,15 +328,15 @@ test.describe('the box size slider', () => {
     await page.keyboard.press('ArrowUp');
     await expect(slider(page)).toHaveValue('10');
     await page.keyboard.press('End');
-    await expect(slider(page)).toHaveValue('24');
-    await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(24, t));
-    await expect(section(page).locator('.box__ticks .is-current')).toHaveText('24');
+    await expect(slider(page)).toHaveValue(String(LARGEST_BOX));
+    await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(LARGEST_BOX, t));
+    await expect(section(page).locator('.box__ticks .is-current')).toHaveText(String(LARGEST_BOX));
     await page.keyboard.press('ArrowRight');
-    await expect(slider(page)).toHaveValue('24');
+    await expect(slider(page)).toHaveValue(String(LARGEST_BOX));
     await page.keyboard.press('Home');
-    await expect(slider(page)).toHaveValue('6');
+    await expect(slider(page)).toHaveValue(String(SMALLEST_BOX));
     await page.keyboard.press('ArrowLeft');
-    await expect(slider(page)).toHaveValue('6');
+    await expect(slider(page)).toHaveValue(String(SMALLEST_BOX));
     await expect(slider(page)).toBeFocused();
     await expect(heading(page)).toHaveText(fillHeading('en'));
   });
@@ -356,7 +369,7 @@ test.describe('filling', () => {
     let box = boxOf(12, 'raspberry');
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     const flash = section(page).locator('.box__stage .box__flash');
-    await expect(flash).toHaveText(priceFlash(290, 'en')!);
+    await expect(flash).toHaveText(priceFlash(popPrice('raspberry', 'cakepop').cents, 'en')!);
     await expect(flash).toHaveAttribute('aria-hidden', 'true');
 
     // opening Lemon closes Raspberry, which now says what of it is in the box
@@ -369,26 +382,29 @@ test.describe('filling', () => {
     await expect(flavourButton(page, 'raspberry').locator('.box__name small')).toHaveText(`1 ${t.box.popShapes.cakepop.one}`);
 
     // a tap on a shape's picture, name or price does nothing: only − and + act
-    const cakesicleColumn = section(page).locator('#box-shapes-lemon .box__shape').nth(popShapes.indexOf('cakesicle'));
+    const [middle, big] = [shapeOf('lemon', 'disc'), shapeOf('lemon', 'cakesicle')];
+    const cakesicleColumn = section(page).locator('#box-shapes-lemon .box__shape').nth(shapesSold('lemon').indexOf(big));
     await cakesicleColumn.locator('.box__shapename').click();
     await cakesicleColumn.locator('.box__stand').click();
     await expect(tallyText(page)).toHaveText(tally(boxOf(12, 'raspberry'), t, 'en'));
     await plus(page, 'en', 'lemon', 'cakesicle').click();
     box = boxOf(12, 'raspberry', cakesicle('lemon'));
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
-    await expect(flash).toHaveText(priceFlash(370, 'en')!);
+    await expect(flash).toHaveText(priceFlash(popPrice('lemon', big).cents, 'en')!);
     await add(page, 'en', disc('lemon'), disc('lemon'), 'vanilla');
     box = boxOf(12, 'raspberry', cakesicle('lemon'), disc('lemon'), disc('lemon'), 'vanilla');
     expect(await drawnPops(page)).toEqual(popsOf(box));
     // the sum includes stand-in prices: marked
-    await expect(section(page).locator('.box__stage .box__samplemark')).toHaveText(sampleMark('total', t));
+    await expect(section(page).locator('.box__stage .box__samplemark')).toHaveText(hasSamplePrice(box) ? [sampleMark('total', t)] : []);
 
     // − takes out that pop's newest (slot 3), leaving a gap
     await openFlavour(page, 'lemon');
-    await expect(section(page).locator('#box-shapes-lemon .box__shape').nth(popShapes.indexOf('disc')).locator('.box__n')).toHaveText('2');
-    await minus(page, 'en', 'lemon', 'disc').click();
-    box = takeOutPop(box, 'lemon', 'disc');
-    await expect(flash).toHaveText(priceFlash(-310, 'en')!);
+    await expect(section(page).locator('#box-shapes-lemon .box__shape').nth(shapesSold('lemon').indexOf(middle)).locator('.box__n')).toHaveText(
+      String(popCounts(box).lemon[middle]),
+    );
+    await minus(page, 'en', 'lemon', middle).click();
+    box = takeOutPop(box, 'lemon', middle);
+    await expect(flash).toHaveText(priceFlash(-popPrice('lemon', middle).cents, 'en')!);
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="3"]')).toHaveCount(0);
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(box, t));
@@ -401,7 +417,7 @@ test.describe('filling', () => {
     // the next pop fills the first gap: nothing reshuffles
     await add(page, 'en', cakesicle('caramel'));
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-flavour', 'caramel');
-    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-pop-shape', 'cakesicle');
+    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-pop-shape', shapeOf('caramel', 'cakesicle'));
 
     // a tap on the open flavour closes it: none open
     await flavourButton(page, 'caramel').click();
@@ -412,7 +428,7 @@ test.describe('filling', () => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry');
     await fillWith(page, 'en', 'vanilla');
-    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(5 * 250, 'en')!);
+    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(boxPrice(filledWith(boxOf(SMALLEST_BOX, 'raspberry'), 'vanilla'))! - popPrice('raspberry', 'cakepop').cents, 'en')!);
   });
 });
 
@@ -442,7 +458,7 @@ test.describe('a full box', () => {
     await note.getByRole('button').click();
     await expect(slider(page)).toHaveValue('14');
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(13);
-    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="12"]')).toHaveAttribute('data-pop-shape', 'cakesicle');
+    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="12"]')).toHaveAttribute('data-pop-shape', shapeOf('lemon', 'cakesicle'));
     await expect(plus(page, 'en', 'lemon', 'cakesicle')).toBeFocused();
     await expect(section(page).locator('.box__note--full')).toHaveCount(0);
   });
@@ -450,11 +466,11 @@ test.describe('a full box', () => {
   test('a full 24 offers no bigger box; the note goes with the next change', { tag: '@desktop' }, async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await setSize(page, 24);
+    await setSize(page, LARGEST_BOX);
     await fillWith(page, 'en', 'lemon');
     await plus(page, 'en', 'raspberry').click({ force: true });
     const note = section(page).locator('.box__note--full');
-    await expect(note).toHaveText(boxFullNote(filledWith(emptyBox(24), 'lemon'), t));
+    await expect(note).toHaveText(boxFullNote(filledWith(emptyBox(LARGEST_BOX), 'lemon'), t));
     await expect(note.getByRole('button')).toHaveCount(0);
     await openFlavour(page, 'lemon');
     await expect(note).toHaveCount(0); // opening another flavour lets the note go
@@ -465,7 +481,7 @@ test.describe('a full box', () => {
 });
 
 test.describe('shortcuts', { tag: '@desktop' }, () => {
-  test('Fill and Mix use the cake pop until another pop shape is picked, shown on the tools; Fill opens six discs; Mix fills evenly; Clear empties and becomes Undo in its place', async ({
+  shapesTest('Fill and Mix use the cake pop until another pop shape is picked, shown on the tools; Fill opens six discs; Mix fills evenly; Clear empties and becomes Undo in its place', async ({
     page,
   }) => {
     const t = words('en');
@@ -549,7 +565,7 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
     await expect(slider(page)).toBeFocused();
     expect(await drawnPops(page)).toEqual(popsOf(before));
 
-    await setSize(page, 24);
+    await setSize(page, LARGEST_BOX);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(8);
     await expect(section(page).locator('.box__note')).toHaveCount(0);
   });
@@ -805,7 +821,7 @@ test.describe('"Your box"', () => {
       const box = await toDone(page, locale);
       const summary = boxSummary(box, t, locale)!;
       await expect(heading(page)).toHaveText(stepHeading('done', box, t));
-      await expect(section(page).locator('.box__bigprice')).toHaveText(locale === 'en' ? '€30.80' : '30,80 €');
+      await expect(section(page).locator('.box__bigprice')).toHaveText(formatPrice(boxPrice(box)!, locale));
       // every pop a cake pop: no sample marker
       await expect(section(page).locator('.box__done .box__samplemark')).toHaveCount(0);
       expect(await section(page).locator('.box__summary').textContent()).toBe(summary);
@@ -821,7 +837,8 @@ test.describe('"Your box"', () => {
       await expect(section(page).locator('.box__summary')).toBeHidden();
       await section(page).getByText(t.box.order.message).click();
       await expect(section(page).locator('.box__summary')).toBeVisible();
-      await expect(section(page).getByRole('link', { name: t.box.finish.whatsapp })).toHaveAttribute('href', whatsappUrl(summary));
+      if (ORDER_CHANNELS.some(({ id }) => id === 'whatsapp'))
+        await expect(section(page).getByRole('link', { name: t.box.finish.whatsapp })).toHaveAttribute('href', whatsappUrl(summary));
       await expect(section(page).getByRole('link', { name: new RegExp(`^${t.box.finish.call}`) })).toHaveAttribute('href', telUrl());
       await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeVisible();
 
@@ -846,7 +863,7 @@ test.describe('"Your box"', () => {
     });
   }
 
-  test('a box with discs and cakesicles: the summary lists each pop shape, and the price is marked a sample', { tag: '@desktop' }, async ({
+  test('a box with discs and cakesicles: the summary lists each pop shape, and the price is marked a sample while it is one', { tag: '@desktop' }, async ({
     page,
   }) => {
     const t = words('en');
@@ -855,7 +872,7 @@ test.describe('"Your box"', () => {
     await seeYourBox(page, 'en').click();
     const box = boxOf(6, cakesicle('raspberry'), disc('lemon'), disc('lemon'), 'raspberry', 'raspberry', cakesicle('lemon'));
     expect(await section(page).locator('.box__summary').textContent()).toBe(boxSummary(box, t, 'en'));
-    await expect(section(page).locator('.box__done .box__samplemark')).toHaveText(sampleMark('total', t));
+    await expect(section(page).locator('.box__done .box__samplemark')).toHaveText(hasSamplePrice(box) ? [sampleMark('total', t)] : []);
   });
 });
 
@@ -962,7 +979,7 @@ test.describe('the picture', { tag: '@desktop' }, () => {
    in a ring just outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes. */
 test.describe('the picture on a phone', { tag: '@desktop' }, () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
-  for (const size of [22, 24] as const) {
+  for (const size of boxSizes.slice(-2)) {
     test(`box of ${size}: no pop shows outside its hole's lip`, async ({ page }) => {
       const art = boxArt[size];
       const [x0, y0, x1] = art.box;
@@ -1002,7 +1019,7 @@ test.describe('no sideways scroll', { tag: '@phone' }, () => {
       await openBox(page, 'bg');
       await section(page).scrollIntoViewIfNeeded();
       await expectNoOverflow(page, width);
-      await setSize(page, 24);
+      await setSize(page, LARGEST_BOX);
       await add(page, 'bg', cakesicle('caramel'));
       await fillWith(page, 'bg', 'caramel');
       await expectNoOverflow(page, width);
@@ -1019,7 +1036,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     const centre = (sel: string) => section(page).locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2));
     const line = await centre('.box__stage .box__tallyline');
-    for (const size of [6, 14, 24] as const) {
+    for (const size of [6, 14, LARGEST_BOX] as const) {
       await setSize(page, size);
       expect(await centre('.box__stage .box__tallyline'), String(size)).toBe(line);
       expect(Math.abs((await centre('.box__stage > .boxpic:not(.boxpic--leaving)')) - line), String(size)).toBeLessThanOrEqual(1);
@@ -1038,7 +1055,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
       // where it is on the page, not on the screen (a key press on the slider may scroll)
       const top = () => section(page).locator('.box__stage .box__tallyline').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
       const at = await top();
-      for (const size of [8, 10, 14, 16, 18, 20, 22, 24] as const) {
+      for (const size of boxSizes.slice(1)) {
         await setSize(page, size);
         expect(Math.abs((await top()) - at), String(size)).toBeLessThanOrEqual(2);
       }
@@ -1123,7 +1140,7 @@ test.describe('images', { tag: '@desktop' }, () => {
     await expect(bigBox(page).locator('.boxpic__plate')).toHaveJSProperty('complete', true);
     expect(asked.has(boxArt[6].picture)).toBe(true);
     expect(asked.has(boxArt[12].picture)).toBe(false);
-    expect(asked.has(boxArt[24].picture)).toBe(false);
+    expect(asked.has(boxArt[LARGEST_BOX].picture)).toBe(false);
     // focus on the slider (or a pointer down on it): every size's picture and layers, so a fast first drag never waits on a tray
     await slider(page).focus();
     await expect.poll(() => boxSizes.flatMap((size) => boxFiles(size)).filter((src) => !asked.has(src)).length).toBe(0);
@@ -1133,15 +1150,15 @@ test.describe('images', { tag: '@desktop' }, () => {
 /* The lineups' pictures are lazy (most sit in closed flavours), and fetched as the section nears with the box pops; the shape
    choice's are not. (How far ahead a browser starts a lazy picture depends on its connection, so the attribute is what is checked.) */
 test.describe('shape pictures', { tag: '@desktop' }, () => {
-  test('a flavour’s lineup is lazy and the shape choice’s pictures are not; all 18 are fetched once the section is near', async ({ page }) => {
+  test('a flavour’s lineup is lazy and the shape choice’s pictures are not; all of them are fetched once the section is near', async ({ page }) => {
     const asked = new Set<string>();
     page.on('request', (request) => asked.add(new URL(request.url()).pathname));
+    const lineups = flavourIds.flatMap((id) => shapesSold(id).map((shape) => shapeArt(shape, id).src));
     await openBox(page, 'en');
-    await expect(section(page).locator('.box__shapes .box__shapepic')).toHaveCount(18);
+    await expect(section(page).locator('.box__shapes .box__shapepic')).toHaveCount(lineups.length);
     expect(await section(page).locator('.box__shapes .box__shapepic:not([loading="lazy"])').count()).toBe(0);
     expect(await section(page).locator('.box__fillshape .box__shapepic[loading]').count()).toBe(0);
     await section(page).scrollIntoViewIfNeeded();
-    const lineups = flavourIds.flatMap((id) => popShapes.map((shape) => shapeArt(shape, id).src));
     await expect.poll(() => lineups.filter((src) => !asked.has(src)).length).toBe(0);
   });
 });
@@ -1163,7 +1180,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     test(`${locale}: the strip’s count and price stay on one line and on the screen, for a full 10, 16 and 24`, async ({ page }) => {
       await openBox(page, locale);
       const strip = section(page).locator('.box__strip');
-      for (const size of [10, 16, 24] as const) {
+      for (const size of [10, 16, LARGEST_BOX] as const) {
         await setSize(page, size);
         await fillWith(page, locale, 'raspberry');
         await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));

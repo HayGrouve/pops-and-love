@@ -5,7 +5,7 @@ import { SAVED_BOX_KEY } from '../lib/box-storage';
 import { add, boxOf, drawnPops, heading, cakesicle, live, disc, openBox, recordLive, section, setSize, slider, toDone, words } from './box-helpers';
 
 /*
- * The saved box (#29) in a browser, on the sample build (issue #31, box-storage.spec.ts): restore after a reload and in a new tab,
+ * The saved box in a browser: restore after a reload and in a new tab,
  * expiry on page.clock, bad records, throwing storage, two tabs, "Start over". Desktop Chromium; the two-tab sync also in WebKit
  * (@webkit); restore after a reload also in Firefox and WebKit (@engines). The record's shape and its rules are tested as plain
  * logic in tests/logic/box-storage.spec.ts.
@@ -197,10 +197,10 @@ test('a version-1 record written by another tab (the three-step flow still open 
 test('a record with a flavour no longer on the menu: those pops are gone, the gaps stay, filling', async ({ page }) => {
   const t = words('en');
   await openBox(page, 'en');
-  await page.evaluate((key) => {
-    const slots = [['raspberry', 'disc'], ['pistachio', 'cakepop'], ['lemon', 'cakesicle'], null, null, null];
+  await page.evaluate(([key, first, third]) => {
+    const slots = [['raspberry', first], ['pistachio', 'cakepop'], ['lemon', third], null, null, null];
     localStorage.setItem(key, JSON.stringify({ v: 3, size: 6, slots, order: [0, 1, 2], step: 'done', changed: Date.now() }));
-  }, SAVED_BOX_KEY);
+  }, [SAVED_BOX_KEY, disc('raspberry').shape, cakesicle('lemon').shape] as const);
   await page.reload();
   await expect(heading(page)).toHaveText(fillHeading);
   const pops = section(page).locator('.box__stage .boxpic__pop');

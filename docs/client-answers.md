@@ -3,7 +3,9 @@
 For the person who has the answers. Work down the list. You don't need to read any other code.
 
 1. Make a branch.
-2. Go question by question. Nearly every answer is one line in [lib/facts.ts](../lib/facts.ts).
+2. Go question by question. Each answer goes into one of two files, usually on one line:
+   - [lib/rules.ts](../lib/rules.ts): what the site works with. Prices, shapes, boxes, charges, VAT, lead time, contacts.
+   - [lib/facts.ts](../lib/facts.ts): everything else.
 3. Run `pnpm facts`. It shows what is done, what is missing, and answers that can't be right.
 4. Run `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm exec playwright test -c playwright.logic.config.ts`.
 5. Open a pull request. `pnpm facts --launch` must pass before launch (questions 1–22).
@@ -11,15 +13,16 @@ For the person who has the answers. Work down the list. You don't need to read a
 ## How to fill a field
 
 - `unknown` → `known(the answer)`. The comment above the field shows the form.
-- `unconfirmed(x)` → `known(x)`. The site already shows `x`. If the owners gave something else, change it where the comment says, too.
+- `unconfirmed(x)` → `known(x)`. The site already shows `x`. If the owners gave something else, write theirs instead of `x`. That is all:
+  every page, total and test reads it from there.
 - Words for visitors: `{ bg: '…', en: '…' }`. Write both. Bulgarian uses „ти“.
 - Money is whole cents: €3.50 is `350`. Dates: `2027-01-31`. Times: `09:00`.
 - They answered for some flavours only? Fill those. The rest stay `unknown`.
 - Not sure what they meant? Leave it `unknown` and ask. Never guess, above all for allergens.
 - Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`.
 
-A test that fails after a change of price, shape, size or contact usually holds the old value. Check the new value is right, then
-write it in the test. Don't change a test for any other reason.
+When you change a value in `lib/rules.ts`, one test fails: `tests/logic/live-rules.spec.ts`. It holds today's values. Compare each number with
+the owners' answer once more, then write it there. If another test fails, something is really broken.
 
 "Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
 
@@ -28,37 +31,32 @@ write it in the test. Don't change a test for any other reason.
 - **BG** Остават ли цените на кейк попс – 2,90 € за малина и солен карамел и 2,50 € за останалите?
 - **EN** Do the cake pop prices stay: €2.90 for Raspberry and Salted caramel, €2.50 for the rest?
 - **If unclear** Is this the round cake pop, and is it the price of one?
-- **Edit** Same: `cakePopPrices` → `known(cakePopPrices)`. Different: change the number in `lib/prices.ts` `popPrices` first.
+- **Edit** `lib/rules.ts` `prices`: each cake pop `asked(290)` becomes `owner(290)`, with their number if it is different.
 - **On the site** The menu, every total, the message to the owners, the search data.
-- **Check** The menu's prices; a full box's total by hand. `tests/logic/prices.spec.ts` holds the old prices.
+- **Check** The menu's prices; a full box's total by hand.
 
 ## 2. Disc and cakesicle prices
 
 - **BG** Колко струват близалката и ескимото за всеки вкус?
 - **EN** What do the disc and the cakesicle cost, for each flavour?
 - **If unclear** Get 12 numbers (6 flavours × 2 shapes), or "the same for all flavours".
-- **Edit** `lib/prices.ts` `popPrices`: each `sample(350)` becomes `owner(350)` with the real cents. Then
-  `discAndCakesiclePrices` → `known(popPrices)`.
+- **Edit** `lib/rules.ts` `prices`: each `sample(350)` becomes `owner(350)`, with the real cents.
 - **On the site** The real prices. Every "sample price" mark goes away by itself.
-- **Check** No "sample price" left. When no `sample(…)` is left, lint asks you to delete the unused `sample` helper: do.
-- **Forces a decision** A shape that isn't made at all is question 3. Same price for two shapes is fine: the test that wants
-  prices to go up with the shape has to change. About 12 logic tests expect "sample price" or the old sums: give them the new ones.
+- **Check** No "sample price" left. When no `sample(…)` or `asked(…)` is left, lint asks you to delete it from the import or the file: do.
+- **Forces a decision** A shape that isn't made at all is question 3, not a price of 0.
 
 ## 3. All flavours in all shapes
 
 - **BG** Правите ли и шестте вкуса и в трите форми?
 - **EN** Do you make all six flavours in all three shapes?
 - **If unclear** Go through a table of 6 × 3: yes or no in each place.
-- **Edit** All made: `soldPairs` → `known(popPrices)`. One isn't: `lib/prices.ts` `popPrices`, write `notSold` in place of its price,
-  e.g. `disc: notSold`.
+- **Edit** `lib/rules.ts` `pairs`: all made: `unconfirmed(` → `known(`. One isn't: list what is, e.g. `lemon: ['cakepop', 'disc']`. Its price can stay in
+  the table; nothing uses it.
 - **On the site** The menu leaves that shape out. Fill and Mix don't use it. A box someone saved earlier loses those pops, with a
   short note saying so. Search data leaves out a flavour with no cake pop.
-- **Check** Open that flavour in the menu on a phone and on a computer: two shapes side by side, no gap. About 20 logic tests fail for
-  one pair, because they use it as their example: give them a pair that is sold.
-- **Forces a decision** *A flavour not made in one shape*: handled, as above. *No discs, or no cakesicles, at all*: `notSold` for all
-  six. The builder handles it and drops the shape from "Fill and mix with" (with one shape left, that choice goes away). Words to
-  change by hand in both dictionaries: `flavours.intro`, `how.stepsBox`, `box.sizesLine` if they promise shapes. Many tests use discs
-  and cakesicles and need new values (about 30 logic tests and the browser specs): allow half a day.
+- **Check** Open that flavour in the menu on a phone and on a computer: two shapes side by side, no gap.
+- **Forces a decision** *No discs, or no cakesicles, at all*: leave the shape out of all six. The builder handles it, and drops the shape
+  from "Fill and mix with" (with one shape left, that choice goes away, and the words say "flavours" instead of "flavours and shapes").
   *No cake pops at all*: not supported. The builder starts from the cake pop. `pnpm facts` says so; it needs new code.
 
 ## 4. Sizes
@@ -76,24 +74,21 @@ write it in the test. Don't change a test for any other reason.
 - **BG** Предлагате ли кутии с четен брой от 6 до 24? Може ли в една кутия да има различни форми и колко се събират?
 - **EN** Do you offer boxes with any even number from 6 to 24? Can one box hold different shapes, and how many fit?
 - **If unclear** Which is the biggest box? Do 24 cakesicles fit in it?
-- **Edit** Same: `boxSizes` → `known(boxSizes)`, `shapesMixInOneBox` → `known(true)`.
-- **On the site** The size slider, the box pictures, "6 to 24" in the words.
+- **Edit** `lib/rules.ts` `boxes`: `known({ smallest: 6, largest: 24 })`, with their numbers. Then `shapesMixInOneBox` → `known(true)`.
+- **On the site** The size slider, the box pictures, "6 to 24" in the words: all follow.
 - **Check** Both ends of the slider.
-- **Forces a decision** *A smaller biggest box* (say 18): `lib/box.ts` `LARGEST_BOX`, one number. The slider and the prices
-  follow. Then change "24" by hand in both dictionaries: `meta.description`, `meta.descriptionBox`, `flavours.intro`,
-  `how.stepsBox`, `box.sizesLine`. Tests that fill a box of 24 need a smaller one. A bigger box someone saved in the last 24 hours is
-  dropped. *Only some sizes* (6, 12, 24): the slider moves in steps of 2, so it needs new code.
-  *Shapes can't be mixed*, or *each shape has its own limit*: it needs new code in `lib/box.ts` `addPop`. `pnpm facts` stays red
-  after `known(false)` until that is written.
+- **Forces a decision** *A smaller biggest box* (say 18): one number, as above. A bigger box someone saved in the last 24 hours becomes a box
+  of 18, its newest pops come out, and a note says so. *Bigger than 24*, or *only some sizes* (6, 12, 24): new pictures and new code.
+  *Shapes can't be mixed*, or *each shape has its own limit*: new code in `lib/box.ts` `addPop`. `pnpm facts` stays red after
+  `known(false)` until that is written.
 
 ## 6. Box price and discounts
 
 - **BG** Влиза ли кутията в цената? Има ли отстъпки?
 - **EN** Is the box included in the price? Are there discounts?
 - **If unclear** How much is the box, and does it depend on its size? A discount from how many pops, on what, how big?
-- **Edit** Included and no discounts: `boxCharges` → `known(boxCharges)`. Otherwise write it in `lib/prices.ts` `boxCharges` first:
-  `box: 150` (€1.50 for every box) or `box: { 6: 100, 8: 120, … }` with **every** size;
-  `discounts: [{ from: 12, percent: 5 }]` or `[{ from: 12, cents: 200 }]`.
+- **Edit** `lib/rules.ts` `charges`. Included and no discounts: `unconfirmed(` → `known(`. Otherwise: `box: 150` (€1.50 for every box) or
+  `box: { 6: 100, 8: 120, … }` with **every** size; `discounts: [{ from: 12, percent: 5 }]` (5%) or `[{ from: 12, cents: 200 }]` (€2).
 - **On the site** Nothing, when the box is included. Otherwise a line for the box and a line for the discount over the total and in the
   message, and every full box's price.
 - **Check** A full box: the lines add up to the total. While a box isn't full it shows only its pops.
@@ -105,11 +100,10 @@ write it in the test. Don't change a test for any other reason.
 - **BG** Регистрирани ли сте по ДДС? С ДДС ли са цените?
 - **EN** Are you VAT-registered? Do the prices include VAT?
 - **If unclear** Is there a VAT number (BG…)? Are these the prices the customer pays in the end?
-- **Edit** Registered: `vatRegistered` → `known(true)`, `pricesIncludeVat` → `known(prices.vatIncluded)`.
+- **Edit** `lib/rules.ts` `vat`: registered: `known('included')`. Not registered: `known('not registered')`.
 - **On the site** "Prices include VAT", "VAT included" on the order and in the message.
 - **Check** The price line, the order and the message, in both languages.
-- **Forces a decision** *Not VAT-registered*: `vatRegistered` → `known(false)` and `lib/prices.ts` `prices.vatIncluded: false`. The code
-  handles it: the words become "Final prices" and VAT is named nowhere. Question 19's VAT number is then `'none'`.
+- **Forces a decision** *Not VAT-registered*: the words become "Final prices" and VAT is named nowhere. Question 19's VAT number is then `'none'`.
   *Registered, but prices are without VAT*: don't publish those. Prices to consumers must be final: add VAT to every price.
 
 ## 8. Ingredients
@@ -126,10 +120,11 @@ write it in the test. Don't change a test for any other reason.
 
 - **BG** Кои алергени има във всеки вкус и форма? Какви следи може да има?
 - **EN** Which allergens are in each flavour and shape? What traces may there be?
-- **If unclear** Always ask. Which flour, which nuts, what is in the chocolate (soya lecithin, milk), what else is made in the
-  kitchen? "The usual" is not an answer.
-- **Edit** `allergens`, one per flavour. `contains` is for every shape; `extraIn` only adds, so a shape with fewer needs the extra
-  one written only on the shapes that have it. The 14 words are in the comment.
+- **If unclear** Always ask. Which flour (wheat?), which nuts, what is in the chocolate (soya lecithin, milk), what else is made in the
+  kitchen? "The usual" is not an answer. No answer about traces is not "no traces".
+- **Edit** `allergens`, one per flavour. `contains` is for every shape. `traces` is required: `[]` only if they said there are none. `extraIn` only
+  adds, so a shape with fewer needs the extra one written only on the shapes that have it. Name the grain and the nut: `gluten:wheat`,
+  `nuts:almonds`. All the words are in the comment.
 - **On the site** Next. The list shows only when all six flavours are known.
 - **Check** Read it back to the owners, flavour by flavour, before publishing. This one can hurt someone.
 
@@ -139,13 +134,11 @@ write it in the test. Don't change a test for any other reason.
 - **EN** Is it true: Madagascan vanilla, real chocolate, handmade, baked for the day of the order?
 - **If unclear** Real chocolate means cocoa butter, not a cocoa-flavoured coating. Ask for a photo of the packet.
 - **Edit** `claims`, each `known(true)` or `known(false)`.
-- **On the site** The words below, in both dictionaries.
-- **Check** `pnpm facts` stays red for a claim that isn't true. After taking out every word below, set its field to
-  `known(true)` with a comment saying the claim was removed.
-- **Forces a decision** Not true, so take the words out: *vanilla*: `flavours.items.vanilla.body`, `.note`, `.made`. *Chocolate*:
-  `craft.parts[1].note`, and "chocolate" in every `flavours.items`, `craft.alt`. *Handmade*: `meta.title`, `meta.description`,
-  `meta.descriptionBox`, `craft.title`, `craft.parts`, `privacy.meta.title`, `privacy.sections[0]`. *Baked for the day*:
-  `meta.description`, `meta.descriptionBox`, `hero.sub`, `how.steps[2]`, `how.stepsBox[2]`.
+- **On the site** In both dictionaries. `pnpm facts` finds the words.
+- **Check** For a false claim, `pnpm facts` lists every place that still says it, in both languages, and stays red until they are gone. The
+  answer stays `known(false)`.
+- **Forces a decision** *Not real chocolate*: it isn't chocolate anywhere, so "white chocolate" goes too. "Chocolate-flavoured" („с вкус на
+  шоколад“) is fine. The short lists in the bubbles (question 8) change with it. Tests that hold a sentence you rewrote need the new one.
 
 ## 11. Storage and shelf life
 
@@ -161,12 +154,11 @@ write it in the test. Don't change a test for any other reason.
 - **BG** Колко дни предварително се поръчва? Приемате ли спешни поръчки? Кога не работите?
 - **EN** How many days ahead should people order? Do you take urgent orders? When are you closed?
 - **If unclear** Working days or all days? Which weekdays, which dates this year?
-- **Edit** `leadDays`: 5 stays → `known(LEAD_DAYS)`; otherwise change the number in `lib/site.ts` `LEAD_DAYS` first. Then
-  `urgentOrders`, `closedWeekdays`, `closedDates`.
+- **Edit** `lib/rules.ts` `leadDays`: `known(5)`, with their number. Then `urgentOrders`, `closedWeekdays`, `closedDates` in `lib/facts.ts`.
 - **On the site** "Order at least 5 days ahead", everywhere, in both languages. The rest: next.
-- **Check** How to order, and the line by the Send button. `tests/box-page.spec.ts` and `tests/logic/box-text.spec.ts` hold "5".
-- **Forces a decision** *Working days*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the
-  dictionaries (three places each).
+- **Check** How to order, and the line by the Send button.
+- **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the
+  dictionaries: `how.steps[1].body`, `box.finish.orderAhead`.
 
 ## 13. Pickup
 
@@ -176,18 +168,17 @@ write it in the test. Don't change a test for any other reason.
 - **Edit** `pickup`. No address on the site: leave `address` out. Don't write it here at all.
 - **On the site** Next.
 - **Check** Hours against question 12's days off.
-- **Forces a decision** *No pickup*: `known('none')`, and the words "Collect or have it delivered" need changing: `how.steps[2]`,
-  `how.stepsBox[2]`, `box.order.blanks`, `box.summary.delivery`.
+- **Forces a decision** *No pickup*: `known('none')`. `pnpm facts` lists the words that still offer it.
 
 ## 14. Delivery
 
 - **BG** Докъде доставяте, как и колко струва?
 - **EN** Where do you deliver, how, and what does it cost?
 - **If unclear** Own car or courier? One price per city? Do they survive a courier in summer?
-- **Edit** `delivery`: one zone per price. Price agreed each time: `cents: null`.
-- **On the site** Next. Today: "Delivery is extra, priced when you order" (`box.priceNote`, `how.stepsBox[2]`).
-- **Check** That sentence is still true. Free delivery from some price up: `freeFromCents`, and the sentence has to change.
-- **Forces a decision** *No delivery*: `known('none')`, and the same words as in question 13.
+- **Edit** `delivery`: one zone per price. No charge: `cents: 'free'`. Agreed each time: `cents: 'agreed'`.
+- **On the site** Next. Today: "Delivery is extra, priced when you order" (`box.priceNote`, `how.steps[2]`).
+- **Check** `pnpm facts` says if that sentence isn't true any more. Free delivery from some price up: `freeFromCents`.
+- **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it.
 
 ## 15. Payment and deposit
 
@@ -221,12 +212,11 @@ write it in the test. Don't change a test for any other reason.
 - **BG** Верни ли са телефонът (с Viber и WhatsApp), имейлът, Instagram и TikTok?
 - **EN** Are the phone (with Viber and WhatsApp), the email, Instagram and TikTok right?
 - **If unclear** Send a message to that number on both apps and see who answers.
-- **Edit** Right: `contacts` → `known(CONTACT)`, `orderChannels` → `known(ORDER_CHANNELS)`. Wrong: change `lib/site.ts` `CONTACT`
-  first (all forms of the phone number).
+- **Edit** `lib/rules.ts` `contacts` and `channels`: right: `unconfirmed(` → `known(`. Wrong: write theirs. The phone once, as `+359` and nine digits;
+  Instagram and TikTok without the @.
 - **On the site** The call section, the footer, the Send buttons, the privacy notice, the search data.
 - **Check** Tap every one of them on a phone.
-- **Forces a decision** *Not on Viber*, or *not on WhatsApp*: delete its line from `lib/site.ts` `ORDER_CHANNELS`. The code handles it:
-  its button, link and privacy words go. `tests/logic/channels.spec.ts` lists both.
+- **Forces a decision** *Not on Viber*, or *not on WhatsApp*: take it out of `channels`. Its button, link and privacy words go by themselves.
 
 ## 19. Company details
 
@@ -235,7 +225,7 @@ write it in the test. Don't change a test for any other reason.
 - **If unclear** Look it up in the Trade Register by its EIK and send them what you found.
 - **Edit** `company`. The English name is the Bulgarian one in Latin letters. No VAT number: `'none'`.
 - **On the site** Next.
-- **Check** `pnpm facts` checks the EIK's last digit, and that VAT agrees with question 7.
+- **Check** `pnpm facts` checks the EIK's last digit, and that the VAT number is BG and the EIK and agrees with question 7.
 - **Forces a decision** *No company yet* (a private person): stop. They may not sell food without one. Leave it `unknown`.
 
 ## 20. BFSA registration
@@ -274,7 +264,7 @@ write it in the test. Don't change a test for any other reason.
 - **Edit** Take them in: [scripts/photos/README.md](../scripts/photos/README.md). Then `photos` → `known('received')`, or
   `known('none')` if there won't be any.
 - **On the site** Next. Until a page uses them, nothing: today's pictures stay.
-- **Check** Look at every picture that was written. Use only what question 24 allows.
+- **Check** Look at every picture that was written. Use only what question 24 allows. `pnpm facts` is red if none was taken in.
 
 ## 24. Photo rights
 
@@ -293,7 +283,7 @@ write it in the test. Don't change a test for any other reason.
 - **Edit** Both: `otherBakes` → `known({ macarons: true, celebrationCakes: true })`.
 - **On the site** Today: `craft.note` and `close.box.body` in both dictionaries.
 - **Check** Those two sentences.
-- **Forces a decision** *One or neither*: say so in `known(…)` and change those two sentences.
+- **Forces a decision** *One or neither*: say so in `known(…)`. `pnpm facts` then lists the words to change.
 
 ## 26. Reviews
 

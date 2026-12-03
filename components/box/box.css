@@ -1,5 +1,4 @@
-/* Create your box's styles, loaded with the builder (components/BoxBuilder.tsx imports this file), so the hidden build, which swaps
-   the builder for a stub (next.config.ts), carries none of them. They use the page's tokens from app/globals.css (:root) and never
+/* Create your box's styles, loaded with the builder (components/BoxBuilder.tsx imports this file). They use the page's tokens from app/globals.css (:root) and never
    depend on the order the two files load in: every rule is under .box (but the View Transition names in "Motion"), and the few that meet a page-wide rule (.btn, buttons) win
    by specificity. */
 /* 3½. Create your box (components/BoxSection.tsx, BoxBuilder.tsx, BoxPicture.tsx, components/box/; build spec #33). Not part of the
@@ -74,7 +73,6 @@ html[data-box-hint]{overflow-anchor:none}
 .box__notebtn .icon{width:17px;height:17px}
 .box__notebtn:hover{background:rgba(244,230,223,.08)}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
-.box__pricenote--sample{color:var(--accent)}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
 
 /* The box size slider (components/box/parts.tsx SizeSlider): a native range input, restyled. The label in the condensed caps, the
@@ -140,7 +138,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__tallytext{color:var(--muted);font:700 clamp(21px,1.8 * var(--u),26px)/1.2 var(--label)}
 .box__tallytext b{margin-inline:.1em;color:var(--text);font:900 clamp(30px,2.8 * var(--u),42px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em;word-spacing:.1em} /* bg's "13,30 €": a touch more room before the € */
 .box__tally--full .box__tallytext{color:var(--accent)}
-/* "sample price" beside a stand-in price (lib/prices.ts popPrices), "includes sample prices" under a sum with one in it: a small rose
+/* "sample price" beside a stand-in price (lib/rules.ts), "includes sample prices" under a sum with one in it: a small rose
    tag, real text, so screen readers say it after the price */
 .box__samplemark{display:inline-block;margin-left:7px;padding:2px 5px 1px;color:var(--accent);font:700 13px/1.2 var(--label);letter-spacing:.03em;white-space:nowrap;vertical-align:1px;box-shadow:inset 0 0 0 1px rgba(225,147,156,.6);border-radius:var(--radius)}
 .box__tally .box__samplemark,.box__done .box__stage > .box__samplemark{display:block;width:fit-content;margin:8px auto 0}

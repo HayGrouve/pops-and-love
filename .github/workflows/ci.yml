@@ -45,16 +45,21 @@ jobs:
       - name: Logic tests
         run: pnpm exec playwright test -c playwright.logic.config.ts
 
-  # The browser tests, in two halves run side by side (Playwright's --shard: each runs every project, half the tests), so the
-  # whole suite on all three engines stays well inside the time limit. Each half builds both sites itself (cached, seconds).
+  # The browser tests, one job per engine and Chromium's in two halves (it runs the most), so the slowest job is a few minutes and
+  # each installs only the browser it needs. Each builds the site itself (cached, seconds).
   browser:
-    name: browser tests (${{ matrix.shard }}/2)
+    name: browser tests (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        include:
+          - { name: chromium 1/2, project: chromium, engine: chromium, shard: 1/2 }
+          - { name: chromium 2/2, project: chromium, engine: chromium, shard: 2/2 }
+          - { name: phone, project: phone, engine: chromium, shard: 1/1 }
+          - { name: firefox, project: firefox, engine: firefox, shard: 1/1 }
+          - { name: webkit, project: webkit, engine: webkit, shard: 1/1 }
     steps:
       - uses: actions/checkout@v7
 
@@ -68,59 +73,46 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Both builds' caches: .next (sample) and .next-hidden (hidden)
       - name: Restore the Next.js build cache
         uses: actions/cache@v6
         with:
-          path: |
-            .next/cache
-            .next-hidden/cache
+          path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'dictionaries/**', 'lib/**', 'public/**', 'assets/**', '*.ts') }}
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # The sample build: the site as previews see it
-      - name: Build (sample)
+      - name: Build
         run: pnpm build
 
-      # The hidden build: the site as production sees it, into its own distDir (NEXT_DIST_DIR in next.config.ts). The flag-off
-      # snapshots (tests/box-flag-off.spec.ts) hold this address; set here so no repository variable can move it.
-      - name: Build (hidden, as production)
-        run: pnpm build
-        env:
-          NEXT_DIST_DIR: .next-hidden
-          VERCEL_ENV: production
-          NEXT_PUBLIC_SITE_URL: http://localhost:3000
-
-      # The browsers are cached by Playwright's version; the system libraries they need are installed on every run
+      # The engine is cached by Playwright's version; the system libraries it needs are installed on every run
       - name: Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
 
-      - name: Restore Playwright's browsers
+      - name: Restore Playwright's browser
         id: browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-${{ matrix.engine }}-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install Playwright's browsers
+      - name: Install Playwright's browser
         if: steps.browsers.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
+        run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
 
-      - name: Install Playwright's system libraries
+      - name: Install the browser's system libraries
         if: steps.browsers.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium firefox webkit
+        run: pnpm exec playwright install-deps ${{ matrix.engine }}
 
-      # playwright.config.ts starts `pnpm start` on each build: 3100 sample, 3101 hidden
+      # playwright.config.ts starts `pnpm start` on the build
       - name: Browser tests
-        run: pnpm exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
 
       - name: Keep the traces of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-results-${{ matrix.shard }}
+          name: playwright-results-${{ strategy.job-index }}
           path: test-results/
           retention-days: 7
 

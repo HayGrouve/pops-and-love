@@ -1,5 +1,8 @@
+import { inForce } from './fact';
+import { siteFacts } from './rules';
+
 /**
- * The site's address, in one place. Set NEXT_PUBLIC_SITE_URL to the real domain (e.g. https://popsandlove.bg) and every
+ * The site's address, in one place. NEXT_PUBLIC_SITE_URL is the real domain in production (https://popsandlove.com), and every
  * canonical URL, hreflang link, Open Graph URL, sitemap entry and JSON-LD id follows. Without it, a Vercel deployment uses its
  * production domain, and local development uses localhost.
  */
@@ -15,29 +18,21 @@ export const SITE_URL = siteUrl();
 
 export const SITE_NAME = 'Pops and Love';
 
+const { phone, email, instagram, tiktok } = inForce(siteFacts.contacts);
+/** "878 837 052" */
+const local = phone.replace(/^\+359(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+
 export const CONTACT = {
-  email: 'popsandlove@gmail.com',
-  /** E.164; shown locally as 0878 837 052 */
-  telephone: '+359878837052',
-  telephoneDisplay: '+359 878 837 052',
+  email,
+  telephone: phone,
+  telephoneDisplay: `+359 ${local}`,
   /** The local form, as on the business card: the order button's label */
-  telephoneLocal: '0878 837 052',
-  instagram: 'https://www.instagram.com/popsandlovee/',
-  instagramHandle: '@popsandlovee',
-  tiktok: 'https://www.tiktok.com/@popsandlovee',
-  tiktokHandle: '@popsandlovee',
+  telephoneLocal: `0${local}`,
+  instagram: `https://www.instagram.com/${instagram}/`,
+  instagramHandle: `@${instagram}`,
+  tiktok: `https://www.tiktok.com/@${tiktok}`,
+  tiktokHandle: `@${tiktok}`,
 } as const;
-
-/**
- * How many days ahead an order has to be placed: everywhere the site says it (dictionaries/) follows this number.
- */
-export const LEAD_DAYS: number = 5;
-
-/** "5 days", „5 дни“, held on one line */
-export function leadDaysText(locale: 'bg' | 'en', days: number = LEAD_DAYS): string {
-  const word = locale === 'bg' ? (days === 1 ? 'ден' : 'дни') : days === 1 ? 'day' : 'days';
-  return `${days}\u00a0${word}`;
-}
 
 /** The page background (black cherry): theme colour, icons, Open Graph image */
 export const BRAND_BG = '#1F0D17';
@@ -65,14 +60,14 @@ export interface OrderChannel {
   company: string;
 }
 
-/**
- * The order channels, lead first. Removing one here removes it from the finish step, the call section's links, the privacy
- * paragraph and the "Viber didn't open?" wording. Whether 0878 837 052 is on each is an owner fact still open (#24).
- */
-export const ORDER_CHANNELS: readonly OrderChannel[] = [
-  { id: 'viber', name: 'Viber', company: 'Rakuten Viber' },
-  { id: 'whatsapp', name: 'WhatsApp', company: 'Meta' },
-];
+const everyChannel: Record<OrderChannelId, OrderChannel> = {
+  viber: { id: 'viber', name: 'Viber', company: 'Rakuten Viber' },
+  whatsapp: { id: 'whatsapp', name: 'WhatsApp', company: 'Meta' },
+};
+
+/** The order channels, lead first: the finish step, the call section's links, the privacy paragraph and the "Viber didn't open?"
+    wording all follow it */
+export const ORDER_CHANNELS: readonly OrderChannel[] = inForce(siteFacts.channels).map((id) => everyChannel[id]);
 
 /** Viber's chat with the bakery, with `text` (the box summary) as the draft in the message field when given. `draft` is not in Viber's
     public docs for personal numbers: current phone apps fill it, some versions (and Viber Desktop) open the chat empty, so Send
@@ -104,7 +99,7 @@ export function finishActions(channels: readonly OrderChannel[] = ORDER_CHANNELS
   return [...channels.map((channel) => channel.id), 'call', 'copy'];
 }
 
-/** The call section's links row with prices confirmed (#24): the order channels, then email, Instagram and TikTok */
+/** The call section's links row: the order channels, then email, Instagram and TikTok */
 export type CallSectionLink = OrderChannelId | 'email' | 'instagram' | 'tiktok';
 
 export function callSectionLinks(channels: readonly OrderChannel[] = ORDER_CHANNELS): CallSectionLink[] {

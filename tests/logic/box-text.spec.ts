@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { bg as bgDictionary } from '../../dictionaries/bg';
 import { en as enDictionary } from '../../dictionaries/en';
-import { flavourIds, getDictionary, type FlavourId } from '../../dictionaries';
+import { flavourIds, getDictionary, type Dictionary, type FlavourId } from '../../dictionaries';
 import {
   addPop,
   changeSize,
@@ -14,7 +14,7 @@ import {
   type Box,
   type BoxSize,
   type Pop,
-} from '../../lib/box';
+} from './frozen';
 import {
   addLabel,
   boxFullMessage,
@@ -51,13 +51,16 @@ import {
   takeOutLabel,
   toGoLabel,
   undoMessage,
-} from '../../lib/box-text';
-import { ORDER_CHANNELS } from '../../lib/site';
+  viber,
+  whatsapp,
+  frozen,
+} from './frozen';
+import { boxLimitsText, leadDaysText, mixText } from '../../lib/rules';
 
 /*
  * Every string of Create your box, en and bg (#27's table, #24's box summary, #29's lines, the build spec's own table and rulings,
  * the box-size rework, and the pop shapes' copy, #56 and docs/decisions/shape-copy.md). Each expected string is typed out, with the
- * prices worked out by hand from lib/prices.ts: the cake pop €2.90 for Raspberry and Salted caramel, €2.50 the rest; the stand-ins
+ * prices worked out by hand from the frozen rules: the cake pop €2.90 for Raspberry and Salted caramel, €2.50 the rest; the stand-ins
  * disc €0.60 more (€3.50, €3.10) and cakesicle €1.20 more (€4.10, €3.70). Notes: en uses the site's typographic apostrophe (’), as dictionaries/en.ts does; bg money has a no-break space
  * before € (written \u00a0 here); flavour names keep the dictionary's no-break spaces except in the summary.
  */
@@ -78,15 +81,16 @@ const times = (pop: PopLike, n: number): PopLike[] => Array<PopLike>(n).fill(pop
 function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
   return pops.map(asPop).reduce((box, pop) => addPop(box, pop.flavour, pop.shape).box, emptyBox(size));
 }
-const viberOnly = ORDER_CHANNELS.filter((channel) => channel.id === 'viber');
-const whatsappOnly = ORDER_CHANNELS.filter((channel) => channel.id === 'whatsapp');
+const viberOnly = [viber];
+const whatsappOnly = [whatsapp];
+const noVat = { ...frozen, vatIncluded: false };
 
 test.describe('the order on "Your box"', () => {
   test('a row per flavour in guide order, its pop shapes and its own sum; the total is the summary\'s', () => {
     // 2 Lemon cakesicles €7.40, 1 Raspberry disc €3.50, 2 Raspberry cake pops €5.80, 1 Raspberry cakesicle €4.10, 2 Lemon discs
     // €6.20 = €27.00
     const mixed = boxOf(8, cakesicle(L), cakesicle(L), R, disc(R), R, cakesicle(R), disc(L), disc(L));
-    expect(boxOrder(mixed, en, 'en', true)).toEqual({
+    expect(boxOrder(mixed, en, 'en')).toEqual({
       size: 'Box of 8',
       lines: [
         { flavour: 'raspberry', name: 'Raspberry', shapes: ['2 cake pops', '1 disc', '1 cakesicle'], price: '€13.40' },
@@ -97,7 +101,7 @@ test.describe('the order on "Your box"', () => {
       vat: 'VAT included',
       sample: true,
     });
-    const order = boxOrder(mixed, bg, 'bg', false)!;
+    const order = boxOrder(mixed, bg, 'bg', noVat)!;
     expect(order.lines.map((line) => [line.name, line.price])).toEqual([
       ['Малина', '13,40\u00a0€'],
       ['Лимон', '13,60\u00a0€'],
@@ -183,8 +187,8 @@ test.describe('box summary', () => {
   });
 
   test('without VAT the price line ends at the price', () => {
-    expect(boxSummary(box, en, 'en', false)?.split('\n')[6]).toBe('Price: €31.60');
-    expect(boxSummary(box, bg, 'bg', false)?.split('\n')[6]).toBe('Цена: 31,60\u00a0€');
+    expect(boxSummary(box, en, 'en', noVat)?.split('\n')[6]).toBe('Price: €31.60');
+    expect(boxSummary(box, bg, 'bg', noVat)?.split('\n')[6]).toBe('Цена: 31,60\u00a0€');
   });
 
   test('Bulgarian terms match dictionaries/bg.ts', () => {
@@ -554,8 +558,8 @@ test.describe('sending', () => {
   test('the finish step’s labels', () => {
     expect(en.box.finish).toMatchObject({ send: 'Send on Viber', whatsapp: 'WhatsApp', call: 'Call', copy: 'Copy' });
     expect(bg.box.finish).toMatchObject({ send: 'Изпрати във Viber', whatsapp: 'WhatsApp', call: 'Обади се', copy: 'Копирай' });
-    expect(en.box.finish.orderAhead).toBe('Order at least 5\u00a0days ahead.');
-    expect(bg.box.finish.orderAhead).toBe('Поръчай поне 5\u00a0дни предварително.');
+    expect(en.box.finish.orderAhead).toBe(`Order at least ${leadDaysText('en')} ahead.`);
+    expect(bg.box.finish.orderAhead).toBe(`Поръчай поне ${leadDaysText('bg')} предварително.`);
   });
 });
 
@@ -726,28 +730,29 @@ test.describe('the fill step’s labels', () => {
     expect(priceFlash(0, 'en')).toBeNull();
   });
 
-  test('the price note follows the price mode and the VAT switch', () => {
-    expect(priceNoteText('sample', en)).toBe('Sample prices, not real');
-    expect(priceNoteText('sample', bg)).toBe('Примерни цени, не са истински');
-    expect(priceNoteText('live', en, true)).toBe('Prices include VAT. Delivery is extra, priced when you order.');
-    expect(priceNoteText('live', bg, true)).toBe('Цените са крайни, с включен ДДС. Доставката се доплаща.');
-    expect(priceNoteText('live', en, false)).toBe('Final prices. Delivery is extra, priced when you order.');
-    expect(priceNoteText('live', bg, false)).toBe('Цените са крайни. Доставката се доплаща.');
-    expect(priceNoteText('hidden', en)).toBeNull();
+  test('the price note follows the VAT switch', () => {
+    expect(priceNoteText(en)).toBe('Prices include VAT. Delivery is extra, priced when you order.');
+    expect(priceNoteText(bg)).toBe('Цените са крайни, с включен ДДС. Доставката се доплаща.');
+    expect(priceNoteText(en, noVat)).toBe('Final prices. Delivery is extra, priced when you order.');
+    expect(priceNoteText(bg, noVat)).toBe('Цените са крайни. Доставката се доплаща.');
   });
 
   test('without scripts', () => {
-    expect(en.box.sizesLine).toBe('A box holds any even number of pops from 6 to\u00a024, in any mix of flavours and shapes.');
-    expect(bg.box.sizesLine).toBe('В\u00a0една кутия събираш от 6 до\u00a024 броя (четен брой), с\u00a0каквито искаш вкусове и\u00a0форми.');
+    expect(en.box.sizesLine).toBe(`A box holds any even number of pops from ${boxLimitsText('en')}, in any mix of ${mixText('en')}.`);
+    expect(bg.box.sizesLine).toBe(`В\u00a0една кутия събираш от ${boxLimitsText('bg')} броя (четен брой), с\u00a0каквито искаш ${mixText('bg')}.`);
     expect(en.box.noScript).toBe('Turn on JavaScript to fill your box here, or call us and we’ll put it together.');
     expect(bg.box.noScript).toBe('Включи JavaScript, за да напълниш кутията тук, или ни се обади и ще я подредим заедно.');
   });
 
-  test('How to order and the privacy notice name shapes, not sizes (#56)', () => {
-    expect(en.how.stepsBox[0].body).toBe('Choose 6 to 24 pops in any mix of flavours and shapes. You see the price as you go.');
-    expect(bg.how.stepsBox[0].body).toBe('Избери от 6 до 24 броя с\u00a0каквито искаш вкусове и\u00a0форми. Цената виждаш, докато избираш.');
-    expect(en.privacy.box.storage.item.body).toContain('its size and the flavour and shape of each pop in it.');
-    expect(bg.privacy.box.storage.item.body).toContain('размерът ѝ и\u00a0вкусът и\u00a0формата на всичко в\u00a0нея.');
+  test('How to order and the privacy notice name shapes, not sizes', () => {
+    const savedBox = (t: Dictionary) => {
+      const items = t.privacy.sections.flatMap((section) => section.body.flat()).filter((block) => typeof block !== 'string');
+      return items.find((item) => item.name === 'pops-box')?.body;
+    };
+    expect(en.how.steps[0].body).toBe(`Choose ${boxLimitsText('en')} pops in any mix of ${mixText('en')}. You see the price as you go.`);
+    expect(bg.how.steps[0].body).toBe(`Избери от ${boxLimitsText('bg')} броя с\u00a0каквито искаш ${mixText('bg')}. Цената виждаш, докато избираш.`);
+    expect(savedBox(enDictionary)).toContain('its size and the flavour and shape of each pop in it.');
+    expect(savedBox(bgDictionary)).toContain('размерът ѝ и\u00a0вкусът и\u00a0формата на всичко в\u00a0нея.');
   });
 });
 

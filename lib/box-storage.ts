@@ -1,7 +1,18 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { isBoxSize, isEmpty, isPopShape, openingStep, type Box, type Slot, type Step } from '@/lib/box';
-import { isSold, popPrices, type PriceTable } from '@/lib/prices';
-import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
+import {
+  changeSize,
+  drawnSizes,
+  isEmpty,
+  isPopShape,
+  openingStep,
+  sizesSold,
+  type Box,
+  type BoxSize,
+  type Slot,
+  type Step,
+} from '@/lib/box';
+import { isSold } from '@/lib/prices';
+import { rules, type Rules } from '@/lib/rules';
 
 /**
  * The saved box (#29): one localStorage entry, `pops-box`, kept 24 hours from the last change. It holds a format version, the box
@@ -31,7 +42,8 @@ import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
  * tab, and costs that one box at that moment; a reload of the old tab ends it.
  */
 
-export { SAVED_BOX_KEY };
+/** The localStorage key */
+export const SAVED_BOX_KEY = 'pops-box';
 const VERSION = 3;
 /** Kept this long after the last change */
 export const SAVED_BOX_MS = 24 * 60 * 60 * 1000;
@@ -65,8 +77,10 @@ export interface RestoredBox extends SavedBox {
   /** Pops that are no pop shape came out too (leaving gaps): a version-2 box's Mini and Large pops. The box isn't quite as it was
       left. */
   droppedSizes: boolean;
-  /** Pops came out because their flavour isn't made in that shape any more (lib/prices.ts notSold) */
+  /** Pops came out because their flavour isn't made in that shape any more */
   unsold?: true;
+  /** The box's size isn't sold any more, so it is now the nearest one that is; `out` pops didn't fit */
+  resized?: { from: BoxSize; to: BoxSize; out: number };
 }
 
 /** A stored slot: a flavour id and a pop shape id (either perhaps no longer on the menu), or empty */
@@ -126,11 +140,13 @@ export function saveBox(storage: StorageLike, saved: SavedBox | null, clock: Sav
   write(storage, toRecord(saved, changed));
 }
 
-/** "Start over", and the flag-off cleanup: deletes the entry */
+/** "Start over": deletes the entry */
 export function clearSavedBox(storage: StorageLike): void {
   remove(storage);
 }
 
+/** A size any version of the site sold: whether it still is, is loadBox's question */
+const isDrawnSize = (value: unknown) => (drawnSizes as readonly unknown[]).includes(value);
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const isFlavourId = (value: unknown): value is string => typeof value === 'string' && FLAVOUR_ID.test(value);
 
@@ -145,7 +161,7 @@ function orderFits(order: unknown, filled: (i: number) => boolean, count: number
 function isRecord<V extends 2 | 3>(value: unknown, version: V): value is Omit<SavedBoxRecord, 'v'> & { v: V } {
   if (typeof value !== 'object' || value === null) return false;
   const r = value as Record<string, unknown>;
-  if (r.v !== version || !isBoxSize(r.size)) return false;
+  if (r.v !== version || !isDrawnSize(r.size)) return false;
   if (r.step !== 'fill' && r.step !== 'done') return false;
   if (!isTime(r.changed)) return false;
   const { slots } = r;
@@ -195,7 +211,7 @@ function migrateV1(old: RecordV1): SavedBoxRecord {
 function readRecord(parsed: unknown): { record: SavedBoxRecord; migrated: boolean } | null {
   if (isRecord(parsed, VERSION)) return { record: parsed, migrated: false };
   if (isRecord(parsed, 2)) return { record: migrateV2(parsed), migrated: true };
-  if (isRecordV1(parsed) && isBoxSize(parsed.size)) return { record: migrateV1(parsed), migrated: true };
+  if (isRecordV1(parsed)) return { record: migrateV1(parsed), migrated: true };
   return null;
 }
 
@@ -221,12 +237,14 @@ export function storedChange(storage: StorageLike): number | null {
  *   can't name makes box-text's offMenuLine return null; the UI then shows the plain restored line.
  * - Pops that are no pop shape (a version-2 Mini or Large) come out the same way (`droppedSizes`), and the box opens on the fill
  *   step. So do pops whose flavour isn't made in that shape any more (`unsold`).
+ * - A box of a size not sold any more becomes the nearest size that is (`resized`), the newest pops coming out, and opens on the fill
+ *   step.
  */
 export function loadBox(
   storage: StorageLike,
   now: number,
   menu: readonly string[] = flavourIds,
-  table: PriceTable = popPrices,
+  r: Rules = rules,
 ): RestoredBox | null {
   let raw: string | null;
   try {
@@ -263,19 +281,31 @@ export function loadBox(
       droppedSizes = true;
       return null;
     }
-    if (!isSold(id as FlavourId, shape, table)) {
+    if (!isSold(id as FlavourId, shape, r)) {
       unsold = true;
       return null;
     }
     return { flavour: id as FlavourId, shape };
   });
-  const box: Box = { size: record.size, slots, order: record.order.filter((i) => slots[i] !== null) };
+  const saved: Box = { size: record.size, slots, order: record.order.filter((i) => slots[i] !== null) };
+  const sold = sizesSold(r);
+  const size = sold.findLast((each) => each <= saved.size) ?? sold[0];
+  const { box, removed: out } = changeSize(saved, size);
+  const resized = size !== saved.size && { from: saved.size, to: size, out: out.length };
   const furthest = record.step;
-  const changed = removed.length > 0 || droppedSizes || unsold;
+  const changed = removed.length > 0 || droppedSizes || unsold || resized !== false;
   if (changed) {
     if (isEmpty(box)) remove(storage);
     else write(storage, toRecord({ box, furthest }, record.changed));
   } else if (read.migrated) write(storage, toRecord({ box, furthest }, record.changed));
 
-  return { box, furthest, step: changed ? 'fill' : openingStep(box, furthest), removed, droppedSizes, ...(unsold && { unsold: true as const }) };
+  return {
+    box,
+    furthest,
+    step: changed ? 'fill' : openingStep(box, furthest),
+    removed,
+    droppedSizes,
+    ...(unsold && { unsold: true as const }),
+    ...(resized && { resized }),
+  };
 }

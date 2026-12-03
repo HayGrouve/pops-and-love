@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { staggerDelays } from '../lib/box';
+import { boxSizes, LARGEST_BOX, staggerDelays } from '../lib/box';
 import { flavourIds } from '../dictionaries';
 import { takeOutLabel, tally } from '../lib/box-text';
 import { popShapes } from '../lib/pop-shape';
@@ -23,7 +23,7 @@ import {
 } from './box-helpers';
 
 /*
- * Create your box, the motion (#30, #27 item 17; issue #31, box-motion.spec.ts), on the sample build. Motion is asserted through the
+ * Create your box, the motion. Motion is asserted through the
  * animation API (getAnimations(), keyframes, delays, computed styles), never by eye and never with a real wait: an animation is
  * finished with Animation.finish() rather than waited out. Desktop Chromium runs the timings (@desktop); the phone runs the strip
  * (@phone); Firefox and WebKit run the step morph, the no-View-Transition swap and the reduced-motion swap (@engines).
@@ -131,26 +131,26 @@ test.describe('taps', { tag: '@desktop' }, () => {
     expect((await animations(page, pops)).filter((a) => a.name === 'box-drop')).toHaveLength(10);
   });
 
-  test('Fill on an empty 24: delays rise in slot order, the last at most 360 ms; Clear: they fall in reverse, the last at most 200 ms', async ({
+  test('Fill on the biggest box, empty: delays rise in slot order, the last at most 360 ms; Clear: they fall in reverse, the last at most 200 ms', async ({
     page,
   }) => {
     await openBox(page, 'en');
-    await setSize(page, 24);
+    await setSize(page, LARGEST_BOX);
     await finishAll(page);
     await fillWith(page, 'en', 'vanilla');
     const drops = (await animations(page, pops)).filter((a) => a.name === 'box-drop');
-    expect(drops).toHaveLength(24);
+    expect(drops).toHaveLength(LARGEST_BOX);
     const bySlot = drops.sort((a, b) => Number(a.slot) - Number(b.slot)).map((a) => a.delay);
-    staggerDelays(24, 'drop').forEach((delay, i) => expect(bySlot[i]).toBeCloseTo(delay, 3));
+    staggerDelays(LARGEST_BOX, 'drop').forEach((delay, i) => expect(bySlot[i]).toBeCloseTo(delay, 3));
     for (let i = 1; i < bySlot.length; i++) expect(bySlot[i]).toBeGreaterThan(bySlot[i - 1]);
     expect(bySlot.at(-1)).toBeLessThanOrEqual(360);
     await finishAll(page);
 
     await section(page).locator('.box__clear').click();
     const lifts = (await animations(page, `${stage} .boxpic__ghost--pop`)).filter((a) => a.name === 'box-lift');
-    expect(lifts).toHaveLength(24);
+    expect(lifts).toHaveLength(LARGEST_BOX);
     const liftBySlot = lifts.sort((a, b) => Number(a.slot) - Number(b.slot)).map((a) => a.delay);
-    staggerDelays(24, 'lift').forEach((delay, i) => expect(liftBySlot[i]).toBeCloseTo(delay, 3));
+    staggerDelays(LARGEST_BOX, 'lift').forEach((delay, i) => expect(liftBySlot[i]).toBeCloseTo(delay, 3));
     for (let i = 1; i < liftBySlot.length; i++) expect(liftBySlot[i]).toBeLessThan(liftBySlot[i - 1]);
     expect(liftBySlot[0]).toBeLessThanOrEqual(200);
 
@@ -159,7 +159,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await section(page).locator('.box__clear').click(); // Undo, in the bin's place
     const back = (await animations(page, pops)).filter((a) => a.name === 'box-drop').map((a) => a.delay);
     back.sort((a, b) => a - b);
-    staggerDelays(24, 'drop').forEach((delay, i) => expect(back[i]).toBeCloseTo(delay, 3));
+    staggerDelays(LARGEST_BOX, 'drop').forEach((delay, i) => expect(back[i]).toBeCloseTo(delay, 3));
   });
 
   test('a restored box renders with no drop on any slot', async ({ page }) => {
@@ -187,17 +187,17 @@ test.describe('taps', { tag: '@desktop' }, () => {
     expect(step).toEqual({ count: 1, fades: [['box-fade-out', 240]] });
     await finishAll(page);
     // a fast drag, every step in one go: one fading copy at a time, never a stack of them
-    const copies = await page.evaluate(() => {
+    const copies = await page.evaluate((sizes) => {
       const range = document.getElementById('box-size') as HTMLInputElement;
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       const seen: number[] = [];
-      for (const v of ['10', '12', '14', '16', '18', '20', '22', '24']) {
+      for (const v of sizes) {
         set.call(range, v);
         range.dispatchEvent(new Event('input', { bubbles: true }));
         seen.push(document.querySelectorAll('#box .box__stage > .boxpic--leaving').length);
       }
       return seen;
-    });
+    }, boxSizes.slice(2).map(String));
     expect(Math.max(...copies)).toBeLessThanOrEqual(1);
     await finishAll(page);
     await slider(page).focus();

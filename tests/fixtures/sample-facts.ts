@@ -17,9 +17,9 @@ const eachFlavour = <T>(value: T) => ({
 });
 
 const sampleAllergens: FlavourAllergens = {
-  contains: ['milk', 'gluten', 'eggs'],
+  contains: ['milk', 'gluten:wheat', 'eggs'],
   traces: ['nuts', 'milk'],
-  extraIn: { cakesicle: { contains: ['soybeans'], traces: ['peanuts'] } },
+  extraIn: { cakesicle: { contains: ['soybeans', 'nuts:almonds'], traces: ['peanuts'] } },
 };
 
 export const sampleFacts = {
@@ -28,11 +28,10 @@ export const sampleFacts = {
     disc: { widthCm: 6.5, heightCm: 7 },
     cakesicle: { widthCm: 5, heightCm: 8 },
   }),
-  vatRegistered: known(true),
   ingredients: eachFlavour(known(text('брашно, захар, примерна съставка', 'flour, sugar, sample ingredient'))),
   allergens: eachFlavour(known(sampleAllergens)),
   storage: known(text('на примерно място', 'in a sample place')),
-  shelfLifeDays: known(99),
+  shelfLifeDays: known(59),
   urgentOrders: known({ possible: true, note: text('питай ни', 'ask us') }),
   closedWeekdays: known(['mon', 'sun'] as const),
   closedDates: known([{ from: '2099-01-01', to: '2099-01-03' }]),
@@ -44,8 +43,8 @@ export const sampleFacts = {
   delivery: known({
     how: text('с примерен куриер', 'by sample courier'),
     zones: [
-      { id: 'sample-centre', name: text('център', 'centre'), cents: 111, freeFromCents: 11111 },
-      { id: 'sample-elsewhere', name: text('другаде', 'elsewhere'), cents: null },
+      { id: 'sample-centre', name: text('център', 'centre'), cents: 111, freeFromCents: 1111 },
+      { id: 'sample-elsewhere', name: text('другаде', 'elsewhere'), cents: 'agreed' },
     ],
   }),
   payment: known({ methods: ['cash', 'bank-transfer'] as const, deposit: { percent: 50 }, how: text('при вземане', 'on collection') }),
@@ -61,9 +60,9 @@ export const sampleFacts = {
   }),
   company: known({
     name: text('Примерна ООД', 'Sample Ltd'),
-    eik: '000000000',
+    eik: '999999995',
     address: text('ул. „Примерна“ 1', 'Sample Street 1'),
-    vatNumber: 'BG000000000',
+    vatNumber: 'BG999999995',
   }),
   bfsaRegistration: known('SAMPLE-0000'),
   dataController: known({ name: text('Примерна ООД', 'Sample Ltd'), messagesKeptFor: text('99 месеца', '99 months') }),
