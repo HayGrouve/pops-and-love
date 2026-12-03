@@ -42,6 +42,9 @@ export function BoxLoader({ children, ...props }: BoxBuilderProps & { children: 
         ({ BoxBuilder }) => {
           if (signal.aborted) return;
           stop.abort();
+          // the builder is as tall as what it replaces, so nothing needs holding; Safari, left to it, moves a page further down by
+          // what the fonts had shifted before
+          document.documentElement.style.overflowAnchor = 'none';
           startTransition(() => setBuilder(() => BoxBuilder));
         },
         // no network: the next sign tries again
@@ -62,6 +65,16 @@ export function BoxLoader({ children, ...props }: BoxBuilderProps & { children: 
       stop.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!Builder) return;
+    const restore = () => document.documentElement.style.removeProperty('overflow-anchor');
+    const timer = window.setTimeout(restore, 300);
+    return () => {
+      clearTimeout(timer);
+      restore();
+    };
+  }, [Builder]);
 
   return Builder ? <Builder {...props} /> : children;
 }
