@@ -15,7 +15,11 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
 /* Until the builder comes, the fallback keeps its height (with scripts on): the slider, the flavours with Raspberry open and the
-   tools' closed header; stacked, the step bar and the box too, a fifth of the screen. Measured at 360 to 1920 wide, so landing on
-   #box moves nothing below the section. Without scripts, or in a browser that can't tell, it is just the sentence. */
-@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:727px}}
-@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(869px + 20vh)}}
+   tools' closed header; stacked, the step bar and the box too, a fifth of the screen. Measured at 360 to 1920 wide, so the
+   builder's arrival moves nothing below the section, for a landing on #box and for anyone already further down. Without scripts, or in a browser that can't tell, it is just the sentence. */
+@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:806px}}
+@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(952px + 20vh)}}
+@media (scripting:enabled) and (max-width:640px){.box__waiting{min-height:calc(912px + 20vh)}}
+/* where the price line takes a second line, and in Bulgarian one more label does */
+@media (scripting:enabled) and (max-width:391px){.box__waiting{min-height:calc(931px + 20vh)}}
+@media (scripting:enabled) and (max-width:398px){html[lang=bg] .box__waiting{min-height:calc(954px + 20vh)}}

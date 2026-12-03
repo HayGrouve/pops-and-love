@@ -6,7 +6,7 @@ import { htmlLang } from '../lib/i18n';
 import { cakePopPrices } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '../lib/site';
-import { live, openBox, section, toDone } from './box-helpers';
+import { boxOf, live, openBox, savedBeforeLoad, section, toDone, words } from './box-helpers';
 
 /*
  * The page around Create your box: "Order a box",
@@ -310,3 +310,50 @@ for (const locale of locales) {
     });
   });
 }
+
+test.describe('the builder is fetched after the first screen', { tag: '@chromium' }, () => {
+  const steps = (page: Page) => section(page).locator('.box__steps');
+  /** With the idle moment's timer (3 s after loading) never running: only what must not wait fetches the builder. Not the page's
+      clock stopped, which also hides that a navigation was a reload */
+  const open = async (page: Page, path: string) => {
+    await page.addInitScript(() => {
+      const real = window.setTimeout;
+      window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) =>
+        ms === 3000 ? 0 : real(run, ms, ...rest)) as typeof window.setTimeout;
+    });
+    await page.goto(path, { waitUntil: 'networkidle' });
+  };
+
+  test('a fresh visit waits for the visitor, then swaps it in without moving the page', async ({ page }) => {
+    await open(page, '/en');
+    await expect(steps(page)).toHaveCount(0);
+    await expect(section(page).locator('.box__sizesline')).toHaveText(words('en').box.sizesLine);
+    await page.keyboard.press('Shift');
+    await expect(steps(page)).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('untouched, it still comes in an idle moment', async ({ page }) => {
+    await page.goto('/en');
+    await expect(steps(page)).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('a #section in the address does not wait, and lands on it', async ({ page }) => {
+    await open(page, '/bg#box');
+    await expect(steps(page)).toBeVisible();
+    await expect(section(page)).toBeInViewport();
+  });
+
+  test('a saved box does not wait', async ({ page }) => {
+    await savedBeforeLoad(page, boxOf(12, 'lemon'));
+    await open(page, '/en');
+    await expect(steps(page)).toBeVisible();
+  });
+
+  test('a reload does not wait', async ({ page }) => {
+    await open(page, '/en');
+    await expect(steps(page)).toHaveCount(0);
+    await page.reload();
+    await expect(steps(page)).toBeVisible();
+  });
+});

@@ -37,10 +37,14 @@ export async function savedBeforeLoad(page: Page, box: Box) {
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SAVED_BOX_KEY, saved.get(SAVED_BOX_KEY)!] as const);
 }
 
-/** Opens the home page and waits for the builder to hydrate (the step bar appears with it) */
+/** Opens the home page and waits for the builder (the step bar appears with it). The page fetches it at the visitor's first sign
+    (components/BoxLoader.tsx); one here, repeated until the page has hydrated, so no test waits for the idle moment instead */
 export async function openBox(page: Page, locale: Locale = 'en') {
   await page.goto(`/${locale}`);
-  await expect(section(page).locator('.box__steps')).toBeVisible();
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('focusin')));
+    await expect(section(page).locator('.box__steps')).toBeVisible({ timeout: 250 });
+  }).toPass();
 }
 
 /** Moves the slider to `size` with the keyboard, as a visitor would (each arrow press is one step of 2) */
