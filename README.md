@@ -20,6 +20,8 @@ pnpm lint
 pnpm exec tsc --noEmit           # after a build or `pnpm exec next typegen` (the route types are generated)
 pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no browser, no build
 pnpm exec playwright test        # browser tests of the build (see Tests and CI)
+pnpm facts                       # which of the owners' answers are in, and which can't be right (--launch: fails while a blocker is open)
+pnpm photos                      # take in the owners' photographs (--check: only check; --remove NAME: take one off)
 ```
 
 ## Structure
@@ -54,8 +56,11 @@ components/
 dictionaries/
   en.ts, bg.ts            every string on the pages, typed by types.ts
 lib/
-  site.ts                 SITE_URL, contact details, order channels, brand colours, the pages' content dates (CONTENT_UPDATED)
-  prices.ts               every price: one per flavour and pop shape, in cents. A `placeholder` price shows as "sample price"
+  site.ts                 SITE_URL, contact links, order channels, brand colours, the pages' content dates (CONTENT_UPDATED)
+  rules.ts                what the site works with, each written once: prices, shapes made, box sizes, charges, VAT, lead time, contacts
+  facts.ts                the owners' other answers. Pages read them through facts-use.ts; facts-check.ts is `pnpm facts`
+  prices.ts               sums and money formats over the rules' prices. A `placeholder` price shows as "sample price"
+  photos.ts, photo-manifest.json   the owners' photographs that `pnpm photos` took in
   box.ts, box-text.ts, box-storage.ts   Create your box: its rules, its words, and the saved box
   box-art.ts, shape-art.ts   where everything is in the generated pictures (written by scripts/)
   seo.ts                  per-page metadata: canonical, hreflang, Open Graph and Twitter with the link preview; the menu's offers
@@ -69,9 +74,11 @@ next.config.ts            security headers (CSP and friends), cache headers
 assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
 public/                   webfonts, photographs and the logo (served with a one-year immutable cache), and the service worker (sw.js)
 scripts/                  make the pictures: logo.mjs (every logo and icon file, from the owner's SVG), hero-bouquet.mjs,
-                          order-row-flavours.mjs, craft-cutaway.mjs, shape-thumbs.mjs, and box-pops.mjs with box-picture.py
+                          order-row-flavours.mjs, craft-cutaway.mjs, shape-thumbs.mjs, and box-pops.mjs with box-picture.py; facts.mjs, and
+                          photos/ (names and checks in its README)
 design/                   the design prototypes, the business card and their assets; the reference, not used by the build
-docs/                     domain-day.md (what is left of the domain's checklist) and adr/ (decisions)
+docs/                     domain-day.md (what is left of the domain's checklist) and adr/ (decisions); client-answers.md (how to put in the
+                          owners' answers, question by question) and photo-guide.md (what to photograph, for the owners)
 GLOSSARY.md               the project's words
 tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
 tests/logic/, playwright.logic.config.ts   logic tests: plain functions, no browser

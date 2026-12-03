@@ -42,7 +42,7 @@ the owners' answer once more, then write it there. If another test fails, someth
 - **If unclear** Get 12 numbers (6 flavours × 2 shapes), or "the same for all flavours".
 - **Edit** `lib/rules.ts` `prices`: each `sample(350)` becomes `owner(350)`, with the real cents.
 - **On the site** The real prices. Every "sample price" mark goes away by itself.
-- **Check** No "sample price" left. When no `sample(…)` or `asked(…)` is left, lint asks you to delete it from the import or the file: do.
+- **Check** No "sample price" left on the site.
 - **Forces a decision** A shape that isn't made at all is question 3, not a price of 0.
 
 ## 3. All flavours in all shapes

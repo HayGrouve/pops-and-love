@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 import { photos, photosOf, srcSet, type Photo } from '../../lib/photos';
+import { BRAND_BG } from '../../lib/site';
 import * as intake from '../../scripts/photos/photos.mjs';
 
 const { checkPhoto, hasLocation, parseName, removePhoto, takeIn } = intake;
@@ -31,6 +33,7 @@ test.describe('names', () => {
     expect(parseName('cut-raspberry-3.webp')).toMatchObject({ kind: 'cut', flavour: 'raspberry' });
     expect(parseName('box-12-1.tiff')).toMatchObject({ kind: 'box', size: 12 });
     expect(parseName('hero-10.jpeg')).toEqual({ name: 'hero-10', kind: 'hero', n: 10 });
+    expect(parseName('shapes-1.jpg')).toEqual({ name: 'shapes-1', kind: 'shapes', n: 1 });
     expect(parseName('process-dipped-1.jpg')).toMatchObject({ kind: 'process', step: 'dipped' });
   });
   for (const file of [
@@ -41,6 +44,10 @@ test.describe('names', () => {
     'flavour-lemon-disc-x-1.jpg',
     'box-1.jpg',
     'box-big-1.jpg',
+    'box-7-1.jpg',
+    'box-26-1.jpg',
+    'box-06-1.jpg',
+    'shapes-disc-1.jpg',
     'hero-0.jpg',
     'hero-lemon-1.jpg',
     'process-mixing-1.jpg',
@@ -48,6 +55,7 @@ test.describe('names', () => {
     'hero-1.gif',
   ])
     test(`${file} is refused`, () => expect(parseName(file).error).toBeTruthy());
+  test('a number with a zero in front: says how to write it', () => expect(parseName('hero-01.jpg').error).toContain('hero-1'));
   test('HEIC: says what to do', () => expect(parseName('hero-1.HEIC').error).toContain('JPEG'));
 });
 
@@ -73,6 +81,17 @@ test.describe('checks', () => {
     expect(hasLocation(await exif(located))).toBe(true);
     expect(hasLocation(await exif({ IFD0: { Make: 'Phone' } }))).toBe(false);
     expect(hasLocation(Buffer.from('Exif'))).toBe(false);
+  });
+  test('a file that isn’t what its ending says is refused', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1600"><rect width="9" height="9"/></svg>');
+    expect((await checkPhoto(svg, { ...lemon, file: 'flavour-lemon-1.jpg' })).errors[0]).toContain('svg');
+    expect((await checkPhoto(svg, lemon)).errors).toHaveLength(1);
+    const png = await (await picture(1200, 1600)).png().toBuffer();
+    expect((await checkPhoto(png, { ...lemon, file: 'flavour-lemon-1.jpg' })).errors[0]).toContain('png');
+  });
+  test('a file damaged half-way is refused', async () => {
+    const whole = await (await picture(1200, 1600)).jpeg().toBuffer();
+    expect((await checkPhoto(whole.subarray(0, whole.length / 2), lemon)).errors[0]).toContain('damaged');
   });
   test('a file that is no picture is refused, not thrown', async () => {
     expect((await checkPhoto(Buffer.from('not a picture'), lemon)).errors).toHaveLength(1);
@@ -130,9 +149,27 @@ test.describe('taking photos in', () => {
     await (await picture(300, 300)).jpeg().toFile(join(at.drop, 'cut-lemon-1.jpg'));
     writeFileSync(join(at.drop, 'IMG_1.jpg'), 'x');
     await (await picture(1300, 1250)).png().toFile(join(at.drop, 'process-dipped-1.png'));
-    expect((await takeIn(at)).failed).toBe(3);
+    // the start of a real photo: its size reads fine, its picture doesn't
+    const whole = await (await picture(1300, 1250)).jpeg().toBuffer();
+    writeFileSync(join(at.drop, 'hero-1.jpg'), (await (await picture(2000, 2000)).jpeg().toBuffer()).subarray(0, 4000));
+    writeFileSync(join(at.drop, 'cut-lemon-2.jpg'), whole.subarray(0, whole.length / 2));
+    expect((await takeIn({ ...at, check: true })).failed).toBe(5);
+    expect((await takeIn(at)).failed).toBe(5);
+    expect(at.lines.at(-1)).toContain('1 photo taken in, 5 refused');
     expect(at.saved().map((photo) => [photo.name, photo.webp.map((file) => file.width)])).toEqual([['process-dipped-1', [640, 1080, 1300]]]);
     expect(at.lines.join('\n')).toContain('the same name as process-dipped-1.jpg');
+  });
+
+  test('see-through parts take the page’s colour, never black or see-through', async () => {
+    const at = folders();
+    const image = sharp({ create: { width: 1200, height: 1200, channels: 4, background: { r: 255, g: 0, b: 0, alpha: 0 } } });
+    await image.png().toFile(join(at.drop, 'shapes-1.png'));
+    await takeIn(at);
+    expect(at.lines.join('\n')).toContain('see-through');
+    const { data, info } = await sharp(join(at.out, at.saved()[0].webp[0].src.slice(5))).raw().toBuffer({ resolveWithObject: true });
+    expect(info.channels).toBe(3);
+    const page = BRAND_BG.match(/[0-9a-f]{2}/gi)!.map((hex) => parseInt(hex, 16));
+    for (let channel = 0; channel < 3; channel++) expect(Math.abs(data[channel] - page[channel])).toBeLessThan(10);
   });
 
   test('--check writes nothing', async () => {
@@ -165,6 +202,17 @@ test.describe('taking photos in', () => {
     expect(readdirSync(at.out)).toEqual([]);
     expect(at.saved()).toEqual([]);
   });
+});
+
+test('pnpm photos: an unknown flag or name stops it with a plain line', () => {
+  const run = (...args: string[]) => spawnSync(process.execPath, ['scripts/photos/photos.mjs', ...args], { encoding: 'utf8' });
+  for (const args of [['--chek'], ['--check', 'x'], ['--remove'], ['--remove', 'hero-99']]) {
+    const { status, stderr, stdout } = run(...args);
+    expect(status, args.join(' ')).toBe(1);
+    expect(stderr).not.toMatch(/\bat .*photos\.mjs/);
+    expect(stdout).toBe('');
+  }
+  expect(run('--remove', 'hero-99').stderr).toContain('no photo called hero-99');
 });
 
 test('the site’s list: every photo’s files exist, the best of a kind first', () => {

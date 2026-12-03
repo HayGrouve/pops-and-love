@@ -28,6 +28,8 @@ export type Photo = PhotoFiles &
   (
     | { kind: 'flavour' | 'cut'; flavour: FlavourId; shape: PopShape }
     | { kind: 'shape'; shape: PopShape }
+    /** The three shapes side by side */
+    | { kind: 'shapes' }
     | { kind: 'box'; size: number }
     | { kind: 'process'; step: 'rolled' | 'dipped' | 'finished' }
     | { kind: 'hero' }

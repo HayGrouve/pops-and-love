@@ -71,7 +71,7 @@ A flavour the bakery doesn't make in some pop shape. The builder doesn't offer i
 _Avoid_: disabled, out of stock
 
 **Owner fact**:
-Something only the owners can say (an allergen, an address, a day off), kept in lib/facts.ts: known once they have said it, unknown until then. An unknown one is never shown as if it were true.
+Something only the owners can say (an allergen, an address, a day off), kept in lib/facts.ts, or in lib/rules.ts if the site works with it: known once they have said it, unknown until then. An unknown one is never shown as if it were true.
 _Avoid_: setting, config, placeholder
 
 ### Notes while filling

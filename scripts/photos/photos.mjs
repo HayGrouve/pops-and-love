@@ -10,15 +10,21 @@ import { extname, join } from 'node:path';
 import sharp from 'sharp';
 
 // run from the repository's root, as the other scripts are
-const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const listIn = (file, name) => JSON.parse(readFileSync(file, 'utf8').match(new RegExp(`${name} = (\\[[^\\]]*\\])`))[1].replace(/'/g, '"'));
+const FLAVOURS = listIn('dictionaries/types.ts', 'flavourIds');
+const BOX_SIZES = listIn('lib/box.ts', 'drawnSizes');
 const SHAPES = ['cakepop', 'disc', 'cakesicle'];
 const STEPS = ['rolled', 'dipped', 'finished'];
-const READS = ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.avif'];
+/** The endings it takes, and what sharp calls each */
+const READS = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp', '.tif': 'tiff', '.tiff': 'tiff', '.avif': 'heif' };
+/** The page's colour (lib/site.ts BRAND_BG): what shows where a photo is see-through */
+const BACKGROUND = '#1F0D17';
 
 /** Per kind: the shortest side it needs, the shape it should have, and the widths it is written in (never enlarged) */
 const KINDS = {
   flavour: { min: 1200, fits: 'portrait', widths: [400, 800, 1200] },
   shape: { min: 1200, fits: 'portrait', widths: [400, 800, 1200] },
+  shapes: { min: 1200, fits: 'any', widths: [640, 1080, 1600] },
   cut: { min: 1200, fits: 'any', widths: [400, 800, 1200] },
   box: { min: 1600, fits: 'any', widths: [640, 1080, 1600] },
   hero: { min: 1800, fits: 'any', widths: [640, 1080, 1600, 2400] },
@@ -32,11 +38,15 @@ const KINDS = {
 export function parseName(file) {
   const ext = extname(file).toLowerCase();
   if (['.heic', '.heif'].includes(ext)) return { error: 'HEIC can’t be read: export it as a JPEG at full size' };
-  if (!READS.includes(ext)) return { error: `not a picture this reads (${READS.join(' ')})` };
+  if (!Object.hasOwn(READS, ext)) return { error: `not a picture this reads (${Object.keys(READS).join(' ')})` };
   const name = file.slice(0, -ext.length).toLowerCase();
   const [kind, ...parts] = name.split('-');
   const n = Number(parts.pop());
-  if (!Object.hasOwn(KINDS, kind) || !/-[1-9]\d*$/.test(name)) return { error: 'not a name this knows (scripts/photos/README.md)' };
+  if (!Object.hasOwn(KINDS, kind)) return { error: 'not a name this knows (scripts/photos/README.md)' };
+  if (!/-[1-9]\d*$/.test(name)) {
+    const number = name.match(/-0+([1-9]\d*)$/)?.[1];
+    return { error: number ? `write the number without a zero in front: ${name.replace(/-0+\d+$/, `-${number}`)}` : 'the name must end in a number from 1, e.g. hero-1' };
+  }
   const photo = { name, kind, n };
   const [first, second] = parts;
   const bad = (what) => ({ error: `"${name}": ${what}` });
@@ -52,25 +62,30 @@ export function parseName(file) {
   }
   if (kind === 'box') {
     const size = Number(first);
-    if (!(Number.isInteger(size) && size > 0) || parts.length > 1) return bad('write how many pops the box holds, e.g. box-12-1');
+    if (!BOX_SIZES.includes(size) || String(size) !== first || parts.length > 1) return bad(`write how many pops the box holds (${BOX_SIZES.join(', ')}), e.g. box-12-1`);
     return { ...photo, size };
   }
   if (kind === 'process') {
     if (!STEPS.includes(first) || parts.length > 1) return bad(`the step must be one of ${STEPS.join(', ')}`);
     return { ...photo, step: first };
   }
-  return parts.length > 0 ? bad('write just hero and a number, e.g. hero-1') : photo;
+  return parts.length > 0 ? bad(`write just ${kind} and a number, e.g. ${kind}-1`) : photo;
 }
 
-/** A photo against what the site needs: `errors` keep it off the site, `warnings` are for a person to look at */
+/** A photo against what the site needs: `errors` keep it off the site, `warnings` are for a person to look at. It is read to its last
+    pixel, so a file damaged half-way is found here too. */
 export async function checkPhoto(input, photo) {
   const errors = [];
   const warnings = [];
   let meta;
   try {
     meta = await sharp(input).metadata();
+    const format = READS[extname(photo.file ?? '').toLowerCase()];
+    if (!Object.values(READS).includes(meta.format) || (format && meta.format !== format))
+      return { errors: [`not a ${extname(photo.file ?? '') || 'picture this reads'}: inside it is ${meta.format}. Ask for the original file`], warnings };
+    await sharp(input, { failOn: 'warning' }).stats();
   } catch (error) {
-    return { errors: [`can’t be read: ${error.message}`], warnings };
+    return { errors: [`damaged, or not a picture: ${error.message.split('\n')[0]}`], warnings };
   }
   const { min, fits } = KINDS[photo.kind];
   // as it is seen: cameras store many portraits lying down, with a note to turn them
@@ -81,7 +96,7 @@ export async function checkPhoto(input, photo) {
   if (meta.space === 'cmyk') errors.push('CMYK (a print file): ask for the original, or export it as sRGB');
   else if (meta.space === 'b-w') warnings.push('black and white');
   else if (!meta.icc && meta.space !== 'srgb') warnings.push(`colour space ${meta.space}, no profile: compare its colours with the original`);
-  if (meta.hasAlpha) warnings.push('it has see-through parts: they stay see-through');
+  if (meta.hasAlpha) warnings.push('it has see-through parts: they take the page’s colour');
   return { errors, warnings, width, height, located: !!meta.exif && hasLocation(meta.exif) };
 }
 
@@ -99,7 +114,7 @@ export function hasLocation(exif) {
 /** The photo turned upright, in sRGB, without metadata, in one width and format */
 async function render(input, width, format) {
   // sharp converts to sRGB through the photo's own colour profile, and writes no metadata unless asked to
-  const image = sharp(input).autoOrient().resize({ width, withoutEnlargement: true }).toColourspace('srgb');
+  const image = sharp(input).autoOrient().flatten({ background: BACKGROUND }).resize({ width, withoutEnlargement: true }).toColourspace('srgb');
   const out = format === 'avif' ? image.avif({ quality: 58, effort: 5 }) : image.webp({ quality: 80, effort: 5, smartSubsample: true });
   const data = await out.toBuffer();
   const left = await sharp(data).metadata();
@@ -136,37 +151,51 @@ export async function takeIn({ drop, out, manifest, check = false, log = console
       fail([`the same name as ${taken.get(photo.name)}`]);
       continue;
     }
-    taken.set(photo.name, file);
     const input = join(drop, file);
-    const { errors, warnings, width, height, located } = await checkPhoto(input, photo);
+    const { errors, warnings, width, height, located } = await checkPhoto(input, { ...photo, file });
     if (errors.length > 0) {
       fail(errors);
       continue;
     }
-    log(`✓ ${file}  ${width}×${height}${located ? ', location removed' : ''}`);
-    for (const warning of warnings) log(`    look: ${warning}`);
-    if (check) continue;
+    const accept = () => {
+      taken.set(photo.name, file);
+      log(`✓ ${file}  ${width}×${height}${located ? ', location removed' : ''}`);
+      for (const warning of warnings) log(`    look: ${warning}`);
+    };
+    if (check) {
+      accept();
+      continue;
+    }
 
     const { widths } = KINDS[photo.kind];
     const entry = { ...photo, width, height, avif: [], webp: [] };
     const fitting = [...new Set(widths.map((w) => Math.min(w, width)))];
-    mkdirSync(out, { recursive: true });
-    for (const format of ['avif', 'webp']) {
-      for (const w of fitting) {
-        const { data, ...size } = await render(input, w, format);
-        const hash = createHash('sha256').update(data).digest('hex').slice(0, 8);
-        const name = `photo-${photo.name}-${w}-${hash}.${format}`;
-        writeFileSync(join(out, name), data);
-        entry[format].push({ src: `/img/${name}`, ...size });
+    const written = [];
+    try {
+      // every size first, then the files: a photo that can't be written leaves nothing behind
+      for (const format of ['avif', 'webp']) {
+        for (const w of fitting) {
+          const { data, ...size } = await render(input, w, format);
+          const hash = createHash('sha256').update(data).digest('hex').slice(0, 8);
+          const name = `photo-${photo.name}-${w}-${hash}.${format}`;
+          written.push({ name, data });
+          entry[format].push({ src: `/img/${name}`, ...size });
+        }
       }
+    } catch (error) {
+      fail([`can’t be converted: ${error.message.split('\n')[0]}`]);
+      continue;
     }
+    mkdirSync(out, { recursive: true });
+    for (const { name, data } of written) writeFileSync(join(out, name), data);
+    accept();
     const before = photos.get(photo.name);
     photos.set(photo.name, entry);
     // the manifest first: a run that stops half-way never leaves it naming a file that is gone
     writeManifest(manifest, [...photos.values()]);
     for (const old of before ? filesOf(before) : []) if (!filesOf(entry).includes(old)) rmSync(join(out, old), { force: true });
   }
-  log(`\n${taken.size} ${taken.size === 1 ? 'photo' : 'photos'}, ${failed} refused.`);
+  log(`\n${taken.size} ${taken.size === 1 ? 'photo' : 'photos'} ${check ? 'fine' : 'taken in'}, ${failed} refused.`);
   return { failed, photos: [...photos.values()] };
 }
 
@@ -179,10 +208,28 @@ export function removePhoto({ name, out, manifest }) {
   for (const file of filesOf(photo)) rmSync(join(out, file), { force: true });
 }
 
+const USAGE = `pnpm photos                 take in the photos in scripts/photos/drop
+pnpm photos --check         only check them
+pnpm photos --remove NAME   take a photo off the site, e.g. --remove hero-1`;
+
 async function main(args) {
   const out = 'public/img';
   const manifest = 'lib/photo-manifest.json';
-  if (args[0] === '--remove') return removePhoto({ name: args[1], out, manifest });
+  const stop = (message) => {
+    console.error(message);
+    process.exitCode = 1;
+  };
+  if (args[0] === '--remove' && args.length === 2) {
+    try {
+      removePhoto({ name: args[1], out, manifest });
+      console.log(`${args[1]} is off the site.`);
+    } catch (error) {
+      const names = readManifest(manifest).map((photo) => photo.name);
+      stop(`${error.message}. ${names.length > 0 ? `On the site: ${names.join(', ')}` : 'There are no photos on the site.'}`);
+    }
+    return;
+  }
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) return stop(`Not understood: ${args.join(' ')}\n\n${USAGE}`);
   const drop = 'scripts/photos/drop';
   mkdirSync(drop, { recursive: true });
   const { failed } = await takeIn({ drop, out, manifest, check: args.includes('--check') });
