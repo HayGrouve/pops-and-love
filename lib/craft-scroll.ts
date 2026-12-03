@@ -1,98 +1,90 @@
 import { craftPin } from './craft';
 
-/*
- * How the craft pop's opening follows the scroll (components/effects/craft/), as plain arithmetic. --p goes from 0 (closed) to 1
- * (open) between two scroll positions, `from` and `to`, worked out here from the page's measurements. Lengths are in pixels;
- * "down the figure" means from its top edge.
- */
+/* How the craft pop opens with the scroll: --p goes from 0 (closed) to 1 (open) between two scroll positions */
 
-const VISIBLE = 0.55; // how much of the ball is on screen when --p leaves 0: enough to see the lid begin
-const TOP = 0.12; // the top label is never nearer the screen's top edge than this, in the screen's height
-const SHORT = 0.3; // the way from 0 to 1 is at least this, in the screen's height,
-const LONG = 2; // and, not pinned, at most this many balls
-const CLEAR = 0.11; // stacked, heading and figure are pinned together only with this much clear above and below them
-const PULL = 1 / 50; // how firmly --p is drawn to its place, per millisecond: there in about a quarter of a second
-const FRAME = 50; // the longest step of the spring, so a page that hangs does not make the pop jump (ms)
-const LANDED = 3; // a browser may land a link to #craft a pixel or two short of `to`: that counts as there
+const BALL_ON_SCREEN_AT_START = 0.55;
+const LABEL_MARGIN = 0.12; // the top label from the screen's edge, in screens
+const SHORTEST_IN_SCREENS = 0.3;
+const LONGEST_IN_BALLS = 2; // where nothing is pinned
+const GRID_MARGIN = 0.11; // a stacked grid is pinned whole only with this much room, in screens
+const SPRING = 1 / 50; // there in about a quarter of a second
+const LONGEST_STEP_MS = 50; // after a hang the pop moves on, it doesn't jump
+const LANDING_SLACK_PX = 3; // browsers may land a link a pixel or two short
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export interface CraftSizes {
-  /** the small viewport's height, which a phone's toolbar does not change */
   screen: number;
-  /** the ball's top edge down the figure, and its diameter */
+  /** the ball's top edge, from the figure's */
   ball: number;
   diameter: number;
-  /** the foot of all the figure shows, down the figure */
+  /** the foot of all it shows */
   zone: number;
-  /** the figure's own height, and the whole grid's (heading beside or under it) without any pinned stretch */
+  /** without any stretch */
   height: number;
   grid: number;
-  /** the heading stands under the figure, not beside it */
   stacked: boolean;
 }
-/** The scroll positions at which --p is 0 and 1 */
 export interface CraftRange {
   from: number;
   to: number;
 }
 export type PinHow = 'grid' | 'figure';
 
-/** Where the figure's top edge is on screen when --p leaves 0 */
-const start = (s: CraftSizes) => s.screen - s.ball - VISIBLE * s.diameter;
+/** The figure's top edge on screen at --p 0 */
+const start = (s: CraftSizes) => s.screen - s.ball - BALL_ON_SCREEN_AT_START * s.diameter;
 
-/** What is pinned (null: nothing fits, the section just scrolls) and how far down the screen the figure's top edge then stands */
+/** What is pinned (null: nothing fits) and where the figure's top edge then stands on screen */
 export function pinPlan(s: CraftSizes): { how: PinHow | null; whole: boolean; place: number } {
-  const whole = !s.stacked || s.grid <= (1 - 2 * CLEAR) * s.screen;
-  let place = Math.max((s.screen - s.zone) / 2, TOP * s.screen);
-  if (whole) place = s.stacked ? (s.screen - s.grid) / 2 : Math.max((s.screen - s.height) / 2, TOP * s.screen);
+  const whole = !s.stacked || s.grid <= (1 - 2 * GRID_MARGIN) * s.screen;
+  let place = Math.max((s.screen - s.zone) / 2, LABEL_MARGIN * s.screen);
+  if (whole) place = s.stacked ? (s.screen - s.grid) / 2 : Math.max((s.screen - s.height) / 2, LABEL_MARGIN * s.screen);
   const fits = (whole ? s.grid : s.height) <= s.screen && place + s.zone <= s.screen;
   return { how: fits ? (whole ? 'grid' : 'figure') : null, whole, place };
 }
 
-/** Pinned: `rest` is the pinned box's top edge on the page, `inside` the figure's within it. `pinned` is where the pin takes hold. */
+/** Pinned: `rest` is the pinned box's top on the page, `inside` the figure's within it */
 export function pinnedRange(
   s: CraftSizes,
   { rest, inside, place, stretch }: { rest: number; inside: number; place: number; stretch: number },
 ): CraftRange & { pinned: number } {
   const pinned = rest - (place - inside);
-  const to = pinned + craftPin.done * stretch - 1; // a pixel early: a link must land on 1, not .999
-  return { pinned, to, from: Math.min(rest + inside - start(s), to - SHORT * s.screen) };
+  const to = pinned + craftPin.done * stretch - 1; // a pixel early: a link must land on 1
+  return { pinned, to, from: Math.min(rest + inside - start(s), to - SHORTEST_IN_SCREENS * s.screen) };
 }
 
-/** Not pinned: `top` is the figure's top edge on the page, `land` where a link to #craft puts it on screen */
+/** Not pinned: `top` is the figure's on the page, `land` where a link puts it on screen */
 export function freeRange(s: CraftSizes, { top, land, beside }: { top: number; land: number; beside: boolean }): CraftRange {
-  const end = Math.max((s.screen - (beside ? s.height : s.zone)) / 2, TOP * s.screen, land);
+  const end = Math.max((s.screen - (beside ? s.height : s.zone)) / 2, LABEL_MARGIN * s.screen, land);
   const to = top - end - 1;
-  return { to, from: to - Math.max(Math.min(start(s) - end, LONG * s.diameter), SHORT * s.screen) };
+  return { to, from: to - Math.max(Math.min(start(s) - end, LONGEST_IN_BALLS * s.diameter), SHORTEST_IN_SCREENS * s.screen) };
 }
 
-/** --p for a scroll position */
-export const craftTarget = (y: number, { from, to }: CraftRange) => (y >= to - LANDED ? 1 : clamp((y - from) / (to - from)));
+export const craftTarget = (y: number, { from, to }: CraftRange) =>
+  y >= to - LANDING_SLACK_PX ? 1 : clamp((y - from) / (to - from));
 
-/** How far through the pinned stretch a scroll position is; NaN outside it */
+/** NaN outside the stretch */
 export function throughStretch(y: number, pinned: number, stretch: number) {
   const share = (y - pinned) / stretch;
   return share >= 0 && share <= 1 ? share : NaN;
 }
 
-/** How far a page held still has to scroll when a box `top` down the screen, that stands `stand` down it, gets `grown` taller */
+/** The scroll that keeps the screen still as the section gets `grown` taller */
 export const pinShift = (grown: number, stand: number, top: number) =>
   Math.sign(grown) * Math.min(Math.max(stand - top, 0), Math.abs(grown));
 
 export interface Spring {
   p: number;
-  /** per millisecond */
   speed: number;
 }
 
-/** A weight on a spring that never overshoots, `dt` milliseconds on: the exact step, so any frame length is safe */
+/** A weight on a spring that never overshoots: the exact step, so any frame length is safe */
 export function springStep({ p, speed }: Spring, target: number, dt: number): Spring & { there: boolean } {
-  const ms = Math.max(0, Math.min(dt, FRAME));
+  const ms = Math.max(0, Math.min(dt, LONGEST_STEP_MS));
   const off = p - target;
-  const drift = speed + PULL * off;
-  const fade = Math.exp(-PULL * ms);
-  const next = { p: target + (off + drift * ms) * fade, speed: (speed - PULL * drift * ms) * fade };
+  const drift = speed + SPRING * off;
+  const fade = Math.exp(-SPRING * ms);
+  const next = { p: target + (off + drift * ms) * fade, speed: (speed - SPRING * drift * ms) * fade };
   const there = Math.abs(next.p - target) < 0.002 && Math.abs(next.speed) < 0.0002;
   return there ? { p: target, speed: 0, there } : { ...next, there };
 }

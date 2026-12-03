@@ -1,31 +1,26 @@
-/*
- * When a pop hints (hops and types • • •), and which one: the rules of components/effects/flavours/hints.ts, with no page.
- * At most five hints per page view, and none once the visitor has opened a bubble.
- */
+/* When a pop hints (hops and types • • •), and which (components/effects/flavours/hints.ts) */
 
 export const MAX_HINTS = 5;
-/** The first hint after the guide comes into view; when it comes back into view with a hint already given */
+/** The guide is in view: the first hint, or the next one (ms) */
 export const FIRST_MS = 1200;
 export const BACK_MS = 2500;
-/** Left alone this long after the visitor (or the greeting) has been at the pops */
+/** After the visitor, or the greeting, was at the pops */
 const QUIET_MS = 2500;
-/** None this soon after a scroll, so a glide arrives quiet; the next look then comes after RETRY_MS */
+/** None this soon after a scroll: a glide arrives quiet */
 const SCROLL_MS = 800;
 const RETRY_MS = 700;
 
-/** How long after one hint the next comes: 5 to 7 seconds */
 export const nextHint = (random: () => number) => 5000 + random() * 2000;
 
-/** How long to hold the hint that is due now; 0: give it */
+/** How long to hold the hint that is due; 0: give it */
 export function holdOff(state: {
   now: number;
-  /** the visitor is at a pop or in the greeting */
   busy: boolean;
   tabHidden: boolean;
   scrolledAt: number;
-  /** when the greeting opened, while it is open; else 0 */
+  /** 0 unless the greeting is open */
   greetedAt: number;
-  /** when the mouse last left the pops or the greeting */
+  /** by the mouse */
   leftAt: number;
 }): number {
   if (state.busy) return QUIET_MS;
@@ -33,7 +28,7 @@ export function holdOff(state: {
   return Math.max(0, Math.max(state.greetedAt, state.leftAt) + QUIET_MS - state.now);
 }
 
-/** What has been said so far: which pops have had their say (hinted, or greeted), and how the looks for one have gone */
+/** Which pops have had their say (hinted, or greeted) */
 export class HintLog<Pop> {
   private said = new Set<Pop>();
   private times = new Map<Pop, number>();
@@ -43,7 +38,6 @@ export class HintLog<Pop> {
 
   constructor(private readonly pops: number) {}
 
-  /** Five hints, or every pop has had its say */
   get over() {
     return this.count >= MAX_HINTS || this.said.size >= this.pops;
   }
@@ -53,11 +47,10 @@ export class HintLog<Pop> {
   hasSaid(pop: Pop) {
     return this.said.has(pop);
   }
-  /** Not the pop that hinted last, and no pop more than twice */
+  /** Never twice running, nor more than twice */
   mayHint(pop: Pop) {
     return pop !== this.last && (this.times.get(pop) ?? 0) < 2;
   }
-  /** The greeting's words are out: no hint needed for it */
   greeted(pop: Pop) {
     this.said.add(pop);
   }
@@ -68,7 +61,7 @@ export class HintLog<Pop> {
     this.count++;
     this.misses = 0;
   }
-  /** No pop fitted: how long until the next look (it backs off from the third miss in a row) */
+  /** How long until the next look */
   missed() {
     return ++this.misses >= 3 ? QUIET_MS : RETRY_MS;
   }
@@ -79,18 +72,14 @@ export class HintLog<Pop> {
 
 export interface HintPop {
   said: boolean;
-  /** it may hint now: not the last, not twice already, not the pop whose greeting is open */
   may: boolean;
   onScreen: boolean;
-  /** where it rests on the page, to tell the rows apart */
+  /** on the page */
   top: number;
 }
 
-/**
- * The pops to try, in order, as indices. First those that have not had their say, from the top of the screen down (the next to
- * leave it as the page scrolls on), at random within a row. Then, at random, those that have, as stand-ins: but only if no pop
- * yet to speak is merely off screen, since it is better to wait for that one than to repeat another.
- */
+/** The pops to try, in order: those yet to have their say, top row first, then the others at random, unless one yet to speak is
+    merely off screen (worth waiting for) */
 export function hintCandidates(pops: HintPop[], random: () => number): number[] {
   const order = pops.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {

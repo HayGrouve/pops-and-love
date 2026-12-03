@@ -1,7 +1,6 @@
 import { reducedMotion, type Cleanup } from './media';
 
-/* Scroll reveal ([data-rise]). Everything is visible by default. A block is hidden only while it is still fully below the fold
-   and about to scroll in, rises once it is inside, and a timer shows it anyway if that never happens. */
+/** A block that never scrolls in is shown anyway after this (ms) */
 const SHOW_ANYWAY = 1500;
 
 /** Calls `hit` the first time each watched element comes within the margin */
@@ -19,6 +18,7 @@ function watch(margin: string, hit: (el: Element, top: number) => void) {
   return io;
 }
 
+/** Scroll reveal ([data-rise]): a block still below the fold is hidden just before it scrolls in, and rises once inside */
 export function reveal(): Cleanup | void {
   if (!('IntersectionObserver' in window) || reducedMotion()) return;
   const timers: number[] = [];
@@ -30,7 +30,7 @@ export function reveal(): Cleanup | void {
     inside.observe(el);
     timers.push(window.setTimeout(show, SHOW_ANYWAY, el));
   });
-  // the box builder's blocks rise by its own hook (components/box/hooks.ts useRise), which survives its renders
+  // the box builder's blocks rise by its own hook (components/box/hooks.ts useRise)
   document.querySelectorAll('[data-rise]:not(#box *)').forEach((el) => near.observe(el));
   return () => {
     near.disconnect();

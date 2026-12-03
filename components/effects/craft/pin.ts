@@ -4,18 +4,15 @@ import type { CraftParts } from './parts';
 /** The stylesheet's own query for the stacked craft section */
 const STACKED = '(max-width: 699px), (max-width: 899px) and (orientation: portrait)';
 
-/** An element's top edge on the page (not its box on screen: the scroll reveal may be moving that) */
+/** An element's top edge on the page, whatever the scroll reveal is doing to its box */
 function pageTop(el: HTMLElement) {
   let y = 0;
   for (let box: HTMLElement | null = el; box; box = box.offsetParent as HTMLElement | null) y += box.offsetTop;
   return y;
 }
 
-/**
- * The pin: while the pop opens, the figure stands still in the middle of the screen and the page scrolls on under it for a
- * stretch ("Craft, pinned" in app/globals.css; the pace is lib/craft.ts craftPin). Only what fits on the screen is pinned. It
- * measures the section, says between which scroll positions the pop opens, and never holds back the wheel or a finger.
- */
+/** The pin: while the pop opens, the figure stands still mid-screen and the page scrolls on under it for a stretch ("Craft,
+    pinned" in app/globals.css; its pace is lib/craft.ts craftPin). Also says between which scroll positions the pop opens. */
 export class Pin {
   /** The scroll positions at which --p is 0 and 1 */
   range: CraftRange = { from: 0, to: 1 };
@@ -23,7 +20,7 @@ export class Pin {
   private readonly probe = document.createElement('i'); // 100svh tall: the height a phone's toolbar does not change
   private readonly stacked = matchMedia(STACKED);
   private readonly picture: { edge: number; middle: number; radius: number };
-  /** Pinned: the scroll position it is pinned at, and the stretch */
+  /** Pinned: from this scroll position, for this stretch */
   private span: { pinned: number; stretch: number } | null = null;
   /** How far through the stretch the page was last scrolled; NaN: not in it */
   private progress = NaN;
@@ -40,11 +37,11 @@ export class Pin {
     parts.section.append(this.probe);
   }
 
-  /** Measures the section and pins it, or lets it go. `keep`: what is on screen stays where it is (see hold) */
+  /** Measures the section and pins it, or lets it go. `keep`: see hold */
   measure(keep = true) {
     const sizes = this.sizes();
     const { how, whole, place } = pinPlan(sizes);
-    // a new window: a rotation or a resize, not a phone's toolbar, when a scroll would stop a fling dead
+    // a rotation or a resize, not a phone's toolbar (a scroll then would stop a fling)
     const fresh = this.width !== innerWidth || Math.abs(this.screen - sizes.screen) > 1;
     const was = this.progress;
     this.width = innerWidth;
@@ -77,7 +74,7 @@ export class Pin {
     const { edge, middle, radius } = this.picture;
     const box = fig.getBoundingClientRect();
     const picture = open.getBoundingClientRect();
-    const width = picture.width / edge; // the whole canvas's width: the picture is cut off at the ball's right edge
+    const width = picture.width / edge; // the whole canvas's: the picture is cut off at the ball's edge
     const ball = picture.top - box.top + width * (middle - radius);
     const diameter = 2 * radius * width;
     const height = fig.offsetHeight;
@@ -99,9 +96,8 @@ export class Pin {
     return freeRange(sizes, { top, land, beside: pageTop(heading) < top + sizes.height });
   }
 
-  /** Pins the grid or the figure alone, or lets it go (null). Pinned, the section is the stretch taller. With `keep` the page is
-      scrolled by as much as keeps the pinned box where it stands on screen. Not on the first pin: a page opened part of the way
-      down has the position the browser kept, taken with the section pinned. */
+  /** Pins, or lets go (null). Pinned, the section is the stretch taller; `keep` scrolls the page so that nothing moves on screen.
+      Not on the first pin: a reloaded page's position was taken with the section pinned. */
   private hold(how: PinHow | null, keep: boolean, stand: number) {
     const { section, runway } = this.parts;
     const was = section.classList.contains('craft--pin');
@@ -111,7 +107,7 @@ export class Pin {
     const root = document.documentElement;
     const before = section.offsetHeight;
     const top = holder.getBoundingClientRect().top;
-    const y = scrollY; // read before: the browser pulls up a page that gets shorter under it
+    const y = scrollY; // read first: a page that gets shorter is pulled up
     root.style.overflowAnchor = 'none'; // or the browser's own anchoring would move the page as well
     section.classList.toggle('craft--pin', !!how);
     if (!how) {
@@ -122,7 +118,7 @@ export class Pin {
     requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
   }
 
-  /** The window has been resized: is it a new small viewport? Then nothing is tracked until it is measured. */
+  /** A new small viewport: nothing is tracked until it is measured */
   resized() {
     if (Math.abs(this.probe.getBoundingClientRect().height - this.screen) > 1) this.stale = true;
   }

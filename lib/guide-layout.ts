@@ -1,9 +1,6 @@
-/*
- * Where things go in the flavour guide (components/effects/flavours/), as plain arithmetic on rectangles: the speech bubble under
- * its pop, and the little • • • bubble of a hint. Everything is in pixels on screen.
- */
+/* Where bubbles and hints go in the flavour guide (components/effects/flavours/): plain arithmetic, in pixels on screen */
 
-/** A rectangle on screen; a DOMRect is one */
+/** A DOMRect is one */
 export interface Box {
   left: number;
   top: number;
@@ -14,21 +11,21 @@ export interface Size {
   width: number;
   height: number;
 }
-/** Something to keep clear of, and by how much */
+/** Keep this far clear of it */
 export interface Keep {
   box: Box;
   gap: number;
 }
 export type Side = 'top' | 'bottom';
-/** A hint's place: over the ball, or on its right or left shoulder */
+/** A hint's place: over the ball, or on a shoulder */
 export type Spot = 'over' | 'r' | 'l';
 
-const MARGIN = 12; // the bubble from the screen's edges, and its tail from the bubble's own
+const MARGIN = 12; // the bubble from the screen's edges, its tail from its own
 const GAP = 28; // the bubble from its ball
 const TIP = 4; // the tail's tip from its ball
 const NEIGHBOUR = 6; // the bubble from the balls beside it
 
-/** A ball's middle and radius once its pop has come forward (`lifts`: motion is allowed, so it rises and grows) */
+/** A ball's middle and radius once its pop has come forward (`lifts`: motion is allowed) */
 export function liftedBall(ball: Box, lifts: boolean) {
   const width = ball.right - ball.left;
   return {
@@ -41,23 +38,18 @@ export function liftedBall(ball: Box, lifts: boolean) {
 export interface BubblePlace {
   x: number;
   y: number;
-  /** Which of its sides the tail is on: 'top' hangs under the ball, 'bottom' stands over it */
+  /** The side its tail is on: 'top' hangs under the ball, 'bottom' stands over it */
   side: Side;
-  /** The tail's upright edge, from the bubble's left, its length, and the way it leans */
+  /** The tail's upright edge (from the bubble's left), length and lean */
   tail: number;
   reach: number;
   lean: 'l' | 'r';
 }
 
-/**
- * The bubble hangs under its ball, so that it covers neither that ball nor the pops beside it. It goes over the ball only where
- * that keeps it among the pops and below would run off the screen or onto the next row. It is centred on the ball and moved
- * sideways only to stay inside the guide. `side` is the side chosen before, kept so that it never flips while the page scrolls;
- * null chooses afresh. Null comes back once half the ball has left the screen: time to close.
- */
+/** The bubble hangs under its ball, or goes over it where below would run off the screen or onto the next row. `side`: the one
+    chosen before, kept so that it never flips on a scroll; null chooses. Returns null once half the ball is off screen: close. */
 export function placeBubble(at: {
   ball: Box;
-  /** every other pop's ball */
   others: Box[];
   guide: Box;
   bubble: Size;
@@ -93,11 +85,11 @@ export function placeBubble(at: {
   return { x, y, side, tail, reach, lean: tail < w / 2 ? 'r' : 'l' };
 }
 
-/** Does the bubble lie over these words? (`top`: of their label, whose tick stands above them) */
+/** Does the bubble lie over these words? (`top`: of their label) */
 export const coversWords = (place: BubblePlace, bubble: Size, words: Box, top: number) =>
   words.left < place.x + bubble.width && words.right > place.x && top < place.y + bubble.height && words.bottom > place.y;
 
-/** The greeting's bubble and its tail (30px wide), as boxes for a hint to keep clear of */
+/** A bubble and its tail (30px wide) as boxes */
 export function bubbleShapes(place: BubblePlace, bubble: Size): Box[] {
   const { x, y, reach } = place;
   const bottom = y + bubble.height;
@@ -109,17 +101,17 @@ export function bubbleShapes(place: BubblePlace, bubble: Size): Box[] {
   ];
 }
 
-/** Is most of the guide in view, or most of the screen full of it (a phone, where it is the taller)? */
+/** Most of the guide is in view, or most of the screen is full of it */
 export const mostlyInView = (visible: number, height: number, screen: number) => visible >= 0.6 * Math.min(height, screen);
 
-/** Is the ball wholly on screen, with room under it for most of its bubble (at most the foot of its list below the fold)? */
+/** The ball is on screen, with room under it for most of its bubble */
 export function roomToGreet(ball: Box, bubbleHeight: number, screen: number, lifts: boolean) {
   if (ball.top < 0 || ball.bottom > screen) return false;
   const { y, r } = liftedBall(ball, lifts);
   return y + r + GAP + 0.75 * bubbleHeight <= screen;
 }
 
-/** A hint's places in the order to try them: over the ball, then the shoulder towards the middle of the row, then the other */
+/** In the order to try them: the shoulder towards the middle of the row before the other */
 export function hintSpots(ball: Box, row: Box): Spot[] {
   const middle = (b: Box) => b.left + (b.right - b.left) / 2;
   return middle(ball) < middle(row) ? ['over', 'r', 'l'] : ['over', 'l', 'r'];
@@ -128,7 +120,6 @@ export function hintSpots(ball: Box, row: Box): Spot[] {
 const clear = (a: Box, { box: b, gap }: Keep) =>
   a.right <= b.left - gap || a.left >= b.right + gap || a.bottom <= b.top - gap || a.top >= b.bottom + gap;
 
-/** Is a hint's little bubble, with its tail, wholly on screen and clear of everything in `keep`? */
 export const hintFits = (peep: Box, tail: Box, keep: Keep[], screen: Size) =>
   peep.top >= 0 &&
   peep.left >= 0 &&

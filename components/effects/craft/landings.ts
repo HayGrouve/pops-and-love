@@ -2,14 +2,12 @@ import { landing } from '../glide';
 import type { Cleanup } from '../media';
 import { keepPlace, keptPlace, openedAfresh } from './visit';
 
-/* Puts a page that starts part of the way down where it belongs. The browser does so too, but before the fonts and pictures have
-   settled, and not knowing about the pin. So the page is landed at once, as it loads, a moment later (browsers may restore a
-   reloaded page's position late) and once its fonts are in, unless the visitor has moved it meanwhile. */
-const LATE = 300;
+/* A page that starts part of the way down is put where it belongs. The browser tries too, but too early, and not knowing of the
+   pin. So: at once, as the page loads, a little after, and once its fonts are in, unless the visitor has moved it. */
+const LATE = 300; // browsers may restore a reloaded page's position this late (ms)
 
 const scrollToNow = (top: number) => scrollTo({ top, behavior: 'instant' });
 
-/** Has the visitor touched the page (a wheel, a finger, a key, a press)? */
 function watchVisitor(signal: AbortSignal) {
   const seen = { moved: false };
   const on = { passive: true, once: true, signal };
@@ -17,7 +15,6 @@ function watchVisitor(signal: AbortSignal) {
   return seen;
 }
 
-/** Runs `then` once the page has loaded */
 function loaded(signal: AbortSignal, then: () => void) {
   if (document.readyState === 'complete') then();
   else addEventListener('load', then, { once: true, signal });
@@ -33,8 +30,7 @@ const landSoon = (allowed: () => boolean, land: () => void) =>
   );
 const fontsIn = () => document.fonts?.ready ?? Promise.resolve();
 
-/** A page whose pop is never pinned (seen open before this visit): a reload, back or forward lands where the page was left. The
-    browser may have saved its own position while the pin was still there. */
+/** A page never pinned: a reload, back or forward. The browser may have saved its position while the pin was still there. */
 export function landUnpinned(): Cleanup {
   const ac = new AbortController();
   keepPlace(ac.signal);
@@ -52,8 +48,7 @@ export function landUnpinned(): Cleanup {
   return () => ac.abort();
 }
 
-/** Where a page with the pin belongs: where it was left (a reload, back, forward), or, opened afresh, at its #section if that is
-    this one or one after it. Null: where the browser puts it. */
+/** Where it was left or, opened afresh, at its #section if the pin moves that one. Null: where the browser puts it. */
 function whereItBelongs(section: HTMLElement): { top: () => number; stillMeant: () => boolean; kept: boolean } | null {
   const kept = keptPlace();
   if (kept !== null) return { top: () => kept, stillMeant: () => true, kept: true };
@@ -72,8 +67,7 @@ export function landPinned(section: HTMLElement, over: AbortSignal) {
   over.addEventListener('abort', () => ac.abort());
   const visitor = watchVisitor(ac.signal);
   let wrote = scrollY;
-  // A #section: a jump that is not one of these landings is the visitor's too (a scrollbar drag). Not for a kept place: there
-  // the browser's own restoring jumps, and is what is being undone.
+  // a jump is the visitor's too (a scrollbar drag); not for a kept place, where it is the browser's, and what is being undone
   const jumped = () => Math.abs(scrollY - wrote) > innerHeight / 4 && (visitor.moved = true);
   if (!place.kept) addEventListener('scroll', jumped, { passive: true, signal: ac.signal });
   const allowed = () => !ac.signal.aborted && !visitor.moved && place.stillMeant();

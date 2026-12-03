@@ -1,14 +1,12 @@
 import { reducedMotion } from './media';
 
-/** The scroll position at which `t` lands: its top at its scroll-margin-top. Not the browser's scrollIntoView, which adds the
-    page's scroll padding (the box builder's, there for its pinned strip) and would land every section short. */
+/** The scroll position at which `t` lands. Not scrollIntoView, which adds the box builder's scroll padding and lands short. */
 export function landing(t: HTMLElement) {
   const y = t.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(t).scrollMarginTop);
   return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
 }
 
-/** In-page links glide to their section (and jump when motion is reduced) and put the #section in the address. Focus goes along,
-    so a keyboard or screen reader user carries on from there. The glide is the browser's own: the visitor can stop it any time. */
+/** In-page links glide to their section. Focus goes along, so a keyboard or screen reader user carries on from there. */
 export function glide(signal: AbortSignal) {
   document.addEventListener(
     'click',

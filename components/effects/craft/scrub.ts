@@ -1,27 +1,23 @@
 import { craftTarget, springStep, type Spring } from '@/lib/craft-scroll';
 import type { Pin } from './pin';
 
-/** The page as it stands for the figure: is it near the screen, and is any of it on screen? */
+/** Is the figure near the screen, and is any of it on screen? */
 interface Sight {
   near(): boolean;
   showing(): boolean;
 }
 
-/**
- * Writes --p, the one number the stylesheet draws the opening from: where the page is scrolled to, followed softly, by one read
- * of the scroll position per frame while the page moves. The first time it comes up from below 1 to 1 the pop stays open.
- * Until --p is first written the figure is as served, open, and an open pop never closes by itself: so it is first written where
- * that changes nothing to see, with the scroll at open too or the figure off the screen.
- */
+/** Writes --p, the one number the stylesheet draws the opening from: where the page is scrolled to, followed softly. The first
+    time it comes up from below 1 to 1 the pop stays open. */
 export class Scrub {
   /** Open for good */
   opened = false;
-  /** --p is being written (a figure that has never been seen may be taken over at once) */
+  /** --p is being written */
   live = false;
 
   private spring: Spring = { p: 1, speed: 0 }; // unwritten, the stylesheet takes --p for 1
   private at = 0; // when it was last written
-  private below = false; // it has been written below 1
+  private below = false; // it has been below 1
   private frame = 0;
 
   constructor(
@@ -31,14 +27,13 @@ export class Scrub {
     private readonly onOpened: () => void,
   ) {}
 
-  /** The page has moved: follow it, from the next frame */
   readonly follow = () => {
     if (this.frame) return;
     this.at = performance.now() - 16;
     this.frame = requestAnimationFrame(this.step);
   };
 
-  /** Writes --p for where the page is, exactly and at once */
+  /** Writes --p exactly, at once */
   set() {
     cancelAnimationFrame(this.frame);
     this.update(null);
@@ -55,6 +50,7 @@ export class Scrub {
   private update(now: number | null) {
     const target = this.opened ? 1 : craftTarget(scrollY, this.pin.range);
     if (!this.live) {
+      // still as served, open: an open pop never closes before the visitor's eyes
       if (this.sight.near() && target < 1 && this.sight.showing()) {
         this.frame = 0;
         return;

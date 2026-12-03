@@ -1,6 +1,6 @@
 import type { CraftParts } from './parts';
 
-/** The whole pop's picture, laid over the open one and clipped to the piece that comes away. Decoration: no alt. */
+/** The whole pop's picture, clipped to the piece that comes away */
 function makeLid(open: HTMLImageElement) {
   const lid = document.createElement('img');
   lid.className = 'craft__lid';
@@ -22,10 +22,7 @@ async function arrived(img: HTMLImageElement, signal: AbortSignal) {
   await img.decode().catch(() => {}); // a decode the browser drops is no reason to hold anything back
 }
 
-/**
- * The two pictures: when they are asked for, and what shows until they are here. A figure still below the fold waits unseen
- * (.loading) until its own picture has decoded, so that no callout points at an empty space.
- */
+/** The two pictures. A figure below the fold waits unseen (.loading) for its own, so that no callout points at empty space. */
 export class Pictures {
   private readonly lid: HTMLImageElement;
 
@@ -41,7 +38,7 @@ export class Pictures {
     return this.parts.fig.classList.contains('loading');
   }
 
-  /** Asks for both. The served one is made eager, since when a lazy picture is fetched is up to the browser. */
+  /** Asks for both (the served one is lazy: when it comes is up to the browser) */
   ask(signal: AbortSignal, ready: () => void, failed: () => void) {
     const { open, wholeSrcset } = this.parts;
     open.loading = 'eager';

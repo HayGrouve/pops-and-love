@@ -1,8 +1,4 @@
-/**
- * Calls `then` once the page has come to rest: `ms` after the last `restart` (one per scroll event), and then two frames drawn
- * without another. The frames are what make it safe on a slow device, whose next scroll event may be later than `ms` although
- * the page is still gliding: a scroll event always comes before its frame.
- */
+/** Calls `then` once the page is still: no scroll event for `ms` and two more frames (a slow glide can pause longer than `ms`) */
 export class Rest {
   private timer = 0;
   private frame = 0;
