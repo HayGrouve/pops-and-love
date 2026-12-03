@@ -24,7 +24,6 @@ import {
 } from '../lib/box-text';
 import { shapesSold } from '../lib/prices';
 import type { Locale } from '../lib/i18n';
-import { popShapes } from '../lib/pop-shape';
 import {
   add,
   boxOf,
@@ -276,8 +275,9 @@ test.describe('semantics', { tag: '@desktop' }, () => {
       const group = section(page).getByRole('group', { name: shapesGroupLabel('lemon', t), exact: true });
       await expect(group).toHaveAttribute('id', 'box-shapes-lemon');
       const buttons = group.getByRole('button');
-      await expect(buttons).toHaveCount(6);
-      for (const [i, shape] of popShapes.entries()) {
+      const sold = shapesSold('lemon');
+      await expect(buttons).toHaveCount(2 * sold.length);
+      for (const [i, shape] of sold.entries()) {
         await expect(buttons.nth(2 * i)).toHaveAccessibleName(takeOutLabel('lemon', shape, t));
         await expect(buttons.nth(2 * i + 1)).toHaveAccessibleName(addLabel('lemon', shape, t));
       }
@@ -362,7 +362,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
         counts: box('.box__count button').length,
       };
     });
-    expect(sizes.counts).toBe(6);
+    expect(sizes.counts).toBe(2 * shapesSold('raspberry').length);
     for (const r of sizes.square) {
       expect(r.width).toBeGreaterThanOrEqual(44);
       expect(r.height).toBeGreaterThanOrEqual(44);
@@ -417,7 +417,7 @@ test.describe('phone, 360×740', { tag: '@phone' }, () => {
           names: [...open.querySelectorAll('.box__shapename > span')].map(rect),
         };
       });
-      expect(pictures).toHaveLength(3);
+      expect(pictures).toHaveLength(shapesSold('raspberry').length);
       for (const r of [...pictures, ...names]) {
         expect(r.bottom).toBeLessThanOrEqual(bottom);
         expect(r.top).toBeGreaterThanOrEqual(0);

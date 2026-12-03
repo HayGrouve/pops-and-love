@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { boxSizes, LARGEST_BOX, staggerDelays } from '../lib/box';
 import { flavourIds } from '../dictionaries';
 import { takeOutLabel, tally } from '../lib/box-text';
-import { popShapes } from '../lib/pop-shape';
+import { shapesSold } from '../lib/prices';
 import {
   add,
   boxOf,
@@ -87,7 +87,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await finishAll(page);
     // what lifts with each pop shape: the box shows one look (#52), the same round pop, so every shape lifts with its shadow and lip
     const layers = ['box-fade-out', 'box-lift', 'box-rim-lift', 'box-shadow-lift'];
-    for (const [i, shape] of popShapes.entries()) {
+    for (const [i, shape] of shapesSold(flavourIds[0]).entries()) {
       // + and − in one task (the open flavour's): the pop is still dropping when it's taken out
       await page.evaluate((i) => {
         const buttons = document.querySelectorAll<HTMLButtonElement>('#box .box__flavour:first-child .box__count button');
@@ -126,7 +126,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     expect(seen.dropping).toBe(10);
     expect(seen.tally).toBe(tally(boxOf(12, ...Array(10).fill('blueberry')), t, 'en'));
     // only the − of the pops not in the box, as before the taps: nothing turned off because something moves
-    const empty = flavourIds.flatMap((id) => popShapes.filter((shape) => id !== 'blueberry' || shape !== 'cakepop').map((shape) => takeOutLabel(id, shape, t)));
+    const empty = flavourIds.flatMap((id) => shapesSold(id).filter((shape) => id !== 'blueberry' || shape !== 'cakepop').map((shape) => takeOutLabel(id, shape, t)));
     expect(seen.disabled.sort()).toEqual(empty.sort());
     expect((await animations(page, pops)).filter((a) => a.name === 'box-drop')).toHaveLength(10);
   });

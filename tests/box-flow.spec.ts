@@ -42,8 +42,7 @@ import {
   toGoLabel,
 } from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
-import { popShapes } from '../lib/pop-shape';
-import { formatPrice, popPrice, shapesSold } from '../lib/prices';
+import { flavoursSold, formatPrice, popPrice, shapesOnSale, shapesSold } from '../lib/prices';
 import { ORDER_CHANNELS, telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
 import {
   add,
@@ -109,8 +108,9 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       // its three pop shapes stand side by side, the lineup (#51 variant C): each column its picture in Raspberry, its name, its
       // price (and "sample price" under a stand-in's) and its stepper
       const columns = section(page).locator('#box-shapes-raspberry .box__shape');
-      await expect(columns).toHaveCount(3);
-      for (const [i, shape] of popShapes.entries()) {
+      const sold = shapesSold('raspberry');
+      await expect(columns).toHaveCount(sold.length);
+      for (const [i, shape] of sold.entries()) {
         const { price, sample } = popPriceText('raspberry', shape, locale);
         const column = columns.nth(i);
         await expect(column.locator('.box__stand img')).toHaveAttribute('src', shapeArt(shape, 'raspberry').src);
@@ -142,7 +142,7 @@ test.describe('the lineup', () => {
             return { standTop: s.top, standBottom: s.bottom, top: i.top, bottom: i.bottom, height: i.height };
           }),
         );
-      const scales = popShapes.map((shape, i) => pics[i].height / shapeMetrics[shape].heightCm);
+      const scales = shapesSold(flavour).map((shape, i) => pics[i].height / shapeMetrics[shape].heightCm);
       for (const k of scales) expect(Math.abs(k - scales[0]) / scales[0], `${flavour}: one scale`).toBeLessThan(0.01);
       const { headLeft, headRight } = shapeMetrics.cakepop;
       const head = (headRight - headLeft) * scales[0];
@@ -275,7 +275,7 @@ test.describe('the lineup', () => {
   }
 
   for (const width of [320, 360, 1280]) {
-    test(
+    shapesTest(
       `bg at ${width}px: "Fill and mix with": each picture beside its name, the three on one baseline and one scale`,
       { tag: width > 900 ? '@desktop' : [] },
       async ({ page }) => {
@@ -291,8 +291,8 @@ test.describe('the lineup', () => {
               return { face, pic, name, src: img.getAttribute('src') };
             }),
           );
-        expect(segs.map((seg) => seg.src)).toEqual(popShapes.map((shape) => shapeArt(shape, 'neutral').src));
-        const scales = popShapes.map((shape, i) => segs[i].pic.height / shapeMetrics[shape].heightCm);
+        expect(segs.map((seg) => seg.src)).toEqual(shapesOnSale().map((shape) => shapeArt(shape, 'neutral').src));
+        const scales = shapesOnSale().map((shape, i) => segs[i].pic.height / shapeMetrics[shape].heightCm);
         for (const [i, seg] of segs.entries()) {
           expect(Math.abs(scales[i] - scales[0]) / scales[0]).toBeLessThan(0.01);
           expect(Math.abs(seg.pic.bottom - segs[0].pic.bottom), 'one baseline').toBeLessThanOrEqual(0.5);
@@ -486,21 +486,26 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
   }) => {
     const t = words('en');
     await openBox(page, 'en');
+    // the second shape on sale (the disc), and a flavour made in it
+    const second = shapesOnSale()[1];
+    const filler = flavoursSold(second)[1] ?? flavoursSold(second)[0];
+    const other = flavourIds.find((id) => id !== filler)!;
+    const pop = { flavour: other, shape: shapeOf(other, second) };
     await setSize(page, 12);
-    await add(page, 'en', disc('lemon'));
+    await add(page, 'en', pop);
     await openTools(page);
     // a disc added doesn't change what the shortcuts use: the cake pop, shown checked
     const shapes = section(page).getByRole('group', { name: t.box.shortcuts.shape });
     await expect(shapes.getByRole('radio', { name: t.box.popShapes.cakepop.label })).toBeChecked();
     await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
     const chooser = section(page).locator('#box-chooser');
-    await expect(chooser.getByRole('button')).toHaveCount(6);
-    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, disc('lemon')), 'cakepop', t) })).toBeVisible();
+    await expect(chooser.getByRole('button')).toHaveCount(flavoursSold('cakepop').length);
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, pop), 'cakepop', t) })).toBeVisible();
     // pick the disc: the chooser's line says so
-    await shapes.getByRole('radio', { name: t.box.popShapes.disc.label }).check();
-    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, disc('lemon')), 'disc', t) })).toBeVisible();
-    await chooser.getByRole('button', { name: t.flavours.items.blueberry.name }).click();
-    await expect(section(page).locator('.box__stage .boxpic__pop[data-flavour="blueberry"][data-pop-shape="disc"]')).toHaveCount(11);
+    await shapes.getByRole('radio', { name: t.box.popShapes[second].label }).check();
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, pop), second, t) })).toBeVisible();
+    await chooser.getByRole('button', { name: t.flavours.items[filler].name }).click();
+    await expect(section(page).locator(`.box__stage .boxpic__pop[data-flavour="${filler}"][data-pop-shape="${second}"]`)).toHaveCount(11);
 
     await section(page).getByRole('button', { name: t.box.shortcuts.clear }).click();
     await expect(live(page)).toHaveText(t.box.live.cleared.replace('{n}', '12'));
@@ -520,10 +525,10 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).locator('.box__clear').click();
     await add(page, 'en', ...Array<FlavourId>(6).fill('blueberry'));
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'disc')));
+    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), second)));
     await section(page).locator('.box__clear').click();
     await section(page).locator('.box__toolshead').getByRole('button', { name: t.box.undo }).click();
-    for (let i = 0; i < 6; i++) await section(page).locator('.box__stage .boxpic__pop[data-pop-shape="disc"]').first().click();
+    for (let i = 0; i < 6; i++) await section(page).locator(`.box__stage .boxpic__pop[data-pop-shape="${second}"]`).first().click();
     await shapes.getByRole('radio', { name: t.box.popShapes.cakepop.label }).check();
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
     const mixed = mixRest(boxOf(12, ...Array<FlavourId>(6).fill('blueberry')), 'cakepop');
@@ -979,7 +984,7 @@ test.describe('the picture', { tag: '@desktop' }, () => {
    in a ring just outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes. */
 test.describe('the picture on a phone', { tag: '@desktop' }, () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
-  for (const size of boxSizes.slice(-2)) {
+  for (const size of boxSizes.filter((each) => each === 22 || each === 24)) {
     test(`box of ${size}: no pop shows outside its hole's lip`, async ({ page }) => {
       const art = boxArt[size];
       const [x0, y0, x1] = art.box;
@@ -1102,7 +1107,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
     }
   }
 
-  test('the pop shape choice and the two tools under it share one width, edge for edge', async ({ page }) => {
+  shapesTest('the pop shape choice and the two tools under it share one width, edge for edge', async ({ page }) => {
     await openBox(page, 'en');
     await openTools(page);
     const edges = (sel: string) =>
@@ -1112,7 +1117,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
     const segs = await edges('.box__seg');
     const tools = await edges('.box__shortcuts > button');
     expect(tools).toHaveLength(2);
-    expect([tools[0][0], tools[1][1]]).toEqual([segs[0][0], segs[2][1]]);
+    expect([tools[0][0], tools[1][1]]).toEqual([segs[0][0], segs.at(-1)![1]]);
     expect(Math.abs(tools[0][1] - tools[0][0] - (tools[1][1] - tools[1][0]))).toBeLessThanOrEqual(1);
   });
 });
