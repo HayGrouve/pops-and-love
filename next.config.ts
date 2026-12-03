@@ -111,6 +111,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // app/global-not-found.tsx: the root layout sits under [locale], so unmatched URLs need their own document
     globalNotFound: true,
+    // on a phone the stylesheets would compete with the hero's picture for the connection, and hold the first paint
     inlineCss: true,
   },
   async headers() {

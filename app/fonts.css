@@ -1,5 +1,6 @@
 /* Webfonts: the prototype's font stylesheets (design/assets/fonts/fraunces.css, sofia-sans.css, vollkorn.css) with their files in
-   public/fonts, each split by scripts/font-split.py into the characters the pages use and the rest. Absolute URLs, so they match the preloads in app/[locale]/layout.tsx and the browser fetches each file once. */
+   public/fonts, each split by scripts/font-split.py into the characters the pages use and the rest. Absolute
+   URLs, so they match the preloads in app/[locale]/layout.tsx and the browser fetches each file once. */
 /* Fraunces Black, static instances from Google Fonts with every axis pinned: opsz 144, wght 900, SOFT 100, WONK 1
    (css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,144,900,100,1;1,144,900,100,1). One weight only, so nothing to vary. */
 /* latin-ext */
