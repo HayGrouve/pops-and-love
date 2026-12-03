@@ -369,7 +369,7 @@ test.describe('filling', () => {
     let box = boxOf(12, 'raspberry');
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     const flash = section(page).locator('.box__stage .box__flash');
-    await expect(flash).toHaveText(priceFlash(emptyBox(12), box, 'en')!.text);
+    await expect(flash).toHaveText(priceFlash(emptyBox(12), box, words('en'), 'en')!.text);
     await expect(flash).toHaveAttribute('aria-hidden', 'true');
 
     // opening Lemon closes Raspberry, which now says what of it is in the box
@@ -390,7 +390,7 @@ test.describe('filling', () => {
     await plus(page, 'en', 'lemon', 'cakesicle').click();
     box = boxOf(12, 'raspberry', cakesicle('lemon'));
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
-    await expect(flash).toHaveText(priceFlash(boxOf(12, 'raspberry'), box, 'en')!.text);
+    await expect(flash).toHaveText(priceFlash(boxOf(12, 'raspberry'), box, words('en'), 'en')!.text);
     await add(page, 'en', disc('lemon'), disc('lemon'), 'vanilla');
     box = boxOf(12, 'raspberry', cakesicle('lemon'), disc('lemon'), disc('lemon'), 'vanilla');
     expect(await drawnPops(page)).toEqual(popsOf(box));
@@ -405,7 +405,7 @@ test.describe('filling', () => {
     await minus(page, 'en', 'lemon', middle).click();
     const before = box;
     box = takeOutPop(box, 'lemon', middle);
-    await expect(flash).toHaveText(priceFlash(before, box, 'en')!.text);
+    await expect(flash).toHaveText(priceFlash(before, box, words('en'), 'en')!.text);
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="3"]')).toHaveCount(0);
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(box, t));
@@ -430,7 +430,7 @@ test.describe('filling', () => {
     await add(page, 'en', 'raspberry');
     await fillWith(page, 'en', 'vanilla');
     const one = boxOf(SMALLEST_BOX, 'raspberry');
-    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(one, filledWith(one, 'vanilla'), 'en')!.text);
+    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(one, filledWith(one, 'vanilla'), words('en'), 'en')!.text);
   });
 });
 

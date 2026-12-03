@@ -8,7 +8,6 @@ import {
   nextSize,
   popCount,
   popCounts,
-  popsCents,
   popsIn,
   priceNow,
   type Box,
@@ -204,15 +203,14 @@ export function fillLastLabel(box: Box, shape: PopShape, t: BoxWords): string {
     : fill(t.box.shortcuts.fillLast, { n: free, shape: shapeWord(shape, free, t) });
 }
 
-/** The price flash: "+€2.90", "−€2.50", one per change (e.g. "+€14.50" for a shortcut). None for no change. When the box's own price
-    or a discount starts or stops with the change, its difference would puzzle ("−€0.96" for a pop put in), so it says the new price. */
-export function priceFlash(before: Box, after: Box, locale: Locale, r: Rules = rules): { text: string; up: boolean } | null {
-  const now = priceNow(after, r);
-  const change = now - priceNow(before, r);
-  if (change === 0) return null;
-  const charged = (box: Box) => priceNow(box, r) !== popsCents(box, r);
-  const text = charged(before) || charged(after) ? formatPrice(now, locale) : formatPriceChange(change, locale);
-  return { text, up: change > 0 };
+/** The price flash: "+€2.90", "−€2.50", one per change (e.g. "+€14.50" for a shortcut). None for no change. Where a discount starts,
+    the change would puzzle ("−€0.96" for a pop put in), so it names the discount; where one stops, the new price says enough. */
+export function priceFlash(before: Box, after: Box, t: BoxWords, locale: Locale, r: Rules = rules): { text: string; up: boolean } | null {
+  const change = priceNow(after, r) - priceNow(before, r);
+  const [had, has] = [before, after].map((box) => boxPriceParts(box, r)?.discount ?? 0);
+  if (has > 0) return { text: `${t.box.order.discount} ${formatPriceChange(-has, locale)}`, up: true };
+  if (had > 0 || change === 0) return null;
+  return { text: formatPriceChange(change, locale), up: change > 0 };
 }
 
 /** The price note, the line beside the price */

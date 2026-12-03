@@ -721,13 +721,13 @@ test.describe('the fill step’s labels', () => {
 
   test('the price flash', () => {
     const [none, one, five] = [emptyBox(6), boxOf(6, R), boxOf(6, ...times(R, 5))];
-    expect(priceFlash(none, one, 'en')).toEqual({ text: '+€2.90', up: true });
-    expect(priceFlash(one, none, 'en')).toEqual({ text: '−€2.90', up: false });
-    expect(priceFlash(none, five, 'en')!.text).toBe('+€14.50');
-    expect(priceFlash(none, one, 'bg')!.text).toBe('+2,90\u00a0€');
-    expect(priceFlash(one, none, 'bg')!.text).toBe('−2,90\u00a0€');
-    expect(priceFlash(one, one, 'en')).toBeNull();
-    expect(priceFlash(five, boxOf(6, ...times(R, 6)), 'en')!.text).toBe('+€2.90');
+    expect(priceFlash(none, one, en, 'en')).toEqual({ text: '+€2.90', up: true });
+    expect(priceFlash(one, none, en, 'en')).toEqual({ text: '−€2.90', up: false });
+    expect(priceFlash(none, five, en, 'en')!.text).toBe('+€14.50');
+    expect(priceFlash(none, one, bg, 'bg')!.text).toBe('+2,90\u00a0€');
+    expect(priceFlash(one, none, bg, 'bg')!.text).toBe('−2,90\u00a0€');
+    expect(priceFlash(one, one, en, 'en')).toBeNull();
+    expect(priceFlash(five, boxOf(6, ...times(R, 6)), en, 'en')!.text).toBe('+€2.90');
   });
 
   test('the price note follows the VAT switch', () => {

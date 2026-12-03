@@ -136,7 +136,7 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
       const before = ref.current;
       if (next.box !== before.box) {
         // the flash says what a change cost; none from another tab, and none as the box empties (it shows the cake pop range then)
-        const price = options.remote || isEmpty(next.box) ? null : priceFlash(options.flashFrom ?? before.box, next.box, locale);
+        const price = options.remote || isEmpty(next.box) ? null : priceFlash(options.flashFrom ?? before.box, next.box, t, locale);
         const flash = price && { ...price, key: (before.flash?.key ?? 0) + 1 };
         next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
       } else if (next.step !== before.step) next = { ...next, flash: null };
@@ -186,7 +186,7 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
       // about to be said, so a quick ArrowLeft then ArrowRight never speaks the note the first press would have
       if ('say' in options && !options.remote) announce(options.say ?? '');
     },
-    [announce, locale],
+    [announce, locale, t],
   );
 
   /* -- The saved box: restored once hydrated, quietly, on its step (#29); other tabs followed, silently -- */

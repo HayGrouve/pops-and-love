@@ -156,15 +156,18 @@ test.describe('the box’s own price and discounts', () => {
     expect(priceNow(lemons(12), charged(charges))).toBe(3000);
   });
 
-  test('the price flash says the new price when they start or stop, not their difference', () => {
+  test('the price flash names a discount as it starts, and says nothing as it stops', () => {
     const eleven = box11();
+    const [en, bg] = [getDictionary('en'), getDictionary('bg')];
     const discount = charged({ box: 0, discounts: [{ from: 12, percent: 10 }] });
     // 27.50 + 2.50 − 3.00: "−€0.50" for a pop put in would puzzle
-    expect(priceFlash(eleven, lemons(12), 'en', discount)).toEqual({ text: '€27.00', up: false });
-    expect(priceFlash(lemons(12), eleven, 'en', discount)).toEqual({ text: '€27.50', up: true });
-    expect(priceFlash(eleven, lemons(12), 'en', charged({ box: 100, discounts: [] }))).toEqual({ text: '€31.00', up: true });
-    // below the discount's size nothing changes
-    expect(priceFlash(emptyBox(6), lemons(6), 'en', discount)).toEqual({ text: '+€15.00', up: true });
+    expect(priceFlash(eleven, lemons(12), en, 'en', discount)).toEqual({ text: 'Discount −€3.00', up: true });
+    expect(priceFlash(eleven, lemons(12), bg, 'bg', discount)!.text).toBe('Отстъпка −3,00\u00a0€');
+    expect(priceFlash(lemons(12), eleven, en, 'en', discount)).toBeNull();
+    // the box's own price is part of the change
+    expect(priceFlash(eleven, lemons(12), en, 'en', charged({ box: 100, discounts: [] }))).toEqual({ text: '+€3.50', up: true });
+    // below the discount's size nothing is different
+    expect(priceFlash(emptyBox(6), lemons(6), en, 'en', discount)).toEqual({ text: '+€15.00', up: true });
   });
 
   test('an empty box’s range is what it would cost full', () => {
