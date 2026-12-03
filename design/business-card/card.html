@@ -71,23 +71,21 @@ html.trim .cut > .side{margin:calc(-1 * var(--bleed));box-shadow:none}
    The details in one column on the left, the QR code to the website on the right, both centred on the card's height and as tall
    as each other: the code's top sits on the first line's cap height, its foot on the last line's baseline. */
 .back .reach{position:absolute;inset:0 7mm;display:flex;justify-content:space-between;align-items:center}
-.back .contact{display:grid;row-gap:.94mm;font:600 9pt/1.25 var(--body)}
+.back .contact{display:grid;row-gap:3px;font:600 9pt/15px var(--body)} /* whole CSS px: Chrome sets each baseline on one, so a pitch between two would come out uneven */
 /* Each line leads with its icon, in the rose accent (the back's only colour): 1.05 em on the 24-unit grid, so its 1.75 stroke
    prints at 0.69 pt, the weight of the type's stems. Centred on the line box, then lifted a hair onto the middle of the capitals.
    The drawings start 3 units inside their grid, so the box hangs that far (.131 em) into the margin: their left edges, not the
    empty grid's, stand on the 7 mm line. */
 .back .contact li{display:flex;align-items:center;gap:2mm}
 .back .ico{flex:none;width:1.05em;height:1.05em;margin-left:-.131em;overflow:visible;translate:0 -.03em;fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linecap:square;stroke-linejoin:miter}
-/* The apps that answer on the same number, named, as a second line of it: indented to the number and closer to it than the
-   other lines are to each other */
-.back .contact .apps{gap:3mm;margin:-.75mm 0 0 calc(2mm + .919em);color:var(--muted);font-size:9pt}
-.back .apps span{display:flex;align-items:center;gap:1.1mm;font-size:8pt}
-.back .apps .ico{width:1.2em;height:1.2em;margin-left:0}
-.back .apps span:first-child{margin-left:-.4mm}
+/* The apps that answer on the phone number, named, on the line above it: the first icon and name stand in the same two columns
+   as every other line's; the second pair follows on the same line */
+.back .apps .ico + span{margin-right:1.4mm}
+.back .apps span + .ico{margin-left:0}
 /* The QR code (make-qr.py writes it, vector, in currentColor): no tile, cream modules knocked out of the black cherry, which is
-   also its quiet zone (7 mm to the trim, 4 modules = 3.5 mm needed). Round data dots; square finder corners; the logo's mascot in the middle.
+   also its quiet zone (7 mm to the trim, 4 modules = 3.6 mm needed). Round data dots; square finder corners; the logo's mascot in the middle.
    A light-on-dark code is "inverted": phone cameras read it, some older scanner apps do not (see README for the tile fallback). */
-.back .qr{--qr-m:.88mm;flex:none;display:block;width:calc(var(--qr-modules) * var(--qr-m));height:auto;overflow:visible;color:var(--text)}
+.back .qr{--qr-m:.895mm;flex:none;display:block;width:calc(var(--qr-modules) * var(--qr-m));height:auto;overflow:visible;color:var(--text)}
 </style>
 <script>var trim = /[?&]trim=(front|back)/.exec(location.search); if (trim) document.documentElement.className = 'trim';</script>
 </head>
@@ -119,8 +117,8 @@ html.trim .cut > .side{margin:calc(-1 * var(--bleed));box-shadow:none}
              Each line starts with its icon, drawn at the end of this file. -->
         <div class="reach">
           <ul class="contact" lang="en" translate="no">
+            <li class="apps"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-viber"/></svg><span>Viber</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-whatsapp"/></svg><span>WhatsApp</span></li>
             <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg>0878 837 052</li>
-            <li class="apps"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-viber"/></svg>Viber</span><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span></li>
             <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg>popsandlove@gmail.com</li>
             <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg>popsandlove.com</li>
             <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-instagram"/></svg>@popsandlovee</li>
