@@ -20,7 +20,7 @@ export function BoxSection({ t, locale }: { t: Dictionary; locale: Locale }) {
   return (
     <section className="box" id="box" aria-labelledby="box-title">
       <BoxLoader locale={locale} t={words}>
-        <BoxFallback t={words} />
+        <BoxFallback t={words} locale={locale} />
       </BoxLoader>
       <p className="sr-only" id="box-live" aria-live="polite"></p>
     </section>

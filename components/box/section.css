@@ -14,19 +14,40 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
-/* Until the builder comes, the fallback keeps its height (with scripts on): the slider, the flavours with Raspberry open and the
-   tools' closed header; stacked, the step bar and the box too, a fifth of the screen. Measured at every width from 320 to 1440, so
-   the builder's arrival moves nothing below the section, for a landing on #box and for anyone already further down. Without
-   scripts, or in a browser that can't tell, it is just the sentence. */
-@media (scripting:enabled) and (min-width:900px){.box__waiting{min-height:806px}}
-@media (scripting:enabled) and (max-width:899px){.box__waiting{min-height:calc(952px + 20vh)}}
-@media (scripting:enabled) and (max-width:640px){.box__waiting{min-height:calc(912px + 20vh)}}
-/* where the price line takes a second line, and in Bulgarian another label or two do */
-@media (scripting:enabled) and (max-width:391px){.box__waiting{min-height:calc(931px + 20vh)}}
-@media (scripting:enabled) and (max-width:404px){html[lang=bg] .box__waiting{min-height:calc(931px + 20vh)}}
-@media (scripting:enabled) and (max-width:398px){html[lang=bg] .box__waiting{min-height:calc(954px + 20vh)}}
-@media (scripting:enabled) and (min-width:381px) and (max-width:383px){html[lang=bg] .box__waiting{min-height:calc(968px + 20vh)}}
-@media (scripting:enabled) and (min-width:900px) and (max-width:933px){html[lang=bg] .box__waiting{min-height:846px}}
+/* The fallback's height until the builder comes (BoxFallback.tsx). In .box__room, unseen, the lines that wrap, set as box.css sets
+   them, and under them the height of all that doesn't: the slider, the flavours with Raspberry open and the tools' closed header;
+   stacked, the box too, a fifth of the screen. In a browser that can't tell whether scripts are on, there is none of it. */
+.box__waiting{display:grid;grid-template-columns:minmax(0,1fr)}
+.box__waiting > *{grid-area:1/1}
+.box__room{display:none}
+@media (scripting:enabled){
+  .box__roomsteps{display:flex;visibility:hidden;flex-wrap:wrap;gap:8px}
+  .box__roomfill{display:block;visibility:hidden}
+}
+.box__room [data-text]::before{content:attr(data-text)}
+.box__roomsteps > div{display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:11px 16px 9px 14px}
+.box__roomsteps > div > div{display:inline-flex;align-items:baseline;gap:8px;font:700 19px/1 var(--label)}
+.box__roomsteps b{font:900 20px/1 var(--display);font-synthesis:none}
+.box__roomsteps small{min-width:7.5ch;font:500 14px/1 var(--body);font-variant-numeric:tabular-nums}
+.box__roomsteps > :first-child small{min-width:5ch}
+.box__roomsize{display:flex;align-items:baseline;gap:4px 16px;justify-content:space-between;padding-inline:14px}
+.box__roomsize span{font:700 19px/1 var(--label);letter-spacing:.02em}
+.box__roomsize b{font:900 clamp(28px,2.4 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
+html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
+.box__roomfill p{height:775px;font-size:0}
+@media (min-width:900px){.box__head .box__roomsteps{grid-area:1/2}}
+@media (max-width:899px){
+  .box__roomsize{flex-wrap:wrap}
+  .box__roomfill p{height:auto;padding-bottom:calc(845px + 20vh);font-size:14px;line-height:1.35}
+}
+@media (max-width:640px){
+  .box__roomsteps{gap:6px}
+  .box__roomsteps > div{flex:1 1 0;gap:6px;min-width:0;padding:11px 10px 9px}
+  .box__roomsteps > div > div{gap:6px;font-size:17px}
+  .box__roomsteps small{font-size:13px}
+  .box__roomfill p{padding-bottom:calc(805px + 20vh)}
+}
+@media (max-width:380px){.box__roomsteps small{display:none}}
 
 /* while the builder replaces the fallback (BoxLoader) */
 html[data-box-swap]{overflow-anchor:none}
