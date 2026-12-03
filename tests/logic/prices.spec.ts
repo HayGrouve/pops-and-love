@@ -10,7 +10,6 @@ import {
   hasPlaceholder,
   popPrice,
   popPrices,
-  priceMode,
   prices,
   sumPopPrices,
 } from '../../lib/prices';
@@ -123,22 +122,6 @@ test.describe('formatting', () => {
   });
 });
 
-test.describe('price mode', () => {
-  const table: [boolean, string | undefined, string][] = [
-    [false, 'production', 'hidden'],
-    [false, 'preview', 'sample'],
-    [false, undefined, 'sample'],
-    [true, 'production', 'live'],
-    [true, 'preview', 'live'],
-    [true, undefined, 'live'],
-  ];
-  for (const [confirmed, env, mode] of table) {
-    test(`confirmed ${confirmed}, VERCEL_ENV ${env ?? 'unset'} → ${mode}`, () => {
-      expect(priceMode(confirmed, env)).toBe(mode);
-    });
-  }
-});
-
 test.describe('the data', () => {
   test('every flavour has a price in every pop shape, in whole cents, going up with the shape: cake pop < disc < cakesicle', () => {
     expect(Object.keys(popPrices).sort()).toEqual([...flavourIds].sort());
@@ -153,8 +136,7 @@ test.describe('the data', () => {
     }
   });
 
-  test('the cake pop is the owner’s price (#23’s figures, live since 2026-11-26), confirmed, VAT included', () => {
-    expect(prices.confirmed).toBe(true);
+  test('the cake pop is the owner’s price (€2.90 and €2.50), VAT included', () => {
     expect(prices.vatIncluded).toBe(true);
     const expected: Record<FlavourId, number> = {
       raspberry: 290,

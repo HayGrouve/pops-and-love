@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The hidden build's output (NEXT_DIST_DIR in next.config.ts)
-    ".next-hidden/**",
   ]),
 ]);
 

@@ -1,5 +1,5 @@
 /**
- * The site's address, in one place. Set NEXT_PUBLIC_SITE_URL to the real domain (e.g. https://popsandlove.bg) and every
+ * The site's address, in one place. NEXT_PUBLIC_SITE_URL is the real domain in production (https://popsandlove.com), and every
  * canonical URL, hreflang link, Open Graph URL, sitemap entry and JSON-LD id follows. Without it, a Vercel deployment uses its
  * production domain, and local development uses localhost.
  */
@@ -93,7 +93,7 @@ export function finishActions(channels: readonly OrderChannel[] = ORDER_CHANNELS
   return [...channels.map((channel) => channel.id), 'call', 'copy'];
 }
 
-/** The call section's links row with prices confirmed (#24): the order channels, then email, Instagram and TikTok */
+/** The call section's links row: the order channels, then email, Instagram and TikTok */
 export type CallSectionLink = OrderChannelId | 'email' | 'instagram' | 'tiktok';
 
 export function callSectionLinks(channels: readonly OrderChannel[] = ORDER_CHANNELS): CallSectionLink[] {

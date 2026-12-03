@@ -7,8 +7,7 @@
  * with a pinned strip and button), and "Your box", with its box summary and the ways to send it.
  *
  * Server-rendered as the no-script version (the heading, a sentence on what a box holds, "Turn on JavaScript…"); once hydrated it
- * swaps in the live fill step, then restores a saved box (#29) without moving the page. The hidden build (production before the
- * prices are confirmed) never ships this file: next.config.ts swaps in BoxBuilderHidden.tsx.
+ * swaps in the live fill step, then restores a saved box (#29) without moving the page.
  *
  * How it changes: every action works out the next state with lib/box (pure), then commit() renders it at once (flushSync), saves
  * it, moves focus where #27 says and sends one message to the polite live region #box-live. Taps never wait on anything.
@@ -103,11 +102,10 @@ interface CommitOptions {
 
 export interface BoxBuilderProps {
   locale: Locale;
-  mode: 'sample' | 'live';
   t: BoxWords;
 }
 
-export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
+export function BoxBuilder({ locale, t }: BoxBuilderProps) {
   const hydrated = useHydrated();
   const [state, setState] = useState<State>(start);
   const ref = useRef<State>(start);
@@ -127,7 +125,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const steps = useRef<StepSwap | null>(null);
   const layers = useRef<DropLayers | null>(null);
   useEffect(() => () => layers.current?.release(), []);
-  const priceNote = priceNoteText(mode, t);
+  const priceNote = priceNoteText(t);
   const setPlus = useCallback((flavour: FlavourId, shape: PopShape, button: HTMLButtonElement | null) => {
     plus.current[`${flavour}:${shape}`] = button;
   }, []);
@@ -474,7 +472,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
             {title}
           </h2>
         </div>
-        <NoScriptBox t={t} priceNote={priceNote} mode={mode} />
+        <NoScriptBox t={t} priceNote={priceNote} />
       </div>
     );
   }
@@ -493,7 +491,6 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           t={t}
           locale={locale}
           priceNote={priceNote}
-          mode={mode}
           strip={strip}
           note={boxNote}
           rise={rise}
@@ -538,7 +535,6 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
           t={t}
           locale={locale}
           priceNote={priceNote}
-          mode={mode}
           summaryRef={summary}
           note={boxNote}
           rise={rise}

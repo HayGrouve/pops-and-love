@@ -7,8 +7,6 @@ import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
 import { craftPartVars, craftVars } from '@/lib/craft';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
-import { pageDictionary } from '@/lib/page-copy';
-import { buildPriceMode, type PriceMode } from '@/lib/prices';
 import type { PagePath } from '@/lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, ORDER_CHANNELS, type OrderChannelId } from '@/lib/site';
 import { BoxSection } from './BoxSection';
@@ -296,13 +294,10 @@ function Craft({ t }: { t: Dictionary }) {
   );
 }
 
-/** Each step's icon: the date, the flavours, the box. With Create your box the first two swap places with the steps they
-    follow: mix the flavours in your box, then send it with your date. */
-const stepIcons: IconName[] = ['calendar', 'swatches', 'gift'];
-const stepIconsBox: IconName[] = ['swatches', 'calendar', 'gift'];
+/** Each step's icon: mix the flavours in your box, send it with your date, collect it */
+const stepIcons: IconName[] = ['swatches', 'calendar', 'gift'];
 
-function HowToOrder({ t, mode }: { t: Dictionary; mode: PriceMode }) {
-  const icons = mode === 'hidden' ? stepIcons : stepIconsBox;
+function HowToOrder({ t }: { t: Dictionary }) {
   return (
     <section className="how" id="how" aria-labelledby="how-title">
       <h2 id="how-title" data-rise="">
@@ -313,7 +308,7 @@ function HowToOrder({ t, mode }: { t: Dictionary; mode: PriceMode }) {
           <li key={i} data-rise="" style={{ '--i': i } as Vars}>
             <span aria-hidden="true">{i + 1}</span>
             <h3>
-              <Icon name={icons[i]} />
+              <Icon name={stepIcons[i]} />
               {step.title}
             </h3>
             <p>{step.body}</p>
@@ -356,11 +351,9 @@ function ChannelLink({ id }: { id: OrderChannelId }) {
   );
 }
 
-function Close({ t, mode }: { t: Dictionary; mode: PriceMode }) {
-  /* The links row: email, Instagram and TikTok today; with Create your box, the order channels lead it (lib/site.ts) */
-  const links = callSectionLinks(mode === 'hidden' ? [] : ORDER_CHANNELS);
+function Close({ t }: { t: Dictionary }) {
   return (
-    <section className={mode === 'hidden' ? 'close' : 'close close--box'} id="order" aria-labelledby="order-title">
+    <section className="close" id="order" aria-labelledby="order-title">
       <h2 id="order-title" data-rise="">
         <Lines lines={t.close.title} />
       </h2>
@@ -376,7 +369,7 @@ function Close({ t, mode }: { t: Dictionary; mode: PriceMode }) {
         </a>
       </p>
       <p className="close__links" data-rise="" style={{ '--i': 3 } as Vars}>
-        {links.map((link) => {
+        {callSectionLinks().map((link) => {
           switch (link) {
             case 'email':
               return (
@@ -464,9 +457,7 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
 
 /** The one page, server-rendered in either language */
 export function Home({ locale }: { locale: Locale }) {
-  // the words follow the price mode: Create your box changes How to order and the call section (lib/page-copy.ts)
-  const mode = buildPriceMode();
-  const t = pageDictionary(locale, mode);
+  const t = getDictionary(locale);
   return (
     <>
       <a className="skip" href="#main">
@@ -478,9 +469,9 @@ export function Home({ locale }: { locale: Locale }) {
         <FlavourGuide t={t} />
         <Craft t={t} />
         {/* How to order first, so the steps are read before the box: building it and sending it is the last step */}
-        <HowToOrder t={t} mode={mode} />
+        <HowToOrder t={t} />
         <BoxSection t={t} locale={locale} />
-        <Close t={t} mode={mode} />
+        <Close t={t} />
       </main>
       <Footer t={t} locale={locale} />
     </>

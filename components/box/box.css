@@ -1,5 +1,4 @@
-/* Create your box's styles, loaded with the builder (components/BoxBuilder.tsx imports this file), so the hidden build, which swaps
-   the builder for a stub (next.config.ts), carries none of them. They use the page's tokens from app/globals.css (:root) and never
+/* Create your box's styles, loaded with the builder (components/BoxBuilder.tsx imports this file). They use the page's tokens from app/globals.css (:root) and never
    depend on the order the two files load in: every rule is under .box (but the View Transition names in "Motion"), and the few that meet a page-wide rule (.btn, buttons) win
    by specificity. */
 /* 3½. Create your box (components/BoxSection.tsx, BoxBuilder.tsx, BoxPicture.tsx, components/box/; build spec #33). Not part of the
@@ -74,7 +73,6 @@ html[data-box-hint]{overflow-anchor:none}
 .box__notebtn .icon{width:17px;height:17px}
 .box__notebtn:hover{background:rgba(244,230,223,.08)}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
-.box__pricenote--sample{color:var(--accent)}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
 
 /* The box size slider (components/box/parts.tsx SizeSlider): a native range input, restyled. The label in the condensed caps, the
