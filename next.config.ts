@@ -101,7 +101,7 @@ const security = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Permissions-Policy', value: deniedFeatures.map((feature) => `${feature}=()`).join(', ') },
-  // HSTS: Vercel sends it on its own domains; for a custom domain see the README
+  // HSTS: Vercel sends it
 ];
 
 const nextConfig: NextConfig = {

@@ -1,5 +1,5 @@
 /**
- * The site's address, in one place. Set NEXT_PUBLIC_SITE_URL to the real domain (e.g. https://popsandlove.bg) and every
+ * The site's address, in one place. NEXT_PUBLIC_SITE_URL is the real domain in production (https://popsandlove.com), and every
  * canonical URL, hreflang link, Open Graph URL, sitemap entry and JSON-LD id follows. Without it, a Vercel deployment uses its
  * production domain, and local development uses localhost.
  */
