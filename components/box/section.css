@@ -23,3 +23,6 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 /* where the price line takes a second line, and in Bulgarian one more label does */
 @media (scripting:enabled) and (max-width:391px){.box__waiting{min-height:calc(931px + 20vh)}}
 @media (scripting:enabled) and (max-width:398px){html[lang=bg] .box__waiting{min-height:calc(954px + 20vh)}}
+
+/* while the builder replaces the fallback (BoxLoader) */
+html[data-box-swap]{overflow-anchor:none}
