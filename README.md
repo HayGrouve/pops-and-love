@@ -41,9 +41,10 @@ app/
   global-not-found.tsx    404 for unmatched URLs
 components/
   Home.tsx                the page's markup (server component)
-  PageEffects.tsx         all client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, the craft
-                          pop opening as it is scrolled into view (and closing on the way back up), parallax, the language
-                          switcher's cookie
+  PageEffects.tsx         the list of the page's effects, wired up once it has hydrated
+  effects/                one module per effect: scroll reveal, gliding in-page links, the language switcher's cookie, parallax,
+                          flavours/ (pops that come forward, speech bubbles, the greeting, hints) and craft/ (the pop that opens
+                          with the scroll, once per visit: its pin, its scrub, its pictures, where reloads land)
   JsonLd.tsx              structured data (Bakery with its flavours as a Menu, WebSite, WebPage)
   Flag.tsx                the switcher's flags
 dictionaries/
@@ -56,6 +57,8 @@ lib/
   flavours.ts             each pop's resting pose and colour in the flavour guide
   craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
                           stretches of its opening
+  craft-scroll.ts         where in the scroll the craft pop opens, what is pinned, and its spring (arithmetic, no page)
+  guide-layout.ts, hint-rules.ts   where the flavour guide's bubbles and hints go, and which pop hints when (the same)
   box-art.ts              "Create your box": the box pictures' files, slot centres and pop radii, the pop files, the per-slot
                           size table and the speckle-variant rule (written by scripts/box-pops.mjs)
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
@@ -85,7 +88,7 @@ Each language has its own URL and is complete server-rendered HTML: `/bg` (`<htm
   `Accept-Language` (the first of Bulgarian or English by preference), else English. The prototype's `?lang=bg|en` links redirect
   too, and an address in capitals (`/BG/Privacy`) is sent (308) to its lower-case self. `/bg` and `/en` themselves are never
   redirected, so crawlers reach both.
-- **The switcher** is a plain link to the other language that also sets the cookie (`components/PageEffects.tsx`).
+- **The switcher** is a plain link to the other language that also sets the cookie (`components/effects/language.ts`).
 - Bulgarian-only CSS hangs off `html[lang=bg]` in `app/globals.css` (Vollkorn for Cyrillic headings, standard Cyrillic letterforms,
   per-language fit values). The Cyrillic fonts are preloaded on `/bg` only.
 
@@ -266,7 +269,7 @@ Running them locally:
 
 `tests/logic/` holds tests of plain functions (no page, no server), run by `playwright.logic.config.ts`.
 
-The browser tests cover:
+The browser tests cover (`smoke-*.spec.ts` by area: routing, page, flavours, hints, craft, its pin, and the craft as served):
 
 - `/` and `/privacy` redirect by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/BG/Privacy` is lower-cased (query kept);
   the analytics paths (`/_vercel/*` and the hashed ones) are never redirected;
