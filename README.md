@@ -1,7 +1,8 @@
 # Pops and Love
 
-The website of Pops and Love, a handmade cake-pop bakery in Bulgaria: one long page (hero, flavour guide, craft, how to order,
-close) in Bulgarian and English, at `/bg` and `/en`, and a privacy notice at `/bg/privacy` and `/en/privacy`.
+The website of Pops and Love, a handmade cake-pop bakery in Bulgaria, live at <https://popsandlove.com>: one long page (hero,
+flavour guide, craft, how to order, Create your box, the call section) in Bulgarian and English, at `/bg` and `/en`, and a privacy
+notice at `/bg/privacy` and `/en/privacy`.
 
 Next.js (App Router, TypeScript), statically rendered. No CSS framework: the stylesheet is the hand-calibrated one from the
 design prototype.
@@ -18,7 +19,7 @@ pnpm start    # serve the build (pnpm start -p 3100 for another port)
 pnpm lint
 pnpm exec tsc --noEmit           # after a build or `pnpm exec next typegen` (the route types are generated)
 pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no browser, no build
-pnpm exec playwright test        # browser tests against the builds (see Tests and CI)
+pnpm exec playwright test        # browser tests of the build (see Tests and CI)
 ```
 
 ## Structure
@@ -30,47 +31,52 @@ app/
                           search-console verification, format detection), Vercel Web Analytics and Speed Insights
     page.tsx              the page and its metadata (lib/seo.ts)
     privacy/page.tsx      the privacy notice, with the home page's nav and footer
+    offline/, error.tsx, not-found.tsx   the edge pages
     og-image.jpg/route.tsx   1200×630 JPEG link preview per language, drawn at build (Open Graph and Twitter)
-  globals.css             the prototype's stylesheet, ported verbatim, plus what was added since: the craft section ("3. Craft"),
-                          a scoped block for text pages (.legal), the edge pages and the icons
+    dev-box/, dev-error/  pages for `next dev` only (*.dev.tsx): every box picture, and an error to look at
+  globals.css             the page's stylesheet: the prototype's, the craft section ("3. Craft"), text pages (.legal), the edge pages
+                          and the icons
   fonts.css               @font-face rules for the webfonts in public/fonts
   icon.tsx, apple-icon.tsx   favicon and home-screen icon (drawn by lib/mark.tsx)
   favicon.ico             16, 32 and 48 px of the same mark, for browsers and tools that ask for /favicon.ico
   manifest.ts             the web app manifest; its icons come from icons/[file]/route.tsx (192, 512, maskable 512)
   sitemap.ts, robots.ts
-  global-not-found.tsx    404 for unmatched URLs
+  global-not-found.tsx, global-error.tsx   404 for unmatched URLs, and the last-resort error page
 components/
   Home.tsx                the page's markup (server component)
-  PageEffects.tsx         all client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, the craft
-                          pop opening as it is scrolled into view (and closing on the way back up), parallax, the language
-                          switcher's cookie
+  PageEffects.tsx         the page's client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, the craft
+                          pop's opening, parallax, the language switcher's cookie
+  BoxSection.tsx, BoxLoader.tsx, BoxBuilder.tsx, BoxPicture.tsx, box/   Create your box: the section, what fetches the builder after
+                          the first screen, the builder, the box's picture, and the builder's parts, state, motion and styles
+                          (box/box.css; box/section.css and BoxFallback.tsx are what the server sends)
   JsonLd.tsx              structured data (Bakery with its flavours as a Menu, WebSite, WebPage)
-  Flag.tsx                the switcher's flags
+  ServiceWorker.tsx, ConnectionStatus.tsx, StatusPage.tsx …   offline support and the edge pages
+  Icon.tsx, Flag.tsx      the line icons and the switcher's flags
 dictionaries/
   en.ts, bg.ts            every string on the pages, typed by types.ts
 lib/
-  site.ts                 SITE_URL, contact details, brand colours, the pages' content dates (CONTENT_UPDATED)
-  seo.ts                  per-page metadata: canonical, hreflang, Open Graph and Twitter with the link preview
+  site.ts                 SITE_URL, contact details, order channels, brand colours, the pages' content dates (CONTENT_UPDATED)
+  prices.ts               every price: one per flavour and pop shape, in cents. A `placeholder` price shows as "sample price"
+  box.ts, box-text.ts, box-storage.ts   Create your box: its rules, its words, and the saved box
+  box-art.ts, shape-art.ts   where everything is in the generated pictures (written by scripts/)
+  seo.ts                  per-page metadata: canonical, hreflang, Open Graph and Twitter with the link preview; the menu's offers
   mark.tsx                the brand mark (the logo's mascot) for the favicon and the app icons
   i18n.ts                 locales, cookie name, <html lang> and Open Graph locale per language
-  flavours.ts             each pop's resting pose and colour in the flavour guide
+  flavours.ts, pop-shape.ts   each pop's resting pose and colour in the flavour guide; the three pop shapes
   craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
                           stretches of its opening
-  box-art.ts              "Create your box": the box pictures' files, slot centres and pop radii, the pop files, the per-slot
-                          size table and the speckle-variant rule (written by scripts/box-pops.mjs)
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
+next.config.ts            security headers (CSP and friends), cache headers
 assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
-public/fonts, public/img  webfonts, photographs and the logo (served with a one-year immutable cache)
-scripts/                  image scripts: logo.mjs (every logo and icon file, from the owner's SVG), order-row-flavours.mjs
-design/                   the design prototypes and their assets; the reference, not used by the build
-scripts/box-pops.mjs      builds the box pictures and pops of "Create your box" (public/img/box-*, lib/box-art.ts), with
-                          box-picture.py (the Blender scene)
-scripts/craft-cutaway.mjs builds the craft section's four pictures (public/img/pop-09-craft-*) from two sources in design/assets/img
-docs/domain-day.md        the checklist for when the real domain goes live
-next.config.ts            security headers (CSP and friends), cache headers, the build directory (NEXT_DIST_DIR)
+public/                   webfonts, photographs and the logo (served with a one-year immutable cache), and the service worker (sw.js)
+scripts/                  make the pictures: logo.mjs (every logo and icon file, from the owner's SVG), hero-bouquet.mjs,
+                          order-row-flavours.mjs, craft-cutaway.mjs, shape-thumbs.mjs, and box-pops.mjs with box-picture.py
+design/                   the design prototypes, the business card and their assets; the reference, not used by the build
+docs/                     domain-day.md (what is left of the domain's checklist) and adr/ (decisions)
+GLOSSARY.md               the project's words
 tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
 tests/logic/, playwright.logic.config.ts   logic tests: plain functions, no browser
-.github/workflows/ci.yml  lint, types, logic tests, both builds and the browser tests on every pull request and push to main
+.github/workflows/ci.yml  lint, types, logic tests and the browser tests on every pull request and push to main
 ```
 
 ## Languages
@@ -79,7 +85,6 @@ Each language has its own URL and is complete server-rendered HTML: `/bg` (`<htm
 
 - **Copy** lives in `dictionaries/en.ts` and `dictionaries/bg.ts`, plain strings typed by `dictionaries/types.ts`. No-break
   spaces are written `\u00a0` so they stay visible; keep them where they are, they hold short words to the next one.
-  The Bulgarian was proofread in the prototype and copied verbatim.
 - **`/`** and **`/privacy`** (the pages' unprefixed addresses, their hreflang `x-default`) redirect (307) to that page in a
   language in `proxy.ts`: the `NEXT_LOCALE` cookie first (set when someone uses the switcher), then the browser's
   `Accept-Language` (the first of Bulgarian or English by preference), else English. The prototype's `?lang=bg|en` links redirect
@@ -93,12 +98,13 @@ Each language has its own URL and is complete server-rendered HTML: `/bg` (`<htm
 
 All absolute URLs (canonical, hreflang, Open Graph, sitemap, robots, structured data) come from `SITE_URL` in `lib/site.ts`:
 
-1. `NEXT_PUBLIC_SITE_URL`, if set (e.g. `https://popsandlove.bg`, no trailing slash);
+1. `NEXT_PUBLIC_SITE_URL`, if set (no trailing slash);
 2. else the Vercel project's production domain (`VERCEL_PROJECT_PRODUCTION_URL`, set by Vercel automatically);
 3. else `http://localhost:3000`.
 
-When the domain is live, set `NEXT_PUBLIC_SITE_URL` for Production in Vercel and redeploy. See `.env.example`, and the full
-checklist in `docs/domain-day.md`.
+Production has `NEXT_PUBLIC_SITE_URL=https://popsandlove.com`, live since 2026-12-03. `www.popsandlove.com` redirects to it (308), and
+`pops-and-love.vercel.app` still answers, its canonical URLs pointing to the domain. What is left to do for the domain is in
+`docs/domain-day.md`. The value is baked in at build, so a change to it needs a redeploy.
 Preview deployments get `noindex` from Vercel itself; `robots.txt` allows everything.
 
 ## Changing the design
@@ -128,8 +134,8 @@ and AVIF) and the link preview's `assets/og/hero-bouquet.jpg`. Which ball gets w
 the top of the script; after changing it, give the files new names (in the script and in `components/Home.tsx` and
 `components/JsonLd.tsx`), since `/img` is cached for a year. `--preview <dir>` writes only PNG previews of both crops.
 
-The pictures of "Create your box" are generated too: `node scripts/box-pops.mjs` writes the three empty boxes (6, 12 and 24,
-seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 30 pops (six flavours, five
+The pictures of "Create your box" are generated too: `node scripts/box-pops.mjs` writes an empty box per box size
+(6 to 24, seen straight down, each with its soft shadow on the page), a shadow and a rim image per box, the 30 pops (six flavours, five
 speckle variants each) as `public/img/box-*`, and `lib/box-art.ts`, which tells the page where every slot is in each picture and
 how to layer them (the box, then all the shadows, all the pops, all the rims). The boxes are rendered in Blender 4.2 LTS
 (`scripts/box-picture.py`; the portable Linux tarball unpacked into `~/.local/opt`, or `BLENDER=/path/to/blender`) with the CC0
@@ -139,7 +145,23 @@ minutes; from scratch about fifteen. Blender's denoiser isn't bit-exact from run
 a few pixels of any picture: a file within 2 levels of the committed one for its role keeps the committed file and its name, and
 only real changes get new files. Every file name carries a hash of the file, so `/img`'s one-year cache never serves an old
 picture; the script removes the files it replaced at the end. `design/prototypes/box-final.html` (serve the repo root over http)
-shows the three boxes layered as the section will layer them, beside the hero and a guide pop.
+shows boxes layered as the section layers them, beside the hero and a guide pop.
+
+## The first screen's speed
+
+On a phone's slow network the hero's photograph, the largest paint, shares the line with everything the page asks for early, so as
+little as possible is asked for before it:
+
+- The styles are in the page (`experimental.inlineCss`), so nothing waits for a stylesheet.
+- The fonts are preloaded at low priority, behind the photograph. `scripts/font-split.py` cut each file
+  into the characters the pages use (`-core`) and the rest (`-more`, fetched only if a page uses one), and Sofia Sans to
+  the weights the stylesheet uses. Text shows at once in the measured stand-in faces (top of `app/globals.css`), as wide as the real
+  ones, so the swap moves nothing.
+- Create your box is fetched after the first screen (`components/BoxLoader.tsx` says when).
+- The flavour guide's photographs are AVIF first (`scripts/flavour-avif.mjs`).
+
+Measure over HTTP/2 and Brotli, as Vercel serves the site: plain `pnpm start` is HTTP/1.1, where everything on localhost arrives
+before the first frame and Lighthouse's simulation charges all of it to the photograph.
 
 ## Search engines and link previews
 
@@ -150,8 +172,8 @@ shows the three boxes layered as the section will layer them, beside the hero an
   each page's `og:image` and `twitter:image` with their size, type and alt text. After changing them, refresh the cached previews
   with the debuggers listed in `docs/domain-day.md`.
 - **Structured data** (`components/JsonLd.tsx`): the bakery (one `@id` and `url` in both languages), its six flavours as its
-  menu (`hasMenu` > `MenuSection` > `MenuItem`: name and the short note per language; not `Product`s, which Google flags without a
-  price or reviews), the website and each language's page. Check it with Google's [Rich Results Test](https://search.google.com/test/rich-results) and the
+  menu (`hasMenu` > `MenuSection` > `MenuItem`: name, the short note per language and the cake pop's price as a plain `Offer`; not
+  `Product`s, which Google flags without shipping or reviews), the website and each language's page. Check it with Google's [Rich Results Test](https://search.google.com/test/rich-results) and the
   [Schema Markup Validator](https://validator.schema.org/) after a deploy.
 - **Sitemap dates.** `<lastmod>` comes from `CONTENT_UPDATED` in `lib/site.ts`: change a page's date when you change its words.
   The privacy notice shows the same date.
@@ -165,9 +187,10 @@ shows the three boxes layered as the section will layer them, beside the hero an
 
 `/bg/privacy` and `/en/privacy` describe what the site actually does: no tracking cookies; one functional cookie (`NEXT_LOCALE`,
 the language choice); two localStorage entries (`pops-talked`, whether a flavour bubble has been opened, and `pops-box`, the
-box being put together in Create your box, deleted 24 hours after its last change or on "Start over"); the service worker's
+box being put together in Create your box, deleted 24 hours after its last change or on "Start over"); one sessionStorage entry
+(`pops-craft-opened`, whether the craft pop has been opened on this visit); the service worker's
 offline copies in Cache Storage (pages, fonts, images, scripts; replaced on every deploy); anonymous, cookieless usage
-statistics via Vercel; hosting logs; orders by email through Gmail; the visitor's rights. **It is a template, not legal advice**:
+statistics via Vercel; hosting logs; orders by email (Gmail), phone, Viber and WhatsApp; the visitor's rights. **It is a template, not legal advice**:
 have it checked before relying on it, and update it (and `CONTENT_UPDATED.privacy`) whenever the site starts storing or sending
 anything new, such as a contact form, a newsletter or a third-party embed.
 
@@ -176,7 +199,7 @@ anything new, such as a contact form, a newsletter or a third-party embed.
 `next.config.ts` sends these on every response: `Content-Security-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`,
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy`
 that turns off camera, microphone, geolocation, payment, USB and the like (the site uses none of them). Check them with
-`curl -sI https://pops-and-love.vercel.app/bg`.
+`curl -sI https://popsandlove.com/bg`.
 
 The Content Security Policy, and what a new feature has to fit into:
 
@@ -204,10 +227,7 @@ The Content Security Policy, and what a new feature has to fit into:
 - **Adding something?** Prefer serving it from this origin. If a third party is unavoidable (an embed, a script, a font CDN), add
   exactly its host to exactly the directive it needs in `contentSecurityPolicy()`, update this table and the privacy notice, and run
   the browser tests: they fail on any CSP violation in the console.
-- **HSTS** is not set here: Vercel sends `Strict-Transport-Security` on `*.vercel.app`. When the custom domain is live, check it
-  with `curl -sI https://<domain> | grep -i strict-transport`; if it is missing, add
-  `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` to `security` in `next.config.ts`, and submit the
-  domain to [hstspreload.org](https://hstspreload.org) only once every subdomain serves HTTPS.
+- **HSTS** is not set here: Vercel sends `Strict-Transport-Security: max-age=63072000` on the domain itself.
 
 ## Analytics
 
@@ -221,70 +241,51 @@ deployment is reached, so neither `proxy.ts` nor the 404 page ever sees them: th
 (no CSP), and an unknown path of the same shape, such as `/abcdef0123456789/view`, gets the site's own 404. The proxy would not
 redirect them anyway (only a language, `/` and a page's unprefixed address are), its matcher skips anything with a file extension,
 and the service worker leaves them alone. They are rendered only in Vercel builds (`VERCEL=1`); locally and in CI there is nothing
-to load. Both must also be enabled on the Vercel project (Speed Insights already is):
-
-```sh
-vercel project web-analytics enable pops-and-love --scope haygrouves-projects
-vercel project speed-insights enable pops-and-love --scope haygrouves-projects
-```
-
-then redeploy. Web Analytics is on when the script answers 200 (the prefix is in the page's `<script data-sdkn="@vercel/analytics/next">`
+to load. Both must be enabled on the Vercel project
+(`vercel project web-analytics enable pops-and-love`, `vercel project speed-insights enable pops-and-love`). Web Analytics is on when the script answers 200 (the prefix is in the page's `<script data-sdkn="@vercel/analytics/next">`
 after it loads):
 
 ```sh
-curl -sI https://pops-and-love.vercel.app/18518ad607e76dff/script.js   # Web Analytics
-curl -sI https://pops-and-love.vercel.app/758314d521a471c8/script.js   # Speed Insights
+curl -sI https://popsandlove.com/18518ad607e76dff/script.js   # Web Analytics
+curl -sI https://popsandlove.com/758314d521a471c8/script.js   # Speed Insights
 ```
 
 ## Tests and CI
 
-`tests/` holds Playwright smoke tests and axe-core accessibility checks, run against a production build in Chromium, Firefox,
-WebKit and a phone (Pixel 7). There are two builds, side by side:
-
-- the **sample** build, `pnpm build` into `.next`: the site as previews, CI and local builds see it (served on port 3100);
-- the **hidden** build, `NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build`: the site as production sees it (port
-  3101). `NEXT_DIST_DIR` picks the build directory (`next.config.ts`); Vercel never sets it. The smoke and accessibility tests
-  and `box-flag-off.spec.ts` run here. Until Create your box's price flag exists the two builds are the same site.
-
-Project names say which build they test (`hidden-chromium`, `sample-mobile`, …). `box-flag-off.spec.ts` holds golden snapshots
-of what production shows (the accessibility tree, every id and link target in the body including hidden ones and the no-script
-fallback, every meta and link tag in the head, the JSON-LD and the sitemap of `/bg`, `/en` and both privacy pages), taken from
-`main` before Create your box existed, in desktop Chromium, and stored once in `tests/box-flag-off.spec.ts-snapshots/`. A
-deliberate change to any of that updates them: `pnpm exec playwright test box-flag-off --project=hidden-chromium
---update-snapshots`, in the same PR. They hold `http://localhost:3000` as the site's address, so build with neither
-`NEXT_PUBLIC_SITE_URL` nor `VERCEL_PROJECT_PRODUCTION_URL` set (or with `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, as CI does).
-
-Running them locally:
-
-- **Both builds are needed, whatever you run:** Playwright starts both servers before any test, even with
-  `--project=hidden-chromium`, and a server whose build is missing fails to start.
-- **A server already on a port is reused as it is**, whichever checkout or build it serves (only CI always starts its own). The
-  main checkout is shared by several worktrees, so give each worktree its own pair of ports with `PORT` (the hidden server is on
-  `PORT + 1`) and stop servers you started by hand once their build changes.
-- **The hidden build rewrites `next-env.d.ts`** (gitignored) to point at `.next-hidden/types`. If you delete `.next-hidden`, run
-  `pnpm exec next typegen` (or `pnpm build`) before `tsc`, or it can't find those types.
+`tests/` holds Playwright browser tests and axe-core accessibility checks, run against a production build. There are four projects:
+`chromium`, `firefox`, `webkit` and `phone` (a Pixel 7). Chromium runs everything that isn't phone-only, the phone what its width
+and touch change, Firefox and WebKit what differs by engine. Tags on the tests decide (`@desktop`, `@phone`, `@chromium`,
+`@engines`, `@focus`, `@webkit`); `playwright.config.ts` says what each means. Choose by tag, not with `test.skip`.
 
 `tests/logic/` holds tests of plain functions (no page, no server), run by `playwright.logic.config.ts`.
+
+```sh
+pnpm exec playwright install --with-deps chromium firefox webkit   # once (without --with-deps if sudo is not available)
+pnpm exec playwright test -c playwright.logic.config.ts   # the logic tests, no build needed
+pnpm build
+pnpm exec playwright test                     # starts `pnpm start` on 3100, or reuses a server there
+PORT=3203 pnpm exec playwright test --project=chromium   # this worktree's port, one project
+```
+
+- **A server already on the port is reused as it is**, whichever checkout or build it serves (only CI always starts its own). Give
+  each worktree its own `PORT`, and stop servers you started by hand once their build changes.
+- **Build without `NEXT_PUBLIC_SITE_URL` or `VERCEL_PROJECT_PRODUCTION_URL`:** the JSON-LD snapshots (`tests/box-page.spec.ts-snapshots/`) hold
+  `http://localhost:3000` as the site's address.
 
 The browser tests cover:
 
 - `/` and `/privacy` redirect by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/BG/Privacy` is lower-cased (query kept);
   the analytics paths (`/_vercel/*` and the hashed ones) are never redirected;
 - `/bg` and `/en` have their headline, title and `<html lang>`; the language link opens the other language and sets the cookie;
-- a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; reduced motion leaves nothing hidden or moving;
+- a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; the greeting and the hints; the craft pop's opening;
+  reduced motion leaves nothing hidden or moving;
+- Create your box: filling, sizes, shortcuts, sending, the saved box, its motion, keyboard and screen-reader words;
 - no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
   under the CSP; the link previews, icons (`/favicon.ico` too), manifest and security headers are served; an unknown path is a
   404 with `noindex`;
-- zero axe violations (WCAG 2.2 A/AA and best practices) on every page, the 404 included, and in an open bubble.
+- zero axe violations (WCAG 2.2 A/AA and best practices) on every page, the 404 included, in an open bubble and through the builder.
 
-```sh
-pnpm exec playwright install --with-deps chromium firefox webkit   # once (without --with-deps if sudo is not available)
-pnpm exec playwright test -c playwright.logic.config.ts   # the logic tests, no build needed
-pnpm build && NEXT_DIST_DIR=.next-hidden VERCEL_ENV=production pnpm build   # both builds
-pnpm exec playwright test                     # starts `pnpm start` on 3100 (sample) and 3101 (hidden), or reuses servers there
-PORT=3203 pnpm exec playwright test --project=hidden-chromium   # this worktree's ports (3203 and 3204), one project
-```
-
-`.github/workflows/ci.yml` runs lint, the type-check, the logic tests, both builds and the browser tests on every pull request
-and on pushes to `main` (pnpm store, both Next build caches and Playwright's browsers are cached). A failed run keeps the traces as an artifact
-(`pnpm exec playwright show-trace <trace.zip>`).
+`.github/workflows/ci.yml` runs lint, the type-check, the logic tests and the browser tests on every pull request and on pushes to
+`main`. The browser tests are one job per project (Chromium's in two halves), each building the site itself; the `ci` check passes
+only when every job has. The pnpm store, the Next build cache and Playwright's browsers are cached. A failed run keeps the traces as
+an artifact (`pnpm exec playwright show-trace <trace.zip>`).

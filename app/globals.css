@@ -92,7 +92,7 @@ p{text-wrap:pretty}
    that fit a heading to its measure divide by the Bulgarian line's width instead (each in em, measured):
    the flavour guide 8.27 ("Нашите вкусове"); the hero's second line 5.92 instead of 6.24, so the bouquet moves .32 f closer to keep
    its shaded pop behind the full stop, and on stacked screens both lines fit at 6.0 (two lines on phones: "по поръчка." cannot break);
-   "празникът?" 6.36, which on phones sets the close below its usual size; the craft heading's widest line "Оформени," 5.82
+   6.45 for the close, which on phones sets it below its usual size; the craft heading's widest line "Оформени," 5.82
    (it names all three steps there, on four lines).
    Letterforms: the whole page uses the standard Cyrillic shapes, not the Bulgarian ones (в as a small B, д as g, п т и as n m u),
    which read as Latin in big upright type and would otherwise mix with it. The fonts get there differently: Vollkorn draws Bulgarian
@@ -103,7 +103,7 @@ p{text-wrap:pretty}
 html[lang=bg]{--fit-card:8.27;--fit-craft:5.85;--hero-x:5.21;--hero-fit-tab:6;--hero-fit-phone:6;--close-max:calc((100 * var(--u) - 2 * var(--gutter)) / 6.45)}
 html[lang=bg] body{font-language-override:"RUS"}
 html[lang=bg] :is(h1,h2,.say__hi){font-feature-settings:"locl" 0}
-html[lang=bg] .close h2{padding-bottom:.1em} /* Vollkorn's descenders hang about .19em deeper than Fraunces's: "празникът?" needs the air above its sentence */
+html[lang=bg] .close h2{padding-bottom:.1em} /* Vollkorn's descenders hang about .19em deeper than Fraunces's, and need the air above the sentence */
 h1,h2,.steps span{font-family:var(--display);font-weight:900;font-synthesis:none}
 h1,h2,h3{text-wrap:balance;overflow-wrap:break-word}
 h1,h2{margin-left:calc(var(--inset,0px) + var(--ink,0em));letter-spacing:-.01em}
@@ -323,7 +323,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 /* 5. Close: the finale, alone in its own screen */
 .close{display:grid;place-content:center;justify-items:center;min-height:min(100 * var(--vh),var(--screen) + var(--nav-h));padding:var(--space) var(--gutter);scroll-margin-top:0;text-align:center}
 .close h2{font-size:min(clamp(64px,11.7 * var(--u),204px),var(--close-max,999px))}
-.close--box h2{padding-bottom:.08em} /* with Create your box: the italic "bigger" hangs its descenders over the sentence (bg keeps its own .1em above) */
+.close h2{padding-bottom:.08em} /* the italic "bigger" hangs its descenders over the sentence (bg keeps its own .1em above) */
 .close p{margin-top:clamp(18px,2.2 * var(--u),36px);color:var(--muted);text-wrap:balance}
 .close .close__cta{margin-top:clamp(28px,2.8 * var(--u),44px)}
 .close .close__links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 36px;margin-top:16px;color:var(--text)}

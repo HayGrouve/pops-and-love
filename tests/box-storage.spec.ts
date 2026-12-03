@@ -5,7 +5,7 @@ import { SAVED_BOX_KEY } from '../lib/box-storage';
 import { add, boxOf, drawnPops, heading, cakesicle, live, disc, openBox, recordLive, section, setSize, slider, toDone, words } from './box-helpers';
 
 /*
- * The saved box (#29) in a browser, on the sample build (issue #31, box-storage.spec.ts): restore after a reload and in a new tab,
+ * The saved box in a browser: restore after a reload and in a new tab,
  * expiry on page.clock, bad records, throwing storage, two tabs, "Start over". Desktop Chromium; the two-tab sync also in WebKit
  * (@webkit); restore after a reload also in Firefox and WebKit (@engines). The record's shape and its rules are tested as plain
  * logic in tests/logic/box-storage.spec.ts.

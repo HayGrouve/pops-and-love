@@ -47,20 +47,19 @@ const order = (i: number) => ({ '--i': i }) as CSSProperties;
 
 const hasChannel = (id: 'viber' | 'whatsapp') => ORDER_CHANNELS.some((channel) => channel.id === id);
 
-function PriceNote({ text, mode, rise = '', i }: { text: string | null; mode: 'sample' | 'live'; rise?: Rise; i?: number }) {
-  return text ? (
-    <p className={`box__pricenote box__pricenote--${mode}${rise}`} style={i === undefined ? undefined : order(i)}>
+function PriceNote({ text, rise = '', i }: { text: string; rise?: Rise; i?: number }) {
+  return (
+    <p className={`box__pricenote${rise}`} style={i === undefined ? undefined : order(i)}>
       {text}
     </p>
-  ) : null;
+  );
 }
 
 export interface StepFillProps {
   s: State;
   t: BoxWords;
   locale: Locale;
-  priceNote: string | null;
-  mode: 'sample' | 'live';
+  priceNote: string;
   strip: { shown: boolean; noteAway: boolean };
   /** The note about the whole box (the restored line, a size change's or "Start over"'s undo note), under the box's price: where it
       comes, nothing moves (the box and the slider above it, the flavours beside it on wide screens) */
@@ -119,7 +118,7 @@ const FRAME = `min(var(--hmax), max(${boxSizes
  * the slider comes first either way.
  */
 export function StepFill(props: StepFillProps) {
-  const { s, t, locale, priceNote, mode, strip, note, rise, drops, on } = props;
+  const { s, t, locale, priceNote, strip, note, rise, drops, on } = props;
   const { stageRef, panelRef, stripRef, fillRef, clearRef, sizeRef, plusRef } = props;
   const box = s.box;
   const full = isFull(box);
@@ -152,7 +151,7 @@ export function StepFill(props: StepFillProps) {
       >
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} onSlot={on.tapSlot} drops={drops} className="box__pic" />
         <Tally box={box} t={t} locale={locale} flash={s.flash} full={full} />
-        <PriceNote text={priceNote} mode={mode} />
+        <PriceNote text={priceNote} />
         {note}
       </div>
       {!stacked && sizing}
@@ -335,8 +334,7 @@ interface StepDoneProps {
   s: State;
   t: BoxWords;
   locale: Locale;
-  priceNote: string | null;
-  mode: 'sample' | 'live';
+  priceNote: string;
   summaryRef: RefObject<HTMLParagraphElement | null>;
   note: ReactNode;
   rise: Rise;
@@ -352,7 +350,7 @@ interface StepDoneProps {
  * The order is laid out like a receipt (OrderCard); the message itself, word for word, is folded under it ("See the message"),
  * and opens with all its text selected when copying fails (BoxBuilder copyFailed).
  */
-export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise, present, on }: StepDoneProps) {
+export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, present, on }: StepDoneProps) {
   const box = s.box;
   const summary = boxSummary(box, t, locale) ?? '';
   return (
@@ -361,7 +359,7 @@ export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
         <p className="box__bigprice">{formatPrice(popsCents(box), locale)}</p>
         {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
-        <PriceNote text={priceNote} mode={mode} />
+        <PriceNote text={priceNote} />
       </div>
       <div className={`box__send${rise}`} style={order(1)} data-rise="">
         {note}

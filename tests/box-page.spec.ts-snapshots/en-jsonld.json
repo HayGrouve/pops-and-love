@@ -6,7 +6,7 @@
       "@id": "http://localhost:3000/#bakery",
       "name": "Pops and Love",
       "url": "http://localhost:3000",
-      "description": "Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6 to 24 and order by phone.",
+      "description": "Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.",
       "email": "popsandlove@gmail.com",
       "telephone": "+359878837052",
       "sameAs": [
@@ -39,42 +39,72 @@
               "@id": "http://localhost:3000/en#flavour-raspberry",
               "name": "Raspberry",
               "description": "Tart berry, white chocolate",
-              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.90",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/en#flavour-blueberry",
               "name": "Blueberry",
               "description": "Wild berries, vanilla cream",
-              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/en#flavour-caramel",
               "name": "Salted caramel",
               "description": "Slow-cooked caramel, sea salt",
-              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.90",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/en#flavour-strawberry",
               "name": "Strawberry & cream",
               "description": "Ripe berry, whipped cream",
-              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/en#flavour-vanilla",
               "name": "Vanilla bean",
               "description": "Real vanilla, nothing else",
-              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/en#flavour-lemon",
               "name": "Lemon",
               "description": "Sharp curd, soft sponge",
-              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             }
           ]
         }
@@ -98,7 +128,7 @@
       "@id": "http://localhost:3000/en#webpage",
       "url": "http://localhost:3000/en",
       "name": "Pops and Love | Handmade cake pops to order in Bulgaria",
-      "description": "Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6 to 24 and order by phone.",
+      "description": "Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.",
       "inLanguage": "en-GB",
       "isPartOf": {
         "@id": "http://localhost:3000/#website"

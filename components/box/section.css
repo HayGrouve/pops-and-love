@@ -13,7 +13,6 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 }
 .box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
 .box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
-.box__pricenote--sample{color:var(--accent)}
 .box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
 /* Until the builder comes, the fallback keeps its height (with scripts on): the slider, the flavours with Raspberry open and the
    tools' closed header; stacked, the step bar and the box too, a fifth of the screen. Measured at 360 to 1920 wide, so landing on

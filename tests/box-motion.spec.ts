@@ -23,7 +23,7 @@ import {
 } from './box-helpers';
 
 /*
- * Create your box, the motion (#30, #27 item 17; issue #31, box-motion.spec.ts), on the sample build. Motion is asserted through the
+ * Create your box, the motion. Motion is asserted through the
  * animation API (getAnimations(), keyframes, delays, computed styles), never by eye and never with a real wait: an animation is
  * finished with Animation.finish() rather than waited out. Desktop Chromium runs the timings (@desktop); the phone runs the strip
  * (@phone); Firefox and WebKit run the step morph, the no-View-Transition swap and the reduced-motion swap (@engines).
