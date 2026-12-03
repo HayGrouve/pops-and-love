@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getDictionary } from '../dictionaries';
 import { boxOf, heading, savedBeforeLoad, section } from './box-helpers';
+import { hydrated } from './page-helpers';
 
 /*
  * The way to the box: the links to #box, and where they land. Landing is an engine's business (scroll, focus), so those tests are
@@ -10,8 +11,24 @@ import { boxOf, heading, savedBeforeLoad, section } from './box-helpers';
 const locales = ['en', 'bg'] as const;
 const nav = (page: Page) => page.locator('.nav__actions a[href$="#box"]');
 
-/** The page's scripts run */
-const hydrated = (page: Page) => expect(page.locator('.pops.live')).toHaveCount(1);
+/** Where the section is on screen, from where a link lands it */
+const boxOff = (page: Page) =>
+  section(page).evaluate((box) => box.getBoundingClientRect().top - parseFloat(getComputedStyle(box).scrollMarginTop));
+
+/** Holds the page's scripts (and only them) back, until the returned call */
+async function holdScripts(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+/** The scripts are not in yet (the builder replaces the served sentence as it starts) */
+async function notStarted(page: Page) {
+  expect(await page.evaluate(() => [document.querySelectorAll('.pops.live').length, document.querySelectorAll('.box__steps').length])).toEqual([0, 0]);
+}
 
 /** How far the section is from where a link lands it, and where its heading's top edge is, once the page has been still a second */
 async function landed(page: Page) {
@@ -137,43 +154,168 @@ for (const locale of locales) {
 
 /* -- A flavour's bubble and the guide's link -- */
 
-test('a bubble over the guide’s link fades it out, and gives it back; focus always shows it', { tag: '@phone' }, async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+/** Opens each bubble in turn; says whether it came within 4px of the link's words or icon, and what became of the link */
+async function bubblesAndLink(page: Page) {
+  const seen: { near: boolean; faded: boolean; taps: string }[] = [];
+  for (let i = 0; i < 6; i++) {
+    await page
+      .locator('.pops > li')
+      .nth(i)
+      .evaluate((li) => scrollTo({ top: li.getBoundingClientRect().top + scrollY - 120, behavior: 'instant' }));
+    await page.locator('.pops__btn').nth(i).evaluate((b: HTMLElement) => b.click());
+    const say = page.locator('.say:popover-open');
+    await expect(say).toHaveCount(1);
+    await say.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    seen.push(
+      await page.evaluate(() => {
+        const a = document.querySelector('.say:popover-open')!.getBoundingClientRect();
+        const link = document.querySelector('.card__more a')!;
+        const near = [...link.children].some((el) => {
+          const b = el.getBoundingClientRect();
+          return b.left - 4 < a.right && b.right + 4 > a.left && b.top - 4 < a.bottom && b.bottom + 4 > a.top;
+        });
+        return { near, faded: link.classList.contains('hush'), taps: getComputedStyle(link).pointerEvents };
+      }),
+    );
+    await page.keyboard.press('Escape');
+    await expect(say).toHaveCount(0);
+  }
+  return seen;
+}
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [1024, 768],
+])
+  test(`${width}px wide: the guide's link fades only where a bubble comes within 4px, and then takes no taps`, { tag: '@desktop' }, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/bg');
+    await hydrated(page);
+    const seen = await bubblesAndLink(page);
+    for (const { near, faded, taps } of seen) {
+      expect(faded).toBe(near);
+      expect(taps).toBe(near ? 'none' : 'auto');
+    }
+    if (width === 320) expect(seen.some(({ near }) => near)).toBe(true); // the bubbles reach it here
+    const link = page.locator('.card__more a');
+    await expect(link).toHaveCSS('opacity', '1'); // and given back
+    await expect(link).toHaveCSS('pointer-events', 'auto');
+  });
+
+test('the guide’s link, reached by Tab from under a bubble, shows whole with its ring', { tag: '@focus' }, async ({ page, browserName, isMobile }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/bg');
   await hydrated(page);
-  const more = page.locator('.card__more');
-  const last = page.locator('.pops > li').last();
-  await page.evaluate(() =>
-    scrollTo({ top: document.querySelector('.pops > li:last-child')!.getBoundingClientRect().top + scrollY - 120, behavior: 'instant' }),
-  );
-  await last.locator('.pops__btn').evaluate((b: HTMLElement) => b.click());
-  await expect(page.locator('.say:popover-open')).toBeVisible();
-  // the bubble reaches the link here, once it has grown
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document.querySelector('.say:popover-open')!.getBoundingClientRect().bottom -
-          document.querySelector('.card__more .link')!.getBoundingClientRect().top,
-      ),
-    )
-    .toBeGreaterThan(0);
-  await expect(more).toHaveCSS('opacity', '0');
-  await more.locator('a').evaluate((a: HTMLElement) => a.focus({ preventScroll: true }));
-  await expect(more).toHaveCSS('opacity', '1');
-  await more.locator('a').evaluate((a: HTMLElement) => a.blur());
-  await page.keyboard.press('Escape');
-  await expect(more).toHaveCSS('opacity', '1');
+  await page.locator('.pops__btn').last().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.say:popover-open')).toHaveCount(1);
+  // Safari's Tab skips links unless it is set to stop at them
+  const link = page.locator('.card__more a');
+  if (browserName === 'webkit' && !isMobile) {
+    await page.keyboard.press('Tab');
+    await link.focus();
+  } else {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+  }
+  await expect(link).toBeFocused();
+  await expect(page.locator('.say:popover-open')).toHaveCount(0);
+  await expect(link).toHaveCSS('opacity', '1');
+  const ring = 6; // its width and offset
+  const box = (await link.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(ring);
+  expect(box.y + box.height).toBeLessThanOrEqual(568 - ring);
 });
 
-test('at 1024px the first pop’s greeting leaves the guide’s link alone', { tag: '@desktop' }, async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto('/bg');
-  await hydrated(page);
-  await page.locator('.pops').evaluate((pops) => scrollTo({ top: pops.getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
-  await page.locator('.pops__btn').first().evaluate((b: HTMLElement) => b.click());
-  await expect(page.locator('.say:popover-open')).toBeVisible();
-  await expect(page.locator('.card__more')).not.toHaveClass(/hush/);
+for (const locale of locales)
+  test(`/${locale}: from 940 to 1199px the greeting keeps 8px clear of the guide's link, which stands 44 to 48px under the notes`, { tag: '@desktop' }, async ({ page }) => {
+    for (const width of [940, 1024, 1199]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/${locale}`);
+      await hydrated(page);
+      await page.locator('.pops').evaluate((pops) => scrollTo({ top: pops.getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
+      const say = page.locator('.say:popover-open');
+      await expect(say).toHaveCount(1); // it opens by itself
+      await say.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const at = await page.evaluate(() => {
+        const bottom = (selector: string) => Math.max(...[...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect().bottom));
+        const link = document.querySelector('.card__more a')!.getBoundingClientRect().top;
+        return { clear: link - bottom('.say:popover-open'), above: link - bottom('.pops p') };
+      });
+      expect(at.clear, `${width}`).toBeGreaterThanOrEqual(8);
+      expect(at.above, `${width}`).toBeGreaterThanOrEqual(44);
+      expect(at.above, `${width}`).toBeLessThanOrEqual(48);
+    }
+  });
+
+/* -- The footer and the nav's edges -- */
+
+for (const locale of locales) {
+  test(`/${locale}: the footer is one row from 700px, two columns on phones`, { tag: '@desktop' }, async ({ page }) => {
+    await page.goto(`/${locale}`);
+    await page.evaluate(() => document.fonts.ready);
+    const links = () =>
+      page.evaluate(() => {
+        const middle = (el: Element) => (el.getBoundingClientRect().top + el.getBoundingClientRect().bottom) / 2;
+        const as = [...document.querySelectorAll('.footer nav a')];
+        return {
+          left: as.map((a) => a.getBoundingClientRect().left),
+          middle: as.map(middle),
+          copyright: middle(document.querySelector('.footer__row p')!),
+          page: document.documentElement.scrollWidth,
+        };
+      });
+    for (const width of [700, 740, 768, 800, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const at = await links();
+      for (const y of at.middle) expect(Math.abs(y - at.copyright), `${width}`).toBeLessThanOrEqual(1);
+      expect(at.page).toBeLessThanOrEqual(width);
+    }
+    for (const width of [320, 360, 390, 412, 480, 599]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { left, middle, page: wide } = await links();
+      expect(Math.abs(left[0] - left[2]), `${width}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(left[1] - left[3]), `${width}`).toBeLessThanOrEqual(1);
+      expect(left[1] - left[0], `${width}`).toBeGreaterThan(80);
+      expect(Math.abs(middle[0] - middle[1]), `${width}`).toBeLessThanOrEqual(1);
+      expect(middle[2] - middle[0], `${width}`).toBeGreaterThanOrEqual(44);
+      expect(wide).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test(`/${locale}: on phones the nav's focus rings stay inside their links, clear of the flag`, { tag: '@phone' }, async ({ page }) => {
+    for (const width of [320, 390, 599]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto(`/${locale}`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.keyboard.press('Tab'); // the keyboard is in use: focus shows
+      for (const selector of ['.nav__brand', '.nav__actions a[href="#box"]', '.lang']) {
+        await page.locator(selector).focus();
+        expect(await page.locator(selector).evaluate((a) => parseFloat(getComputedStyle(a).outlineOffset)), selector).toBeLessThanOrEqual(0);
+      }
+      const at = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const link = rect('.nav__actions a[href="#box"]');
+        return { overlap: link.right - rect('.lang').left, flag: rect('.lang__flag').left - link.right };
+      });
+      expect(at.overlap, `${width}`).toBeLessThanOrEqual(0.01);
+      expect(at.flag, `${width}`).toBeGreaterThanOrEqual(4);
+    }
+  });
+}
+
+test('step 1: its icon is part of the link; the guide’s link holds still under the mouse', { tag: '@desktop' }, async ({ page }) => {
+  await page.goto('/en');
+  const hit = await page.locator('#how h3 a').evaluate((a) => {
+    a.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const icon = a.parentElement!.querySelector('svg')!.getBoundingClientRect();
+    return document.elementFromPoint(icon.left + 1, icon.top + icon.height / 2) === a;
+  });
+  expect(hit).toBe(true);
+  await page.locator('.card__more a').hover();
+  await page.waitForTimeout(500); // longer than any hover's transition
+  expect(await page.locator('.card__more svg').evaluate((el) => getComputedStyle(el).translate)).toBe('none');
 });
 
 /* -- Landing -- */
@@ -254,24 +396,46 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
 
   for (const how of ['opened', 'reloaded'] as const)
     test(`clicked before the scripts ran, on a page ${how}`, async ({ page }) => {
-      const hold = () =>
-        page.route('**/_next/static/chunks/**', async (route) => {
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          await route.continue();
-        });
-      if (how === 'opened') {
-        await hold();
-        await page.goto('/en', { waitUntil: 'commit' });
-      } else {
+      if (how === 'reloaded') {
         await page.goto('/en');
         await hydrated(page);
-        await hold();
-        await page.reload({ waitUntil: 'commit' });
       }
+      const release = await holdScripts(page);
+      if (how === 'opened') await page.goto('/en', { waitUntil: 'commit' });
+      else await page.reload({ waitUntil: 'commit' });
       await nav(page).click();
+      await notStarted(page);
+      release();
       await hydrated(page);
       await onTheBox(page);
     });
+
+  for (const way of ['opened', 'clicked'] as const)
+    for (const by of [900, -900])
+      test(`${way} before the scripts ran, then scrolled ${by}px: nothing moves, focus included`, async ({ page }) => {
+        const release = await holdScripts(page);
+        await page.goto(way === 'opened' ? '/en#box' : '/en', { waitUntil: 'commit' });
+        if (way === 'clicked') await nav(page).click();
+        await expect.poll(async () => Math.abs(await boxOff(page)), { timeout: 10_000 }).toBeLessThanOrEqual(2);
+        await landed(page); // the fonts in too: what moves after this is the scripts' doing
+        await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), by); // no input event: a scrollbar, a screen reader
+        await page.waitForTimeout(200); // long enough to tell from the page settling
+        expect(Math.abs((await boxOff(page)) + by)).toBeLessThanOrEqual(2);
+        // what is on screen: the first of these that shows there (below the box the builder's own height comes between)
+        const marks = ['#how-title', '.how__row', '#box-title', '#order-title', '.close__cta', '#box'];
+        const mark = await page.evaluate((marks) => {
+          const shows = (box: DOMRect) => box.bottom > 0 && box.top < innerHeight;
+          return marks.find((selector) => shows(document.querySelector(selector)!.getBoundingClientRect()))!;
+        }, marks);
+        const top = () => page.locator(mark).evaluate((el) => el.getBoundingClientRect().top);
+        const before = await top();
+        await notStarted(page);
+        release();
+        await hydrated(page);
+        await landed(page);
+        expect(Math.abs((await top()) - before), mark).toBeLessThanOrEqual(1);
+        await expect(heading(page)).not.toBeFocused();
+      });
 
   test('fonts arriving after the landing', async ({ page }) => {
     await page.route('**/*.woff2', async (route) => {
@@ -284,18 +448,56 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     await onTheBox(page);
   });
 
-  test('a visitor who scrolls on is not pulled back', { tag: '@desktop' }, async ({ page }) => {
+  for (const by of [40, -40, 400])
+    test(`landed, then scrolled ${by}px with no input event: it stays`, async ({ page }) => {
+      await page.goto('/en');
+      await hydrated(page);
+      await nav(page).click();
+      await expect.poll(async () => Math.abs(await boxOff(page)), { intervals: [20] }).toBeLessThanOrEqual(1);
+      await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), by);
+      await landed(page);
+      expect(Math.abs((await boxOff(page)) + by)).toBeLessThanOrEqual(2);
+    });
+
+  test('a visitor who turns the wheel is not pulled back', { tag: '@desktop' }, async ({ page }) => {
     await page.goto('/en');
     await hydrated(page);
     await nav(page).click();
-    await page.waitForFunction(() => {
-      const box = document.getElementById('box')!;
-      return Math.abs(box.getBoundingClientRect().top - parseFloat(getComputedStyle(box).scrollMarginTop)) < 1;
-    });
+    await expect.poll(async () => Math.abs(await boxOff(page)), { intervals: [20] }).toBeLessThanOrEqual(1);
     await page.mouse.move(400, 400);
     await page.mouse.wheel(0, -900);
     expect((await landed(page)).off).toBeGreaterThan(200);
   });
+
+  for (const how of ['the wheel', 'no input event'] as const)
+    test(`a visitor who scrolls mid-glide, with ${how}, keeps the page`, { tag: '@desktop' }, async ({ page }) => {
+      await page.goto('/en');
+      await hydrated(page);
+      await nav(page).click();
+      await page.waitForFunction(() => scrollY > 300);
+      // the page's own scrolls from here on (an engine's wheel need not end a glide that is under way)
+      const own = () => page.evaluate(() => (window as unknown as { ownScrolls: number }).ownScrolls);
+      await page.evaluate(() => {
+        const real = window.scrollTo.bind(window) as (...args: unknown[]) => void;
+        const count = window as unknown as { ownScrolls: number };
+        count.ownScrolls = 0;
+        window.scrollTo = ((...args: unknown[]) => {
+          count.ownScrolls++;
+          real(...args);
+        }) as typeof window.scrollTo;
+      });
+      if (how === 'the wheel') {
+        await page.mouse.move(400, 400);
+        await page.mouse.wheel(0, -100);
+        await landed(page);
+      } else {
+        // not scrollBy: Firefox's goes by the glide's end
+        await page.evaluate(() => scrollTo({ top: scrollY - 100, behavior: 'instant' }));
+        const off = await boxOff(page); // the glide may have been near its end
+        expect(Math.abs((await landed(page)).off - off)).toBeLessThanOrEqual(2);
+      }
+      expect(await own()).toBeLessThanOrEqual(how === 'the wheel' ? 1 : 2); // the test's own, and the craft pin's as it lets go: none of ours
+    });
 
   test('a reload stays where it was left, away from the box, and takes no focus', async ({ page }) => {
     await page.goto('/en#box');

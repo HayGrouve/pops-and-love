@@ -5,10 +5,12 @@ The SVG carries shapes only, no colours and no ground: the modules are drawn in 
 4 modules of clear background on every side of it.
 
 Its data modules are round dots; the three finder squares and the alignment square stay solid and square-cornered, because
-those are what a scanner locks on to.
+those are what a scanner locks on to. The middle is a round clearing with the logo's mascot in it (img/mascot.png, a copy of the
+site's assets/og/logo-mascot.png). The dots it takes are made up for by the strongest error correction, H; make the clearing
+(HOLE) no larger without testing the scan again.
 
 A bare address (nothing after the host) is written in capitals: capitals pack tighter (QR's alphanumeric mode), which buys a
-stronger error correction at the same size (Q instead of M for popsandlove.com), and scheme and host are case-insensitive.
+stronger error correction, and scheme and host are case-insensitive.
 A URL with a path or a query is left exactly as given. The module pitch is set in card.html (--qr-m), so a longer URL makes a
 larger code, not smaller modules.
 
@@ -22,16 +24,22 @@ import segno
 from segno import consts
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'https://popsandlove.com/'
+HOLE = 4.6  # the clearing's radius, in modules
+MASCOT = 8  # the mascot's height, in modules
 DOT = 0.9  # a dot's diameter, in modules: a hair of ground between neighbours, so a run reads as dots, not as a bar
 
 parts = urlsplit(URL)
 content = URL.upper() if parts.path in ('', '/') and not parts.query and not parts.fragment else URL
 
-qr = segno.make(content, error='m', micro=False, boost_error=True)
+qr = segno.make(content, error='h', micro=False)
 SOLID = {consts.TYPE_FINDER_PATTERN_DARK, consts.TYPE_ALIGNMENT_PATTERN_DARK}
 rows = [list(r) for r in qr.matrix_iter(scale=1, border=0, verbose=True)]
 n = len(rows)
 dark = lambda v: v >> 8 > 0  # verbose module values: the dark ones are the constants above 255
+
+
+def clear(x, y):
+    return (x + .5 - n / 2) ** 2 + (y + .5 - n / 2) ** 2 < HOLE ** 2
 
 
 def num(v):
@@ -48,13 +56,14 @@ for y, row in enumerate(rows):
                 x += 1
             squares.append(f'M{start} {y}h{x - start}v1h-{x - start}z')
             continue
-        if dark(row[x]):  # a circle: two half-turn arcs from its left edge
+        if dark(row[x]) and not clear(x, y):  # a circle: two half-turn arcs from its left edge
             dots.append(f'M{num(x + .5 - r)} {y + .5}a{num(r)} {num(r)} 0 1 0 {num(2 * r)} 0a{num(r)} {num(r)} 0 1 0 -{num(2 * r)} 0z')
         x += 1
 svg = (f'<svg class="qr" style="--qr-modules:{n}" viewBox="0 0 {n} {n}" role="img" '
        f'aria-label="QR code: {URL}" data-url="{content}">'
        f'<path fill="currentColor" shape-rendering="crispEdges" d="{"".join(squares)}"/>'
-       f'<path fill="currentColor" d="{"".join(dots)}"/></svg>')
+       f'<path fill="currentColor" d="{"".join(dots)}"/>'
+       f'<image href="img/mascot.png" x="{num((n - MASCOT) / 2)}" y="{num((n - MASCOT) / 2)}" width="{MASCOT}" height="{MASCOT}"/></svg>')
 
 card = Path(__file__).resolve().parent / 'card.html'
 html = card.read_text()

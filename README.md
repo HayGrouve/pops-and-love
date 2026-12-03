@@ -44,8 +44,10 @@ app/
   global-not-found.tsx, global-error.tsx   404 for unmatched URLs, and the last-resort error page
 components/
   Home.tsx                the page's markup (server component)
-  PageEffects.tsx         the page's client behaviour: scroll reveal, smooth in-page links, flavour bubbles and hints, the craft
-                          pop's opening, parallax, the language switcher's cookie
+  PageEffects.tsx         the list of the page's effects, wired up once it has hydrated
+  effects/                one module per effect: scroll reveal, gliding in-page links, where they land, the language switcher's cookie, parallax,
+                          flavours/ (pops that come forward, speech bubbles, the greeting, hints) and craft/ (the pop that opens
+                          with the scroll, once per visit: its pin, its scrub, its pictures, where reloads land)
   BoxSection.tsx, BoxBuilder.tsx, BoxPicture.tsx, box/   Create your box: the section, the builder, the box's picture, and the
                           builder's parts, state, motion and styles (box/box.css)
   JsonLd.tsx              structured data (Bakery with its flavours as a Menu, WebSite, WebPage)
@@ -64,6 +66,8 @@ lib/
   flavours.ts, pop-shape.ts   each pop's resting pose and colour in the flavour guide; the three pop shapes
   craft.ts                the craft section's pop in numbers: where its ball, cut and three callouts are in the photograph, and the
                           stretches of its opening
+  craft-scroll.ts         where in the scroll the craft pop opens, what is pinned, and its spring (arithmetic, no page)
+  guide-layout.ts, hint-rules.ts   where the flavour guide's bubbles and hints go, and which pop hints when (the same)
 proxy.ts                  sends / and /privacy to a language, lower-cases addresses
 next.config.ts            security headers (CSP and friends), cache headers
 assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
@@ -89,7 +93,7 @@ Each language has its own URL and is complete server-rendered HTML: `/bg` (`<htm
   `Accept-Language` (the first of Bulgarian or English by preference), else English. The prototype's `?lang=bg|en` links redirect
   too, and an address in capitals (`/BG/Privacy`) is sent (308) to its lower-case self. `/bg` and `/en` themselves are never
   redirected, so crawlers reach both.
-- **The switcher** is a plain link to the other language that also sets the cookie (`components/PageEffects.tsx`).
+- **The switcher** is a plain link to the other language that also sets the cookie (`components/effects/language.ts`).
 - Bulgarian-only CSS hangs off `html[lang=bg]` in `app/globals.css` (Vollkorn for Cyrillic headings, standard Cyrillic letterforms,
   per-language fit values). The Cyrillic fonts are preloaded on `/bg` only.
 
@@ -255,7 +259,7 @@ PORT=3203 pnpm exec playwright test --project=chromium   # this worktree's port,
 - **Build without `NEXT_PUBLIC_SITE_URL` or `VERCEL_PROJECT_PRODUCTION_URL`:** the JSON-LD snapshots (`tests/box-page.spec.ts-snapshots/`) hold
   `http://localhost:3000` as the site's address.
 
-The browser tests cover:
+The browser tests cover (`smoke-*.spec.ts` by area: routing, page, flavours, hints, craft, its pin, and the craft as served):
 
 - `/` and `/privacy` redirect by `Accept-Language` and by the `NEXT_LOCALE` cookie; `/BG/Privacy` is lower-cased (query kept);
   the analytics paths (`/_vercel/*` and the hashed ones) are never redirected;
@@ -263,6 +267,7 @@ The browser tests cover:
 - a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; the greeting and the hints; the craft pop's opening;
   reduced motion leaves nothing hidden or moving;
 - Create your box: filling, sizes, shortcuts, sending, the saved box, its motion, keyboard and screen-reader words;
+- every link to the box (`order-path.spec.ts`): where it lands, focus, and a visitor's own scroll left alone;
 - no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
   under the CSP; the link previews, icons (`/favicon.ico` too), manifest and security headers are served; an unknown path is a
   404 with `noindex`;

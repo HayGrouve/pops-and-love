@@ -54,3 +54,10 @@ agent-browser wait --fn "document.fonts.status === 'loaded' && [...document.imag
 agent-browser wait 300 >/dev/null
 agent-browser screenshot "$here/mockup.png" >/dev/null
 echo "wrote mockup.png"
+
+# 4. The JPEGs for a print shop that does not take PDF (and mockup.jpg)
+if python3 -c 'import pymupdf, PIL' 2>/dev/null; then
+  python3 "$here/print-jpeg.py"
+else
+  echo "warning: pymupdf or pillow not found, so the JPEGs were not redrawn (see README)" >&2
+fi

@@ -70,7 +70,7 @@ const STICK_TIP_Y = 436; // how far up the embedded stick reaches (a little past
 const FADE_FROM = 0.80, FADE_TO = 0.992; // the stick dissolves to transparent between these fractions of H
 // Lossy WebP at the encoder's thorough setting (effort 6: about a quarter smaller than effort 1 at the same quality, with
 // nothing to see between them, PSNR 45 to 46 dB). The page no longer needs the two files to match outside the cut region:
-// it shows only the piece that comes away from "whole", over "open" (components/PageEffects.tsx), so the mismatch the
+// it shows only the piece that comes away from "whole", over "open" (components/effects/craft/), so the mismatch the
 // script prints (about 1.5 levels of 255 on average) is never seen side by side.
 const WEBP_1000 = { quality: 87, alphaQuality: 100, effort: 6, preset: 'icon' };
 const WEBP_500 = { quality: 87, alphaQuality: 100, effort: 6, preset: 'icon' };

@@ -227,7 +227,7 @@ function FlavourGuide({ t }: { t: Dictionary }) {
         <p className="card__more">
           <a className="link" href="#box">
             <Icon name="gift" />
-            {f.toBox}
+            <span>{f.toBox}</span>
           </a>
         </p>
         <p className="sr-only" id="say-live" aria-live="polite"></p>
