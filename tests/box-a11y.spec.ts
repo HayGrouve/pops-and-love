@@ -24,6 +24,7 @@ import {
 } from '../lib/box-text';
 import { shapesSold } from '../lib/prices';
 import type { Locale } from '../lib/i18n';
+import { finishActions } from '../lib/site';
 import {
   add,
   boxOf,
@@ -390,7 +391,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     await clearOfWords('.box__stage > .box__note');
     await seeYourBox(page, 'en').click();
     const finish = await section(page).locator('.box__alt .box__ghost').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-    expect(finish).toHaveLength(3);
+    expect(finish).toHaveLength(finishActions().length - 1); // all but Send
     for (const h of finish) expect(h).toBeGreaterThanOrEqual(44);
   });
 });
@@ -524,7 +525,8 @@ test.describe('forced colours', { tag: '@desktop' }, () => {
       const one = (sel: string) => root.querySelector(sel)!;
       return {
         stepper: border(one('.box__count')),
-        shape: border(one('.box__segface')),
+        // none when every pop is made in one shape
+        shape: root.querySelector('.box__segface') ? border(one('.box__segface')) : 'solid true',
         tool: border(one('.box__shortcuts .box__ghost')),
         clear: border(one('.box__clear')),
         tab: border(one('.box__steps button'), '::after'),

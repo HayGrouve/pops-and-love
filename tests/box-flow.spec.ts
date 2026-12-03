@@ -752,7 +752,7 @@ test.describe('"Fill and mix with"', () => {
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(toggle).toBeFocused();
-    await expect(section(page).getByRole('group', { name: t.box.shortcuts.shape })).toBeVisible();
+    if (shapesOnSale().length > 1) await expect(section(page).getByRole('group', { name: t.box.shortcuts.shape })).toBeVisible();
     await expect(section(page).getByRole('button', { name: t.box.shortcuts.fillRest })).toBeVisible();
     await expect(section(page).getByRole('button', { name: t.box.shortcuts.mixRest })).toBeVisible();
     await page.keyboard.press('Enter');
