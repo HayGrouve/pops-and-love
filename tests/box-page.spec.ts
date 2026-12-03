@@ -379,8 +379,9 @@ test.describe('the builder is fetched after the first screen', { tag: '@chromium
 
     test('focus on the heading is on the new heading after the swap, and the page stays where it is', async ({ page, browser }) => {
       const isBuilder = await builderFiles(browser);
+      let holding = true;
       const held: Route[] = [];
-      await page.route(isBuilder, (route) => void held.push(route));
+      await page.route(isBuilder, (route) => (holding ? void held.push(route) : route.continue()));
       await open(page, '/en');
       await page.evaluate(() => (location.hash = '#box'));
       await expect.poll(() => held.length).toBeGreaterThan(0);
@@ -389,7 +390,7 @@ test.describe('the builder is fetched after the first screen', { tag: '@chromium
       await expect(heading(page)).toBeFocused();
       await stillFor(page, 10);
       const before = await page.evaluate(() => scrollY);
-      await page.unroute(isBuilder);
+      holding = false;
       for (const route of held) await route.continue();
       await expect(steps(page)).toBeVisible();
       await expect(heading(page)).toBeFocused();
