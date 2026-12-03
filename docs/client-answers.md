@@ -31,7 +31,11 @@ For the person who has the answers. Work down the list. You don't need to read a
 
 - You changed a **value** in `lib/rules.ts`: `tests/logic/live-rules.spec.ts` fails. It holds today's values. Compare each number with the owners'
   answer once more, then write it there.
-- You changed **words** in a dictionary: WORDS_LIST
+- You changed **words** in a dictionary. Most tests read them from there. These hold a sentence on purpose, so write the new one there:
+  - the privacy notice: `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts`, `tests/logic/seo.spec.ts`;
+  - the builder's buttons, labels and messages (`box`): `tests/logic/box-text.spec.ts`;
+  - the last words that make a claim (question 10) that is still true: `tests/logic/facts.spec.ts`, "a false claim".
+  A page description longer than 155 characters fails too (`tests/logic/seo.spec.ts`): make it shorter.
 - Anything else that fails is really broken.
 
 "Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
