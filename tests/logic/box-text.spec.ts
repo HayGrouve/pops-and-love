@@ -92,6 +92,7 @@ test.describe('the order on "Your box"', () => {
         { flavour: 'raspberry', name: 'Raspberry', shapes: ['2 cake pops', '1 disc', '1 cakesicle'], price: '€13.40' },
         { flavour: 'lemon', name: 'Lemon', shapes: ['2 discs', '2 cakesicles'], price: '€13.60' },
       ],
+      charges: [],
       total: '€27.00',
       vat: 'VAT included',
       sample: true,

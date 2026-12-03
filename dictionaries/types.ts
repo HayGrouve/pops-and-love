@@ -309,6 +309,8 @@ export interface BoxCopy {
     /** When a saved box's Mini or Large pops came out (the pop sizes before the pop shapes, #55), and no flavour did. It names the
         old sizes in the words the visitor saw. */
     sizes: string;
+    /** When pops came out because their flavour isn't made in that shape any more */
+    pairs: string;
   };
   finish: {
     send: string;
@@ -325,6 +327,9 @@ export interface BoxCopy {
   /** "Your box": the order laid out like a receipt (box-text boxOrder), and the message under it */
   order: {
     title: string;
+    /** The box's own price and a discount (lib/prices.ts boxCharges), over the total and in the message; not shown while there are none */
+    box: string;
+    discount: string;
     total: string;
     vatIncluded: string;
     /** Under the total: what the message leaves for the visitor to fill in */
@@ -338,6 +343,8 @@ export interface BoxCopy {
     size: string;
     /** One flavour's line: "{flavour}: {shapes}" (flavourShapes' shapes) */
     line: string;
+    /** The box's own price or a discount: "{label}: {price}" */
+    charge: string;
     price: string;
     priceNoVat: string;
     /** After the price line while any price in the box is a stand-in */

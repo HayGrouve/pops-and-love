@@ -1,4 +1,7 @@
+import { leadDaysText } from '@/lib/site';
 import type { Dictionary } from './types';
+
+const days = leadDaysText('bg');
 
 /**
  * Bulgarian, proofread. Taken verbatim from the prototype's dictionary (design/07-midnight-pop.html); &nbsp; is written \u00a0
@@ -104,7 +107,7 @@ export const bg: Dictionary = {
     steps: [
       {
         title: 'Посочи датата',
-        body: 'Кажи ни какво празнуваш и\u00a0за колко гости. Поръчай поне 5\u00a0дни предварително.',
+        body: `Кажи ни какво празнуваш и\u00a0за колко гости. Поръчай поне ${days} предварително.`,
       },
       {
         title: 'Избери вкусовете',
@@ -122,7 +125,7 @@ export const bg: Dictionary = {
       },
       {
         title: 'Изпрати ни я',
-        body: 'С\u00a0едно съобщение, заедно с\u00a0датата. Поръчай поне 5\u00a0дни предварително.',
+        body: `С\u00a0едно съобщение, заедно с\u00a0датата. Поръчай поне ${days} предварително.`,
       },
       {
         title: 'Вземи на място или с\u00a0доставка',
@@ -246,13 +249,14 @@ export const bg: Dictionary = {
         lemon: { name: 'Лимонът', gender: 'm' },
       },
       sizes: 'Размерите „Мини“ и „Голям“ вече не са в менюто, затова извадихме тези кейк попс от кутията ти.',
+      pairs: 'Някои вкусове вече не се предлагат в\u00a0тази форма, затова ги извадихме от кутията ти.',
     },
     finish: {
       send: 'Изпрати във Viber',
       whatsapp: 'WhatsApp',
       call: 'Обади се',
       copy: 'Копирай',
-      orderAhead: 'Поръчай поне 5\u00a0дни предварително.',
+      orderAhead: `Поръчай поне ${days} предварително.`,
       copiedSend: 'Поръчката ти е в съобщението. Копирана е и ако чатът се отвори празен',
       copied: 'Копирано',
       copyFailed: 'Не успяхме да копираме – текстът е маркиран, копирай го оттам',
@@ -263,6 +267,8 @@ export const bg: Dictionary = {
     },
     order: {
       title: 'Твоята поръчка',
+      box: 'Кутията',
+      discount: 'Отстъпка',
       total: 'Общо',
       vatIncluded: 'С включен ДДС',
       blanks: 'В съобщението добави датата и дали ще я вземеш, или искаш доставка.',
@@ -272,6 +278,7 @@ export const bg: Dictionary = {
       greeting: 'Здравейте! Искам тази кутия от Pops and Love:',
       size: 'Кутия с {size} броя',
       line: '{flavour}: {shapes}',
+      charge: '{label}: {price}',
       price: 'Цена: {price}, с включен ДДС',
       priceNoVat: 'Цена: {price}',
       sampleNote: 'Някои от цените засега са примерни – ще потвърдим цената.',

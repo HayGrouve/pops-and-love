@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- small decorative pictures from lib/box-art.ts and lib/shape-art.ts; see components/BoxPicture.tsx */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { flavourIds, type FlavourId } from '@/dictionaries';
+import type { FlavourId } from '@/dictionaries';
 import {
   BOX_SIZE_STEP,
   boxSizes,
@@ -16,6 +16,7 @@ import {
 } from '@/lib/box';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
 import { popSrc } from '@/lib/box-art';
+import { flavoursSold, shapesOnSale } from '@/lib/prices';
 import { shapeArt, shapeMetrics } from '@/lib/shape-art';
 import {
   boxFullNote,
@@ -365,6 +366,7 @@ export function Shortcuts(props: ShortcutsProps) {
     props;
   const { fillRef, clearRef } = props;
   const shown = open && active.fillRest;
+  const shapes = shapesOnSale();
   const escape = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && shown) {
       e.preventDefault();
@@ -394,27 +396,29 @@ export function Shortcuts(props: ShortcutsProps) {
       {/* what Clear did, once, quietly, under the header: the bin beside it reads Undo now */}
       {note && <p className="box__toolnote">{note}</p>}
       <div className="box__toolsin" id="box-tools" hidden={!expanded}>
-        <fieldset className="box__fillshape" aria-labelledby="box-tools-title">
-          <div className="box__segs">
-            {popShapes.map((option) => (
-              <label key={option} className="box__seg">
-                <input
-                  type="radio"
-                  name="box-shortcut-shape"
-                  value={option}
-                  checked={shape === option}
-                  onChange={() => onShape(option)}
-                />
-                <span className="box__segface">
-                  <span className="box__segpic" aria-hidden="true">
-                    <ShapePic shape={option} flavour="neutral" />
+        {shapes.length > 1 && (
+          <fieldset className="box__fillshape" aria-labelledby="box-tools-title">
+            <div className="box__segs" style={shapes.length === popShapes.length ? undefined : ({ '--shapes': shapes.length } as CSSProperties)}>
+              {shapes.map((option) => (
+                <label key={option} className="box__seg">
+                  <input
+                    type="radio"
+                    name="box-shortcut-shape"
+                    value={option}
+                    checked={shape === option}
+                    onChange={() => onShape(option)}
+                  />
+                  <span className="box__segface">
+                    <span className="box__segpic" aria-hidden="true">
+                      <ShapePic shape={option} flavour="neutral" />
+                    </span>
+                    <span>{popShapeName(option, t)}</span>
                   </span>
-                  <span>{popShapeName(option, t)}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="box__shortcuts">
           <button
             type="button"
@@ -431,7 +435,7 @@ export function Shortcuts(props: ShortcutsProps) {
           </button>
           <div className="box__chooser" id="box-chooser" role="group" aria-labelledby="box-chooser-label" hidden={!shown} onKeyDown={escape}>
             <span id="box-chooser-label">{fillLastLabel(box, shape, t)}</span>
-            {flavourIds.map((flavour) => (
+            {flavoursSold(shape).map((flavour) => (
               <button
                 key={flavour}
                 type="button"

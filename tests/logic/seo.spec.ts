@@ -32,9 +32,9 @@ test.describe('the offers builder', () => {
       }
       for (const id of flavourIds) {
         // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
-        expect(Object.keys(offers![id]).sort()).toEqual(['@type', 'price', 'priceCurrency']);
-        expect(offers![id].price).toBe(decimalPrice(cakePopPrices[id].cents));
-        expect(offers![id].price).not.toMatch(/[€,\s]/);
+        expect(Object.keys(offers![id]!).sort()).toEqual(['@type', 'price', 'priceCurrency']);
+        expect(offers![id]!.price).toBe(decimalPrice(cakePopPrices[id]!.cents));
+        expect(offers![id]!.price).not.toMatch(/[€,\s]/);
       }
     });
   }

@@ -51,7 +51,7 @@ A stand-in pop price, not yet the owner's, shown with a "sample price" marker (a
 _Avoid_: fake price, dummy price
 
 **Box price**:
-The price of a full box: the sum of its pops' pop prices.
+The price of a full box: the sum of its pops' pop prices, plus the box's own price and minus a discount if the bakery has them (today neither: the box is included).
 _Avoid_: total, order total
 
 **Price so far**:
@@ -65,6 +65,14 @@ _Avoid_: from-price, starting price, base price
 **Price note**:
 The one line saying that prices include VAT and that delivery is extra.
 _Avoid_: disclaimer, small print
+
+**Not sold**:
+A flavour the bakery doesn't make in some pop shape. The builder doesn't offer it. Today every pair is sold.
+_Avoid_: disabled, out of stock
+
+**Owner fact**:
+Something only the owners can say (an allergen, an address, a day off), kept in lib/facts.ts: known once they have said it, unknown until then. An unknown one is never shown as if it were true.
+_Avoid_: setting, config, placeholder
 
 **Prices confirmed**:
 The state once the owner has given the real cake pop prices (2026-11-26); until then prices are not public.

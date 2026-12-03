@@ -7,7 +7,7 @@ import {
   hasSamplePrice,
   isFull,
   popCounts,
-  popsCents,
+  priceNow,
   type ActiveControls,
   type BoxSize,
   type PopCounts,
@@ -29,7 +29,7 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
-import { formatPrice } from '@/lib/prices';
+import { formatPrice, shapesSold } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
@@ -261,6 +261,7 @@ interface FlavourProps {
 function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
   const parts = shapeCountParts(counts, t);
+  const sold = shapesSold(flavour);
   const panel = `box-shapes-${flavour}`;
   return (
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
@@ -296,8 +297,15 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
         </span>
         <Icon name="chevron-down" className="box__chev" />
       </button>
-      <div className="box__shapes" id={panel} role="group" aria-label={shapesGroupLabel(flavour, t)} hidden={!open}>
-        {popShapes.map((shape) => {
+      <div
+        className="box__shapes"
+        id={panel}
+        role="group"
+        aria-label={shapesGroupLabel(flavour, t)}
+        hidden={!open}
+        style={sold.length === popShapes.length ? undefined : ({ '--shapes': sold.length } as CSSProperties)}
+      >
+        {sold.map((shape) => {
           const { price, sample } = popPriceText(flavour, shape, locale);
           return (
             /* only − and + act: a column under its flavour is a quiet second level, and a big tap target beside a stepper adds
@@ -373,7 +381,7 @@ export function StepDone({ s, t, locale, priceNote, mode, summaryRef, note, rise
     <div className="box__step box__done" data-step-view="done" data-present={present ?? undefined}>
       <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
-        <p className="box__bigprice">{formatPrice(popsCents(box), locale)}</p>
+        <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
         {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
         <PriceNote text={priceNote} mode={mode} />
       </div>
@@ -451,6 +459,12 @@ function OrderCard({ s, t, locale }: { s: State; t: BoxWords; locale: Locale }) 
           </li>
         ))}
       </ul>
+      {order.charges.map((charge) => (
+        <p key={charge.label} className="box__ordercharge">
+          <span>{charge.label}</span>
+          <span>{charge.price}</span>
+        </p>
+      ))}
       <p className="box__ordertotal">
         <span>{t.box.order.total}</span>
         <b>{order.total}</b>

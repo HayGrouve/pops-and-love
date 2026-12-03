@@ -1,4 +1,7 @@
+import { leadDaysText } from '@/lib/site';
 import type { Dictionary } from './types';
+
+const days = leadDaysText('en');
 
 /** English (British). The source copy: the Bulgarian in bg.ts follows it. */
 export const en: Dictionary = {
@@ -101,7 +104,7 @@ export const en: Dictionary = {
     steps: [
       {
         title: 'Name the date',
-        body: 'Say what you are celebrating and how many people are coming. Order at least 5\u00a0days ahead.',
+        body: `Say what you are celebrating and how many people are coming. Order at least ${days} ahead.`,
       },
       {
         title: 'Choose your flavours',
@@ -119,7 +122,7 @@ export const en: Dictionary = {
       },
       {
         title: 'Send it to us',
-        body: 'In one message, with your date. Order at least 5\u00a0days ahead.',
+        body: `In one message, with your date. Order at least ${days} ahead.`,
       },
       {
         title: 'Collect or have it delivered',
@@ -239,13 +242,14 @@ export const en: Dictionary = {
       // English needs no article or gender: flavours on the menu are named from `flavours.items`. Add one here only once it leaves.
       names: {},
       sizes: 'The Mini and Large sizes aren’t on the menu any more, so those pops came out of your box.',
+      pairs: 'Some pops aren’t on the menu in that shape any more, so they came out of your box.',
     },
     finish: {
       send: 'Send on Viber',
       whatsapp: 'WhatsApp',
       call: 'Call',
       copy: 'Copy',
-      orderAhead: 'Order at least 5\u00a0days ahead.',
+      orderAhead: `Order at least ${days} ahead.`,
       copiedSend: 'Your order is in the message. It’s copied too, if the chat opens empty',
       copied: 'Copied',
       copyFailed: 'We couldn’t copy it: the text is selected, copy it from there',
@@ -256,6 +260,8 @@ export const en: Dictionary = {
     },
     order: {
       title: 'Your order',
+      box: 'The box',
+      discount: 'Discount',
       total: 'Total',
       vatIncluded: 'VAT included',
       blanks: 'In the message, add the date and whether you’ll collect it or want it delivered.',
@@ -265,6 +271,7 @@ export const en: Dictionary = {
       greeting: 'Hello Pops and Love! I’d like this box:',
       size: 'Box of {size}',
       line: '{flavour}: {shapes}',
+      charge: '{label}: {price}',
       price: 'Price: {price}, VAT included',
       priceNoVat: 'Price: {price}',
       sampleNote: 'Some of these prices are samples for now: we’ll confirm the price.',

@@ -33,7 +33,7 @@ import {
   isFull,
   mixRest,
   popCounts,
-  popsCents,
+  priceNow,
   sizeUpAndAdd,
   stepForBox,
   takeOutPop,
@@ -137,7 +137,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
-      const delta = popsCents(next.box) - popsCents(options.flashFrom ?? before.box);
+      const delta = priceNow(next.box) - priceNow(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
         // the flash says what a change cost; none from another tab, and none as the box empties (it shows the cake pop range then)
         const flash =
@@ -200,7 +200,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     (saved: RestoredBox) => {
       const line =
         (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) ||
-        (saved.droppedSizes ? t.box.offMenu.sizes : t.box.restored);
+        (saved.droppedSizes ? t.box.offMenu.sizes : saved.unsold ? t.box.offMenu.pairs : t.box.restored);
       const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, restored: line };
       // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;

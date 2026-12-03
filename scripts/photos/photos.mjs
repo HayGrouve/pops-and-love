@@ -1,0 +1,193 @@
+// Takes in the owners' photographs: checks each one, strips its metadata (the place it was taken, the phone), and writes the sizes the
+// site serves. The drop folder, the file names and what is checked are in scripts/photos/README.md.
+//
+//   pnpm photos                 checks scripts/photos/drop, writes public/img/photo-* and lib/photo-manifest.json
+//   pnpm photos --check         only checks
+//   pnpm photos --remove NAME   takes a photo off the site, e.g. --remove hero-1
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import sharp from 'sharp';
+
+// run from the repository's root, as the other scripts are
+const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const SHAPES = ['cakepop', 'disc', 'cakesicle'];
+const STEPS = ['rolled', 'dipped', 'finished'];
+const READS = ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.avif'];
+
+/** Per kind: the shortest side it needs, the shape it should have, and the widths it is written in (never enlarged) */
+const KINDS = {
+  flavour: { min: 1200, fits: 'portrait', widths: [400, 800, 1200] },
+  shape: { min: 1200, fits: 'portrait', widths: [400, 800, 1200] },
+  cut: { min: 1200, fits: 'any', widths: [400, 800, 1200] },
+  box: { min: 1600, fits: 'any', widths: [640, 1080, 1600] },
+  hero: { min: 1800, fits: 'any', widths: [640, 1080, 1600, 2400] },
+  process: { min: 1200, fits: 'any', widths: [640, 1080, 1600] },
+};
+
+/**
+ * What a file name says: the photo's name, kind and what is in it; or why it can't be read
+ * @returns {{ name?: string, kind?: string, n?: number, flavour?: string, shape?: string, size?: number, step?: string, error?: string }}
+ */
+export function parseName(file) {
+  const ext = extname(file).toLowerCase();
+  if (['.heic', '.heif'].includes(ext)) return { error: 'HEIC can’t be read: export it as a JPEG at full size' };
+  if (!READS.includes(ext)) return { error: `not a picture this reads (${READS.join(' ')})` };
+  const name = file.slice(0, -ext.length).toLowerCase();
+  const [kind, ...parts] = name.split('-');
+  const n = Number(parts.pop());
+  if (!Object.hasOwn(KINDS, kind) || !/-[1-9]\d*$/.test(name)) return { error: 'not a name this knows (scripts/photos/README.md)' };
+  const photo = { name, kind, n };
+  const [first, second] = parts;
+  const bad = (what) => ({ error: `"${name}": ${what}` });
+  if (kind === 'flavour' || kind === 'cut') {
+    if (!FLAVOURS.includes(first)) return bad(`the flavour must be one of ${FLAVOURS.join(', ')}`);
+    if (second !== undefined && !SHAPES.includes(second)) return bad(`the shape must be one of ${SHAPES.join(', ')}`);
+    if (parts.length > 2) return bad('too many parts');
+    return { ...photo, flavour: first, shape: second ?? 'cakepop' };
+  }
+  if (kind === 'shape') {
+    if (!SHAPES.includes(first) || parts.length > 1) return bad(`the shape must be one of ${SHAPES.join(', ')}`);
+    return { ...photo, shape: first };
+  }
+  if (kind === 'box') {
+    const size = Number(first);
+    if (!(Number.isInteger(size) && size > 0) || parts.length > 1) return bad('write how many pops the box holds, e.g. box-12-1');
+    return { ...photo, size };
+  }
+  if (kind === 'process') {
+    if (!STEPS.includes(first) || parts.length > 1) return bad(`the step must be one of ${STEPS.join(', ')}`);
+    return { ...photo, step: first };
+  }
+  return parts.length > 0 ? bad('write just hero and a number, e.g. hero-1') : photo;
+}
+
+/** A photo against what the site needs: `errors` keep it off the site, `warnings` are for a person to look at */
+export async function checkPhoto(input, photo) {
+  const errors = [];
+  const warnings = [];
+  let meta;
+  try {
+    meta = await sharp(input).metadata();
+  } catch (error) {
+    return { errors: [`can’t be read: ${error.message}`], warnings };
+  }
+  const { min, fits } = KINDS[photo.kind];
+  // as it is seen: cameras store many portraits lying down, with a note to turn them
+  const { width, height } = meta.autoOrient;
+  if (Math.min(width, height) < min) errors.push(`${width}×${height}: the shorter side must be at least ${min} px. Ask for the original file`);
+  if (fits === 'portrait' && width > height) warnings.push(`${width}×${height}: a pop on its stick should be taller than wide`);
+  if (width / height > 2.5 || height / width > 2.5) warnings.push(`${width}×${height}: very long and thin, check it isn’t a screenshot`);
+  if (meta.space === 'cmyk') errors.push('CMYK (a print file): ask for the original, or export it as sRGB');
+  else if (meta.space === 'b-w') warnings.push('black and white');
+  else if (!meta.icc && meta.space !== 'srgb') warnings.push(`colour space ${meta.space}, no profile: compare its colours with the original`);
+  if (meta.hasAlpha) warnings.push('it has see-through parts: they stay see-through');
+  return { errors, warnings, width, height, located: !!meta.exif && hasLocation(meta.exif) };
+}
+
+/** Whether EXIF data has a GPS section (tag 0x8825 in its first directory) */
+export function hasLocation(exif) {
+  const tiff = exif.subarray(0, 4).toString('latin1') === 'Exif' ? exif.subarray(6) : exif;
+  if (tiff.length < 8) return false;
+  const little = tiff.toString('latin1', 0, 2) === 'II';
+  const u16 = (at) => (at + 2 > tiff.length ? 0 : little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
+  const start = little ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
+  for (let i = 0; i < u16(start); i++) if (u16(start + 2 + i * 12) === 0x8825) return true;
+  return false;
+}
+
+/** The photo turned upright, in sRGB, without metadata, in one width and format */
+async function render(input, width, format) {
+  // sharp converts to sRGB through the photo's own colour profile, and writes no metadata unless asked to
+  const image = sharp(input).autoOrient().resize({ width, withoutEnlargement: true }).toColourspace('srgb');
+  const out = format === 'avif' ? image.avif({ quality: 58, effort: 5 }) : image.webp({ quality: 80, effort: 5, smartSubsample: true });
+  const data = await out.toBuffer();
+  const left = await sharp(data).metadata();
+  if (left.exif || left.xmp || left.iptc || left.icc) throw new Error('metadata left in the written file');
+  return { data, width: left.width, height: left.height };
+}
+
+const readManifest = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []);
+const writeManifest = (path, photos) =>
+  writeFileSync(path, `${JSON.stringify(photos.toSorted((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })), null, 2)}\n`);
+const filesOf = (photo) => [...photo.avif, ...photo.webp].map(({ src }) => src.split('/').pop());
+
+/**
+ * Takes in every picture in `drop`. A photo already in the manifest is replaced by a new one of the same name and otherwise stays:
+ * the drop folder isn't in the repository, so an empty one doesn't mean "no photos".
+ */
+export async function takeIn({ drop, out, manifest, check = false, log = console.log }) {
+  const files = readdirSync(drop).filter((file) => !file.startsWith('.')).sort();
+  const photos = new Map(readManifest(manifest).map((photo) => [photo.name, photo]));
+  const taken = new Map();
+  let failed = 0;
+  for (const file of files) {
+    const photo = parseName(file);
+    const fail = (errors) => {
+      failed++;
+      log(`✗ ${file}`);
+      for (const error of errors) log(`    ${error}`);
+    };
+    if (photo.error) {
+      fail([photo.error]);
+      continue;
+    }
+    if (taken.has(photo.name)) {
+      fail([`the same name as ${taken.get(photo.name)}`]);
+      continue;
+    }
+    taken.set(photo.name, file);
+    const input = join(drop, file);
+    const { errors, warnings, width, height, located } = await checkPhoto(input, photo);
+    if (errors.length > 0) {
+      fail(errors);
+      continue;
+    }
+    log(`✓ ${file}  ${width}×${height}${located ? ', location removed' : ''}`);
+    for (const warning of warnings) log(`    look: ${warning}`);
+    if (check) continue;
+
+    const { widths } = KINDS[photo.kind];
+    const entry = { ...photo, width, height, avif: [], webp: [] };
+    const fitting = [...new Set(widths.map((w) => Math.min(w, width)))];
+    mkdirSync(out, { recursive: true });
+    for (const format of ['avif', 'webp']) {
+      for (const w of fitting) {
+        const { data, ...size } = await render(input, w, format);
+        const hash = createHash('sha256').update(data).digest('hex').slice(0, 8);
+        const name = `photo-${photo.name}-${w}-${hash}.${format}`;
+        writeFileSync(join(out, name), data);
+        entry[format].push({ src: `/img/${name}`, ...size });
+      }
+    }
+    const before = photos.get(photo.name);
+    photos.set(photo.name, entry);
+    // the manifest first: a run that stops half-way never leaves it naming a file that is gone
+    writeManifest(manifest, [...photos.values()]);
+    for (const old of before ? filesOf(before) : []) if (!filesOf(entry).includes(old)) rmSync(join(out, old), { force: true });
+  }
+  log(`\n${taken.size} ${taken.size === 1 ? 'photo' : 'photos'}, ${failed} refused.`);
+  return { failed, photos: [...photos.values()] };
+}
+
+/** Takes a photo off the site: out of the manifest, and its files */
+export function removePhoto({ name, out, manifest }) {
+  const photos = readManifest(manifest);
+  const photo = photos.find((other) => other.name === name);
+  if (!photo) throw new Error(`no photo called ${name}`);
+  writeManifest(manifest, photos.filter((other) => other !== photo));
+  for (const file of filesOf(photo)) rmSync(join(out, file), { force: true });
+}
+
+async function main(args) {
+  const out = 'public/img';
+  const manifest = 'lib/photo-manifest.json';
+  if (args[0] === '--remove') return removePhoto({ name: args[1], out, manifest });
+  const drop = 'scripts/photos/drop';
+  mkdirSync(drop, { recursive: true });
+  const { failed } = await takeIn({ drop, out, manifest, check: args.includes('--check') });
+  if (failed > 0) process.exitCode = 1;
+}
+
+// the tests import this file; only running it does anything
+if (process.argv[1]?.endsWith('photos.mjs')) main(process.argv.slice(2));

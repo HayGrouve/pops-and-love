@@ -28,6 +28,17 @@ export const CONTACT = {
   tiktokHandle: '@popsandlovee',
 } as const;
 
+/**
+ * How many days ahead an order has to be placed: everywhere the site says it (dictionaries/) follows this number.
+ */
+export const LEAD_DAYS: number = 5;
+
+/** "5 days", „5 дни“, held on one line */
+export function leadDaysText(locale: 'bg' | 'en', days: number = LEAD_DAYS): string {
+  const word = locale === 'bg' ? (days === 1 ? 'ден' : 'дни') : days === 1 ? 'day' : 'days';
+  return `${days}\u00a0${word}`;
+}
+
 /** The page background (black cherry): theme colour, icons, Open Graph image */
 export const BRAND_BG = '#1F0D17';
 export const BRAND_TEXT = '#F4E6DF';

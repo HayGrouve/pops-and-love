@@ -227,7 +227,7 @@ for (const locale of locales) {
       items.forEach((item: { '@id': string; offers: unknown }, i: number) => {
         const id = flavourIds[i];
         expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));
-        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(cakePopPrices[id].cents), priceCurrency: 'EUR' });
+        expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(cakePopPrices[id]!.cents), priceCurrency: 'EUR' });
       });
       // without the offers and the descriptions, it is exactly the golden flag-off JSON-LD: ids, names, images, the menu's url
       const golden = JSON.parse(readFileSync(`${__dirname}/box-flag-off.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8'));

@@ -1,5 +1,6 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { isBoxSize, isEmpty, isPopShape, openingStep, type Box, type Slot, type Step } from '@/lib/box';
+import { isSold, popPrices, type PriceTable } from '@/lib/prices';
 import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 
 /**
@@ -64,6 +65,8 @@ export interface RestoredBox extends SavedBox {
   /** Pops that are no pop shape came out too (leaving gaps): a version-2 box's Mini and Large pops. The box isn't quite as it was
       left. */
   droppedSizes: boolean;
+  /** Pops came out because their flavour isn't made in that shape any more (lib/prices.ts notSold) */
+  unsold?: true;
 }
 
 /** A stored slot: a flavour id and a pop shape id (either perhaps no longer on the menu), or empty */
@@ -192,7 +195,7 @@ function migrateV1(old: RecordV1): SavedBoxRecord {
 function readRecord(parsed: unknown): { record: SavedBoxRecord; migrated: boolean } | null {
   if (isRecord(parsed, VERSION)) return { record: parsed, migrated: false };
   if (isRecord(parsed, 2)) return { record: migrateV2(parsed), migrated: true };
-  if (isRecordV1(parsed)) return { record: migrateV1(parsed), migrated: true };
+  if (isRecordV1(parsed) && isBoxSize(parsed.size)) return { record: migrateV1(parsed), migrated: true };
   return null;
 }
 
@@ -217,9 +220,14 @@ export function storedChange(storage: StorageLike): number | null {
  *   empty (still on the fill step, so the visitor sees why) and the record is deleted, as for any empty box. An id the dictionaries
  *   can't name makes box-text's offMenuLine return null; the UI then shows the plain restored line.
  * - Pops that are no pop shape (a version-2 Mini or Large) come out the same way (`droppedSizes`), and the box opens on the fill
- *   step.
+ *   step. So do pops whose flavour isn't made in that shape any more (`unsold`).
  */
-export function loadBox(storage: StorageLike, now: number, menu: readonly string[] = flavourIds): RestoredBox | null {
+export function loadBox(
+  storage: StorageLike,
+  now: number,
+  menu: readonly string[] = flavourIds,
+  table: PriceTable = popPrices,
+): RestoredBox | null {
   let raw: string | null;
   try {
     raw = storage.getItem(SAVED_BOX_KEY);
@@ -243,6 +251,7 @@ export function loadBox(storage: StorageLike, now: number, menu: readonly string
 
   const removed: string[] = [];
   let droppedSizes = false;
+  let unsold = false as boolean;
   const slots = record.slots.map((slot): Slot => {
     if (slot === null) return null;
     const [id, shape] = slot;
@@ -254,15 +263,19 @@ export function loadBox(storage: StorageLike, now: number, menu: readonly string
       droppedSizes = true;
       return null;
     }
+    if (!isSold(id as FlavourId, shape, table)) {
+      unsold = true;
+      return null;
+    }
     return { flavour: id as FlavourId, shape };
   });
   const box: Box = { size: record.size, slots, order: record.order.filter((i) => slots[i] !== null) };
   const furthest = record.step;
-  const changed = removed.length > 0 || droppedSizes;
+  const changed = removed.length > 0 || droppedSizes || unsold;
   if (changed) {
     if (isEmpty(box)) remove(storage);
     else write(storage, toRecord({ box, furthest }, record.changed));
   } else if (read.migrated) write(storage, toRecord({ box, furthest }, record.changed));
 
-  return { box, furthest, step: changed ? 'fill' : openingStep(box, furthest), removed, droppedSizes };
+  return { box, furthest, step: changed ? 'fill' : openingStep(box, furthest), removed, droppedSizes, ...(unsold && { unsold: true as const }) };
 }

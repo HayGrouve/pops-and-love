@@ -80,10 +80,14 @@ export function decimalPrice(cents: number): string {
  */
 export function flavourOffers(
   mode: PriceMode,
-  table: Record<FlavourId, { cents: number }> = cakePopPrices,
-): Record<FlavourId, FlavourOffer> | null {
+  table: Record<FlavourId, { cents: number } | null> = cakePopPrices,
+): Partial<Record<FlavourId, FlavourOffer>> | null {
   if (mode === 'hidden') return null;
+  // a flavour not sold as a cake pop has no offer
   return Object.fromEntries(
-    flavourIds.map((id) => [id, { '@type': 'Offer', price: decimalPrice(table[id].cents), priceCurrency: 'EUR' }]),
-  ) as Record<FlavourId, FlavourOffer>;
+    flavourIds.flatMap((id) => {
+      const price = table[id];
+      return price ? [[id, { '@type': 'Offer', price: decimalPrice(price.cents), priceCurrency: 'EUR' }]] : [];
+    }),
+  );
 }

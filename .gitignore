@@ -18,3 +18,6 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# The owners' original photographs, with their metadata (scripts/photos)
+/scripts/photos/drop/

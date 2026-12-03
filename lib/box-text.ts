@@ -1,14 +1,15 @@
 import { flavourIds, type Dictionary, type FlavourId } from '@/dictionaries';
 import {
   boxPrice,
+  boxPriceParts,
   hasSamplePrice,
   isEmpty,
   isFull,
   nextSize,
   popCount,
   popCounts,
-  popsCents,
   popsIn,
+  priceNow,
   type Box,
   type BoxSize,
   type Pop,
@@ -17,7 +18,17 @@ import {
 } from '@/lib/box';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
-import { cakePopBoxRange, formatPrice, formatPriceChange, formatPriceRange, popPrice, prices, type PriceMode } from '@/lib/prices';
+import {
+  cakePopBoxRange,
+  formatPrice,
+  formatPriceChange,
+  formatPriceRange,
+  popPrice,
+  prices,
+  type BoxCharges,
+  type BoxSum,
+  type PriceMode,
+} from '@/lib/prices';
 import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
 /**
@@ -73,7 +84,7 @@ function flavourParts(box: Box, t: BoxWords, template: string, flavourText = (id
 
 /** A price in a message, with " (includes sample prices)" when it includes a stand-in */
 function spokenPrice(box: Box, locale: Locale, t: BoxWords): string {
-  return formatPrice(popsCents(box), locale) + (hasSamplePrice(box) ? t.box.live.sampleSuffix : '');
+  return formatPrice(priceNow(box), locale) + (hasSamplePrice(box) ? t.box.live.sampleSuffix : '');
 }
 
 /* -- The box size -- */
@@ -153,7 +164,7 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
     sample = range.placeholder;
     text = fill(t.box.inShape, { price: MONEY, shape: shapeWord('cakepop', 2, t) });
   } else {
-    price = formatPrice(popsCents(box), locale);
+    price = formatPrice(priceNow(box), locale);
     sample = hasSamplePrice(box);
     text = isFull(box)
       ? fill(t.box.tally.full, { size: box.size, price: MONEY })
@@ -167,7 +178,7 @@ export function tallyParts(box: Box, t: BoxWords, locale: Locale): { before: str
 export function stripTally(box: Box, locale: Locale): { count: string; price: string | null; sample: boolean } {
   return {
     count: `${popCount(box)}/${box.size}`,
-    price: isEmpty(box) ? null : formatPrice(popsCents(box), locale),
+    price: isEmpty(box) ? null : formatPrice(priceNow(box), locale),
     sample: hasSamplePrice(box),
   };
 }
@@ -370,22 +381,38 @@ export function stepBarDetail(step: Step, box: Box, locale: Locale): string | nu
  * while any in the box is a stand-in, and blank date and collect-or-delivery lines. No-break spaces in flavour names become plain
  * spaces. Only a full box can be sent, so any other box has none (null); the price line is the box price.
  */
-export function boxSummary(box: Box, t: BoxWords, locale: Locale, vatIncluded: boolean = prices.vatIncluded): string | null {
-  if (!isFull(box)) return null;
+export function boxSummary(
+  box: Box,
+  t: BoxWords,
+  locale: Locale,
+  vatIncluded: boolean = prices.vatIncluded,
+  charges?: BoxCharges,
+): string | null {
+  const sum = boxPriceParts(box, charges);
+  if (!sum) return null;
   const s = t.box.summary;
   const lines = flavourParts(box, t, s.line, (id) => flavourName(id, t).replace(/\u00a0/g, ' '));
-  const price = formatPrice(popsCents(box), locale);
+  const price = formatPrice(sum.total, locale);
   return [
     s.greeting,
     '',
     fill(s.size, { size: box.size }),
     ...lines,
+    ...chargeLines(sum, t, locale).map((line) => fill(s.charge, line)),
     fill(vatIncluded ? s.price : s.priceNoVat, { price }),
     ...(hasSamplePrice(box) ? [s.sampleNote] : []),
     '',
     s.date,
     s.delivery,
   ].join('\n');
+}
+
+/** The box itself and any discount as their own lines, so the flavours' sums and the total always add up; none while there are none */
+function chargeLines(sum: BoxSum, t: BoxWords, locale: Locale): { label: string; price: string }[] {
+  return [
+    ...(sum.box > 0 ? [{ label: t.box.order.box, price: formatPrice(sum.box, locale) }] : []),
+    ...(sum.discount > 0 ? [{ label: t.box.order.discount, price: formatPriceChange(-sum.discount, locale) }] : []),
+  ];
 }
 
 /** One flavour's row in the order on "Your box": its name, its pop shapes (["2 cake pops", "1 disc"]) and what they cost together */
@@ -403,8 +430,17 @@ export function boxOrder(
   t: BoxWords,
   locale: Locale,
   vatIncluded: boolean = prices.vatIncluded,
-): { size: string; lines: OrderLine[]; total: string; vat: string | null; sample: boolean } | null {
-  if (!isFull(box)) return null;
+  charges?: BoxCharges,
+): {
+  size: string;
+  lines: OrderLine[];
+  charges: { label: string; price: string }[];
+  total: string;
+  vat: string | null;
+  sample: boolean;
+} | null {
+  const sum = boxPriceParts(box, charges);
+  if (!sum) return null;
   const counts = popCounts(box);
   const lines = flavourIds.flatMap((flavour): OrderLine[] => {
     const shapes = popShapes.filter((shape) => counts[flavour][shape] > 0);
@@ -415,7 +451,8 @@ export function boxOrder(
   return {
     size: sizeName(box.size, t),
     lines,
-    total: formatPrice(popsCents(box), locale),
+    charges: chargeLines(sum, t, locale),
+    total: formatPrice(sum.total, locale),
     vat: vatIncluded ? t.box.order.vatIncluded : null,
     sample: hasSamplePrice(box),
   };
