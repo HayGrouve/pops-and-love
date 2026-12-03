@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { en } from '@/dictionaries/en';
-import { pageDictionary } from '@/lib/page-copy';
+import { getDictionary } from '@/dictionaries';
 import { iconUrl, MANIFEST_ICONS } from '@/lib/manifest-icons';
 import { BRAND_BG, SITE_NAME } from '@/lib/site';
 
@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: `${SITE_NAME}: ${en.hero.line1.replace(/,$/, '')} ${en.hero.line2.replace(/\.$/, '')}`,
     short_name: SITE_NAME,
-    description: pageDictionary('en').meta.description,
+    description: getDictionary('en').meta.description,
     lang: 'en-GB',
     dir: 'ltr',
     start_url: '/',

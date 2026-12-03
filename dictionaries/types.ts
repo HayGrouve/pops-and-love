@@ -42,8 +42,6 @@ export interface Dictionary {
   meta: {
     title: string;
     description: string;
-    /** `description` once Create your box shows (sample and live price modes, lib/page-copy.ts): only the last sentence differs (#28) */
-    descriptionBox: string;
   };
   skip: string;
   nav: {
@@ -86,17 +84,14 @@ export interface Dictionary {
   };
   how: {
     title: string;
+    /** Fill the box, send it, collect or have it delivered */
     steps: [Step, Step, Step];
-    /** `steps` once Create your box shows (#24): fill the box, send it, collect or have it delivered */
-    stepsBox: [Step, Step, Step];
     alt: string;
   };
   close: {
     /** Set lines; the last is italic */
     title: string[];
     body: string;
-    /** `title` and `body` once Create your box shows (#24): the call section becomes the place for anything the builder doesn't cover */
-    box: { title: string[]; body: string };
     /** The order button's spoken label before the phone number, e.g. "Call" (the button shows only the icon and the number) */
     cta: string;
   };
@@ -128,7 +123,8 @@ export interface PrivacyItem {
 
 /**
  * The privacy notice (/bg/privacy, /en/privacy). Paragraphs are plain strings; three placeholders become links when rendered:
- * {email} (the order address), {phone} (the phone number) and {cpdp} (the data protection authority's website).
+ * {email} (the order address), {phone} (the phone number) and {cpdp} (the data protection authority's website). A paragraph that is
+ * just {messages} is the messages-and-calls paragraph, below.
  */
 export interface PrivacyCopy {
   /** The footer link to the page */
@@ -141,22 +137,11 @@ export interface PrivacyCopy {
   /** "Last updated", before the date (lib/site.ts CONTENT_UPDATED.privacy) */
   updated: string;
   intro: string;
-  /**
-   * Each section: a heading, then paragraphs and lists of cookie/storage entries in order. `id` names the two sections that change
-   * once Create your box shows (lib/page-copy.ts).
-   */
-  sections: { id?: 'storage' | 'orders'; title: string; body: (string | PrivacyItem[])[] }[];
-  /**
-   * What changes once Create your box shows (sample and live price modes, lib/page-copy.ts; #24, #28, #29):
-   * the meta description's last words; in "Cookies and storage", the sentences that count the items ("Five things", "all five")
-   * and the saved box's item after pops-talked; in "Orders and messages", after the email paragraph, the messages-and-calls
-   * paragraph, which names the order channels (lib/box-text.ts channelsPrivacyParagraph fills {channels} and {carriers}).
-   */
-  box: {
-    description: string;
-    storage: { intro: string; item: PrivacyItem; outro: string };
-    messages: { many: string; one: string };
-  };
+  /** Each section: a heading, then paragraphs and lists of cookie/storage entries in order */
+  sections: { title: string; body: (string | PrivacyItem[])[] }[];
+  /** The messages-and-calls paragraph, for several order channels and for one: lib/box-text.ts channelsPrivacyParagraph fills
+      {channels} and {carriers} */
+  messages: { many: string; one: string };
 }
 
 /** One edge page: its <title>, the small label over the heading, the heading's two lines (the second italic), a sentence, and
@@ -188,11 +173,9 @@ export interface BoxCopy {
   sizesLine: string;
   /** Without scripts, under that sentence */
   noScript: string;
-  /** In sample price mode, in place of the price note (rose) */
-  sample: string;
   /** The small marker beside a price that is a stand-in (lib/prices.ts popPrices), and beside a sum that includes one */
   sampleMark: { price: string; total: string };
-  /** The price note in live price mode: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
+  /** The price note: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
   priceNote: { vat: string; noVat: string };
   /**
    * The pop shapes' words (#54). `label` names a shape on its own (a shape's column in the menu, the shortcuts' shape choice):
@@ -345,7 +328,7 @@ export interface BoxCopy {
     date: string;
     delivery: string;
   };
-  /** Order channels in a sentence: "on Viber", „във Viber“ (the privacy paragraph that names them is `privacy.box.messages`) */
+  /** Order channels in a sentence: "on Viber", „във Viber“ (the privacy paragraph that names them is `privacy.messages`) */
   channels: {
     on: Record<OrderChannelId, string>;
   };

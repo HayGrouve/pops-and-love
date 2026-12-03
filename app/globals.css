@@ -308,7 +308,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 /* 5. Close: the finale, alone in its own screen */
 .close{display:grid;place-content:center;justify-items:center;min-height:min(100 * var(--vh),var(--screen) + var(--nav-h));padding:var(--space) var(--gutter);scroll-margin-top:0;text-align:center}
 .close h2{font-size:min(clamp(64px,11.7 * var(--u),204px),var(--close-max,999px))}
-.close--box h2{padding-bottom:.08em} /* with Create your box: the italic "bigger" hangs its descenders over the sentence (bg keeps its own .1em above) */
+.close h2{padding-bottom:.08em} /* the italic "bigger" hangs its descenders over the sentence (bg keeps its own .1em above) */
 .close p{margin-top:clamp(18px,2.2 * var(--u),36px);color:var(--muted);text-wrap:balance}
 .close .close__cta{margin-top:clamp(28px,2.8 * var(--u),44px)}
 .close .close__links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 36px;margin-top:16px;color:var(--text)}

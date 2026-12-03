@@ -3,15 +3,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
 import { didntOpenNote, priceNoteText } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
-import { cakePopPrices, prices } from '../lib/prices';
+import { cakePopPrices } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '../lib/site';
 import { live, openBox, section, toDone } from './box-helpers';
 
 /*
- * The page around Create your box, with the section showing (sample server, port 3100; #31 "box-page.spec.ts"): "Order a box",
- * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Expected copy is written out here from
- * #24, #28 and #29, not read from the dictionaries, so a wrong string in a dictionary fails.
+ * The page around Create your box: "Order a box",
+ * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Expected copy is written out here by
+ * hand, not read from the dictionaries, so a wrong string in a dictionary fails.
  *
  * Projects (playwright.config.ts): desktop Chromium runs everything; the phone runs all but the per-language strings and the sending
  * (@desktop), as in the section's own specs.
@@ -131,13 +131,11 @@ for (const locale of locales) {
       await expect(page.locator('#how-title')).toBeInViewport();
     });
 
-    test('"Sample prices, not real" shows while the prices aren\'t confirmed (the price note once they are); prices only inside the section', async ({
+    test('the price note shows; prices only inside the section', async ({
       page,
     }) => {
       await openBox(page, locale);
-      const note = priceNoteText(prices.confirmed ? 'live' : 'sample', t)!;
-      await expect(section(page).locator('.box__pricenote')).toHaveText(note);
-      if (!prices.confirmed) await expect(section(page).locator('.box__pricenote')).toHaveText(t.box.sample);
+      await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(t));
       // the empty box of 6's cake pop range: 6 × €2.50 to 6 × €2.90
       await expect(section(page)).toContainText(locale === 'en' ? '€15.00–17.40' : '15,00–17,40\u00a0€');
       // everywhere else on the page, hidden text included: no money
@@ -166,13 +164,13 @@ for (const locale of locales) {
       await expect(section(page).locator('[data-rise].in')).toHaveCount(4);
     });
 
-    test('How to order carries the flag-on steps', { tag: '@desktop' }, async ({ page }) => {
+    test('How to order\'s three steps', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       expect(await texts(page, '#how .steps h3')).toEqual(c.how.map(([title]) => title));
       expect(await texts(page, '#how .steps p')).toEqual(c.how.map(([, body]) => body));
     });
 
-    test('the call section: its new words, the phone button, then Viber, WhatsApp, email, Instagram, TikTok', { tag: '@desktop' }, async ({ page }) => {
+    test('the call section: its words, the phone button, then Viber, WhatsApp, email, Instagram, TikTok', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       expect(plain(await page.locator('#order-title').innerText())).toBe(c.closeTitle);
       expect(plain(await page.locator('#order > p').first().innerText())).toBe(c.closeBody);
@@ -202,7 +200,7 @@ for (const locale of locales) {
       await expect(links.nth(1).locator('svg.icon path')).toHaveCount(2);
     });
 
-    test('meta: the flag-on description everywhere it goes; the title and the preview image unchanged', { tag: '@desktop' }, async ({ page }) => {
+    test('meta: the description everywhere it goes, the title and the preview image', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(page).toHaveTitle(t.meta.title);
       expect(await head(page, 'meta[name="description"]')).toBe(c.description);
@@ -214,7 +212,7 @@ for (const locale of locales) {
       expect(graph.find((node: { '@type': string }) => node['@type'] === 'WebPage').description).toBe(c.description);
     });
 
-    test('JSON-LD: one plain Offer per flavour MenuItem, and nothing else changed', { tag: '@desktop' }, async ({ page }) => {
+    test('JSON-LD: one plain Offer per flavour MenuItem, and all of it as in the snapshot', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}`);
       const data = await jsonLd(page);
       const text = JSON.stringify(data);
@@ -229,11 +227,8 @@ for (const locale of locales) {
         expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));
         expect(item.offers).toEqual({ '@type': 'Offer', price: decimalPrice(cakePopPrices[id].cents), priceCurrency: 'EUR' });
       });
-      // without the offers and the descriptions, it is exactly the golden flag-off JSON-LD: ids, names, images, the menu's url
-      const golden = JSON.parse(readFileSync(`${__dirname}/box-flag-off.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8'));
-      for (const item of items) delete item.offers;
-      for (const node of [...data['@graph'], ...golden['@graph']]) if ('description' in node) node.description = '(description)';
-      expect(data).toEqual(golden);
+      // the snapshot holds http://localhost:3000 as the site's address: build with no NEXT_PUBLIC_SITE_URL
+      expect(data).toEqual(JSON.parse(readFileSync(`${__dirname}/box-page.spec.ts-snapshots/${locale}-jsonld.json`, 'utf8')));
     });
 
     test('no console errors and no CSP violations', async ({ page }) => {
@@ -289,7 +284,7 @@ for (const locale of locales) {
       await expect(page.locator('main dl dt').nth(2).locator('code')).toHaveText('pops-box');
       expect(plain(await page.locator('main dl dd').nth(2).innerText())).toBe(c.popsBox);
       // "Orders and messages": the email paragraph, then the new one
-      const ordersTitle = t.privacy.sections.find((section) => section.id === 'orders')!.title;
+      const ordersTitle = locale === 'en' ? 'Orders and messages' : 'Поръчки и съобщения';
       const orders = page.locator('main section').filter({ has: page.locator('h2', { hasText: ordersTitle }) });
       const paragraphs = (await orders.locator('p').allTextContents()).map(plain);
       expect(paragraphs).toHaveLength(4);
@@ -307,7 +302,7 @@ for (const locale of locales) {
       await expect(page.locator('.nav__actions a', { hasText: t.nav.cta })).toHaveAttribute('href', `/${locale}#how`);
     });
 
-    test('meta: the flag-on description, the title unchanged', { tag: '@desktop' }, async ({ page }) => {
+    test('meta: the description and the title', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       await expect(page).toHaveTitle(t.privacy.meta.title);
       expect(await head(page, 'meta[name="description"]')).toBe(c.privacyDescription);

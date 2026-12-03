@@ -42,9 +42,8 @@ async function hydrated(page: Page) {
   await expect(page.locator('.pops.live')).toHaveCount(1);
 }
 
-test.describe('language routing', () => {
+test.describe('language routing', { tag: ['@chromium', '@desktop'] }, () => {
   // HTTP only: one browser is enough
-  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'HTTP only: desktop Chromium is enough');
 
   for (const [acceptLanguage, target] of [
     ['bg', '/bg'],
@@ -220,8 +219,7 @@ test('a flavour pop opens its speech bubble, and Esc closes it', async ({ page }
   await expect(ball).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('a flavour pop opens from the keyboard', async ({ page }, info) => {
-  test.skip(!!info.project.use.hasTouch, 'no keyboard on the phone');
+test('a flavour pop opens from the keyboard', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
   const ball = page.locator('.pops__btn').nth(1);
@@ -520,12 +518,11 @@ const probeWithTail = (page: Page, flavour: string) =>
   });
 const probe = async (page: Page, flavour: string) => (await probeWithTail(page, flavour))[0];
 
-const chromiumOnly = 'timing and choice, the same script in every engine: Chromium (desktop, phone) is enough';
-const desktopChromium = 'mouse, keyboard or one desktop layout, the same script in every engine: desktop Chromium is enough';
+/* The hints' tests are about timing and choice, the same script in every engine: Chromium is enough (@chromium), and desktop alone
+   where they need a mouse, a keyboard or one desktop layout (@desktop). */
 
 /* At 600px wide the greeting's bubble reaches across the next pops' columns: their dots would sit just under it. */
-test('hints wait 2.5s after the greeting opens, then play beside it: never over it or its tail, never from its pop', async ({ page }, info) => {
-  test.skip(!/chromium|mobile/.test(info.project.name), chromiumOnly);
+test('hints wait 2.5s after the greeting opens, then play beside it: never over it or its tail, never from its pop', { tag: '@chromium' }, async ({ page }, info) => {
   if (!info.project.use.hasTouch) await page.setViewportSize({ width: 600, height: 900 });
   await toTheGuide(page);
   await page.clock.runFor(3000); // the clock's own timers, in turn: the first hint lands when it was due
@@ -542,10 +539,9 @@ test('hints wait 2.5s after the greeting opens, then play beside it: never over 
    greeting is open, the greeted pop is the first one tried. A desktop reaches five (three pops fit, and stand in); on a phone
    only two pops' dots clear the words above them, and a stand-in never comes while a new pop is off screen, as two always are. */
 for (const greet of [true, false]) {
-  test(`five hints, then no more: new pops first, never one twice running (${greet ? 'after a greeting' : 'without a greeting'})`, async ({
+  test(`five hints, then no more: new pops first, never one twice running (${greet ? 'after a greeting' : 'without a greeting'})`, { tag: '@chromium' }, async ({
     page,
   }, info) => {
-    test.skip(!/chromium|mobile/.test(info.project.name), chromiumOnly);
     await toTheGuide(page, { greet, random: 0.9999 });
     const hints = await hintsUntil(page, 5, greet ? ['raspberry'] : []);
     if (!info.project.use.hasTouch) expect(hints).toHaveLength(5);
@@ -555,8 +551,7 @@ for (const greet of [true, false]) {
   });
 }
 
-test('the greeted pop, its greeting closed, hints only when no new pop fits', async ({ page }, info) => {
-  test.skip(!/chromium|mobile/.test(info.project.name), chromiumOnly);
+test('the greeted pop, its greeting closed, hints only when no new pop fits', { tag: '@chromium' }, async ({ page }, info) => {
   await toTheGuide(page, { random: 0.9999 }); // in page order: the greeted pop is tried first
   const close = page.locator('#say-raspberry .say__x');
   if (info.project.use.hasTouch) await close.tap();
@@ -570,8 +565,7 @@ test('the greeted pop, its greeting closed, hints only when no new pop fits', as
   expectRules(hints, ['raspberry']);
 });
 
-test('the greeting\'s tail is kept clear, wherever it is drawn', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('the greeting\'s tail is kept clear, wherever it is drawn', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // No layout puts a pop's dots near the tail (it hangs under the greeted ball, and the bubble is under it), so it is drawn
   // here as a long one standing 5px to the right of the second pop's dots, clear of the bubble; tried in page order, that pop
   // comes first.
@@ -589,8 +583,7 @@ test('the greeting\'s tail is kept clear, wherever it is drawn', async ({ page }
   expectRules(hints, ['raspberry']);
 });
 
-test('a short last line leaves room beside it', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('a short last line leaves room beside it', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // The intro as two lines: a long one above the fourth pop's dots, 8px clear of them, and a short one beside them, far to the
   // left. The intro's box as a whole comes within 8px of the dots; its lines don't.
   await toTheGuide(page, { greet: false, random: 0.9999 });
@@ -621,8 +614,7 @@ test('a short last line leaves room beside it', async ({ page }, info) => {
   expect(hints.find((h) => h.flavour === 'strawberry')?.spot).toBe(''); // over its ball, beside the short line (not on a shoulder)
 });
 
-test('a pop\'s dots keep their tail clear of the words too', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('a pop\'s dots keep their tail clear of the words too', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // Nothing on the page sits just under a pop's dots, beside their tail, so the intro is moved there as one short line: under
   // the first pop's dots, 10px below their box, across their tail. Tried in page order, that pop comes first.
   await toTheGuide(page, { greet: false, random: 0.9999 });
@@ -648,8 +640,7 @@ test('a pop\'s dots keep their tail clear of the words too', async ({ page }, in
   expectRules(hints, []);
 });
 
-test('no pop hints more than twice: with two that fit, four hints and then none', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('no pop hints more than twice: with two that fit, four hints and then none', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // At 940px wide (the six in a row, at their smallest), beside the greeting, only two pops' dots fit anywhere (the others meet
   // the intro, the greeting or a neighbour's ball, over the ball and on both shoulders), all on screen, so they stand in for
   // each other.
@@ -664,8 +655,7 @@ test('no pop hints more than twice: with two that fit, four hints and then none'
   expect(Math.max(...counts)).toBe(2); // the fixture is as meant: a pop did come again
 });
 
-test('a new pop above the top of the screen is waited for; misses back off from the third, and afresh once back in view', async ({ page }, info) => {
-  test.skip(!info.project.use.hasTouch || !/mobile/.test(info.project.name), 'a phone\'s layout, where the guide is taller than the screen');
+test('a new pop above the top of the screen is waited for; misses back off from the third, and afresh once back in view', { tag: '@phone' }, async ({ page }) => {
   // Tried in page order. First the second row's balls at the very top of the screen, their dots above it: they don't fit, and
   // a pop lower down hints. Then the second row a little lower, its dots on screen: they hint, and the first row, wholly above
   // the screen, is only off screen, so none of those that have hinted comes again.
@@ -699,10 +689,9 @@ test('a new pop above the top of the screen is waited for; misses back off from 
    new pops that fit, the one nearest the top of the screen goes first, before it leaves. Whatever Math.random gives. */
 for (const width of [390, 412])
   for (const random of [null, 0, 0.5, 0.9999]) {
-    test(`a phone scrolled through reaches five different pops, on their shoulders where need be (${width}px, random ${random ?? 'sequence'})`, async ({
+    test(`a phone scrolled through reaches five different pops, on their shoulders where need be (${width}px, random ${random ?? 'sequence'})`, { tag: '@phone' }, async ({
       page,
-    }, info) => {
-      test.skip(!info.project.use.hasTouch || !/mobile/.test(info.project.name), 'a phone\'s layout');
+    }) => {
       await page.setViewportSize({ width, height: 844 });
       await toTheGuide(page, { random });
       let hints = await hintsSoFar(page);
@@ -717,8 +706,7 @@ for (const width of [390, 412])
     });
   }
 
-test('without a greeting, the first hint comes 1.2s after the guide is in view', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('without a greeting, the first hint comes 1.2s after the guide is in view', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   await toTheGuide(page, { greet: false, random: 0.9999, scroll: false });
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500)); // from here on, time passes only when the test says
   await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
@@ -730,8 +718,7 @@ test('without a greeting, the first hint comes 1.2s after the guide is in view',
   expect(await hintsSoFar(page)).toHaveLength(1);
 });
 
-test('a scroll lets a showing hint ride along with its pop, and holds the next for 0.8s', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('a scroll lets a showing hint ride along with its pop, and holds the next for 0.8s', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   await toTheGuide(page, { greet: false, random: 0.9999 }); // in page order; the next hint 5s + 0.9999 × 2s after one
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
   const [first] = await hintsUntil(page, 1);
@@ -749,8 +736,7 @@ test('a scroll lets a showing hint ride along with its pop, and holds the next f
   expect(await hintsSoFar(page)).toHaveLength(2);
 });
 
-test('the guide leaving the screen ends a showing hint; a hidden tab has none', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('the guide leaving the screen ends a showing hint; a hidden tab has none', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   await toTheGuide(page, { greet: false, random: 0.9999 });
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
   expect(await hintsUntil(page, 1)).toHaveLength(1);
@@ -765,8 +751,7 @@ test('the guide leaving the screen ends a showing hint; a hidden tab has none', 
   expect(await jumps(page, 1)).toHaveLength(2);
 });
 
-test('a new pop\'s dots 10px from the greeting are ruled out: it keeps 12px', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('a new pop\'s dots 10px from the greeting are ruled out: it keeps 12px', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // The greeting's bubble moved up to end 10px above the second pop's dots (its tail points up, away from them); in page order
   // that pop is the first new one tried.
   await toTheGuide(page, { random: 0.9999 });
@@ -780,8 +765,7 @@ test('a new pop\'s dots 10px from the greeting are ruled out: it keeps 12px', as
   expectRules(hints, ['raspberry']);
 });
 
-test('a shoulder that would run off the right edge of the screen is ruled out', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('a shoulder that would run off the right edge of the screen is ruled out', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // No layout puts the last pop near the right edge, so the row is moved right (translate: nothing else moves) until its ball
   // is 10px from it, and the greeting's bubble is moved to stand 13px left of its right shoulder, over its other two spots.
   await toTheGuide(page, { random: 0.9999 });
@@ -814,8 +798,7 @@ test('a shoulder that would run off the right edge of the screen is ruled out', 
   expect(hints.map((h) => h.flavour)).not.toContain('lemon');
 });
 
-test('the greeting opening ends a hint that is showing', async ({ page }, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+test('the greeting opening ends a hint that is showing', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
   // The guide in view with the first ball low on the screen: no room for the greeting under it, so a hint plays first. Then
   // the page scrolls up and the greeting opens.
   await toTheGuide(page, { random: 0.9999, scroll: false });
@@ -831,10 +814,9 @@ test('the greeting opening ends a hint that is showing', async ({ page }, info) 
   await expect(showing(page)).toHaveCount(0);
 });
 
-test('while the greeting is open, the visitor at a pop or in the greeting ends a hint at once, and none starts till 2.5s after', async ({
+test('while the greeting is open, the visitor at a pop or in the greeting ends a hint at once, and none starts till 2.5s after', { tag: ['@chromium', '@desktop'] }, async ({
   page,
-}, info) => {
-  test.skip(!/chromium/.test(info.project.name) || !!info.project.use.hasTouch, desktopChromium);
+}) => {
   await toTheGuide(page);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500)); // from here on, time passes only when the test says
   const greeting = page.locator('#say-raspberry');
@@ -879,8 +861,7 @@ test('while the greeting is open, the visitor at a pop or in the greeting ends a
   expectRules(await hintsSoFar(page), ['raspberry']);
 });
 
-test('a bubble the visitor opens ends the hints for good', async ({ page }, info) => {
-  test.skip(!/chromium|mobile/.test(info.project.name), chromiumOnly);
+test('a bubble the visitor opens ends the hints for good', { tag: '@chromium' }, async ({ page }, info) => {
   await toTheGuide(page);
   expect(await hintsUntil(page, 1, ['raspberry'])).toHaveLength(1);
   expect(await page.evaluate(() => localStorage.getItem('pops-talked'))).toBeNull();
@@ -1145,8 +1126,8 @@ test.describe('on a 1440 by 900 screen', () => {
   });
 });
 
-test('the craft pop follows a jump of the page softly: no overshoot, and settled within a third of a second', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the spring\'s arithmetic, the same script in every engine: Chromium (desktop, phone) is enough');
+test('the craft pop follows a jump of the page softly: no overshoot, and settled within a third of a second', { tag: '@chromium' }, async ({ page }) => {
+  // The spring's arithmetic, the same script in every engine: Chromium (desktop, phone) is enough
   await page.goto('/en');
   await hydrated(page);
   await craftUntil(page, 0.08);
@@ -1202,8 +1183,8 @@ test('a page opened at #craft shows the open pop at once', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-craft-seen', /^(?: ?(?:1\.0000)?)+$/); // never closed, never hidden
 });
 
-test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and moves nothing', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'a faked toolbar resize, the same script in every engine: Chromium (desktop, phone) is enough');
+test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and moves nothing', { tag: '@chromium' }, async ({ page }) => {
+  // A faked toolbar resize, the same script in every engine: Chromium (desktop, phone) is enough
   await page.goto('/en');
   await hydrated(page);
   await craftAt(page, 1);
@@ -1273,8 +1254,8 @@ test('a glide past the craft section leaves it open', async ({ page }) => {
   await craftIsOpen(page);
 });
 
-test('the craft figure stands still in the middle of the screen while the pop opens, and lets go after it', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the pin\'s geometry walk: Chromium (desktop, phone); the engines\' sticky pin is covered by the scroll and landing tests');
+test('the craft figure stands still in the middle of the screen while the pop opens, and lets go after it', { tag: '@chromium' }, async ({ page }) => {
+  // The pin's geometry walk: Chromium (desktop, phone); the engines' sticky pin is covered by the scroll and landing tests
   await page.goto('/en');
   await hydrated(page);
   await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
@@ -1396,8 +1377,8 @@ test.describe('on a 390 by 844 phone', () => {
     expect(await off()).toBeLessThan(2);
   });
 
-  test('a link to the craft section lands where the pop has opened, with nothing of How to order on screen', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'viewport arithmetic at one phone size: Chromium (desktop, phone) is enough');
+  test('a link to the craft section lands where the pop has opened, with nothing of How to order on screen', { tag: '@chromium' }, async ({ page }) => {
+  // Viewport arithmetic at one phone size: Chromium (desktop, phone) is enough
     await page.goto('/en#craft');
     await hydrated(page);
     await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('1.0000');
@@ -1408,10 +1389,10 @@ test.describe('on a 390 by 844 phone', () => {
   });
 });
 
-test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', async ({
+test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', { tag: '@chromium' }, async ({
   page,
 }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'a resize\'s arithmetic, the same script in every engine: Chromium (desktop, phone) is enough; rotation is covered on the engines');
+  // A resize's arithmetic, the same script in every engine: Chromium (desktop, phone) is enough; rotation is covered on the engines
   // A real resize: the small viewport (100svh) changes with it, unlike a phone's toolbar ("a phone toolbar sliding away inside
   // the pinned stretch", above, leaves 100svh as it was, and so the page where it is)
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1617,8 +1598,7 @@ test('no console errors or CSP violations on any page', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('the service worker registers and installs under the CSP', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Chromium is enough to check registration');
+test('the service worker registers and installs under the CSP', { tag: '@chromium' }, async ({ page }) => {
   const problems = await watch(page);
   await page.goto('/en');
   const state = await page.evaluate(async () => {

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { bg as bgDictionary } from '../../dictionaries/bg';
 import { en as enDictionary } from '../../dictionaries/en';
-import { flavourIds, getDictionary, type FlavourId } from '../../dictionaries';
+import { flavourIds, getDictionary, type Dictionary, type FlavourId } from '../../dictionaries';
 import {
   addPop,
   changeSize,
@@ -725,14 +725,11 @@ test.describe('the fill step’s labels', () => {
     expect(priceFlash(0, 'en')).toBeNull();
   });
 
-  test('the price note follows the price mode and the VAT switch', () => {
-    expect(priceNoteText('sample', en)).toBe('Sample prices, not real');
-    expect(priceNoteText('sample', bg)).toBe('Примерни цени, не са истински');
-    expect(priceNoteText('live', en, true)).toBe('Prices include VAT. Delivery is extra, priced when you order.');
-    expect(priceNoteText('live', bg, true)).toBe('Цените са крайни, с включен ДДС. Доставката се доплаща.');
-    expect(priceNoteText('live', en, false)).toBe('Final prices. Delivery is extra, priced when you order.');
-    expect(priceNoteText('live', bg, false)).toBe('Цените са крайни. Доставката се доплаща.');
-    expect(priceNoteText('hidden', en)).toBeNull();
+  test('the price note follows the VAT switch', () => {
+    expect(priceNoteText(en, true)).toBe('Prices include VAT. Delivery is extra, priced when you order.');
+    expect(priceNoteText(bg, true)).toBe('Цените са крайни, с включен ДДС. Доставката се доплаща.');
+    expect(priceNoteText(en, false)).toBe('Final prices. Delivery is extra, priced when you order.');
+    expect(priceNoteText(bg, false)).toBe('Цените са крайни. Доставката се доплаща.');
   });
 
   test('without scripts', () => {
@@ -742,11 +739,15 @@ test.describe('the fill step’s labels', () => {
     expect(bg.box.noScript).toBe('Включи JavaScript, за да напълниш кутията тук, или ни се обади и ще я подредим заедно.');
   });
 
-  test('How to order and the privacy notice name shapes, not sizes (#56)', () => {
-    expect(en.how.stepsBox[0].body).toBe('Choose 6 to 24 pops in any mix of flavours and shapes. You see the price as you go.');
-    expect(bg.how.stepsBox[0].body).toBe('Избери от 6 до 24 броя с\u00a0каквито искаш вкусове и\u00a0форми. Цената виждаш, докато избираш.');
-    expect(en.privacy.box.storage.item.body).toContain('its size and the flavour and shape of each pop in it.');
-    expect(bg.privacy.box.storage.item.body).toContain('размерът ѝ и\u00a0вкусът и\u00a0формата на всичко в\u00a0нея.');
+  test('How to order and the privacy notice name shapes, not sizes', () => {
+    const savedBox = (t: Dictionary) => {
+      const items = t.privacy.sections.flatMap((section) => section.body.flat()).filter((block) => typeof block !== 'string');
+      return items.find((item) => item.name === 'pops-box')?.body;
+    };
+    expect(en.how.steps[0].body).toBe('Choose 6 to 24 pops in any mix of flavours and shapes. You see the price as you go.');
+    expect(bg.how.steps[0].body).toBe('Избери от 6 до 24 броя с\u00a0каквито искаш вкусове и\u00a0форми. Цената виждаш, докато избираш.');
+    expect(savedBox(enDictionary)).toContain('its size and the flavour and shape of each pop in it.');
+    expect(savedBox(bgDictionary)).toContain('размерът ѝ и\u00a0вкусът и\u00a0формата на всичко в\u00a0нея.');
   });
 });
 

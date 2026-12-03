@@ -93,7 +93,7 @@ export function finishActions(channels: readonly OrderChannel[] = ORDER_CHANNELS
   return [...channels.map((channel) => channel.id), 'call', 'copy'];
 }
 
-/** The call section's links row with prices confirmed (#24): the order channels, then email, Instagram and TikTok */
+/** The call section's links row: the order channels, then email, Instagram and TikTok */
 export type CallSectionLink = OrderChannelId | 'email' | 'instagram' | 'tiktok';
 
 export function callSectionLinks(channels: readonly OrderChannel[] = ORDER_CHANNELS): CallSectionLink[] {

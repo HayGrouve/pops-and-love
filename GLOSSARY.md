@@ -66,10 +66,6 @@ _Avoid_: from-price, starting price, base price
 The one line saying that prices include VAT and that delivery is extra.
 _Avoid_: disclaimer, small print
 
-**Prices confirmed**:
-The state once the owner has given the real cake pop prices (2026-11-26); until then prices are not public.
-_Avoid_: prices live, launch
-
 ### Notes while filling
 
 **Undo note**:

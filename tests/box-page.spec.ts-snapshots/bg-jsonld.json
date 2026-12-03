@@ -6,7 +6,7 @@
       "@id": "http://localhost:3000/#bakery",
       "name": "Pops and Love",
       "url": "http://localhost:3000",
-      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии от 6 до 24 броя и поръчай по телефона.",
+      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.",
       "email": "popsandlove@gmail.com",
       "telephone": "+359878837052",
       "sameAs": [
@@ -39,42 +39,72 @@
               "@id": "http://localhost:3000/bg#flavour-raspberry",
               "name": "Малина",
               "description": "Свежа малина, бял шоколад",
-              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.90",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/bg#flavour-blueberry",
               "name": "Боровинка",
               "description": "Горски боровинки, ванилов крем",
-              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/bg#flavour-caramel",
               "name": "Солен карамел",
               "description": "Карамел, морска сол",
-              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.90",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/bg#flavour-strawberry",
               "name": "Ягода със сметана",
               "description": "Узрели ягоди, бита сметана",
-              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/bg#flavour-vanilla",
               "name": "Ванилия",
               "description": "Истинска ванилия и нищо друго",
-              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/bg#flavour-lemon",
               "name": "Лимон",
               "description": "Лимонов крем, мек пандишпан",
-              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp"
+              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "2.50",
+                "priceCurrency": "EUR"
+              }
             }
           ]
         }
@@ -98,7 +128,7 @@
       "@id": "http://localhost:3000/bg#webpage",
       "url": "http://localhost:3000/bg",
       "name": "Pops and Love | Ръчно правени кейк попс по поръчка в България",
-      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Комбинирай ги в кутии от 6 до 24 броя и поръчай по телефона.",
+      "description": "Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.",
       "inLanguage": "bg",
       "isPartOf": {
         "@id": "http://localhost:3000/#website"
