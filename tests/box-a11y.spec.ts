@@ -50,7 +50,7 @@ import {
 } from './box-helpers';
 
 /*
- * Create your box, accessibility (#27), on the sample build (issue #31, box-a11y.spec.ts). axe and the strings run in desktop
+ * Create your box, accessibility. axe and the strings run in desktop
  * Chromium and on the phone; keyboard and focus (@focus) in desktop Chromium, Firefox and WebKit, where focus behaviour differs.
  * Under reduced motion, like a11y.spec.ts. Strings come from the dictionaries through lib/box-text.
  */
@@ -124,7 +124,7 @@ test.describe('axe', () => {
   });
 
   for (const path of ['/en', '/bg', '/en/privacy', '/bg/privacy']) {
-    test(`the whole flag-on page ${path}`, async ({ page }) => {
+    test(`the whole page ${path}`, async ({ page }) => {
       await page.goto(path);
       if (!path.includes('privacy')) await expect(page.locator('.pops.live')).toHaveCount(1);
       expect(await axe(page)).toEqual([]);

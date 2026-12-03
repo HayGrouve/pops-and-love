@@ -134,8 +134,8 @@ test.describe('on a 1440 by 900 screen', () => {
   });
 });
 
-test('the craft pop follows a jump of the page softly: no overshoot, and settled within a third of a second', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the spring\'s arithmetic, the same script in every engine: Chromium (desktop, phone) is enough');
+test('the craft pop follows a jump of the page softly: no overshoot, and settled within a third of a second', { tag: '@chromium' }, async ({ page }) => {
+  // The spring's arithmetic, the same script in every engine: Chromium (desktop, phone) is enough
   await page.goto('/en');
   await hydrated(page);
   await craftUntil(page, 0.08);
@@ -248,8 +248,8 @@ test('a glide past the craft section lands where it should, however slowly the p
   expect(Math.abs(off)).toBeLessThan(2);
 });
 
-test('the craft figure stands still in the middle of the screen while the pop opens, and lets go after it', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'the pin\'s geometry walk: Chromium (desktop, phone); the engines\' sticky pin is covered by the scroll and landing tests');
+test('the craft figure stands still in the middle of the screen while the pop opens, and lets go after it', { tag: '@chromium' }, async ({ page }) => {
+  // The pin's geometry walk: Chromium (desktop, phone); the engines' sticky pin is covered by the scroll and landing tests
   await page.goto('/en');
   await hydrated(page);
   await expect(page.locator('.craft')).toHaveClass(/craft--pin/);

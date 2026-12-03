@@ -17,7 +17,7 @@ import {
 } from '@/lib/box';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
-import { cakePopBoxRange, formatPrice, formatPriceChange, formatPriceRange, popPrice, prices, type PriceMode } from '@/lib/prices';
+import { cakePopBoxRange, formatPrice, formatPriceChange, formatPriceRange, popPrice, prices } from '@/lib/prices';
 import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
 /**
@@ -198,10 +198,8 @@ export function priceFlash(cents: number, locale: Locale): string | null {
   return cents === 0 ? null : formatPriceChange(cents, locale);
 }
 
-/** The line beside the price: "Sample prices, not real" in sample mode, the price note when live, nothing when hidden */
-export function priceNoteText(mode: PriceMode, t: BoxWords, vatIncluded: boolean = prices.vatIncluded): string | null {
-  if (mode === 'hidden') return null;
-  if (mode === 'sample') return t.box.sample;
+/** The price note, the line beside the price */
+export function priceNoteText(t: BoxWords, vatIncluded: boolean = prices.vatIncluded): string {
   return vatIncluded ? t.box.priceNote.vat : t.box.priceNote.noVat;
 }
 
@@ -435,7 +433,7 @@ export function didntOpenNote(t: BoxWords, locale: Locale, channels: readonly Or
   return fill(t.box.finish.didntOpen.others, { channels: channelPhrase(others, t, locale) });
 }
 
-/** The privacy notice's messages-and-calls paragraph (#24), naming the order channels and who runs them */
+/** The privacy notice's messages-and-calls paragraph, naming the order channels and who runs them */
 export function channelsPrivacyParagraph(
   t: BoxWords & { privacy: Dictionary['privacy'] },
   locale: Locale,
@@ -445,6 +443,6 @@ export function channelsPrivacyParagraph(
     channels.map((channel) => `${channel.name} (${channel.company})`),
     locale,
   );
-  const template = channels.length === 1 ? t.privacy.box.messages.one : t.privacy.box.messages.many;
+  const template = channels.length === 1 ? t.privacy.messages.one : t.privacy.messages.many;
   return fill(template, { channels: channelPhrase(channels, t, locale), carriers });
 }

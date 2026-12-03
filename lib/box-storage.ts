@@ -1,6 +1,5 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { isBoxSize, isEmpty, isPopShape, openingStep, type Box, type Slot, type Step } from '@/lib/box';
-import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 
 /**
  * The saved box (#29): one localStorage entry, `pops-box`, kept 24 hours from the last change. It holds a format version, the box
@@ -30,7 +29,8 @@ import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
  * tab, and costs that one box at that moment; a reload of the old tab ends it.
  */
 
-export { SAVED_BOX_KEY };
+/** The localStorage key */
+export const SAVED_BOX_KEY = 'pops-box';
 const VERSION = 3;
 /** Kept this long after the last change */
 export const SAVED_BOX_MS = 24 * 60 * 60 * 1000;
@@ -123,7 +123,7 @@ export function saveBox(storage: StorageLike, saved: SavedBox | null, clock: Sav
   write(storage, toRecord(saved, changed));
 }
 
-/** "Start over", and the flag-off cleanup: deletes the entry */
+/** "Start over": deletes the entry */
 export function clearSavedBox(storage: StorageLike): void {
   remove(storage);
 }

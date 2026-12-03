@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('language routing', () => {
+test.describe('language routing', { tag: ['@chromium', '@desktop'] }, () => {
   // HTTP only: one browser is enough
-  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'HTTP only: desktop Chromium is enough');
 
   for (const [acceptLanguage, target] of [
     ['bg', '/bg'],

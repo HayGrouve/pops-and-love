@@ -30,7 +30,6 @@ import {
 } from '../lib/box-text';
 import type { Locale } from '../lib/i18n';
 import { popShapes } from '../lib/pop-shape';
-import { prices } from '../lib/prices';
 import { telUrl, viberChatUrl, whatsappUrl } from '../lib/site';
 import {
   add,
@@ -63,10 +62,8 @@ import {
 } from './box-helpers';
 
 /*
- * Create your box, the flow (#25 flow C with #27's rules, the build spec's rulings, and the box-size rework: the section opens on a
- * box of 6, a slider sets the size, a flavour opens onto its three pop shapes), on the sample build (issue #31, box-flow.spec.ts).
- * Desktop Chromium runs everything; the phone what its width changes (rules that don't depend on it are @desktop, #31's first cut
- * for the CI budget); Firefox and WebKit only the @engines happy paths.
+ * Create your box, the flow: the section opens on a box of 6, a slider sets the size, a flavour opens onto its three pop shapes.
+ * Desktop Chromium runs everything; the phone what its width changes (rules that don't depend on it are @desktop); Firefox and WebKit only the @engines happy paths.
  * Strings come from the dictionaries through lib/box-text; boxes are built with lib/box.
  */
 
@@ -86,7 +83,7 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       // the empty box's cake pop range is the owner's: no sample marker
       await expect(section(page).locator('.box__stage .box__samplemark')).toHaveCount(0);
       await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
-      await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(prices.confirmed ? 'live' : 'sample', t)!);
+      await expect(section(page).locator('.box__pricenote')).toHaveText(priceNoteText(t));
       // no size cards any more
       await expect(section(page).locator('.box__card')).toHaveCount(0);
 

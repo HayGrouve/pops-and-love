@@ -36,8 +36,7 @@ test('a flavour pop opens its speech bubble, and Esc closes it', async ({ page }
   await expect(ball).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('a flavour pop opens from the keyboard', async ({ page }, info) => {
-  test.skip(!!info.project.use.hasTouch, 'no keyboard on the phone');
+test('a flavour pop opens from the keyboard', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
   const ball = page.locator('.pops__btn').nth(1);

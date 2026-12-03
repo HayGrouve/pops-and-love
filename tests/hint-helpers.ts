@@ -280,6 +280,3 @@ export const probeWithTail = (page: Page, flavour: string) =>
     return [{ left: r.left, top: r.top, right: r.right, bottom: r.bottom }, tail];
   });
 export const probe = async (page: Page, flavour: string) => (await probeWithTail(page, flavour))[0];
-
-export const chromiumOnly = 'timing and choice, the same script in every engine: Chromium (desktop, phone) is enough';
-export const desktopChromium = 'mouse, keyboard or one desktop layout, the same script in every engine: desktop Chromium is enough';

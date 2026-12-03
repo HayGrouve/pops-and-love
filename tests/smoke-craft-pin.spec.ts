@@ -79,8 +79,8 @@ test.describe('on a 390 by 844 phone', () => {
     expect(await off()).toBeLessThan(2);
   });
 
-  test('a link to the craft section lands where the pop has opened, with nothing of How to order on screen', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'viewport arithmetic at one phone size: Chromium (desktop, phone) is enough');
+  test('a link to the craft section lands where the pop has opened, with nothing of How to order on screen', { tag: '@chromium' }, async ({ page }) => {
+    // Viewport arithmetic at one phone size: Chromium (desktop, phone) is enough
     await page.goto('/en#craft');
     await hydrated(page);
     await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('1.0000');
@@ -91,8 +91,8 @@ test.describe('on a 390 by 844 phone', () => {
   });
 });
 
-test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and moves nothing', async ({ page }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'a faked toolbar resize, the same script in every engine: Chromium (desktop, phone) is enough');
+test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and moves nothing', { tag: '@chromium' }, async ({ page }) => {
+  // A faked toolbar resize, the same script in every engine: Chromium (desktop, phone) is enough
   await page.goto('/en');
   await hydrated(page);
   await craftAt(page, 1);
@@ -120,10 +120,10 @@ test('a phone toolbar sliding away inside the pinned stretch scrolls nothing and
   expect(await page.evaluate(() => (window as unknown as { scrollCalls: { n: number } }).scrollCalls.n)).toBe(0); // and no scroll asked for
 });
 
-test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', async ({
+test('a new window height part of the way through the pinned stretch keeps the visitor as far through it, the figure centred', { tag: '@chromium' }, async ({
   page,
 }) => {
-  test.skip(!/chromium|mobile/.test(test.info().project.name), 'a resize\'s arithmetic, the same script in every engine: Chromium (desktop, phone) is enough; rotation is covered on the engines');
+  // A resize's arithmetic, the same script in every engine: Chromium (desktop, phone) is enough; rotation is covered on the engines
   // A real resize: the small viewport (100svh) changes with it, unlike a phone's toolbar ("a phone toolbar sliding away inside
   // the pinned stretch", above, leaves 100svh as it was, and so the page where it is)
   await page.setViewportSize({ width: 390, height: 844 });

@@ -123,8 +123,7 @@ test('no console errors or CSP violations on any page', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('the service worker registers and installs under the CSP', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Chromium is enough to check registration');
+test('the service worker registers and installs under the CSP', { tag: '@chromium' }, async ({ page }) => {
   const problems = await watch(page);
   await page.goto('/en');
   const state = await page.evaluate(async () => {

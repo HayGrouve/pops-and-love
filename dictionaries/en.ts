@@ -5,8 +5,6 @@ export const en: Dictionary = {
   meta: {
     title: 'Pops and Love | Handmade cake pops to order in Bulgaria',
     description:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Mix them in boxes of 6 to 24 and order by phone.',
-    descriptionBox:
       'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
   },
   skip: 'Skip to content',
@@ -100,20 +98,6 @@ export const en: Dictionary = {
     title: 'How to order',
     steps: [
       {
-        title: 'Name the date',
-        body: 'Say what you are celebrating and how many people are coming. Order at least 5\u00a0days ahead.',
-      },
-      {
-        title: 'Choose your flavours',
-        body: 'Pick from the guide or ask for a suggestion. You get a price before anything is baked.',
-      },
-      {
-        title: 'Collect or have it delivered',
-        body: 'Fresh on the day, boxed and ready to give.',
-      },
-    ],
-    stepsBox: [
-      {
         title: 'Fill your box',
         body: 'Choose 6 to 24 pops in any mix of flavours and shapes. You see the price as you go.',
       },
@@ -129,22 +113,17 @@ export const en: Dictionary = {
     alt: '3 cake pops with sugar pearls, lemon yellow, raspberry pink and blueberry violet, standing in paper cases, their wooden sticks rising into the dark',
   },
   close: {
-    title: ['Have a date', 'in mind?'],
-    body: 'Call us with the date and the occasion for ideas and a price.',
-    box: {
-      title: ['Something', 'bigger in\u00a0mind?'],
-      body: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
-    },
+    title: ['Something', 'bigger in\u00a0mind?'],
+    body: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
     cta: 'Call',
   },
-  /* -- Create your box (#25, #27, #23, #24, #29; strings no ticket gave are the build spec's, #33). Not rendered until slice 4. -- */
+  /* -- Create your box -- */
   box: {
     sizeName: 'Box of {size}',
     inShape: '{price} with {shape}',
     sizeLabel: 'Box size',
     sizesLine: 'A box holds any even number of pops from 6 to\u00a024, in any mix of flavours and shapes.',
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
-    sample: 'Sample prices, not real',
     sampleMark: { price: 'sample price', total: 'includes sample prices' },
     priceNote: {
       vat: 'Prices include VAT. Delivery is extra, priced when you order.',
@@ -315,7 +294,7 @@ export const en: Dictionary = {
     meta: {
       title: 'Privacy and cookies | Pops and Love, handmade cake pops',
       description:
-        'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and email orders used only to make yours.',
+        'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
     },
     title: 'Privacy',
     updated: 'Last updated',
@@ -329,10 +308,9 @@ export const en: Dictionary = {
         ],
       },
       {
-        id: 'storage',
         title: 'Cookies and storage',
         body: [
-          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Four things may be saved in your browser, only so the site works the way you expect:',
+          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Five things may be saved in your browser, only so the site works the way you expect:',
           [
             {
               name: 'NEXT_LOCALE',
@@ -341,6 +319,10 @@ export const en: Dictionary = {
             {
               name: 'pops-talked',
               body: 'A note in your browser’s local storage that you have opened one of the flavours’ speech bubbles, so the little hints stop. It never leaves your device.',
+            },
+            {
+              name: 'pops-box',
+              body: 'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
             },
             {
               name: 'pops-craft-opened',
@@ -352,7 +334,7 @@ export const en: Dictionary = {
               body: 'Copies of the pages you’ve opened (and of the page shown when you’re offline), and of the site’s fonts, images and scripts. They are kept in your browser’s Cache Storage, only on your device, so those pages can still open without a connection, and they are replaced when the site updates.',
             },
           ],
-          'You can delete all four at any time in your browser’s settings.',
+          'You can delete all five at any time in your browser’s settings.',
         ],
       },
       {
@@ -368,10 +350,10 @@ export const en: Dictionary = {
         ],
       },
       {
-        id: 'orders',
         title: 'Orders and messages',
         body: [
           'When you email us, we receive your email address and whatever you write: usually the date, the occasion, the number of guests and your flavours, and perhaps a phone number or a delivery address. We use it only to reply, give you a price, and make and deliver your order. Our email runs on Google’s Gmail.',
+          '{messages}',
           'We don’t sell your details or share them with anyone, except what a courier needs if your order is delivered. We keep your messages for as long as your order needs them, and longer only where accounting law requires it.',
           'If you write to us on Instagram or TikTok, that platform’s own privacy policy applies to the conversation.',
         ],
@@ -387,22 +369,9 @@ export const en: Dictionary = {
         body: ['If anything here changes, we’ll update this page and the date at the top.'],
       },
     ],
-    box: {
-      description:
-        'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
-      storage: {
-        intro:
-          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Five things may be saved in your browser, only so the site works the way you expect:',
-        item: {
-          name: 'pops-box',
-          body: 'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
-        },
-        outro: 'You can delete all five at any time in your browser’s settings.',
-      },
-      messages: {
-        many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
-        one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
-      },
+    messages: {
+      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
+      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
     },
   },
 };
