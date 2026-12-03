@@ -112,6 +112,7 @@ const nextConfig: NextConfig = {
     // app/global-not-found.tsx: the root layout sits under [locale], so unmatched URLs need their own document
     globalNotFound: true,
     // on a phone the stylesheets would compete with the hero's picture for the connection, and hold the first paint
+    // (a repeat view costs about 12 KB more: they are no longer in its cache)
     inlineCss: true,
   },
   async headers() {

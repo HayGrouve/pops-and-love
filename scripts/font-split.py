@@ -1,6 +1,6 @@
 """Cuts the webfonts in public/fonts down to what the pages use, without changing how anything is drawn.
 
-    python3 scripts/font-split.py <folder of the full fonts> public/fonts     (needs: pip install fonttools brotli)
+    python3 scripts/font-split.py <folder of the full fonts> public/fonts     (needs: pip install fonttools==4.69.1 brotli==1.2.1)
 
 <folder> holds Google Fonts' subset files, as they are (git show d423059:public/fonts/... has them). From each this writes
   <name>-core.woff2   the characters the pages are written in (CORE)
@@ -36,7 +36,7 @@ WGHT = (400, 400, 700)
 
 def opened(path):
     """The font, Sofia's weights already cut; through bytes, as the subsetter wants a font read from a file"""
-    font = TTFont(path)
+    font = TTFont(path, recalcTimestamp=False)  # the same source gives the same file, whenever this runs
     if 'fvar' not in font:
         return font
     font = instancer.instantiateVariableFont(font, {'wght': WGHT}, optimize=True)
@@ -44,7 +44,7 @@ def opened(path):
     data = io.BytesIO()
     font.save(data)
     data.seek(0)
-    return TTFont(data)
+    return TTFont(data, recalcTimestamp=False)
 
 
 def ranges(codes):

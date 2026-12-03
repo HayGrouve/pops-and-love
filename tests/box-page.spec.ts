@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
-import { didntOpenNote, priceNoteText } from '../lib/box-text';
+import { didntOpenNote, notLoadedText, priceNoteText } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
 import { cakePopPrices } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '../lib/site';
-import { boxOf, live, openBox, savedBeforeLoad, section, toDone, words } from './box-helpers';
+import { boxOf, heading, live, openBox, savedBeforeLoad, section, slider, toDone, words } from './box-helpers';
+import { stillFor } from './page-helpers';
 
 /*
  * The page around Create your box: "Order a box",
@@ -311,19 +312,19 @@ for (const locale of locales) {
   });
 }
 
-test.describe('the builder is fetched after the first screen', { tag: '@chromium' }, () => {
-  const steps = (page: Page) => section(page).locator('.box__steps');
-  /** With the idle moment's timer (3 s after loading) never running: only what must not wait fetches the builder. Not the page's
-      clock stopped, which also hides that a navigation was a reload */
-  const open = async (page: Page, path: string) => {
-    await page.addInitScript(() => {
-      const real = window.setTimeout;
-      window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) =>
-        ms === 3000 ? 0 : real(run, ms, ...rest)) as typeof window.setTimeout;
-    });
-    await page.goto(path, { waitUntil: 'networkidle' });
-  };
+const steps = (page: Page) => section(page).locator('.box__steps');
+/** With the idle moment's timer (3 s after loading) never running: only what must not wait fetches the builder. Not the page's
+    clock stopped, which also hides that a navigation was a reload */
+const open = async (page: Page, path: string) => {
+  await page.addInitScript(() => {
+    const real = window.setTimeout;
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      ms === 3000 ? 0 : real(run, ms, ...rest)) as typeof window.setTimeout;
+  });
+  await page.goto(path, { waitUntil: 'networkidle' });
+};
 
+test.describe('the builder is fetched after the first screen', { tag: '@chromium' }, () => {
   test('a fresh visit waits for the visitor, then swaps it in without moving the page', async ({ page }) => {
     await open(page, '/en');
     await expect(steps(page)).toHaveCount(0);
@@ -356,4 +357,116 @@ test.describe('the builder is fetched after the first screen', { tag: '@chromium
     await page.reload();
     await expect(steps(page)).toBeVisible();
   });
+
+  /** The builder's own files, which a fresh page fetches only once asked */
+  const builderFiles = async (browser: Browser) => {
+    const page = await browser.newPage({ serviceWorkers: 'block' });
+    await open(page, '/en');
+    const files: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/_next/static/')) files.push(pathname);
+    });
+    await page.keyboard.press('Shift');
+    await expect(steps(page)).toBeVisible();
+    await page.close();
+    expect(files.some((file) => file.endsWith('.js'))).toBe(true);
+    return (url: URL) => files.includes(url.pathname);
+  };
+
+  test.describe('its files held back or missing', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('focus on the heading is on the new heading after the swap, and the page stays where it is', async ({ page, browser }) => {
+      const isBuilder = await builderFiles(browser);
+      const held: Route[] = [];
+      await page.route(isBuilder, (route) => void held.push(route));
+      await open(page, '/en');
+      await page.evaluate(() => (location.hash = '#box'));
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      await expect(section(page)).toBeInViewport();
+      await heading(page).evaluate((el) => el.focus({ preventScroll: true }));
+      await expect(heading(page)).toBeFocused();
+      await stillFor(page, 10);
+      const before = await page.evaluate(() => scrollY);
+      await page.unroute(isBuilder);
+      for (const route of held) await route.continue();
+      await expect(steps(page)).toBeVisible();
+      await expect(heading(page)).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(before);
+    });
+
+    for (const locale of ['bg', 'en'] as const) {
+      test(`${locale}: out of reach, it is asked for less and less often, then the section says so, as tall as before`, async ({ page, browser }) => {
+        const isBuilder = await builderFiles(browser);
+        const asked: number[] = [];
+        await page.route(isBuilder, (route) => {
+          asked.push(Date.now());
+          return route.abort();
+        });
+        await page.goto(`/${locale}#box`);
+        const tall = await section(page).evaluate((el) => el.getBoundingClientRect().height);
+        const line = section(page).locator('.box__notloaded');
+        await expect(line).toBeHidden();
+        for (let i = 0; i < 20; i++) {
+          await page.evaluate((y) => scrollTo(0, y), 100 * i);
+          await page.waitForTimeout(100);
+        }
+        await expect(line).toBeVisible({ timeout: 15_000 });
+        await expect(line).toContainText(CONTACT.telephoneLocal);
+        await expect(line.getByRole('link')).toHaveAttribute('href', `tel:${CONTACT.telephone}`);
+        await expect(live(page)).toHaveText(notLoadedText(words(locale)));
+        expect(await section(page).evaluate((el) => el.getBoundingClientRect().height)).toBe(tall);
+        // three tries in three seconds or more, each a few requests (its files, and the loader's own second go)
+        expect(asked.at(-1)! - asked[0]).toBeGreaterThanOrEqual(2500);
+        expect(asked.length).toBeLessThan(20);
+        await page.unroute(isBuilder);
+        await page.evaluate(() => dispatchEvent(new Event('online')));
+        await expect(steps(page)).toBeVisible();
+        await expect(live(page)).toHaveText('');
+      });
+    }
+  });
+
+  test('two short visits, unscrolled, and it works without a network', { tag: '@desktop' }, async ({ page, context }) => {
+    await open(page, '/en');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await open(page, '/bg');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect(steps(page)).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await context.setOffline(true);
+    await page.goto('/bg#box');
+    await expect(steps(page)).toBeVisible();
+    await expect(slider(page)).toBeVisible();
+  });
+});
+
+test.describe('until the builder comes', { tag: ['@engines', '@desktop'] }, () => {
+  test.use({ serviceWorkers: 'block' });
+
+  // Where the step bar, the box size and the price note wrap, and either side: each engine wraps them at widths of its own
+  for (const [locale, widths] of [
+    ['bg', [320, 382, 390, 393, 402, 412, 430, 768, 900, 932, 1024, 1440]],
+    ['en', [320, 390, 393, 402, 430, 768, 932, 1440]],
+  ] as const) {
+    test(`${locale}: the fallback is as tall as the builder`, async ({ page, browser }) => {
+      await open(page, `/${locale}`);
+      const built = await browser.newPage({ serviceWorkers: 'block' });
+      await openBox(built, locale);
+      await built.evaluate(() => document.getElementById('box')!.scrollIntoView({ behavior: 'instant' }));
+      const tall = async (p: Page, width: number) => {
+        await p.setViewportSize({ width, height: 800 });
+        await p.evaluate(() => document.fonts.ready);
+        return section(p).evaluate((el) => el.getBoundingClientRect().height);
+      };
+      for (const width of widths) {
+        await expect
+          .poll(async () => Math.abs((await tall(page, width)) - (await tall(built, width))), { message: `${width}px` })
+          .toBeLessThanOrEqual(2);
+      }
+      await expect(steps(page)).toHaveCount(0);
+      await built.close();
+    });
+  }
 });

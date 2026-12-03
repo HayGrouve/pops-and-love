@@ -1,5 +1,5 @@
-// Writes the flavour guide's photographs as AVIF, beside the WebP ones they are made from (public/img): about a third of the bytes (the large ones a little more),
-// and the same to the eye (PSNR 48 dB or more against the WebP, on the card's colour).
+// Writes the flavour guide's photographs as AVIF, beside the WebP ones they are made from (public/img): about a third of the bytes
+// (the large ones a little more), and the same to the eye (PSNR 48 dB or more against the WebP, on the card's colour).
 //
 //   node scripts/flavour-avif.mjs
 //

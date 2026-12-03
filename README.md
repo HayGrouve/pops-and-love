@@ -156,12 +156,15 @@ shows boxes layered as the section layers them, beside the hero and a guide pop.
 On a phone's slow network the hero's photograph, the largest paint, shares the line with everything the page asks for early, so as
 little as possible is asked for before it:
 
-- The styles are in the page (`experimental.inlineCss`), so nothing waits for a stylesheet.
+- The styles are in the page (`experimental.inlineCss`), so nothing waits for a stylesheet. The cost: about 12 KB more on each repeat
+  view, which no longer finds them in the cache.
 - The fonts are preloaded at low priority, behind the photograph. `scripts/font-split.py` cut each file
   into the characters the pages use (`-core`) and the rest (`-more`, fetched only if a page uses one), and Sofia Sans to
   the weights the stylesheet uses. Text shows at once in the measured stand-in faces (top of `app/globals.css`), as wide as the real
   ones, so the swap moves nothing.
-- Create your box is fetched after the first screen (`components/BoxLoader.tsx` says when).
+- Create your box is fetched after the first screen (`components/BoxLoader.tsx` says when). Until then its place is kept by
+  `components/box/BoxFallback.tsx`, with unseen copies of the builder's lines that wrap: change one of those and change its copy
+  (`tests/box-page.spec.ts` compares the heights).
 - The flavour guide's photographs are AVIF first (`scripts/flavour-avif.mjs`).
 
 Measure over HTTP/2 and Brotli, as Vercel serves the site: plain `pnpm start` is HTTP/1.1, where everything on localhost arrives

@@ -50,7 +50,7 @@ jobs:
   browser:
     name: browser tests (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -98,11 +98,20 @@ jobs:
 
       - name: Install Playwright's browser
         if: steps.browsers.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+        run: pnpm exec playwright install ${{ matrix.engine }}
 
+      # Usually under a minute, but a package mirror sometimes stops answering: a download gives up after 20 s and is asked for again,
+      # and an attempt after 4 minutes. As root, so that the limit also ends the apt-get Playwright starts.
       - name: Install the browser's system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps ${{ matrix.engine }}
+        timeout-minutes: 13
+        run: |
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-give-up > /dev/null
+          for attempt in 1 2 3; do
+            if sudo env "PATH=$PATH" timeout --kill-after=10 240 node node_modules/@playwright/test/cli.js install-deps ${{ matrix.engine }}; then exit 0; fi
+            echo "::warning::Attempt $attempt to install the system libraries failed"
+            sudo dpkg --configure -a || true
+          done
+          exit 1
 
       # playwright.config.ts starts `pnpm start` on the build
       - name: Browser tests
