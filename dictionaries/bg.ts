@@ -30,6 +30,7 @@ export const bg: Dictionary = {
     intro: 'Комбинирай ги, както пожелаеш\u00a0– в\u00a0кутии от 6 до\u00a024\u00a0броя.',
     madeWith: 'Съставки',
     close: 'Затвори',
+    toBox: 'Напълни кутия с тях',
     items: {
       raspberry: {
         name: 'Малина',

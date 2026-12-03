@@ -16,6 +16,7 @@
 import { useEffect } from 'react';
 import { craftPin } from '@/lib/craft';
 import { LOCALE_COOKIE } from '@/lib/i18n';
+import { focusLanding, holdLanding, landing, openedLanding } from './landing';
 
 type Cleanup = () => void;
 
@@ -116,19 +117,10 @@ function reveal(): Cleanup | void {
   };
 }
 
-/** The scroll position at which `t` lands: its top at its scroll-margin-top, as an in-page link means it. Not the browser's own
-    scrollIntoView, which also honours the page's scroll padding: the box builder's, there to keep a focused control clear of
-    its pinned strip, which must not put every section a strip's height short of where it belongs. */
-function landing(t: HTMLElement) {
-  const y = t.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(t).scrollMarginTop);
-  return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
-}
-
 /* In-page links glide to their section (and jump when motion is reduced), landing where scroll-margin-top says, and put the
    #section in the address so back, forward and copied links work. Only clicks glide: a link opened with a #section, or Tab to
-   something off screen, lands at once. Focus moves to the section too, so a keyboard or screen reader user carries on from there;
-   preventScroll keeps it from jumping ahead of the glide. The glide is the browser's own, so the visitor can always take the
-   page back mid-way. */
+   something off screen, lands at once. Focus moves there too, so a keyboard or screen reader user carries on from there. The glide is the
+   browser's own, so the visitor can always take the page back mid-way. */
 function glide(signal: AbortSignal) {
   document.addEventListener(
     'click',
@@ -140,8 +132,8 @@ function glide(signal: AbortSignal) {
       e.preventDefault();
       scrollTo({ top: landing(t), behavior: reducedMotion() ? 'instant' : 'smooth' });
       if (location.hash !== a.hash) history.pushState(history.state, '', a.hash);
-      if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
-      t.focus({ preventScroll: true });
+      focusLanding(t);
+      holdLanding(t, signal);
     },
     { signal },
   );
@@ -322,7 +314,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
     });
     added.forEach((el) => el.remove());
     pops!.querySelectorAll('.peep').forEach((el) => el.remove());
-    pops!.querySelectorAll('.up, .hush, .hint').forEach((el) => el.classList.remove('up', 'hush', 'hint'));
+    card.querySelectorAll('.up, .hush, .hint').forEach((el) => el.classList.remove('up', 'hush', 'hint'));
     pops!.classList.remove('has-up');
   }
 
@@ -419,7 +411,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
           back = say.contains(document.activeElement);
           if (open === li) open = null;
           if (auto === li) auto = null;
-          pops.querySelectorAll('.hush').forEach((l) => l.classList.remove('hush'));
+          card.querySelectorAll('.hush').forEach((l) => l.classList.remove('hush'));
         }
         b.setAttribute('aria-expanded', String(state === 'open'));
         sync();
@@ -679,7 +671,7 @@ function flavours(signal: AbortSignal): Cleanup | void {
      ball, so it never flips, and it closes once half the ball has left the screen. It is centred under its pop, shifted only to
      stay inside the guide (so at the ends it leans inwards): that way it reaches no further than the next pop on either side. The
      tail's upright edge stands under the ball's middle, its tip 4px off the ball (it grows if the bubble has to drop to clear a
-     neighbour's ball), and the bubble grows from that tip. The names and notes it lies over fade out (.hush). */
+     neighbour's ball), and the bubble grows from that tip. The names, notes and link it lies over fade out (.hush). */
   function place(fresh?: boolean) {
     raf = 0;
     if (!open) return;
@@ -731,9 +723,9 @@ function flavours(signal: AbortSignal): Cleanup | void {
     say.style.left = x + 'px';
     say.style.top = y + 'px';
     const ink = document.createRange(); // a label counts where its words are (and its tick, above them), not its column-wide box
-    pops!.querySelectorAll(':scope > li').forEach((li) => {
+    card.querySelectorAll('.pops > li, .card__more').forEach((li) => {
       let hit = false;
-      li.querySelectorAll('h3, p').forEach((el) => {
+      li.querySelectorAll('h3, p, .link').forEach((el) => {
         ink.selectNodeContents(el);
         const q = ink.getBoundingClientRect();
         const top = el.getBoundingClientRect().top;
@@ -1249,6 +1241,7 @@ export function PageEffects() {
     const ac = new AbortController();
     const cleanups = [reveal(), flavours(ac.signal), craft(), parallax(ac.signal)];
     glide(ac.signal);
+    openedLanding(ac.signal);
     languageSwitch(ac.signal);
     return () => {
       ac.abort();

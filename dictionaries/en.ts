@@ -27,6 +27,7 @@ export const en: Dictionary = {
     intro: 'Mix them however you like, in boxes of 6 to\u00a024.',
     madeWith: 'Made with',
     close: 'Close',
+    toBox: 'Fill a box with them',
     items: {
       raspberry: {
         name: 'Raspberry',

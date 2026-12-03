@@ -1243,9 +1243,8 @@ test.describe('on a tall screen', () => {
 test('a glide past the craft section leaves it open', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  // the nav's "Order a box" glides over the section to "How to order", below the craft (on the phone the link is in the page,
-  // only not shown: clicked by script, it glides the same)
-  await page.locator('.nav__actions a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
+  // a link to "How to order" glides over the section (clicked by script, from the top of the page)
+  await page.locator('.footer a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
   await expect(page.locator('#how-title')).toBeInViewport();
   await expect(page.locator(craft.figure)).not.toBeInViewport();
   await craftIsOpen(page); // open where it now is, above the screen, whether or not its pictures were in as it went by
@@ -1350,7 +1349,7 @@ for (const how of ['opened', 'reloaded'] as const) {
     else {
       await page.goto('/en');
       await hydrated(page);
-      await page.locator('.nav__actions a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
+      await page.locator('.footer a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
       await expect(page.locator('#how-title')).toBeInViewport();
       await stillFor(page, 15); // the glide over
       await page.reload();
