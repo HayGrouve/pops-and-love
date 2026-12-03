@@ -6,9 +6,9 @@
  * flavour shows its three pop shapes, each with a − count + stepper; the box beside the flavours on wide screens, stacked on phones
  * with a pinned strip and button), and "Your box", with its box summary and the ways to send it.
  *
- * Server-rendered as the no-script version (the heading, a sentence on what a box holds, "Turn on JavaScript…"); once hydrated it
- * swaps in the live fill step, then restores a saved box (#29) without moving the page. The hidden build (production before the
- * prices are confirmed) never ships this file: next.config.ts swaps in BoxBuilderHidden.tsx.
+ * Runs in the browser only: components/BoxLoader.tsx fetches it after the first screen and puts it in the place of the server's
+ * fallback (box/BoxFallback.tsx). It opens on the fill step, then restores a saved box (#29) without moving the page. The hidden
+ * build (production before the prices are confirmed) never ships this file: next.config.ts swaps in BoxBuilderHidden.tsx.
  *
  * How it changes: every action works out the next state with lib/box (pure), then commit() renders it at once (flushSync), saves
  * it, moves focus where #27 says and sends one message to the polite live region #box-live. Taps never wait on anything.
@@ -64,11 +64,11 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import type { PopShape } from '@/lib/pop-shape';
-import { storage, useAnnouncer, useHydrated, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
+import { storage, useAnnouncer, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
 import { slotChange, start, type State } from './box/state';
-import { NoScriptBox, StepDone, StepFill } from './box/Steps';
+import { StepDone, StepFill } from './box/Steps';
 import './box/box.css';
 
 /** One box size's picture and its pops' shadow and lip, fetched as "Make it a box of 14" is pressed, so the pop it puts in drops
@@ -108,7 +108,6 @@ export interface BoxBuilderProps {
 }
 
 export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
-  const hydrated = useHydrated();
   const [state, setState] = useState<State>(start);
   const ref = useRef<State>(start);
   const announce = useAnnouncer();
@@ -195,7 +194,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
     [announce, locale],
   );
 
-  /* -- The saved box: restored once hydrated, quietly, on its step (#29); other tabs followed, silently -- */
+  /* -- The saved box: restored as it mounts, quietly, on its step (#29); other tabs followed, silently -- */
   useSavedBox(
     (saved: RestoredBox) => {
       const line =
@@ -220,7 +219,7 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   );
 
   usePreloadPops(root);
-  const rise = useRise(root, hydrated);
+  const rise = useRise(root);
 
   const fullNote = state.note?.kind === 'full' ? state.note.pop : null;
   const strip = useStrip(state.step === 'fill', fullNote, { stage, panel, strip: stripRef });
@@ -465,19 +464,6 @@ export function BoxBuilder({ locale, mode, t }: BoxBuilderProps) {
   ) : s.note && (s.note.kind === 'size' || s.note.kind === 'start-over') ? (
     <UndoNote note={s.note} t={t} onUndo={undo} />
   ) : null;
-
-  if (!hydrated) {
-    return (
-      <div className="box__in" ref={root}>
-        <div className="box__head">
-          <h2 id="box-title" tabIndex={-1}>
-            {title}
-          </h2>
-        </div>
-        <NoScriptBox t={t} priceNote={priceNote} mode={mode} />
-      </div>
-    );
-  }
 
   return (
     <div className="box__in" ref={root} data-step={s.step}>

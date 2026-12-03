@@ -44,8 +44,8 @@ const subscribeStacked = (change: () => void) => {
   return () => query.removeEventListener('change', switched);
 };
 
-/** Whether the stacked layout (STACKED) applies now, following the window as it changes; false on the server (the builder renders
-    only after hydration) */
+/** Whether the stacked layout (STACKED) applies now, following the window as it changes; false on the server (where the
+    builder never renders) */
 export function useStacked() {
   return useSyncExternalStore(
     subscribeStacked,
@@ -61,16 +61,6 @@ export function storage(): StorageLike | null {
   } catch {
     return null;
   }
-}
-
-/** Hydrated: false while the server's HTML is still what's on screen (and without scripts), true from the first client render after */
-const subscribeNothing = () => () => {};
-export function useHydrated() {
-  return useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
 }
 
 /** One polite live region (#27 item 10): emptied at once, set once the presses stop for ANNOUNCE_MS, so a burst says only its last
@@ -91,7 +81,7 @@ export function useAnnouncer() {
 }
 
 /**
- * The saved box (#29): read once after hydration (`onRestore`), and again whenever another tab changes it (`onRemote`, with the
+ * The saved box (#29): read once (`onRestore`), and again whenever another tab changes it (`onRemote`, with the
  * record as it now is, or null once it's gone). Both callbacks may change between renders.
  */
 export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (saved: RestoredBox | null) => void) {
@@ -148,7 +138,7 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
 
 /**
  * The section's first appearance (#30 item 8): the site's timed `data-rise` reveal (app/globals.css .wait/.in, the rule
- * components/PageEffects.tsx applies to [data-rise]), here for the builder's own blocks, which hydration and the restored box
+ * components/PageEffects.tsx applies to [data-rise]), here for the builder's own blocks, which mounting and the restored box
  * render afresh: the heading, then the slider and the box, then the flavours (or, reopening on "Your box", the box and the summary)
  * with the 70 ms stagger (the blocks carry data-rise; PageEffects leaves the section's to this hook). As on the rest of the page, a
  * block is hidden only while the section is still below the fold and about to scroll in, rises once it is inside, and a timer shows
@@ -156,11 +146,11 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
  * Returns the class suffix for each block: '' (no reveal), ' wait', ' wait in'.
  */
 export type Rise = '' | ' wait' | ' wait in';
-export function useRise(root: RefObject<HTMLElement | null>, hydrated: boolean) {
+export function useRise(root: RefObject<HTMLElement | null>) {
   const [rise, setRise] = useState<Rise>('');
   useEffect(() => {
     const section = root.current?.closest('section');
-    if (!hydrated || !section || !('IntersectionObserver' in window) || reducedMotion()) return;
+    if (!section || !('IntersectionObserver' in window) || reducedMotion()) return;
     let timer = 0;
     const show = () => setRise(' wait in');
     const inside = new IntersectionObserver(
@@ -191,7 +181,7 @@ export function useRise(root: RefObject<HTMLElement | null>, hydrated: boolean) 
       // never left hidden by an effect that was torn down mid-way
       setRise((now) => (now === ' wait' ? ' wait in' : now));
     };
-  }, [hydrated, root]);
+  }, [root]);
   return rise;
 }
 

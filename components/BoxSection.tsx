@@ -2,13 +2,13 @@ import { flavourIds, type Dictionary } from '@/dictionaries';
 import type { BoxWords } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { buildPriceMode } from '@/lib/prices';
-// hidden builds alias this to BoxBuilderHidden.tsx (next.config.ts): production ships none of the builder
-import { BoxBuilder } from '@/components/BoxBuilder';
+import { BoxFallback } from './box/BoxFallback';
+import { BoxLoader } from './BoxLoader';
 
 /**
  * Create your box (build spec #33): the section below How to order, before the call section. It exists only in the sample and live price modes; in hidden
  * mode (production before the prices are confirmed) nothing of it renders, and PageEffects deletes any leftover saved box.
- * The builder is the client island; the live region stays outside it, in the DOM and empty from the first byte (#27 item 10), so
+ * The builder is the client island, fetched after the first screen (BoxLoader.tsx); the live region stays outside it, in the DOM and empty from the first byte (#27 item 10), so
  * iOS VoiceOver hears what the builder writes into it.
  */
 export function BoxSection({ t, locale }: { t: Dictionary; locale: Locale }) {
@@ -23,7 +23,9 @@ export function BoxSection({ t, locale }: { t: Dictionary; locale: Locale }) {
   };
   return (
     <section className="box" id="box" aria-labelledby="box-title">
-      <BoxBuilder locale={locale} mode={mode} t={words} />
+      <BoxLoader locale={locale} mode={mode} t={words}>
+        <BoxFallback t={words} mode={mode} />
+      </BoxLoader>
       <p className="sr-only" id="box-live" aria-live="polite"></p>
     </section>
   );
