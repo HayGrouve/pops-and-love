@@ -1378,7 +1378,6 @@ test.describe('on a 390 by 844 phone', () => {
   });
 
   test('a link to the craft section lands where the pop has opened, with nothing of How to order on screen', { tag: '@chromium' }, async ({ page }) => {
-  // Viewport arithmetic at one phone size: Chromium (desktop, phone) is enough
     await page.goto('/en#craft');
     await hydrated(page);
     await expect.poll(() => craftP(page), { timeout: 10_000 }).toBe('1.0000');

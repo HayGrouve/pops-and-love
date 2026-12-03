@@ -252,7 +252,7 @@ PORT=3203 pnpm exec playwright test --project=chromium   # this worktree's port,
 
 - **A server already on the port is reused as it is**, whichever checkout or build it serves (only CI always starts its own). Give
   each worktree its own `PORT`, and stop servers you started by hand once their build changes.
-- **Build without `NEXT_PUBLIC_SITE_URL`:** the JSON-LD snapshots (`tests/box-page.spec.ts-snapshots/`) hold
+- **Build without `NEXT_PUBLIC_SITE_URL` or `VERCEL_PROJECT_PRODUCTION_URL`:** the JSON-LD snapshots (`tests/box-page.spec.ts-snapshots/`) hold
   `http://localhost:3000` as the site's address.
 
 The browser tests cover:

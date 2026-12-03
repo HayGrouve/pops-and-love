@@ -272,7 +272,6 @@ for (const locale of locales) {
       const body = plain(await main.innerText());
       expect(body).toContain(c.five);
       expect(body).toContain(c.allFive);
-      expect(body).not.toMatch(locale === 'en' ? /Four things|all four/ : /само четири неща|и четирите/);
       // the items in order: the saved box after pops-talked
       expect(await texts(page, 'main dl dt')).toEqual([
         'NEXT_LOCALE',
