@@ -20,8 +20,6 @@ const TRIES = 3;
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 30_000;
 
-const fetchBuilder = () => import('@/components/BoxBuilder');
-
 function mustNotWait() {
   if (location.hash || scrollY > 0) return true;
   const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
@@ -69,7 +67,7 @@ export function BoxLoader({ children, notLoaded, ...props }: BoxBuilderProps & {
     function load() {
       if (asked) return;
       asked = true;
-      fetchBuilder().then(
+      import('@/components/BoxBuilder').then(
         ({ BoxBuilder }) => {
           if (signal.aborted) return;
           stop.abort();
@@ -95,9 +93,10 @@ export function BoxLoader({ children, notLoaded, ...props }: BoxBuilderProps & {
     for (const sign of SIGNS) addEventListener(sign, load, { passive: true, capture: true, signal });
     addEventListener('online', () => tries > 0 && retry(), { signal });
     const loaded = () => {
-      idleTimer = window.setTimeout(() => whenIdle(load), IDLE_AFTER_LOAD);
-      // with the service worker in charge, what is fetched is kept for a visit without a network: worth doing in a short visit too
-      if (navigator.serviceWorker?.controller) whenIdle(() => void fetchBuilder().catch(() => {}));
+      // the service worker keeps what it sees fetched for a visit without a network, so with it in charge (a later visit, its files
+      // saved) the builder comes as soon as the page is loaded: a short visit then keeps its files and pictures too
+      if (navigator.serviceWorker?.controller) whenIdle(load);
+      else idleTimer = window.setTimeout(() => whenIdle(load), IDLE_AFTER_LOAD);
     };
     if (document.readyState === 'complete') loaded();
     else addEventListener('load', loaded, { signal });
