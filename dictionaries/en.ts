@@ -5,6 +5,8 @@ const days = leadDaysText('en');
 /** The smallest and the biggest box */
 const sizes = boxLimitsText('en');
 const mix = mixText('en');
+/** True whatever delivery costs, so it names no price */
+const delivery = 'When you order, we’ll tell you what delivery costs.';
 
 /** English (British). The source copy: the Bulgarian in bg.ts follows it. */
 export const en: Dictionary = {
@@ -113,7 +115,7 @@ export const en: Dictionary = {
       },
       {
         title: 'Collect or have it delivered',
-        body: 'Fresh on the day, boxed and ready to give. Delivery is extra, priced when you order.',
+        body: `Fresh on the day, boxed and ready to give. ${delivery}`,
       },
     ],
     alt: '3 cake pops with sugar pearls, lemon yellow, raspberry pink and blueberry violet, standing in paper cases, their wooden sticks rising into the dark',
@@ -132,8 +134,8 @@ export const en: Dictionary = {
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
     sampleMark: { price: 'sample price', total: 'includes sample prices' },
     priceNote: {
-      vat: 'Prices include VAT. Delivery is extra, priced when you order.',
-      noVat: 'Final prices. Delivery is extra, priced when you order.',
+      vat: `Prices include VAT. ${delivery}`,
+      noVat: `Final prices. ${delivery}`,
     },
     popShapes: {
       cakepop: { label: 'Cake pop', one: 'cake pop', many: 'cake pops' },

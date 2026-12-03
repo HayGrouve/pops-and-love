@@ -2,8 +2,8 @@ import { ESLint } from 'eslint';
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
 import { boxOrder, boxPriceParts, boxSummary, emptyBox, fillRest, sizesSold } from './frozen';
-import { known } from '../../lib/fact';
-import { checkFacts, factProblems, factWarnings, questions, siteWords } from '../../lib/facts-check';
+import { known, unknown } from '../../lib/fact';
+import { checkFacts, factProblems, factWarnings, questions } from '../../lib/facts-check';
 import { readBack, readBackText } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
 import { allergensComplete } from '../../lib/facts-use';
@@ -21,7 +21,7 @@ const answersIn = (texts: Record<AnswerFile, string>) => Object.assign({}, ...fi
 /** The photos that are really there decide one answer */
 const withPhotos = (all: AllFacts): AllFacts => ({ ...all, photos: known(photos.length > 0 ? 'received' : 'none') });
 const ordinary = withPhotos(answersIn(filled));
-const notDone = (all: AllFacts, words = siteWords()) => checkFacts(all, { words }).filter((state) => !state.done || state.warnings.length > 0);
+const notDone = (all: AllFacts) => checkFacts(all).filter((state) => !state.done || state.warnings.length > 0);
 const euros = (text: string) => text.replace(/ /g, ' ');
 
 test.describe('the guide’s examples', () => {
@@ -40,7 +40,7 @@ test.describe('the guide’s examples', () => {
       expect(typeErrors(example.file, text)).toEqual([]);
       // in an otherwise ordinary set of answers it is a good answer to its question
       const all = { ...answersIn({ ...filled, [example.file]: fill(filled[example.file], example, flavourIds) }) };
-      const own = factProblems(all, { words: [] }).filter(({ question, text }) => question === example.question && !text.includes('pnpm photos'));
+      const own = factProblems(all).filter(({ question, text }) => question === example.question && !text.includes('pnpm photos'));
       expect(own).toEqual([]);
       expect(factWarnings(all)).toEqual([]);
     });
@@ -102,13 +102,8 @@ test.describe('an ordinary set of answers', () => {
 });
 
 test.describe('an awkward set of answers', () => {
-  // the one thing left to do by hand: the site says the price of delivery is agreed, and these have prices
-  const words = siteWords().filter(({ text }) => !/priced when you order|Доставката се доплаща/.test(text));
-
-  test('28 of 28 and nothing wrong, once the sentence about delivery is rewritten', () => {
-    expect(notDone(awkward, words)).toEqual([]);
-    const still = { at: 'en here', text: 'Delivery is extra, priced when you order.' };
-    expect(notDone(awkward, [...words, still]).map(({ number }) => number)).toEqual([14]);
+  test('28 of 28 and nothing wrong, with no word on the site to change', () => {
+    expect(notDone(awkward)).toEqual([]);
   });
 
   test('sums: 18 Raspberry cake pops, the box, the discount; nothing for a box of 16', () => {
@@ -149,5 +144,34 @@ test.describe('an awkward set of answers', () => {
       'Example order: a box of 18 cake pops (Raspberry) €47.98 + delivery (the centre) €5.00 = €52.98.',
     ])
       expect(en).toContain(line);
+  });
+
+  test('the read-back: a sum for each discount, numbers as Bulgarians write them, every flavour’s allergens', () => {
+    const bg = readBackText(
+      {
+        ...awkward,
+        charges: known({ box: 100, discounts: [{ from: 13, percent: 2.5 }, { from: 18, cents: 600 }] }),
+        payment: known({ methods: ['cash'], deposit: { percent: 12.5 }, how: t('При вземане.', 'On collection.') }),
+        contacts: known({ phone: '+359878123456', email: 'a@b.bg', instagram: 'a', tiktok: 'a' }),
+        ingredients: { ...each(unknown), lemon: ordinary.ingredients.lemon },
+        allergens: {
+          ...each(unknown),
+          lemon: known({ contains: ['milk'], traces: [], extraIn: { disc: { contains: [], traces: [] }, cakesicle: { contains: ['soybeans'], traces: [] } } }),
+          vanilla: known({ contains: [], traces: [], extraIn: { disc: { contains: [], traces: [] } } }),
+        },
+      },
+      'bg',
+    );
+    for (const line of [
+      'Отстъпка 2,5% от 13 броя нагоре, само от цената на попсовете.',
+      'Пример: кутия с 14 кейк попс Малина = 40,60 € + 1,00 € за кутията − 1,02 € отстъпка = 40,58 €.',
+      'Пример: кутия с 18 кейк попс Малина = 52,20 € + 1,00 € за кутията − 6,00 € отстъпка = 47,20 €.',
+      'Капаро 12,5%: за кутия от 40,58 € това са 5,07 €.',
+      'Телефон: +359 878 123 456',
+      'Малина\n  Съставки: още чакаме\n  Алергени: още чакаме\nБоровинка',
+      '  Алергени: няма. Следи: няма.\n  Еднакво за всички форми.',
+      '  Алергени: мляко. Следи: няма.\n  Отгоре на това, ескимо: соя.\n',
+    ])
+      expect(bg).toContain(line);
   });
 });

@@ -7,7 +7,7 @@ import { htmlLang } from '../lib/i18n';
 import { isSold, popPrice } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, CONTENT_UPDATED, ORDER_CHANNELS } from '../lib/site';
-import { live, openBox, section, toDone } from './box-helpers';
+import { copyingButton, live, onViber, openBox, section, toDone } from './box-helpers';
 
 /*
  * The page around Create your box: "Order a box",
@@ -252,14 +252,15 @@ for (const locale of locales) {
       await openBox(page, locale);
       await toDone(page, locale);
       // Send copies the summary and opens viber:, which Chromium answers with a failed request and no app; the page stays
-      const viber = page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
-      await section(page).getByRole('button', { name: t.box.finish.send }).click();
+      const viber = onViber && page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
+      await copyingButton(page, locale).click();
       await viber;
-      await expect(section(page).locator('.box__said')).toHaveText(t.box.finish.copiedSend);
+      await expect(section(page).locator('.box__said')).toHaveText(onViber ? t.box.finish.copiedSend : t.box.finish.copied);
       await page.clock.runFor(2500);
-      await expect(section(page).locator('.box__said')).toHaveText(didntOpenNote(t, locale)!);
+      const last = didntOpenNote(t, locale) ?? t.box.finish.copied;
+      await expect(section(page).locator('.box__said')).toHaveText(last);
       await page.clock.runFor(500);
-      await expect(live(page)).toHaveText(didntOpenNote(t, locale)!);
+      await expect(live(page)).toHaveText(last);
       await page.goto(`/${locale}/privacy`);
       await expect(page.locator('main h1')).toBeVisible();
       expect(problems).toEqual([]);

@@ -208,8 +208,8 @@ export function fillLastLabel(box: Box, shape: PopShape, t: BoxWords): string {
 export function priceFlash(before: Box, after: Box, t: BoxWords, locale: Locale, r: Rules = rules): { text: string; up: boolean } | null {
   const change = priceNow(after, r) - priceNow(before, r);
   const [had, has] = [before, after].map((box) => boxPriceParts(box, r)?.discount ?? 0);
-  if (has > 0) return { text: `${t.box.order.discount} ${formatPriceChange(-has, locale)}`, up: true };
-  if (had > 0 || change === 0) return null;
+  if (has > 0 && had === 0) return { text: `${t.box.order.discount} ${formatPriceChange(-has, locale)}`, up: true };
+  if ((had > 0 && has === 0) || change === 0) return null;
   return { text: formatPriceChange(change, locale), up: change > 0 };
 }
 

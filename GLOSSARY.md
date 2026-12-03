@@ -63,7 +63,7 @@ What an empty box shows: what it costs filled with cake pops, the shape Fill and
 _Avoid_: from-price, starting price, base price
 
 **Price note**:
-The one line saying that prices include VAT and that delivery is extra.
+The one line saying that prices include VAT and when you hear what delivery costs.
 _Avoid_: disclaimer, small print
 
 **Not sold**:

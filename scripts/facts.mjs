@@ -33,7 +33,8 @@ const understood =
   (command === '--yes' && args.length === 3);
 if (!understood) stop(`Not understood: ${args.join(' ')}\n\n${USAGE}`);
 
-const { allFacts, checkFacts, LAST_BLOCKER } = await import('../lib/facts-check.ts');
+const { checkFacts, LAST_BLOCKER } = await import('../lib/facts-check.ts');
+const { allFacts } = await import('../lib/facts-load.ts');
 const { readBackText, yesProblem, yesTo } = await import('../lib/facts-readback.ts');
 
 // a launch, and the owners' yes, are only ever about the owners' own answers
@@ -42,11 +43,14 @@ const sample = !real && !!process.env.FACTS;
 const all = allFacts(real ? {} : process.env);
 const states = checkFacts(all, { sample });
 const broken = states.filter((state) => state.problems.length > 0).map((state) => state.number);
+const untrue = states.filter((state) => state.words.length > 0).map((state) => state.number);
 
 if (command === '--readback') {
   if (broken.length) stop(`Nothing to send yet. Questions with a problem: ${broken.join(', ')} (pnpm facts says what).`);
   if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
   console.log(readBackText(all, args[1] === '--en' ? 'en' : 'bg'));
+  // apart from the message, so it isn't sent along
+  if (untrue.length) console.error(`\nFor us, before launch: words to change (pnpm facts says where). Questions: ${untrue.join(', ')}`);
 } else if (command === '--yes') {
   try {
     const yes = yesTo(args[1], args[2], all);
@@ -57,11 +61,12 @@ if (command === '--readback') {
   }
 } else {
   if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
-  for (const { number, title, blocker, missing, problems, warnings, done } of states) {
-    const mark = done ? 'done   ' : problems.length > 0 ? 'PROBLEM' : 'missing';
+  for (const { number, title, blocker, missing, problems, words, warnings, done } of states) {
+    const mark = done ? 'done   ' : problems.length > 0 ? 'PROBLEM' : missing.length > 0 ? 'missing' : 'words  ';
     console.log(`${String(number).padStart(2)}  ${mark}  ${blocker ? 'blocker' : '       '}  ${title}`);
     if (missing.length > 0) console.log(`      to fill: ${missing.join(', ')}`);
     for (const problem of problems) console.log(`      problem: ${problem}`);
+    for (const word of words) console.log(`      words: ${word}`);
     for (const warning of warnings) console.log(`      be sure: ${warning}`);
   }
   const open = states.filter((state) => state.blocker && !state.done).map((state) => state.number);
@@ -70,7 +75,8 @@ if (command === '--readback') {
   console.log(`\n${states.filter((state) => state.done).length} of ${states.length} done.`);
   console.log(open.length ? `Launch blockers open (of 1–${LAST_BLOCKER}): ${open.join(', ')}` : 'No launch blocker is open.');
   if (broken.length) console.log(`Questions with a problem: ${broken.join(', ')}`);
+  if (untrue.length) console.log(`Questions whose answer makes words on the site untrue: ${untrue.join(', ')}`);
   if (unsure.length) console.log(`Questions to be sure of before launch: ${unsure.join(', ')}`);
   if (yes) console.log(`Before launch: ${yes}.`);
-  if (command === '--launch' && (open.length > 0 || broken.length > 0 || unsure.length > 0 || yes)) process.exitCode = 1;
+  if (command === '--launch' && (open.length > 0 || broken.length > 0 || untrue.length > 0 || unsure.length > 0 || yes)) process.exitCode = 1;
 }

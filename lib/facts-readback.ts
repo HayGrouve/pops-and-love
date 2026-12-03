@@ -1,5 +1,5 @@
 import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
-import { emptyBox, fillRest, sizesSold, boxPriceParts } from './box';
+import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './box';
 import { shapeWord } from './box-text';
 import { answer, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
@@ -91,6 +91,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
   const in_ = (text: Text) => text[locale];
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const money = (cents: number) => formatPrice(cents, locale).replace(' ', ' ');
+  const number = (value: number) => value.toLocaleString(htmlLang[locale]);
   const list = (items: readonly string[]) => items.join(', ');
   const flavour = (id: FlavourId) => t.flavours.items[id].name.replace(/ /g, ' ');
   const shape = (id: (typeof popShapes)[number]) => t.box.popShapes[id].label;
@@ -100,15 +101,18 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     return value === undefined ? [] : lines(value).filter((line): line is string => !!line);
   };
 
-  // the box every sum is worked out on: full of one flavour's cake pops, with the first discount if there is one
-  const from = Math.min(...rules.charges.discounts.map((discount) => discount.from));
+  // the boxes the sums are worked out on, each full of one flavour's cake pops: the smallest that gets each discount, or just one
   const sizes = sizesSold(rules);
-  const size = sizes.find((other) => other >= from) ?? (sizes.includes(12) ? 12 : sizes[0]);
-  const [example] = flavoursSold('cakepop', rules);
-  const box = fillRest(emptyBox(size), example, 'cakepop', rules);
-  const sum = boxPriceParts(box, rules);
-  const price = popPrice(example, 'cakepop', rules);
-  const boxName = `${say('кутия с', 'a box of')} ${size} ${shapeWord('cakepop', size, t)} ${say(flavour(example), `(${flavour(example)})`)}`;
+  const [first] = flavoursSold('cakepop', rules);
+  const exampleOf = (size: BoxSize) => ({
+    sum: boxPriceParts(fillRest(emptyBox(size), first, 'cakepop', rules), rules),
+    boxName: `${say('кутия с', 'a box of')} ${size} ${shapeWord('cakepop', size, t)} ${say(flavour(first), `(${flavour(first)})`)}`,
+  });
+  const discounted = rules.charges.discounts.map(({ from }) => sizes.find((size) => size >= from)).filter((size) => size !== undefined);
+  const worked = [...new Set(discounted)].sort((a, b) => a - b);
+  const examples = (worked.length > 0 ? worked : [sizes.includes(12) ? 12 : sizes[0]]).map(exampleOf);
+  const [{ sum, boxName }] = examples;
+  const price = popPrice(first, 'cakepop', rules);
   const unsure = price.placeholder || price.asked ? say(` (при ${money(price.cents)} за брой, което още не сте потвърдили)`, ` (at ${money(price.cents)} each, which you haven’t confirmed yet)`) : '';
 
   const prices = (shapes: readonly (typeof popShapes)[number][]) =>
@@ -118,19 +122,25 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     });
 
   const names = (set: readonly Trace[] | undefined) => (!set ? '?' : set.length === 0 ? say('няма', 'none') : list(set.map((name) => in_(ALLERGENS[name]))));
-  const allergensIn = (set: AllergenSet) => `${names(set.contains)}. ${say('Може да има следи от', 'May contain traces of')}: ${names(set.traces)}.`;
+  const allergensIn = (set: AllergenSet) => `${names(set.contains)}. ${tracesIn(set)}`;
+  const tracesIn = (set: AllergenSet) => `${set.traces?.length === 0 ? say('Следи', 'Traces') : say('Може да има следи от', 'May contain traces of')}: ${names(set.traces)}.`;
+  /** What a shape has on top: only what there is */
+  const extraIn = (set: AllergenSet) => [set.contains?.length === 0 ? [] : [`${names(set.contains)}.`], set.traces?.length === 0 ? [] : [tracesIn(set)]].flat().join(' ');
+  const extras = (set: FlavourAllergens) =>
+    popShapes.flatMap((id) => {
+      const text = set.extraIn?.[id] && extraIn(set.extraIn[id]);
+      return text ? [`  ${say('Отгоре на това', 'On top of that')}, ${shape(id).toLowerCase()}: ${text}`] : [];
+    });
   const allergenLines = (set: FlavourAllergens) => [
     `  ${say('Алергени', 'Allergens')}: ${allergensIn(set)}`,
-    ...popShapes.flatMap((id) => {
-      const extra = set.extraIn?.[id];
-      return extra ? [`  ${say('Отгоре на това', 'On top of that')}, ${shape(id).toLowerCase()}: ${allergensIn(extra)}`] : [];
-    }),
-    ...(set.extraIn && Object.keys(set.extraIn).length === 0 ? [`  ${say('Еднакво за всички форми.', 'The same in every shape.')}`] : []),
+    ...extras(set),
+    ...(set.extraIn && extras(set).length === 0 ? [`  ${say('Еднакво за всички форми.', 'The same in every shape.')}`] : []),
     ...(Object.entries(set.why ?? {}) as [Trace, string][]).map(([name, why]) => `  ${say('Без', 'No')} ${in_(ALLERGENS[name])}, ${say('защото', 'because')}: ${why}`),
   ];
-  const label = flavourIds.flatMap((id) => {
+  // every flavour once one is answered, so one that is missing is noticed
+  const anyLabel = flavourIds.some((id) => answer(all.ingredients[id]) || answer(all.allergens[id]));
+  const label = (anyLabel ? flavourIds : []).flatMap((id) => {
     const [ingredients, set] = [answer(all.ingredients[id]), answer(all.allergens[id])];
-    if (!ingredients && !set) return [];
     const waiting = say('още чакаме', 'still waiting');
     return [
       `${flavour(id)}`,
@@ -155,8 +165,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     '4': given(all.shapeSizes, (measured) =>
       popShapes.map((id) => {
         const { widthCm, heightCm } = measured[id];
-        const cm = (value: number) => value.toLocaleString(htmlLang[locale]);
-        return `${shape(id)}: ${cm(widthCm)}${heightCm === undefined ? '' : ` × ${cm(heightCm)}`} ${say('см, без клечката', 'cm, without the stick')}.`;
+        return `${shape(id)}: ${number(widthCm)}${heightCm === undefined ? '' : ` × ${number(heightCm)}`} ${say('см, без клечката', 'cm, without the stick')}.`;
       }),
     ),
     '5': [
@@ -173,14 +182,17 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
           : `${say('Кутията се плаща отделно', 'The box is paid for separately')}: ${list(sizes.map((n) => `${say(`за ${n} броя`, `for ${n}`)} ${own[n] === undefined ? '?' : money(own[n])}`))}.`,
       discounts.length === 0 && say('Няма отстъпки.', 'No discounts.'),
       ...discounts.map((discount) => {
-        const off = 'percent' in discount ? `${discount.percent}%` : money(discount.cents);
+        const off = 'percent' in discount ? `${number(discount.percent)}%` : money(discount.cents);
         return say(`Отстъпка ${off} от ${discount.from} броя нагоре, само от цената на попсовете.`, `${off} off from ${discount.from} pops up, off the pops only.`);
       }),
       discounts.length > 1 && say('Важи само най-голямата отстъпка, не се събират.', 'Only the biggest discount counts; they don’t add up.'),
-      sum &&
-        `${say('Пример', 'Example')}: ${boxName} = ${money(sum.pops)}${sum.box > 0 ? ` + ${money(sum.box)} ${say('за кутията', 'for the box')}` : ''}${
-          sum.discount > 0 ? ` − ${money(sum.discount)} ${say('отстъпка', 'discount')}` : ''
-        }${sum.box > 0 || sum.discount > 0 ? ` = ${money(sum.total)}` : ''}${unsure}.`,
+      ...examples.map(
+        ({ sum, boxName }) =>
+          sum &&
+          `${say('Пример', 'Example')}: ${boxName} = ${money(sum.pops)}${sum.box > 0 ? ` + ${money(sum.box)} ${say('за кутията', 'for the box')}` : ''}${
+            sum.discount > 0 ? ` − ${money(sum.discount)} ${say('отстъпка', 'discount')}` : ''
+          }${sum.box > 0 || sum.discount > 0 ? ` = ${money(sum.total)}` : ''}${unsure}.`,
+      ),
     ]),
     '7': given(all.vat, (vat) => [
       vat === 'included'
@@ -247,7 +259,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
         ? say('Без капаро.', 'No deposit.')
         : 'cents' in deposit
           ? say(`Капаро ${money(deposit.cents)}.`, `A deposit of ${money(deposit.cents)}.`)
-          : say(`Капаро ${deposit.percent}%`, `A deposit of ${deposit.percent}%`) +
+          : say(`Капаро ${number(deposit.percent)}%`, `A deposit of ${number(deposit.percent)}%`) +
             (sum ? say(`: за кутия от ${money(sum.total)} това са ${money(Math.round((sum.total * deposit.percent) / 100))}.`, `: for a box of ${money(sum.total)} that is ${money(Math.round((sum.total * deposit.percent) / 100))}.`) : '.'),
       in_(how),
     ]),
@@ -263,7 +275,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     ]),
     '18': [
       ...given(all.contacts, ({ phone, email, instagram, tiktok }) => [
-        `${say('Телефон', 'Phone')}: ${phone}`,
+        `${say('Телефон', 'Phone')}: ${phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}`,
         `${say('Имейл', 'Email')}: ${email}`,
         `Instagram: @${instagram}, TikTok: @${tiktok}`,
       ]),
@@ -352,11 +364,14 @@ export interface Yes {
   version: string;
 }
 
+const todayInBulgaria = () => new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: 'Europe/Sofia' }).format(new Date());
+
 /** The yes to keep: only one to these very answers */
-export function yesTo(version: string, date: string, all: AllFacts): Yes {
+export function yesTo(version: string, date: string, all: AllFacts, today = todayInBulgaria()): Yes {
   const now = versionOf(all);
   if (version !== now) throw new Error(`The answers are version ${now} now, not ${version}: send the owners a new read-back.`);
   if (!isDate(date)) throw new Error(`Not a date (2027-01-31): ${date}`);
+  if (date > today) throw new Error(`${date} is in the future. The date is the day they said yes.`);
   return { date, version };
 }
 

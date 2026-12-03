@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { getDictionary } from '../../dictionaries';
 import { answer, inForce, known, unconfirmed, unknown, type Fact } from '../../lib/fact';
 import { facts } from '../../lib/facts';
-import { allFacts, checkFacts, factProblems, factWarnings, isEik, LAST_BLOCKER, questions, siteWords } from '../../lib/facts-check';
-import { loadFacts } from '../../lib/facts-load';
+import { checkFacts, factProblems, factWarnings, isEik, LAST_BLOCKER, questions, siteWords, wordsToChange } from '../../lib/facts-check';
+import { allFacts, loadFacts } from '../../lib/facts-load';
 import { versionOf, yesProblem, yesTo } from '../../lib/facts-readback';
 import { forgotten } from '../../lib/facts-words';
 import { allergenGroups, allergens, type AllFacts, type Company } from '../../lib/facts-types';
@@ -14,32 +14,22 @@ import { allergensComplete, allergensOf, factsInUse } from '../../lib/facts-use'
 import { photos } from '../../lib/photos';
 import { popShapes } from '../../lib/pop-shape';
 import { boxLimitsText, leadDaysText, mixText, owner, rules, rulesFrom, siteFacts } from '../../lib/rules';
-import { sampleFacts } from '../fixtures/sample-facts';
+import { sampleFacts, sampleSiteFacts } from '../fixtures/sample-facts';
 import { frozen } from './frozen';
 
 const root = join(__dirname, '../..');
-/** Every question answered: the sample facts, and the frozen rules as if the owners had confirmed them */
-const sample: AllFacts = {
-  ...loadFacts({ FACTS: 'sample' }),
-  prices: Object.fromEntries(
-    Object.entries(frozen.prices).map(([id, shapes]) => [
-      id,
-      Object.fromEntries(Object.entries(shapes).map(([shape, price]) => [shape, owner(price.cents)])),
-    ]),
-  ) as unknown as AllFacts['prices'],
-  pairs: known(frozen.pairs),
-  boxes: known(frozen.boxes),
-  charges: known(frozen.charges),
-  vat: known('included'),
-  leadDays: known(5),
-  contacts: known({ phone: '+359888000000', email: 'a@b.bg', instagram: 'a_b', tiktok: 'a.b' }),
-  channels: known(['viber']),
-};
-/** What is wrong with the sample answers after a change, at one question; with the site's own words when `words` is true */
-const wrong = (question: number, change: Partial<AllFacts>, words = false) =>
-  factProblems({ ...sample, ...change }, { sample: true, ...(words && { words: siteWords() }) })
+/** Every question answered, whatever the owners have said */
+const sample: AllFacts = { ...sampleFacts, ...sampleSiteFacts };
+/** What is wrong with the sample answers after a change, at one question */
+const wrong = (question: number, change: Partial<AllFacts>) =>
+  factProblems({ ...sample, ...change }, { sample: true })
     .filter((problem) => problem.question === question)
     .map((problem) => problem.text);
+/** The words a change makes untrue, at one question: the site's own, unless given others */
+const untrue = (question: number, change: Partial<AllFacts>, words = siteWords()) =>
+  wordsToChange({ ...sample, ...change }, words)
+    .filter((found) => found.question === question)
+    .map((found) => found.text);
 const valueOf = <T>(fact: Fact<T>): T => answer(fact)!;
 const t = { bg: 'Текст', en: 'Text' };
 
@@ -172,10 +162,11 @@ test.describe('the sample facts', () => {
     expect(checkFacts(sample, { sample: true }).filter((state) => !state.done)).toEqual([]);
   });
 
-  test('are obviously made up, and repeat nothing the site already shows', () => {
-    for (const [field, fact] of Object.entries(facts)) if ('shown' in fact) expect(sampleFacts).not.toHaveProperty(field);
+  test('are obviously made up, and none of the owners’ answers are among them', () => {
+    expect(allFacts({ FACTS: 'sample' })).toEqual(sample);
+    expect(allFacts({})).toEqual({ ...facts, ...siteFacts });
     expect(valueOf(sample.pickup)).toMatchObject({ address: { en: 'Sample: Sample Street 1' } });
-    expect(valueOf(sample.otherBakes)).toBe(valueOf(facts.otherBakes) ?? (facts.otherBakes as { shown: unknown }).shown);
+    expect(Object.values(inForce(sample.contacts)).filter((own) => Object.values(inForce(siteFacts.contacts)).includes(own))).toEqual([]);
   });
 });
 
@@ -346,37 +337,36 @@ test.describe('answers that can’t be right are found', () => {
     for (const [claim, where] of Object.entries(said)) {
       const change = { claims: { ...sample.claims, [claim]: known(false) } };
       if (answer(facts.claims[claim as keyof typeof said]) !== false) {
-        const [text, ...more] = wrong(10, change, true);
+        const [text, ...more] = untrue(10, change);
         expect(more).toEqual([]);
         expect(text).toMatch(where);
         expect(text).toMatch(/\bbg /);
         expect(text).toMatch(/\ben /);
       }
       // words gone: the answer stays false, and the question is done
-      expect(wrong(10, change)).toEqual([]);
+      expect(untrue(10, change, [])).toEqual([]);
     }
     const coating = [{ at: 'bg x', text: 'глазура с вкус на шоколад' }, { at: 'en x', text: 'a chocolate-flavoured coating' }];
-    const change = { ...sample, claims: { ...sample.claims, realChocolate: known(false) } };
-    expect(factProblems(change, { sample: true, words: coating })).toEqual([]);
+    expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, coating)).toEqual([]);
   });
-  test('no pickup, no delivery, no macarons, no cakes, delivery that is free: while the site says otherwise', () => {
+  test('no pickup, no delivery, no macarons, no cakes: while the site says otherwise', () => {
     const said = (change: Partial<AllFacts>, question: number, words: [string, string]) => {
-      for (const [i, text] of words.entries()) {
-        const list = factProblems({ ...sample, ...change }, { sample: true, words: [{ at: i ? 'bg here' : 'en here', text }] });
-        expect(list.filter((problem) => problem.question === question), text).toHaveLength(1);
-      }
+      for (const [i, text] of words.entries()) expect(untrue(question, change, [{ at: i ? 'bg here' : 'en here', text }]), text).toHaveLength(1);
     };
     said({ pickup: known('none') }, 13, ['Collect or delivery: ', 'Вземи на място']);
-    said({ delivery: known('none') }, 14, ['Collect or have it delivered', 'Доставката се доплаща.']);
+    said({ delivery: known('none') }, 14, ['Collect or have it delivered', 'Вземане или доставка: ']);
     said({ otherBakes: known({ macarons: false, celebrationCakes: true }) }, 25, ['Ask about macarons', 'френски макарони']);
     said({ otherBakes: known({ macarons: true, celebrationCakes: false }) }, 25, ['An event, a cake, or a question?', 'празнични торти']);
-    const free = known({ how: t, zones: [{ id: 'a', name: t, cents: 'free' as const }] });
-    said({ delivery: free }, 14, ['Delivery is extra.', 'Доставката се доплаща.']);
+    // the site's own words are true for any delivery but none
+    for (const cents of ['free', 'agreed', 500] as const) expect(untrue(14, { delivery: known({ how: t, zones: [{ id: 'a', name: t, cents }] }) })).toEqual([]);
+    expect(untrue(14, { delivery: known('none') })[0]).toMatch(/how\.steps\.2.*box\.priceNote/);
+    // they stop a launch, not a read-back
+    expect(checkFacts({ ...sample, delivery: known('none') }, { sample: true, words: siteWords() })[13]).toMatchObject({ done: false, problems: [], missing: [] });
     // what isn't about it stays
     const other = ['It collects as little as it can', 'Cake pops in 6 flavours', 'our hosting provider', 'хостинг доставчика ни'].map((text) => ({ at: 'en', text }));
     const none = { pickup: known('none' as const), otherBakes: known({ macarons: false, celebrationCakes: false }) };
-    expect(factProblems({ ...sample, ...none }, { sample: true, words: other })).toEqual([]);
-    expect(factProblems({ ...sample, delivery: known('none') }, { sample: true, words: other })).toEqual([]);
+    expect(wordsToChange({ ...sample, ...none }, other)).toEqual([]);
+    expect(wordsToChange({ ...sample, delivery: known('none') }, other)).toEqual([]);
     // the site's words are read with plain spaces, so a no-break space never hides one
     expect(siteWords().some(({ text }) => /[\u00a0\u2060]/.test(text))).toBe(false);
     expect(siteWords().length).toBeGreaterThan(300);
@@ -502,7 +492,7 @@ test.describe('pnpm facts', () => {
   test('lists every question and ends well; with --launch it fails while a blocker is open', () => {
     const list = run();
     expect(list.code, list.err).toBe(0);
-    questions.forEach(({ title }, i) => expect(list.out).toMatch(new RegExp(`^ ?${i + 1}  (done   |missing|PROBLEM)  .*${title}$`, 'm')));
+    questions.forEach(({ title }, i) => expect(list.out).toMatch(new RegExp(`^ ?${i + 1}  (done   |missing|PROBLEM|words  )  .*${title}$`, 'm')));
     if (open > 0 || !said) expect(run(['--launch']).code).toBe(1);
   });
 
@@ -517,7 +507,7 @@ test.describe('pnpm facts', () => {
 
 test.describe('the owners’ yes', () => {
   test('is to these very answers: any later change needs a new one', () => {
-    const yes = yesTo(versionOf(sample), '2027-01-31', sample);
+    const yes = yesTo(versionOf(sample), '2027-01-31', sample, '2027-01-31');
     expect(yes).toEqual({ date: '2027-01-31', version: versionOf(sample) });
     expect(yesProblem(yes, sample)).toBeUndefined();
     expect(yesProblem(undefined, sample)).toContain('haven’t said yes');
@@ -533,7 +523,8 @@ test.describe('the owners’ yes', () => {
   });
 
   test('is written down only with the read-back’s version and a date', () => {
-    expect(() => yesTo('00000000', '2027-01-31', sample)).toThrow('send the owners a new read-back');
+    expect(() => yesTo('00000000', '2027-01-31', sample, '2027-01-31')).toThrow('send the owners a new read-back');
+    expect(() => yesTo(versionOf(sample), '2027-02-01', sample, '2027-01-31')).toThrow('in the future');
     for (const date of ['31.01.2027', '2027-02-30', 'today', '2027-13-01']) expect(() => yesTo(versionOf(sample), date, sample), date).toThrow('Not a date');
   });
 

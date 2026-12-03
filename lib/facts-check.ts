@@ -1,14 +1,14 @@
 import { flavourIds, getDictionary } from '@/dictionaries';
 import { drawnSizes, sizesSold } from '@/lib/box';
 import { answer, inForce, type Fact } from './fact';
-import { loadFacts } from './facts-load';
+import { allFacts } from './facts-load';
 import { allergens, traces, weekdays, type AllFacts, type Facts, type Text } from './facts-types';
 import { locales } from './i18n';
 import { forgotten } from './facts-words';
 import { photos } from './photos';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, isSold, popPrice } from './prices';
-import { rulesFrom, siteFacts } from './rules';
+import { rulesFrom } from './rules';
 import { shapeMetrics } from './shape-art';
 
 /** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts) */
@@ -52,11 +52,18 @@ export interface QuestionState {
   blocker: boolean;
   /** Fields still unknown, e.g. "allergens.lemon", with "(confirm)" after one whose value the site already shows */
   missing: string[];
-  /** Answers that can't be right, or that the site doesn't follow yet */
+  /** Answers that can't be right */
   problems: string[];
+  /** Words on the site that this answer makes untrue */
+  words: string[];
   /** To be sure of before launch */
   warnings: string[];
   done: boolean;
+}
+
+export interface Finding {
+  question: number;
+  text: string;
 }
 
 export interface CheckOptions {
@@ -66,20 +73,19 @@ export interface CheckOptions {
   words?: readonly SiteWord[];
 }
 
-/** The owners' answers and what the site works with, in one record */
-export const allFacts = (env?: Parameters<typeof loadFacts>[0]): AllFacts => ({ ...loadFacts(env), ...siteFacts });
-
 /** Where every question stands */
 export function checkFacts(all: AllFacts = allFacts(), options: CheckOptions = {}): QuestionState[] {
   const problems = factProblems(all, options);
+  const words = wordsToChange(all, options.words ?? (options.sample ? [] : siteWords()));
   const warnings = factWarnings(all);
   return questions.map(({ title, fields }, i) => {
     const number = i + 1;
     const missing = fields.flatMap((field) => (field === 'prices' ? unaskedPrices(all, number) : unknowns(all[field], field)));
-    const of = (list: { question: number; text: string }[]) => list.filter(({ question }) => question === number).map(({ text }) => text);
+    const of = (list: readonly Finding[]) => list.filter(({ question }) => question === number).map(({ text }) => text);
     const own = of(problems);
-    const done = missing.length === 0 && own.length === 0;
-    return { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, warnings: of(warnings), done };
+    const untrue = of(words);
+    const done = missing.length === 0 && own.length === 0 && untrue.length === 0;
+    return { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, words: untrue, warnings: of(warnings), done };
   });
 }
 
@@ -185,15 +191,25 @@ function strings(value: unknown): string[] {
   return typeof value === 'object' && value !== null ? Object.values(value).flatMap(strings) : [];
 }
 
-export function factProblems(all: AllFacts, { sample = false, words }: CheckOptions = {}): { question: number; text: string }[] {
-  const found: { question: number; text: string }[] = [];
-  const say = (question: number, text: string) => found.push({ question, text });
-  const site = words ?? (sample ? [] : siteWords());
-  /** The site may not say this any more */
-  const gone = (question: number, why: string, pattern: RegExp) => {
-    const left = site.filter(({ text }) => pattern.test(text)).map(({ at }) => at);
-    if (left.length > 0) say(question, `${why}, but the site still says otherwise. Change: ${left.join(', ')}`);
+/** Words the site may not say any more. Not a wrong answer, so the owners can be sent their read-back first. */
+export function wordsToChange(all: Pick<AllFacts, 'claims' | 'pickup' | 'delivery' | 'otherBakes'>, words: readonly SiteWord[] = siteWords()): Finding[] {
+  const gone = (question: number, why: string, pattern: RegExp): Finding[] => {
+    const left = words.filter(({ text }) => pattern.test(text)).map(({ at }) => at);
+    return left.length === 0 ? [] : [{ question, text: `${why}, but the site still says otherwise. Change: ${left.join(', ')}` }];
   };
+  const other = answer(all.otherBakes);
+  return [
+    ...(Object.keys(CLAIMS) as (keyof typeof CLAIMS)[]).flatMap((claim) => (answer(all.claims[claim]) === false ? gone(10, `${claim} is not true`, CLAIMS[claim]) : [])),
+    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP) : []),
+    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY) : []),
+    ...(other?.macarons === false ? gone(25, 'no macarons', MACARONS) : []),
+    ...(other?.celebrationCakes === false ? gone(25, 'no celebration cakes', CAKES) : []),
+  ];
+}
+
+export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOptions, 'sample'> = {}): Finding[] {
+  const found: Finding[] = [];
+  const say = (question: number, text: string) => found.push({ question, text });
 
   questions.forEach(({ fields }, i) => {
     for (const field of fields) {
@@ -292,10 +308,6 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
     if (set.contains?.length === 0) say(9, `${flavour}: no allergens at all in a sponge dipped in chocolate? Ask again`);
   }
 
-  // 10
-  for (const [claim, pattern] of Object.entries(CLAIMS) as [keyof Facts['claims'], RegExp][])
-    if (answer(all.claims[claim]) === false) gone(10, `${claim} is not true`, pattern);
-
   // 11, 12
   const days = answer(all.shelfLifeDays);
   if (days !== undefined && !wholeWithin(days, 1, 60)) say(11, `the shelf life must be whole days, 1 to 60: ${days}`);
@@ -307,8 +319,7 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
 
   // 13
   const pickup = answer(all.pickup);
-  if (pickup === 'none') gone(13, 'there is no pickup', PICKUP);
-  else if (pickup) {
+  if (pickup && pickup !== 'none') {
     const hours = typeof pickup.hours === 'object' ? Object.entries(pickup.hours) : [];
     if (pickup.hours !== 'by appointment' && hours.every(([, day]) => day.length === 0)) say(13, "pickup has no hours: write them, or 'by appointment'");
     for (const [day, stretches] of hours) {
@@ -322,8 +333,7 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
 
   // 14
   const delivery = answer(all.delivery);
-  if (delivery === 'none') gone(14, 'there is no delivery', DELIVERY);
-  else if (delivery) {
+  if (delivery && delivery !== 'none') {
     const { zones } = delivery;
     if (zones.length === 0) say(14, 'delivery has no zones');
     if (new Set(zones.map((zone) => zone.id)).size < zones.length) say(14, 'two delivery zones share an id');
@@ -335,9 +345,6 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
       else if (freeFromCents !== undefined && freeFromCents < 1000)
         say(14, `${id}: free from ${euro(freeFromCents)}, really? Every box costs more. Write cents (€40 is 4000), or cents: 'free' if it always is`);
     }
-    if (zones.some((zone) => zone.cents === 'free' || zone.freeFromCents !== undefined))
-      gone(14, 'delivery is sometimes free', /delivery is extra|доставката се доплаща/i);
-    if (zones.some((zone) => zone.cents !== 'agreed')) gone(14, 'delivery has a set price', /priced when you order/i);
   }
   if (pickup === 'none' && delivery === 'none') say(14, 'neither pickup nor delivery: nobody can get an order');
 
@@ -384,11 +391,6 @@ export function factProblems(all: AllFacts, { sample = false, words }: CheckOpti
   if (answer(all.photos) === 'none' && photos.length > 0) say(23, 'there are photos on the list (lib/photo-manifest.json)');
   if (answer(all.photoRights)?.mayPublish === false && (answer(all.photos) === 'received' || photos.length > 0))
     say(24, 'we have photos that we may not publish: take them off the site (pnpm photos --remove NAME)');
-
-  // 25
-  const other = answer(all.otherBakes);
-  if (other && !other.macarons) gone(25, 'no macarons', MACARONS);
-  if (other && !other.celebrationCakes) gone(25, 'no celebration cakes', CAKES);
 
   // 26, 27, 28
   for (const review of answer(all.reviews) ?? [])

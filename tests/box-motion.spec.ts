@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { boxSizes, LARGEST_BOX, staggerDelays } from '../lib/box';
+import { boxSizes, LARGEST_BOX, SMALLEST_BOX, staggerDelays } from '../lib/box';
 import { flavourIds } from '../dictionaries';
 import { takeOutLabel, tally } from '../lib/box-text';
 import { shapesSold } from '../lib/prices';
@@ -108,6 +108,8 @@ test.describe('taps', { tag: '@desktop' }, () => {
     const t = words('en');
     await openBox(page, 'en');
     await setSize(page, 12);
+    // the first shape Blueberry is made in
+    const pop = { flavour: 'blueberry', shape: shapesSold('blueberry')[0] } as const;
     await openFlavour(page, 'blueberry');
     await finishAll(page);
     const seen = await page.evaluate(() => {
@@ -124,9 +126,9 @@ test.describe('taps', { tag: '@desktop' }, () => {
     });
     expect(seen.pops).toBe(10);
     expect(seen.dropping).toBe(10);
-    expect(seen.tally).toBe(tally(boxOf(12, ...Array(10).fill('blueberry')), t, 'en'));
+    expect(seen.tally).toBe(tally(boxOf(12, ...Array(10).fill(pop)), t, 'en'));
     // only the − of the pops not in the box, as before the taps: nothing turned off because something moves
-    const empty = flavourIds.flatMap((id) => shapesSold(id).filter((shape) => id !== 'blueberry' || shape !== 'cakepop').map((shape) => takeOutLabel(id, shape, t)));
+    const empty = flavourIds.flatMap((id) => shapesSold(id).filter((shape) => id !== pop.flavour || shape !== pop.shape).map((shape) => takeOutLabel(id, shape, t)));
     expect(seen.disabled.sort()).toEqual(empty.sort());
     expect((await animations(page, pops)).filter((a) => a.name === 'box-drop')).toHaveLength(10);
   });
@@ -177,13 +179,13 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await fillWith(page, 'en', 'lemon');
     await finishAll(page);
     // the step and the reading in one task: the copy lives only 240 ms, so a second round trip could miss it on a busy machine
-    const step = await page.evaluate(() => {
+    const step = await page.evaluate((next) => {
       const range = document.getElementById('box-size') as HTMLInputElement;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, '8');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, next);
       range.dispatchEvent(new Event('input', { bubbles: true }));
       const copies = [...document.querySelectorAll('#box .box__stage > .boxpic--leaving')];
       return { count: copies.length, fades: copies.flatMap((el) => el.getAnimations().map((a) => [(a as CSSAnimation).animationName, Number(a.effect!.getTiming().duration)])) };
-    });
+    }, String(boxSizes[1]));
     expect(step).toEqual({ count: 1, fades: [['box-fade-out', 240]] });
     await finishAll(page);
     // a fast drag, every step in one go: one fading copy at a time, never a stack of them
@@ -241,7 +243,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry', 'lemon');
     await look();
-    await setSize(page, 8);
+    await setSize(page, boxSizes[1]);
     await look();
     await section(page).locator('.box__stage .boxpic__pop[data-slot="0"]').hover();
     await look();
@@ -364,7 +366,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await expect.poll(async () => (await vt()).ready).toBe('resolved'); // the morph really ran, not skipped
     await expect.poll(async () => (await vt()).finished).toBe(true);
     expect((await vt()).started).toBe(1);
-    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
     await expect(heading(page)).toBeFocused();
     // the names go with the transition
     expect(await page.evaluate(() => document.querySelectorAll('[data-vt], [data-vt-box]').length)).toBe(0);
@@ -402,7 +404,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await page.clock.runFor(240);
     await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
     await page.clock.runFor(20);
-    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
     await expect(heading(page)).toBeFocused();
     await expect(section(page).locator('.box__done')).toBeVisible();
   });
@@ -417,7 +419,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await fillWith(page, 'en', 'lemon');
     const at = await focusAtSwap(page, '#box .box__go');
     expect(at).toEqual({ focused: true, running: false, sync: true });
-    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
     await expect(section(page).locator('.box__done')).toBeVisible();
   });
 

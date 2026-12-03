@@ -1,11 +1,12 @@
-import type { Fact } from '../../lib/fact';
 import type { Facts, FlavourAllergens, Text } from '../../lib/facts-types';
+import type { SiteFacts } from '../../lib/rules';
 
 /*
- * Made-up answers, for tests and for looking at pages locally (FACTS=sample, lib/facts-use.ts). Never published. Only types are
- * imported, so Node can load this file as it is. What the site already shows is filled in from the site, not repeated here.
+ * Made-up answers to every question, for tests and for looking at pages locally (FACTS=sample, lib/facts-use.ts). Never published.
+ * They fit together and never change: nothing of the owners' is read, so no answer of theirs can clash with one here. Only types are
+ * imported, so Node can load this file as it is.
  */
-const known = <T>(value: T): Fact<T> => ({ status: 'known', value });
+const known = <T>(value: T) => ({ status: 'known' as const, value });
 const text = (bg: string, en: string): Text => ({ bg: `Примерно: ${bg}`, en: `Sample: ${en}` });
 const eachFlavour = <T>(value: T) => ({
   raspberry: value,
@@ -28,8 +29,10 @@ export const sampleFacts = {
     disc: { widthCm: 6.5, heightCm: 7 },
     cakesicle: { widthCm: 5, heightCm: 8 },
   }),
+  shapesMixInOneBox: known(true),
   ingredients: eachFlavour(known(text('брашно, захар, примерна съставка', 'flour, sugar, sample ingredient'))),
   allergens: eachFlavour(known(sampleAllergens)),
+  claims: { madagascanVanilla: known(true), realChocolate: known(true), handmade: known(true), bakedForTheDay: known(true) },
   storage: known(text('на примерно място', 'in a sample place')),
   shelfLifeDays: known(59),
   urgentOrders: known({ possible: true, note: text('питай ни', 'ask us') }),
@@ -69,7 +72,22 @@ export const sampleFacts = {
   superHostingAccess: known('received' as const),
   photos: known('none' as const),
   photoRights: known({ mayPublish: true, credit: text('Фотограф', 'Photographer') }),
+  otherBakes: known({ macarons: true, celebrationCakes: true }),
   reviews: known([{ text: 'Sample review, not real.', locale: 'en' as const, name: 'Sample Customer', permission: 'sample' }]),
   about: known([text('за нас', 'about us')]),
   googleProfile: known('https://example.com/sample-profile'),
-} satisfies Partial<Facts>;
+} satisfies Facts;
+
+const price = (cents: number) => ({ cents, placeholder: false });
+
+/** In place of lib/rules.ts's */
+export const sampleSiteFacts = {
+  prices: eachFlavour({ cakepop: price(250), disc: price(310), cakesicle: price(370) }),
+  pairs: known(eachFlavour(['cakepop', 'disc', 'cakesicle'] as const)),
+  boxes: known({ smallest: 6, largest: 24 }),
+  charges: known({ box: 0, discounts: [] }),
+  vat: known('included' as const),
+  leadDays: known(5),
+  contacts: known({ phone: '+359888000000', email: 'sample@example.com', instagram: 'sample', tiktok: 'sample' }),
+  channels: known(['viber'] as const),
+} satisfies SiteFacts;

@@ -6,14 +6,20 @@ For the person who has the answers. Work down the list. You don't need to read a
 2. Go question by question. Each answer goes into one of two files, usually on one line:
    - [lib/rules.ts](../lib/rules.ts): what the site works with. Prices, shapes, boxes, charges, VAT, lead time, contacts.
    - [lib/facts.ts](../lib/facts.ts): everything else.
-3. Run `pnpm facts`. It shows what is done, what is missing, and answers that can't be right. It can't see every wrong number: step 6 can.
-4. Run `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm exec playwright test -c playwright.logic.config.ts`.
+3. Run `pnpm facts`. It shows what is done, what is missing, answers that can't be right (PROBLEM), and words on the site that an answer makes
+   untrue (words). It can't see every wrong number: step 6 can.
+4. Run `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm exec playwright test -c playwright.logic.config.ts`. Then the browser tests, on a
+   build with your answers: `pnpm build` and `pnpm exec playwright test --project=chromium --project=phone`. A test fails? See "Tests that fail
+   on purpose" below.
 5. Open a pull request.
-6. **Read it back.** `pnpm facts --readback` prints every answer in plain Bulgarian sentences (`--en`: English), with worked-out sums.
-   Send it to the owners and wait for their yes. Something is wrong? Correct it and send it again. Once they say yes, write that down,
-   with the version at the end of the read-back and the date, and commit it:
-   `pnpm facts --yes 1a2b3c4d 2027-01-31`. A later change to any answer needs a new read-back and a new yes.
-7. `pnpm facts --launch` must pass before launch: questions 1–22 done, nothing wrong, nothing left to be sure of, and the owners' yes.
+6. **Read it back.** `pnpm facts --readback` prints every answer in plain Bulgarian sentences, with worked-out sums.
+   - Read it yourself. Then read `pnpm facts --readback --en` too: the English words visitors will see are only there.
+   - Send the owners the Bulgarian one and wait for their yes. Something is wrong? Correct it and send it again.
+   - Once they say yes, write that down, with the version at the end of the read-back and the day they said it, and commit it:
+     `pnpm facts --yes 1a2b3c4d 2027-01-31`. A later change to any answer needs a new read-back and a new yes.
+   - A PROBLEM stops the read-back. Words to change don't: they can wait until after it.
+7. `pnpm facts --launch` must pass before launch: questions 1–22 done, nothing wrong, no words left to change, nothing left to be sure of,
+   and the owners' yes.
 
 ## How to fill a field
 
@@ -36,7 +42,8 @@ For the person who has the answers. Work down the list. You don't need to read a
   - the builder's buttons, labels and messages (`box`): `tests/logic/box-text.spec.ts`;
   - the last words that make a claim (question 10) that is still true: `tests/logic/facts.spec.ts`, "a false claim".
   A page description longer than 155 characters fails too (`tests/logic/seo.spec.ts`): make it shorter.
-- Anything else that fails is really broken.
+- Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm exec tsc --noEmit` nothing. If both are
+  clean, the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
 
 "Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
 
@@ -288,7 +295,7 @@ claims: {
 ```
 
 - **On the site** In both dictionaries. `pnpm facts` finds the words.
-- **Check** For a false claim, `pnpm facts` lists every place that still says it, in both languages, and stays red until they are gone. The
+- **Check** For a false claim, `pnpm facts` lists every place that still says it, in both languages, and the launch waits until they are gone. The
   answer stays `known(false)`.
 - **Forces a decision** *Not real chocolate*: it isn't chocolate anywhere, so "white chocolate" goes too. "Chocolate-flavoured" („с вкус на
   шоколад“) is fine. The short lists in the bubbles (question 8) change with it. Tests that hold a sentence you rewrote need the new one.
@@ -425,8 +432,9 @@ delivery: known({
 delivery: known('none'),
 ```
 
-- **On the site** Next. Today: "Delivery is extra, priced when you order" (`box.priceNote`, `how.steps[2]`).
-- **Check** `pnpm facts` says if that sentence isn't true any more. Free delivery from some price up: `freeFromCents`.
+- **On the site** Next. Today one sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
+  true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
+- **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
 - **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it.
 
 ## 15. Payment and deposit

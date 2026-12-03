@@ -5,6 +5,8 @@ const days = leadDaysText('bg');
 /** The smallest and the biggest box */
 const sizes = boxLimitsText('bg');
 const mix = mixText('bg');
+/** True whatever delivery costs, so it names no price */
+const delivery = 'При поръчка ти казваме колко струва доставката.';
 
 /**
  * Bulgarian, proofread. Taken verbatim from the prototype's dictionary (design/07-midnight-pop.html); &nbsp; is written \u00a0
@@ -116,7 +118,7 @@ export const bg: Dictionary = {
       },
       {
         title: 'Вземи на място или с\u00a0доставка',
-        body: 'Приготвяме ги в\u00a0самия ден\u00a0– в\u00a0кутия и\u00a0готови за подарък. Доставката се доплаща.',
+        body: `Приготвяме ги в\u00a0самия ден\u00a0– в\u00a0кутия и\u00a0готови за подарък. ${delivery}`,
       },
     ],
     alt: '3 кейк попс със захарни перли в лимонено жълто, малиново розово и боровинково лилаво, изправени в хартиени капсули, с дървени клечки, които се губят в тъмното',
@@ -135,8 +137,8 @@ export const bg: Dictionary = {
     noScript: 'Включи JavaScript, за да напълниш кутията тук, или ни се обади и ще я подредим заедно.',
     sampleMark: { price: 'примерна цена', total: 'с примерни цени' },
     priceNote: {
-      vat: 'Цените са крайни, с включен ДДС. Доставката се доплаща.',
-      noVat: 'Цените са крайни. Доставката се доплаща.',
+      vat: `Цените са крайни, с включен ДДС. ${delivery}`,
+      noVat: `Цените са крайни. ${delivery}`,
     },
     popShapes: {
       cakepop: { label: 'Кейк поп', one: 'кейк поп', many: 'кейк попс' },
