@@ -7,7 +7,7 @@ The card is in Bulgarian; the brand name stays English, as on the site.
   - on the left, one line each, led by a small line icon in the rose accent: "Viber" and "WhatsApp" (each with its icon), under them the number that answers there, 0878 837 052, popsandlove@gmail.com, popsandlove.com, @popsandlovee on Instagram, @popsandlovee on TikTok. The icons are the website's own set (`components/Icon.tsx`); the globe is drawn to match it;
   - on the right, a QR code to the website. It has no tile: its modules are cream, knocked out of the dark, and it is as tall as the six lines (its top on the first line's cap height, its bottom on the last line's baseline). Its data modules are round dots; its corner squares stay square; the mascot from the site's logo stands in its middle.
 
-In December 2026 the clients asked for the front's speech bubble ("Сладко ми е да се запознаем.") and the back's greeting ("Здравей, аз съм Мари.", "любител сладкар") to go, for WhatsApp and TikTok to be added, and for JPEG files; the mascot in the QR code and the apps' names came with the same update. The older layout is in git history.
+In December 2026 the clients asked for the front's speech bubble ("Сладко ми е да се запознаем.") and the back's greeting ("Здравей, аз съм Мари.", "любител сладкар") to go, for WhatsApp and TikTok to be added, and for JPEG files; the mascot in the QR code and the apps' names came with the same update. The older layout is in git history. The first printed cards came out darker than intended, so the background was lightened from the site's `#1F0D17` to `#3B192C`, same hue. It is one value, `--bg` in `card-base.css`; `directions.html` and its pictures (`compare-a.png`, `compare-b.png`) are from before.
 
 ## Spec
 
@@ -24,7 +24,7 @@ In December 2026 the clients asked for the front's speech bubble ("Сладко 
 | Type sizes | details 9 pt, tagline 9 pt (light on dark), wordmark 30 pt (front only) |
 | Lines | the icons' strokes are 0.69 pt |
 | Photo | 700 × 900 px over 42 mm, about 420 ppi when printed. It has a soft alpha edge (PDF transparency) |
-| Colours | black cherry `#1F0D17`, cream `#F4E6DF`, muted `#BBA8B0`, rose `#E1939C` (the back's icons) |
+| Colours | black cherry `#3B192C` (lighter than the site's `#1F0D17`, which printed too dark), cream `#F4E6DF`, muted `#BBA8B0`, rose `#E1939C` (the back's icons) |
 
 ## Files
 
@@ -91,8 +91,8 @@ To check the design by eye, run `python3 -m http.server 8481` from the project r
 - **The PDF is the better file.** Its type and QR code are vector; send the JPEGs only if the shop takes nothing else.
 - **The PDF and the JPEGs are RGB.** Ask the printer to convert it to CMYK with their press profile, and to send a hard proof or a press proof before the run. A screen proof is not enough.
 - **Black cherry needs proofing.** Dark purples often print muddy or brown-black from CMYK. Two ways to handle it:
-  - a rich black built towards plum, with the total ink kept within the printer's limit. As a starting point to proof against, something like C60 M85 Y50 K80.
-  - better, a Pantone spot colour for the background. Pantone Black 5 C or a deep plum such as 5185 C are candidates to match against a swatch book under daylight, not against a screen.
+  - a rich black built towards plum, with the total ink kept within the printer's limit. As a starting point to proof against, something like C50 M85 Y45 K65.
+  - better, a Pantone spot colour for the background. a deep plum such as Pantone 5185 C is a candidate to match against a swatch book under daylight, not against a screen.
 - **Small type on dark:** the tagline and the details (all 9 pt) and the 0.69 pt rose icons knock out of, or sit on, the dark background, so ask for tight registration. A Pantone spot background removes the registration risk altogether.
 - **QR code:** it is vector and sized for scanning, so ask for it not to be scaled down. Its dots are 0.81 mm across and knock out of the dark: ink spreading into them makes them smaller, so they must stay open and separate. Test-scan the press proof (see "The QR code is inverted").
 - **Transparency:** the pop photo has a soft alpha edge. Modern RIPs (Adobe PDF Print Engine) handle that natively; older workflows should flatten at high resolution.
