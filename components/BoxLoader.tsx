@@ -31,6 +31,18 @@ function mustNotWait() {
   }
 }
 
+/** Over the swap the section keeps its height, as the builder's first layout can be shorter for a moment (a page scrolled near its
+    end would be pulled up), and the browser's scroll anchoring is off: Safari's moves a page by what the fonts had shifted before */
+function hold() {
+  const section = document.getElementById('box');
+  if (section) section.style.minHeight = `${section.offsetHeight}px`;
+  document.documentElement.dataset.boxSwap = '';
+}
+function letGo() {
+  document.getElementById('box')?.style.removeProperty('min-height');
+  delete document.documentElement.dataset.boxSwap;
+}
+
 const whenIdle = (then: () => void) => {
   if ('requestIdleCallback' in window) requestIdleCallback(then, { timeout: 2000 });
   else setTimeout(then, 0);
@@ -71,9 +83,7 @@ export function BoxLoader({ children, notLoaded, ...props }: BoxBuilderProps & {
         ({ BoxBuilder }) => {
           if (signal.aborted) return;
           stop.abort();
-          // the builder is as tall as what it replaces, so nothing needs holding; Safari, left to it, moves a page further down by
-          // what the fonts had shifted before
-          document.documentElement.dataset.boxSwap = '';
+          hold();
           startTransition(() => setBuilder(() => BoxBuilder));
         },
         () => {
@@ -117,11 +127,15 @@ export function BoxLoader({ children, notLoaded, ...props }: BoxBuilderProps & {
     if (hadFocus.current) document.getElementById('box-title')?.focus({ preventScroll: true });
     const live = document.getElementById('box-live');
     if (live) live.textContent = '';
-    const restore = () => delete document.documentElement.dataset.boxSwap;
-    const timer = window.setTimeout(restore, 300);
+  }, [Builder]);
+
+  // once painted, not as it mounts: on a slow phone the first paint can be a while after
+  useEffect(() => {
+    if (!Builder) return;
+    const timer = window.setTimeout(letGo, 300);
     return () => {
       clearTimeout(timer);
-      restore();
+      letGo();
     };
   }, [Builder]);
 

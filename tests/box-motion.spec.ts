@@ -587,9 +587,16 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     expect(slide[0].duration).toBeLessThanOrEqual(250);
     expect(await page.locator('#box .box__strip').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0.25s');
     // a tap glides back up to the big box, which lands just under where the strip pins (the scroll padding)
+    // (read in the page at every scroll: the glide may be over before the test can look)
+    await page.evaluate(() => {
+      const seen: number[] = [];
+      (window as unknown as { stops: number[] }).stops = seen;
+      addEventListener('scroll', () => seen.push(scrollY));
+    });
     await page.locator('#box .box__strip').click();
-    await expect.poll(() => stageTop(page)).toBeLessThan(0); // not there in one jump
     await expect.poll(() => stageTop(page)).toBe(0);
+    const stops = await page.evaluate(() => [...new Set((window as unknown as { stops: number[] }).stops.map(Math.round))]);
+    expect(stops.length, 'not there in one jump').toBeGreaterThan(1);
   });
 });
 
