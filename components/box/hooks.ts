@@ -148,7 +148,7 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
 
 /**
  * The section's first appearance (#30 item 8): the site's timed `data-rise` reveal (app/globals.css .wait/.in, the rule
- * components/PageEffects.tsx applies to [data-rise]), here for the builder's own blocks, which hydration and the restored box
+ * components/effects/reveal.ts applies to [data-rise]), here for the builder's own blocks, which hydration and the restored box
  * render afresh: the heading, then the slider and the box, then the flavours (or, reopening on "Your box", the box and the summary)
  * with the 70 ms stagger (the blocks carry data-rise; PageEffects leaves the section's to this hook). As on the rest of the page, a
  * block is hidden only while the section is still below the fold and about to scroll in, rises once it is inside, and a timer shows

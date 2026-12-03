@@ -325,7 +325,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 /* Motion. On load the headline and the bouquet are there from the first frame and only settle into place (no fade:
    they are the largest paint); the subline and buttons follow. Everything is still by 600ms.
    Below the hero the script hides a block just before it scrolls in (.wait) and lets it rise (.in).
-   In-page links glide to their section (components/PageEffects.tsx), so a link opened with a #section in it still lands there at once. */
+   In-page links glide to their section (components/effects/glide.ts), so a link opened with a #section in it still lands there at once. */
 @media (prefers-reduced-motion:no-preference){
   h1 span,.hero__photo{animation:settle .5s var(--ease) both}
   .hero__sub,.hero__cta{animation:rise .45s var(--ease) .07s both}
@@ -343,7 +343,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
    - Buttons: the hover colour wipes in from the left and leaves to the right.
    - Nav and footer links: a hairline draws in under the word.
    - Steps: the numeral rises a little and lightens.
-   - Hero: the bouquet drifts a few pixels against the pointer, as if it stood behind the type (components/PageEffects.tsx). */
+   - Hero: the bouquet drifts a few pixels against the pointer, as if it stood behind the type (components/effects/parallax.ts). */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .btn::after{opacity:1;transform:scaleX(0);transform-origin:100% 0;transition:transform .45s var(--ease)}
   .btn:hover::after{transform:none;transform-origin:0 0}
@@ -356,7 +356,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .steps span{transition:transform .5s var(--ease),color .3s var(--ease)}
   .steps li:hover span{transform:translateY(-.06em);color:var(--accent-hover);transition-timing-function:var(--spring),var(--ease);transition-duration:.6s,.3s}
 }
-/* Flavours: one pop at a time comes forward (the script (components/PageEffects.tsx) puts .up on its li, .has-up on the list): the pop the mouse is over,
+/* Flavours: one pop at a time comes forward (the script (components/effects/flavours/) puts .up on its li, .has-up on the list): the pop the mouse is over,
    the one a keyboard has focused, or the one whose bubble is open. It lifts, grows, turns most of the way upright, rises off a soft
    shadow and comes in front of its neighbours (the pictures are 140% wide, so they overlap); its tick stretches up after the stick.
    The others dim a touch, only after 120ms, so a pointer passing through leaves the row alone. All of it moves the picture or a
@@ -383,7 +383,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .say:popover-open{opacity:1}
   @starting-style{.say:popover-open{opacity:0}}
 }
-/* Hints, for visitors who don't yet know the pops talk (the script (components/PageEffects.tsx) picks when and which). A pop hops: a little anticipation,
+/* Hints, for visitors who don't yet know the pops talk (the script (components/effects/flavours/) picks when and which). A pop hops: a little anticipation,
    up 3.5% of its height, a barely-there squash as it lands on its stick foot (the transform origin) and a ±3° wiggle, on the
    individual translate/rotate/scale properties, so it adds to the picture's own transform (resting angle, flip, lift) instead of
    replacing it. As it rises, a tiny cream bubble (.peep, the speech bubble in miniature: rounded corners, the flavour's strip, a
@@ -443,7 +443,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .peep.peep--l{transform-origin:calc(100% - 4px) calc(100% + 10px)}
   .peep i{width:5px;height:5px}
 }
-/* Craft: the pop opens with the scroll (components/PageEffects.tsx). The section is complete as served, the open pop and its
+/* Craft: the pop opens with the scroll (components/effects/craft/). The section is complete as served, the open pop and its
    three callouts, and stays so without scripts, with reduced motion, in print, or if a picture fails. Otherwise the script lays
    the whole pop's picture over the open one, clipped to the piece that comes away (.craft__lid, --piece: the ball left of the
    seam and above the neck), and writes one number on the figure: --p. It is 0 until a good half of the ball has come up on to
@@ -478,7 +478,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .craft__parts li:nth-child(3)::before{clip-path:inset(calc(100% - 100% * var(--d)) -1px 0)}
   .craft__parts p{opacity:clamp(0,(var(--q) - var(--words-from)) / (1 - var(--words-from)),1)}
 }
-/* Craft, pinned (.craft--pin, which components/PageEffects.tsx sets; the pace is lib/craft.ts craftPin). So that the opening can
+/* Craft, pinned (.craft--pin, which components/effects/craft/pin.ts sets; the pace is lib/craft.ts craftPin). So that the opening can
    take a long, even stretch of scroll without the figure running off the screen, the script pins it in the middle of the screen
    and the page scrolls on under it for --runway (in svh), then lets it go. data-pin says what stands still: the whole grid,
    heading and figure together (side by side, and stacked where the two fit centred with room above and below), or the figure

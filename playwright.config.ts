@@ -41,13 +41,13 @@ export default defineConfig({
     // grep is matched against a test's file, title and tags together
     {
       name: 'firefox',
-      grep: /smoke\.spec\.ts|@engines|@focus/,
+      grep: /smoke-[\w-]+\.spec\.ts|@engines|@focus/,
       grepInvert: /@chromium|@phone/,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      grep: /smoke\.spec\.ts|@engines|@focus|@webkit/,
+      grep: /smoke-[\w-]+\.spec\.ts|@engines|@focus|@webkit/,
       grepInvert: /@chromium|@phone/,
       use: { ...devices['Desktop Safari'] },
     },
