@@ -7,7 +7,7 @@ import {
   hasSamplePrice,
   isFull,
   popCounts,
-  popsCents,
+  priceNow,
   type ActiveControls,
   type BoxSize,
   type PopCounts,
@@ -29,8 +29,8 @@ import {
 } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
-import { formatPrice } from '@/lib/prices';
-import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl } from '@/lib/site';
+import { formatPrice, shapesSold } from '@/lib/prices';
+import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl, type OrderChannelId } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
 import { FullNote, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
@@ -44,8 +44,6 @@ import type { State } from './state';
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /* The builder's two steps (components/BoxBuilder.tsx), as markup. The actions come in as callbacks. */
-
-const hasChannel = (id: 'viber' | 'whatsapp') => ORDER_CHANNELS.some((channel) => channel.id === id);
 
 function PriceNote({ text, rise = '', i }: { text: string; rise?: Rise; i?: number }) {
   return (
@@ -246,6 +244,7 @@ interface FlavourProps {
 function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
   const parts = shapeCountParts(counts, t);
+  const sold = shapesSold(flavour);
   const panel = `box-shapes-${flavour}`;
   return (
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
@@ -281,8 +280,15 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
         </span>
         <Icon name="chevron-down" className="box__chev" />
       </button>
-      <div className="box__shapes" id={panel} role="group" aria-label={shapesGroupLabel(flavour, t)} hidden={!open}>
-        {popShapes.map((shape) => {
+      <div
+        className="box__shapes"
+        id={panel}
+        role="group"
+        aria-label={shapesGroupLabel(flavour, t)}
+        hidden={!open}
+        style={sold.length === popShapes.length ? undefined : ({ '--shapes': sold.length } as CSSProperties)}
+      >
+        {sold.map((shape) => {
           const { price, sample } = popPriceText(flavour, shape, locale);
           return (
             /* only − and + act: a column under its flavour is a quiet second level, and a big tap target beside a stepper adds
@@ -344,8 +350,8 @@ interface StepDoneProps {
 }
 
 /**
- * 2. Your box (#25, #24, #27): the box and its price as large as while filling, then the order and the ways to send it: Send on
- * Viber, then WhatsApp, Copy and Call as one row of framed buttons, each with its icon (on a phone the call, the longest,
+ * 2. Your box (#25, #24, #27): the box and its price as large as while filling, then the order and the ways to send it: the first
+ * order channel, then the other, Copy and Call as one row of framed buttons, each with its icon (on a phone the call, the longest,
  * takes the second line). Going back is the step bar's job.
  * The order is laid out like a receipt (OrderCard); the message itself, word for word, is folded under it ("See the message"),
  * and opens with all its text selected when copying fails (BoxBuilder copyFailed).
@@ -353,11 +359,24 @@ interface StepDoneProps {
 export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, present, on }: StepDoneProps) {
   const box = s.box;
   const summary = boxSummary(box, t, locale) ?? '';
+  const [lead, ...others] = ORDER_CHANNELS;
+  const sendOn = (id: OrderChannelId, className: string, big = false) =>
+    id === 'viber' ? (
+      <button key={id} type="button" className={className} onClick={on.send}>
+        <Icon name="viber" />
+        {t.box.finish.send}
+      </button>
+    ) : (
+      <a key={id} className={className} href={whatsappUrl(summary)} target="_blank" rel="noopener noreferrer">
+        <Icon name="whatsapp" />
+        {big ? t.box.finish.sendWhatsapp : t.box.finish.whatsapp}
+      </a>
+    );
   return (
     <div className="box__step box__done" data-step-view="done" data-present={present ?? undefined}>
       <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
-        <p className="box__bigprice">{formatPrice(popsCents(box), locale)}</p>
+        <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
         {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
         <PriceNote text={priceNote} />
       </div>
@@ -374,21 +393,11 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </p>
         </details>
         <div className="box__lead">
-          {hasChannel('viber') && (
-            <button type="button" className="btn" onClick={on.send}>
-              <Icon name="viber" />
-              {t.box.finish.send}
-            </button>
-          )}
+          {sendOn(lead.id, 'btn', true)}
           <p className="box__ahead">{t.box.finish.orderAhead}</p>
         </div>
         <p className="box__alt">
-          {hasChannel('whatsapp') && (
-            <a className="box__ghost" href={whatsappUrl(summary)} target="_blank" rel="noopener noreferrer">
-              <Icon name="whatsapp" />
-              {t.box.finish.whatsapp}
-            </a>
-          )}
+          {others.map(({ id }) => sendOn(id, 'box__ghost'))}
           <button type="button" className="box__ghost" onClick={on.copy}>
             <Icon name="copy" />
             {t.box.finish.copy}
@@ -435,6 +444,12 @@ function OrderCard({ s, t, locale }: { s: State; t: BoxWords; locale: Locale }) 
           </li>
         ))}
       </ul>
+      {order.charges.map((charge) => (
+        <p key={charge.label} className="box__ordercharge">
+          <span>{charge.label}</span>
+          <span>{charge.price}</span>
+        </p>
+      ))}
       <p className="box__ordertotal">
         <span>{t.box.order.total}</span>
         <b>{order.total}</b>

@@ -1,3 +1,6 @@
+import { inForce } from './fact';
+import { siteFacts } from './rules';
+
 /**
  * The site's address, in one place. NEXT_PUBLIC_SITE_URL is the real domain in production (https://popsandlove.com), and every
  * canonical URL, hreflang link, Open Graph URL, sitemap entry and JSON-LD id follows. Without it, a Vercel deployment uses its
@@ -15,17 +18,20 @@ export const SITE_URL = siteUrl();
 
 export const SITE_NAME = 'Pops and Love';
 
+const { phone, email, instagram, tiktok } = inForce(siteFacts.contacts);
+/** "878 837 052" */
+const local = phone.replace(/^\+359(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+
 export const CONTACT = {
-  email: 'popsandlove@gmail.com',
-  /** E.164; shown locally as 0878 837 052 */
-  telephone: '+359878837052',
-  telephoneDisplay: '+359 878 837 052',
+  email,
+  telephone: phone,
+  telephoneDisplay: `+359 ${local}`,
   /** The local form, as on the business card: the order button's label */
-  telephoneLocal: '0878 837 052',
-  instagram: 'https://www.instagram.com/popsandlovee/',
-  instagramHandle: '@popsandlovee',
-  tiktok: 'https://www.tiktok.com/@popsandlovee',
-  tiktokHandle: '@popsandlovee',
+  telephoneLocal: `0${local}`,
+  instagram: `https://www.instagram.com/${instagram}/`,
+  instagramHandle: `@${instagram}`,
+  tiktok: `https://www.tiktok.com/@${tiktok}`,
+  tiktokHandle: `@${tiktok}`,
 } as const;
 
 /** The page background (black cherry): theme colour, icons, Open Graph image */
@@ -38,7 +44,7 @@ export const BRAND_TEXT = '#F4E6DF';
  * always changes; Vercel exposes the deployed commit's SHA but not its date, and its shallow clone has no history to ask.
  */
 export const CONTENT_UPDATED = {
-  home: '2026-11-30',
+  home: '2026-12-03',
   privacy: '2026-11-30',
 } as const;
 
@@ -54,14 +60,14 @@ export interface OrderChannel {
   company: string;
 }
 
-/**
- * The order channels, lead first. Removing one here removes it from the finish step, the call section's links, the privacy
- * paragraph and the "Viber didn't open?" wording. Whether 0878 837 052 is on each is an owner fact still open (#24).
- */
-export const ORDER_CHANNELS: readonly OrderChannel[] = [
-  { id: 'viber', name: 'Viber', company: 'Rakuten Viber' },
-  { id: 'whatsapp', name: 'WhatsApp', company: 'Meta' },
-];
+const everyChannel: Record<OrderChannelId, OrderChannel> = {
+  viber: { id: 'viber', name: 'Viber', company: 'Rakuten Viber' },
+  whatsapp: { id: 'whatsapp', name: 'WhatsApp', company: 'Meta' },
+};
+
+/** The order channels, lead first: the finish step, the call section's links, the privacy paragraph and the "Viber didn't open?"
+    wording all follow it */
+export const ORDER_CHANNELS: readonly OrderChannel[] = inForce(siteFacts.channels).map((id) => everyChannel[id]);
 
 /** Viber's chat with the bakery, with `text` (the box summary) as the draft in the message field when given. `draft` is not in Viber's
     public docs for personal numbers: current phone apps fill it, some versions (and Viber Desktop) open the chat empty, so Send

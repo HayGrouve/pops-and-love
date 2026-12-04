@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import type { NextConfig } from 'next';
+import { refuseSampleInProduction } from './lib/facts-load';
+
+refuseSampleInProduction(process.env);
 
 /* The fonts and photographs in public/ keep stable names (a changed file gets a new name), so browsers and the CDN may keep
    them for a year without asking again. */

@@ -10,7 +10,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check": "node scripts/check.mjs",
+    "facts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/facts.mjs",
+    "photos": "node scripts/photos/photos.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

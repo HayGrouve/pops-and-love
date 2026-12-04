@@ -1,11 +1,20 @@
+import { allFlavoursText, boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
 import type { Dictionary } from './types';
+
+const days = leadDaysText('en');
+/** The smallest and the biggest box */
+const sizes = boxLimitsText('en');
+const mix = mixText('en');
+const flavours = flavourCountText('en');
+/** True whatever delivery costs, so it names no price */
+const delivery = 'When you order, we’ll tell you what delivery costs.';
 
 /** English (British). The source copy: the Bulgarian in bg.ts follows it. */
 export const en: Dictionary = {
   meta: {
     title: 'Pops and Love | Handmade cake pops to order in Bulgaria',
     description:
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
+      `Cake pops in ${flavours}, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of ${sizes} and see the price as you go.`,
   },
   skip: 'Skip to content',
   nav: {
@@ -18,13 +27,13 @@ export const en: Dictionary = {
   hero: {
     line1: 'Cake pops,',
     line2: 'made to order.',
-    sub: 'Baked fresh for the day you choose, in 6\u00a0flavours.',
+    sub: `Baked fresh for the day you choose, in ${flavours}.`,
     cta: 'See the flavours',
-    alt: '8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase',
+    alt: `8 cake pops in the colours of the ${allFlavoursText('en')} (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase`,
   },
   flavours: {
     title: 'The flavour guide',
-    intro: 'Mix them however you like, in boxes of 6 to\u00a024.',
+    intro: `Mix them however you like, in boxes of ${sizes}.`,
     madeWith: 'Made with',
     close: 'Close',
     items: {
@@ -99,15 +108,15 @@ export const en: Dictionary = {
     steps: [
       {
         title: 'Fill your box',
-        body: 'Choose 6 to 24 pops in any mix of flavours and shapes. You see the price as you go.',
+        body: `Choose ${sizes} pops in any mix of ${mix}. You see the price as you go.`,
       },
       {
         title: 'Send it to us',
-        body: 'In one message, with your date. Order at least 5\u00a0days ahead.',
+        body: `In one message, with your date. Order at least ${days} ahead.`,
       },
       {
         title: 'Collect or have it delivered',
-        body: 'Fresh on the day, boxed and ready to give. Delivery is extra, priced when you order.',
+        body: `Fresh on the day, boxed and ready to give. ${delivery}`,
       },
     ],
     alt: '3 cake pops with sugar pearls, lemon yellow, raspberry pink and blueberry violet, standing in paper cases, their wooden sticks rising into the dark',
@@ -122,13 +131,13 @@ export const en: Dictionary = {
     sizeName: 'Box of {size}',
     inShape: '{price} with {shape}',
     sizeLabel: 'Box size',
-    sizesLine: 'A box holds any even number of pops from 6 to\u00a024, in any mix of flavours and shapes.',
+    sizesLine: `A box holds any even number of pops from ${sizes}, in any mix of ${mix}.`,
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
     notLoaded: 'The box didn’t load. Reload the page, or call us on {phone} and we’ll put it together.',
     sampleMark: { price: 'sample price', total: 'includes sample prices' },
     priceNote: {
-      vat: 'Prices include VAT. Delivery is extra, priced when you order.',
-      noVat: 'Final prices. Delivery is extra, priced when you order.',
+      vat: `Prices include VAT. ${delivery}`,
+      noVat: `Final prices. ${delivery}`,
     },
     popShapes: {
       cakepop: { label: 'Cake pop', one: 'cake pop', many: 'cake pops' },
@@ -219,13 +228,19 @@ export const en: Dictionary = {
       // English needs no article or gender: flavours on the menu are named from `flavours.items`. Add one here only once it leaves.
       names: {},
       sizes: 'The Mini and Large sizes aren’t on the menu any more, so those pops came out of your box.',
+      pairs: 'Some pops aren’t on the menu in that shape any more, so they came out of your box.',
+      size: {
+        kept: 'We don’t sell boxes of {from} any more, so yours is now a box of {to}.',
+        out: 'We don’t sell boxes of {from} any more, so yours is now a box of {to}. The newest pops came out.',
+      },
     },
     finish: {
       send: 'Send on Viber',
       whatsapp: 'WhatsApp',
+      sendWhatsapp: 'Send on WhatsApp',
       call: 'Call',
       copy: 'Copy',
-      orderAhead: 'Order at least 5\u00a0days ahead.',
+      orderAhead: `Order at least ${days} ahead.`,
       copiedSend: 'Your order is in the message. It’s copied too, if the chat opens empty',
       copied: 'Copied',
       copyFailed: 'We couldn’t copy it: the text is selected, copy it from there',
@@ -236,6 +251,9 @@ export const en: Dictionary = {
     },
     order: {
       title: 'Your order',
+      pops: 'The pops',
+      box: 'The box',
+      discount: 'Discount',
       total: 'Total',
       vatIncluded: 'VAT included',
       blanks: 'In the message, add the date and whether you’ll collect it or want it delivered.',
@@ -245,6 +263,7 @@ export const en: Dictionary = {
       greeting: 'Hello Pops and Love! I’d like this box:',
       size: 'Box of {size}',
       line: '{flavour}: {shapes}',
+      charge: '{label}: {price}',
       price: 'Price: {price}, VAT included',
       priceNoVat: 'Price: {price}',
       sampleNote: 'Some of these prices are samples for now: we’ll confirm the price.',

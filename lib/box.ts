@@ -1,24 +1,33 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
-import { hasPlaceholder, sumPopPrices } from '@/lib/prices';
+import { boxSum, flavoursSold, hasPlaceholder, isSold, sumPopPrices, type BoxSum } from '@/lib/prices';
+import { rules, type Rules } from '@/lib/rules';
 
 /**
  * Create your box as plain state (#25 "Rules", #27, #30, and the box-size rework). Every change returns a new box and never mutates
  * the old one, so an earlier box is an exact Undo snapshot. Nothing here renders, reads the clock or touches storage.
  *
- * A box holds any even number of pops from 6 to 24; each pop has a flavour and a pop shape (cake pop, disc, cakesicle) and takes one
+ * A box holds an even number of pops between the rules' limits; each pop has a flavour and a pop shape (cake pop, disc, cakesicle) and takes one
  * slot whatever its shape, so a box of 12 is any 12 pops in any mix.
  */
 
-export const boxSizes = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24] as const;
-export type BoxSize = (typeof boxSizes)[number];
+/** Every size there are pictures for (lib/box-art.ts); the sizes sold are those between the rules' limits */
+export const drawnSizes = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24] as const;
+export type BoxSize = (typeof drawnSizes)[number];
+
+/** The sizes sold, small to large */
+export function sizesSold({ boxes }: Rules = rules): BoxSize[] {
+  return drawnSizes.filter((size) => size >= boxes.smallest && size <= boxes.largest);
+}
+
+export const boxSizes: readonly BoxSize[] = sizesSold();
 export const SMALLEST_BOX: BoxSize = boxSizes[0];
 export const LARGEST_BOX: BoxSize = boxSizes[boxSizes.length - 1];
 /** The slider's step between box sizes */
 export const BOX_SIZE_STEP = 2;
 
-export function isBoxSize(value: unknown): value is BoxSize {
-  return (boxSizes as readonly unknown[]).includes(value);
+export function isBoxSize(value: unknown, r: Rules = rules): value is BoxSize {
+  return (sizesSold(r) as unknown[]).includes(value);
 }
 
 export function isPopShape(value: unknown): value is PopShape {
@@ -49,7 +58,7 @@ export function emptyBox(size: BoxSize): Box {
   return { size, slots: Array<Slot>(size).fill(null), order: [] };
 }
 
-/** The box the section opens on: an empty box of 6 */
+/** The box the section opens on: the smallest one, empty */
 export const startBox: Box = emptyBox(SMALLEST_BOX);
 
 const same = (pop: Slot, flavour: FlavourId, shape?: PopShape) => !!pop && pop.flavour === flavour && (!shape || pop.shape === shape);
@@ -91,9 +100,9 @@ export function popCounts(box: Box): PopCounts {
   return counts;
 }
 
-/** The next box size up (two more slots), or null for a 24 */
-export function nextSize(size: BoxSize): BoxSize | null {
-  return boxSizes[boxSizes.indexOf(size) + 1] ?? null;
+/** The next box size up (two more slots), or null for the biggest */
+export function nextSize(size: BoxSize, r: Rules = rules): BoxSize | null {
+  return sizesSold(r).find((next) => next > size) ?? null;
 }
 
 /** The pop shape the shortcuts (Fill the rest, Mix evenly) use until the visitor picks another: the cake pop (#54) */
@@ -102,23 +111,33 @@ export const DEFAULT_SHORTCUT_SHAPE: PopShape = 'cakepop';
 /* -- Prices -- */
 
 /** The sum of the prices of the pops in the box, in cents, whatever its state (0 when empty) */
-export function popsCents(box: Box): number {
-  return sumPopPrices(popsIn(box));
+export function popsCents(box: Box, r: Rules = rules): number {
+  return sumPopPrices(popsIn(box), r);
 }
 
-/** Whether the box's price (so far) includes a stand-in price (lib/prices.ts popPrices): the page then marks it a sample */
-export function hasSamplePrice(box: Box): boolean {
-  return hasPlaceholder(popsIn(box));
+/** Whether the box's price (so far) includes a stand-in price (lib/rules.ts): the page then marks it a sample */
+export function hasSamplePrice(box: Box, r: Rules = rules): boolean {
+  return hasPlaceholder(popsIn(box), r);
+}
+
+/** A full box's price in parts: its pops, the box itself, any discount, the total */
+export function boxPriceParts(box: Box, r: Rules = rules): BoxSum | null {
+  return isFull(box) ? boxSum(popsCents(box, r), box.size, r) : null;
 }
 
 /** The box price: only a full box has one */
-export function boxPrice(box: Box): number | null {
-  return isFull(box) ? popsCents(box) : null;
+export function boxPrice(box: Box, r: Rules = rules): number | null {
+  return boxPriceParts(box, r)?.total ?? null;
+}
+
+/** The money a box shows now: the box price when it is full, until then the sum of the pops in it */
+export function priceNow(box: Box, r: Rules = rules): number {
+  return boxPrice(box, r) ?? popsCents(box, r);
 }
 
 /** The price so far: a box with some pops in that isn't full yet. An empty box has no total. */
-export function priceSoFar(box: Box): number | null {
-  return isEmpty(box) || isFull(box) ? null : popsCents(box);
+export function priceSoFar(box: Box, r: Rules = rules): number | null {
+  return isEmpty(box) || isFull(box) ? null : popsCents(box, r);
 }
 
 /* -- Adding and taking out -- */
@@ -131,10 +150,12 @@ function place(box: Box, slot: number, pop: Pop): Box {
 
 export type AddResult = { box: Box; full: false } | { box: Box; full: true; nextSize: BoxSize | null };
 
-/** Adds one pop to the first empty slot. A full box doesn't change: the result says so and names the next size up (the box-full note). */
-export function addPop(box: Box, flavour: FlavourId, shape: PopShape): AddResult {
+/** Adds one pop to the first empty slot. A full box doesn't change: the result says so and names the next size up (the box-full note).
+    A pop that isn't sold changes nothing: the menu doesn't offer it. */
+export function addPop(box: Box, flavour: FlavourId, shape: PopShape, r: Rules = rules): AddResult {
+  if (!isSold(flavour, shape, r)) return { box, full: false };
   const slot = box.slots.indexOf(null);
-  if (slot === -1) return { box, full: true, nextSize: nextSize(box.size) };
+  if (slot === -1) return { box, full: true, nextSize: nextSize(box.size, r) };
   return { box: place(box, slot, { flavour, shape }), full: false };
 }
 
@@ -179,34 +200,37 @@ export function changeSize(box: Box, size: BoxSize): SizeChange {
   };
 }
 
-/** "Make it a box of 14": the next size up with every pop kept, then the tapped pop added. Null for a 24. */
-export function sizeUpAndAdd(box: Box, flavour: FlavourId, shape: PopShape): Box | null {
-  const up = nextSize(box.size);
+/** "Make it a box of 14": the next size up with every pop kept, then the tapped pop added. Null for the biggest box. */
+export function sizeUpAndAdd(box: Box, flavour: FlavourId, shape: PopShape, r: Rules = rules): Box | null {
+  const up = nextSize(box.size, r);
   if (!up) return null;
-  return addPop(changeSize(box, up).box, flavour, shape).box;
+  return addPop(changeSize(box, up).box, flavour, shape, r).box;
 }
 
 /* -- Shortcuts -- */
 
 /* Each shortcut returns the new box; the box it was given is untouched (every change here is a new box), so it is the Undo snapshot. */
 
-/** "Fill the rest with…": every empty slot gets this flavour, in this pop shape, in slot order */
-export function fillRest(box: Box, flavour: FlavourId, shape: PopShape): Box {
+/** "Fill the rest with…": every empty slot gets this flavour, in this pop shape, in slot order. Nothing if it isn't sold. */
+export function fillRest(box: Box, flavour: FlavourId, shape: PopShape, r: Rules = rules): Box {
+  if (!isSold(flavour, shape, r)) return box;
   let next = box;
   for (let slot = next.slots.indexOf(null); slot !== -1; slot = next.slots.indexOf(null)) next = place(next, slot, { flavour, shape });
   return next;
 }
 
 /**
- * "Mix the rest evenly": tops up the empty slots, all in one pop shape, so the six flavours end as even as they can (counting every
- * pop already in, whatever its shape), keeping those pops. One pop at a time, in slot order, goes to the flavour with the fewest in
+ * "Mix the rest evenly": tops up the empty slots, all in one pop shape, so the flavours sold in it end as even as they can (counting
+ * every pop already in, whatever its shape), keeping those pops. One pop at a time, in slot order, goes to the flavour with the fewest in
  * the box, ties going to the one first in the flavour guide.
  */
-export function mixRest(box: Box, shape: PopShape): Box {
+export function mixRest(box: Box, shape: PopShape, r: Rules = rules): Box {
+  const flavours = flavoursSold(shape, r);
+  if (flavours.length === 0) return box;
   let next = box;
   const counts = flavourCounts(box);
   for (let slot = next.slots.indexOf(null); slot !== -1; slot = next.slots.indexOf(null)) {
-    const fewest = flavourIds.reduce((best, id) => (counts[id] < counts[best] ? id : best));
+    const fewest = flavours.reduce((best, id) => (counts[id] < counts[best] ? id : best));
     counts[fewest] += 1;
     next = place(next, slot, { flavour: fewest, shape });
   }

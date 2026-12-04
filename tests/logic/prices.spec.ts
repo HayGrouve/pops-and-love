@@ -1,21 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, type FlavourId } from '../../dictionaries';
-import { addPop, boxPrice, emptyBox, priceSoFar, type Box, type BoxSize } from '../../lib/box';
-import { popShapes, type PopShape } from '../../lib/pop-shape';
+import type { PopShape } from '../../lib/pop-shape';
+import type { Rules } from '../../lib/rules';
 import {
-  cakePopPrices,
-  formatPrice,
+  addPop,
+  boxPrice,
   cakePopBoxRange,
+  emptyBox,
+  formatPrice,
   formatPriceRange,
+  frozen,
   hasPlaceholder,
   popPrice,
-  popPrices,
-  prices,
+  priceSoFar,
   sumPopPrices,
-} from '../../lib/prices';
+  type Box,
+  type BoxSize,
+} from './frozen';
 
 /*
- * The price data and its sums (#23, #31 "prices.spec.ts", and the pop shapes, #53). Every expected number is worked out by hand:
+ * The sums over the prices (#23, #31 "prices.spec.ts", and the pop shapes, #53), on the frozen rules. Every expected number is worked out by hand:
  * the cake pop €2.50 for Vanilla bean, Lemon, Strawberry & cream and Blueberry, €2.90 for Raspberry and Salted caramel (the
  * owner's); the stand-ins disc = cake pop + €0.60 and cakesicle = cake pop + €1.20.
  */
@@ -58,14 +62,14 @@ test.describe('an empty box’s price: the cake pop range, every pop the cheapes
   test('always the cake pop, whatever the disc and the cakesicle cost, owner’s or sample', () => {
     const cheap = { cents: 100, placeholder: false };
     const owned = Object.fromEntries(
-      Object.entries(popPrices).map(([id, shapes]) => [id, { ...shapes, disc: cheap, cakesicle: cheap }]),
-    ) as typeof popPrices;
-    expect(cakePopBoxRange(6, owned)).toEqual({ min: 1500, max: 1740, placeholder: false });
+      Object.entries(frozen.prices).map(([id, shapes]) => [id, { ...shapes, disc: cheap, cakesicle: cheap }]),
+    ) as Rules['prices'];
+    expect(cakePopBoxRange(6, { ...frozen, prices: owned })).toEqual({ min: 1500, max: 1740, placeholder: false });
   });
   test('every cake pop the same price: one price; a stand-in cake pop is marked a sample', () => {
     const same = { cents: 270, placeholder: true };
-    const table = Object.fromEntries(flavourIds.map((id) => [id, { cakepop: same, disc: same, cakesicle: same }])) as typeof popPrices;
-    expect(cakePopBoxRange(12, table)).toEqual({ min: 3240, max: 3240, placeholder: true });
+    const table = Object.fromEntries(flavourIds.map((id) => [id, { cakepop: same, disc: same, cakesicle: same }])) as Rules['prices'];
+    expect(cakePopBoxRange(12, { ...frozen, prices: table })).toEqual({ min: 3240, max: 3240, placeholder: true });
     expect(formatPriceRange(3240, 3240, 'en')).toBe('€32.40');
   });
   test('the range in the locale’s own format: the two numbers, an unspaced dash, the currency where the locale puts it', () => {
@@ -122,53 +126,9 @@ test.describe('formatting', () => {
   });
 });
 
-test.describe('the data', () => {
-  test('every flavour has a price in every pop shape, in whole cents, going up with the shape: cake pop < disc < cakesicle', () => {
-    expect(Object.keys(popPrices).sort()).toEqual([...flavourIds].sort());
-    for (const id of flavourIds) {
-      expect(Object.keys(popPrices[id]).sort(), id).toEqual([...popShapes].sort());
-      for (const shape of popShapes) {
-        expect(Number.isInteger(popPrice(id, shape).cents), `${id} ${shape}`).toBe(true);
-        expect(popPrice(id, shape).cents, `${id} ${shape}`).toBeGreaterThan(0);
-      }
-      expect(popPrice(id, 'cakepop').cents).toBeLessThan(popPrice(id, 'disc').cents);
-      expect(popPrice(id, 'disc').cents).toBeLessThan(popPrice(id, 'cakesicle').cents);
-    }
-  });
-
-  test('the cake pop is the owner’s price (€2.90 and €2.50), VAT included', () => {
-    expect(prices.vatIncluded).toBe(true);
-    const expected: Record<FlavourId, number> = {
-      raspberry: 290,
-      blueberry: 250,
-      caramel: 290,
-      strawberry: 250,
-      vanilla: 250,
-      lemon: 250,
-    };
-    for (const id of flavourIds) {
-      expect(popPrice(id, 'cakepop'), id).toEqual({ cents: expected[id], placeholder: false });
-      expect(cakePopPrices[id], id).toBe(popPrices[id].cakepop);
-    }
-  });
-
-  test('the disc and the cakesicle are sample prices until the owner gives them (#53): cake pop + €0.60 and + €1.20, marked', () => {
-    const expected: Record<FlavourId, [number, number]> = {
-      raspberry: [350, 410],
-      blueberry: [310, 370],
-      caramel: [350, 410],
-      strawberry: [310, 370],
-      vanilla: [310, 370],
-      lemon: [310, 370],
-    };
-    for (const id of flavourIds) {
-      const cakePop = popPrice(id, 'cakepop').cents;
-      expect(popPrice(id, 'disc'), id).toEqual({ cents: cakePop + 60, placeholder: true });
-      expect(popPrice(id, 'cakesicle'), id).toEqual({ cents: cakePop + 120, placeholder: true });
-      expect([popPrice(id, 'disc').cents, popPrice(id, 'cakesicle').cents], id).toEqual(expected[id]);
-    }
-    expect(hasPlaceholder([{ flavour: 'lemon', shape: 'cakepop' }])).toBe(false);
-    expect(hasPlaceholder([{ flavour: 'lemon', shape: 'cakepop' }, { flavour: 'lemon', shape: 'disc' }])).toBe(true);
-    expect(hasPlaceholder([{ flavour: 'raspberry', shape: 'cakesicle' }])).toBe(true);
-  });
+test('any of these prices being a stand-in makes the sum a sample', () => {
+  expect(hasPlaceholder([{ flavour: 'lemon', shape: 'cakepop' }])).toBe(false);
+  expect(hasPlaceholder([{ flavour: 'lemon', shape: 'cakepop' }, { flavour: 'lemon', shape: 'disc' }])).toBe(true);
+  expect(hasPlaceholder([{ flavour: 'raspberry', shape: 'cakesicle' }])).toBe(true);
+  expect(popPrice('raspberry', 'disc')).toEqual({ cents: 350, placeholder: true });
 });
