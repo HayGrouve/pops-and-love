@@ -165,10 +165,10 @@ test.describe('with every answer in @sample', () => {
   test('the privacy notice names the controller as the footer names the company, and how long messages are kept', async ({ page }) => {
     await page.goto('/en/privacy');
     const who = page.locator('.legal section').first();
-    await expect(who.locator('p').nth(1)).toHaveText('The controller of your personal data is Sample Ltd, EIK 999999995, Sample Street 1.');
-    await expect(page.locator('.legal section', { hasText: 'Orders and messages' })).toContainText('For us, that is 99 months.');
+    await expect(who.locator('p').nth(1)).toHaveText('The controller of your personal data is Sample: Sample Ltd, EIK 999999995, Sample: Sample Street 1.');
+    await expect(page.locator('.legal section', { hasText: 'Orders and messages' })).toContainText('For us, that is Sample: 99 months.');
     await page.goto('/bg/privacy');
-    await expect(page.locator('.legal section').first().locator('p').nth(1)).toHaveText('Администратор на личните ти данни е Примерна ООД, ЕИК 999999995, ул. „Примерна“ 1.');
+    await expect(page.locator('.legal section').first().locator('p').nth(1)).toHaveText('Администратор на личните ти данни е Примерно: Примерна ООД, ЕИК 999999995, Примерно: ул. „Примерна“ 1.');
   });
 
   test('printed: dark words on white, no header, footer or logo, the allergens bold and black', async ({ page }) => {
