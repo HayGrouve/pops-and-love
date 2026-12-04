@@ -1,5 +1,7 @@
 # The box shows one look; the menu carries the shape
 
+Status: superseded by [0002](0002-the-finished-box-shows-each-pops-shape.md) for "Your box"; the filling box keeps the one look.
+
 Pops come in three pop shapes, the round cake pop, the disc and the cakesicle (#54), but the box picture in Create your box draws
 every pop the same: the round pop at the old Classic size, in its flavour's colour, in every slot, on both steps (#52). The shape
 is shown where it can be shown truthfully: in the menu beside the box, where an open flavour lines its three shapes up to scale

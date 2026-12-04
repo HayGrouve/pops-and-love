@@ -1,5 +1,6 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { DEFAULT_SHORTCUT_SHAPE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
+import { noHandover, type Handover } from '@/lib/handover';
 import type { PopShape } from '@/lib/pop-shape';
 import type { Drops, Entry } from './motion';
 
@@ -14,7 +15,7 @@ export type Note =
   /** Clear's undo: the bin becomes Undo, and `text` shows once under the tools (and is announced) */
   | { kind: 'clear'; text: string; undo: Box }
   /** "Start over"'s undo note (spec ruling 11); `changed` is the saved box's last change, kept for Undo */
-  | { kind: 'start-over'; text: string; undo: { box: Box; step: Step; furthest: Step; changed: number | null } };
+  | { kind: 'start-over'; text: string; undo: { box: Box; step: Step; furthest: Step; handover: Handover; changed: number | null } };
 
 /**
  * What the last commit did to the slots, for motion (slice 5): the slots that gained a pop, and the pops that left (with the pop,
@@ -31,6 +32,8 @@ export interface State {
   step: Step;
   /** The furthest step reached */
   furthest: Step;
+  /** The day and the way to get it, picked on "Your box" (lib/handover.ts), saved with the box */
+  handover: Handover;
   /** The flavour whose pop shapes are showing (one at a time), or none */
   open: FlavourId | null;
   note: Note | null;
@@ -63,6 +66,7 @@ export const start: State = {
   box: startBox,
   step: 'fill',
   furthest: 'fill',
+  handover: noHandover,
   open: flavourIds[0],
   note: null,
   resizedFrom: null,

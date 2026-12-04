@@ -84,6 +84,10 @@ export const undoMessage = bind(text.undoMessage);
 export const stepBarName = bind(text.stepBarName);
 export const stepBarDetail = bind(text.stepBarDetail);
 export const boxSummary = bind(text.boxSummary);
+/** The summary with a handover picked (bind keeps only the arguments before the rules) */
+export const boxSummaryWith = (b: box.Box, t: text.BoxWords, locale: 'bg' | 'en', handover: text.HandoverInput) =>
+  text.boxSummary(b, t, locale, frozen, handover);
+export const dateNote = bind(text.dateNote);
 export const boxOrder = bind(text.boxOrder);
 export const didntOpenNote: typeof text.didntOpenNote = (t, locale, channels = [viber, whatsapp]) => text.didntOpenNote(t, locale, channels);
 export const channelsPrivacyParagraph: typeof text.channelsPrivacyParagraph = (t, locale, channels = [viber, whatsapp]) =>

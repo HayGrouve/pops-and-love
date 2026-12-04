@@ -55,7 +55,7 @@ import {
   whatsapp,
   frozen,
 } from './frozen';
-import { boxLimitsText, mixText } from '../../lib/rules';
+import { boxLimitsText, mixText, owner, type Rules } from '../../lib/rules';
 
 /*
  * Every string of Create your box, en and bg (#27's table, #24's box summary, #29's lines, the build spec's own table and rulings,
@@ -98,7 +98,6 @@ test.describe('the order on "Your box"', () => {
       ],
       charges: [],
       total: '€27.00',
-      vat: 'VAT included',
       sample: true,
     });
     const order = boxOrder(mixed, bg, 'bg', noVat)!;
@@ -107,7 +106,6 @@ test.describe('the order on "Your box"', () => {
       ['Лимон', '13,60\u00a0€'],
     ]);
     expect(order.total).toBe('27,00\u00a0€');
-    expect(order.vat).toBeNull();
   });
 
   test('every price the owner\'s: not a sample; only a full box has an order', () => {
@@ -535,7 +533,7 @@ test.describe('size changes', () => {
 
 test.describe('sending', () => {
   test('copied and copy failed', () => {
-    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual(['Your order is in the message. It’s copied too, if the chat opens empty', 'Поръчката ти е в съобщението. Копирана е и ако чатът се отвори празен']);
+    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual(['Your order is in the message. It’s copied too, if the chat opens empty or cuts it short', 'Поръчката ти е в съобщението. Копирана е и ако чатът се отвори празен или я съкрати']);
     expect([en.box.finish.copied, bg.box.finish.copied]).toEqual(['Copied', 'Копирано']);
     expect(en.box.finish.copyFailed).toBe('We couldn’t copy it: the text is selected, copy it from there');
     expect(bg.box.finish.copyFailed).toBe('Не успяхме да копираме – текстът е маркиран, копирай го оттам');
@@ -730,13 +728,18 @@ test.describe('the fill step’s labels', () => {
     expect(priceFlash(five, boxOf(6, ...times(R, 6)), en, 'en')!.text).toBe('+€2.90');
   });
 
-  test('the price note follows the VAT switch', () => {
+  test('the price note follows the VAT switch, and never calls a sample price final', () => {
+    const owners = { ...frozen, prices: Object.fromEntries(flavourIds.map((id) => [id, { cakepop: owner(250), disc: owner(310), cakesicle: owner(370) }])) as Rules['prices'] };
     for (const t of [en, bg]) {
-      expect(priceNoteText(t)).toBe(t.box.priceNote.vat);
-      expect(priceNoteText(t, noVat)).toBe(t.box.priceNote.noVat);
+      expect(priceNoteText(t, owners)).toBe(t.box.priceNote.vat);
+      expect(priceNoteText(t, { ...owners, vatIncluded: false })).toBe(t.box.priceNote.noVat);
+      expect(priceNoteText(t)).toBe(t.box.priceNote.whileSamples.vat);
+      expect(priceNoteText(t, noVat)).toBe(t.box.priceNote.whileSamples.noVat);
       expect(t.box.priceNote.vat).toMatch(/VAT|ДДС/);
       expect(t.box.priceNote.noVat).not.toMatch(/VAT|ДДС/);
+      expect(Object.values(t.box.priceNote.whileSamples).join(' ')).not.toMatch(/final|крайни/i);
     }
+    expect(bg.box.priceNote.whileSamples.vat).toBe('Цените са с\u00a0включен ДДС. При поръчка ти казваме колко струва доставката.');
   });
 
   test('without scripts', () => {
@@ -751,27 +754,27 @@ test.describe('the fill step’s labels', () => {
       const items = t.privacy.sections.flatMap((section) => section.body.flat()).filter((block) => typeof block !== 'string');
       return items.find((item) => item.name === 'pops-box')?.body;
     };
-    expect(savedBox(enDictionary)).toContain('its size and the flavour and shape of each pop in it.');
-    expect(savedBox(bgDictionary)).toContain('размерът ѝ и\u00a0вкусът и\u00a0формата на всичко в\u00a0нея.');
+    expect(savedBox(enDictionary)).toContain('its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them.');
+    expect(savedBox(bgDictionary)).toContain('размерът ѝ, вкусът и\u00a0формата на всичко в\u00a0нея и\u00a0датата и\u00a0начинът да я\u00a0получиш, ако ги избереш.');
   });
 });
 
 test.describe('the privacy paragraph follows the order channels', () => {
   test('both channels: #24’s paragraph', () => {
     expect(channelsPrivacyParagraph(en, 'en')).toBe(
-      'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
+      'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
     );
     expect(channelsPrivacyParagraph(bg, 'bg')).toBe(
-      'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената, датата и как искаш да получиш поръчката. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
+      'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената и, ако ги добавиш, датата и дали ще вземеш поръчката, или искаш доставка. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
     );
   });
 
   test('one channel left', () => {
     expect(channelsPrivacyParagraph(en, 'en', whatsappOnly)).toBe(
-      'If you call us or send us your box on WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. WhatsApp (Meta) carries those conversations under its own privacy policy.',
+      'If you call us or send us your box on WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. WhatsApp (Meta) carries those conversations under its own privacy policy.',
     );
     expect(channelsPrivacyParagraph(bg, 'bg', whatsappOnly)).toBe(
-      'Ако ни се обадиш или ни изпратиш кутията си в WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената, датата и как искаш да получиш поръчката. Използваме ги по същия начин. WhatsApp (Meta) пренася тези разговори според собствената си политика за поверителност.',
+      'Ако ни се обадиш или ни изпратиш кутията си в WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената и, ако ги добавиш, датата и дали ще вземеш поръчката, или искаш доставка. Използваме ги по същия начин. WhatsApp (Meta) пренася тези разговори според собствената си политика за поверителност.',
     );
   });
 });

@@ -46,6 +46,7 @@ import {
   boxFullMessage,
   boxSummary,
   clearNote,
+  dateNote,
   didntOpenNote,
   fillRestMessage,
   mixRestMessage,
@@ -60,6 +61,7 @@ import {
   undoMessage,
   type BoxWords,
 } from '@/lib/box-text';
+import type { Handover, HandoverRules, Way } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import type { PopShape } from '@/lib/pop-shape';
 import { storage, useAnnouncer, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
@@ -102,9 +104,11 @@ interface CommitOptions {
 export interface BoxBuilderProps {
   locale: Locale;
   t: BoxWords;
+  /** What the owners' facts allow for the day and the way (worked out on the server, components/BoxSection.tsx) */
+  handoverRules: HandoverRules;
 }
 
-export function BoxBuilder({ locale, t }: BoxBuilderProps) {
+export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   const [state, setState] = useState<State>(start);
   const ref = useRef<State>(start);
   const announce = useAnnouncer();
@@ -177,9 +181,10 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
         focus();
       }
 
-      if (!options.remote && (next.box !== before.box || next.furthest !== before.furthest)) {
+      if (!options.remote && (next.box !== before.box || next.furthest !== before.furthest || next.handover !== before.handover)) {
         const store = storage();
-        if (store) saveBox(store, { box: next.box, furthest: next.furthest }, { now: options.at ?? Date.now(), changed: !!options.changed });
+        const saved = { box: next.box, furthest: next.furthest, handover: next.handover };
+        if (store) saveBox(store, saved, { now: options.at ?? Date.now(), changed: !!options.changed });
       }
       // a commit that says something, or says nothing on purpose (null: a change that leaves nothing to say), replaces whatever was
       // about to be said, so a quick ArrowLeft then ArrowRight never speaks the note the first press would have
@@ -192,7 +197,7 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
   useSavedBox(
     (saved: RestoredBox) => {
       const line = restoredLine(saved, t, locale);
-      const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, restored: line };
+      const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, handover: saved.handover, restored: line };
       // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;
       setState(next);
@@ -202,9 +207,10 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
       const s = ref.current;
       const box = saved ? saved.box : emptyBox(s.box.size);
       const furthest = saved ? saved.furthest : s.furthest;
+      const handover = saved ? saved.handover : s.handover;
       const step = stepForBox(box, furthest, s.step);
       commit(
-        { ...s, box, furthest, step, note: null, resizedFrom: null, chooser: false, said: null, restored: null },
+        { ...s, box, furthest, handover, step, note: null, resizedFrom: null, chooser: false, said: null, restored: null },
         { remote: true },
       );
     },
@@ -354,9 +360,9 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
     const note = s.note;
     if (!note || note.kind === 'full') return;
     if (note.kind === 'start-over') {
-      const { box, step, furthest, changed: at } = note.undo;
+      const { box, step, furthest, handover, changed: at } = note.undo;
       commit(
-        { ...s, box, step, furthest, note: null, resizedFrom: null },
+        { ...s, box, step, furthest, handover, note: null, resizedFrom: null },
         { changed: true, at, say: undoMessage('start-over', box, t, locale), focus: 'heading' },
       );
       return;
@@ -400,10 +406,23 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
     sending.cancel();
     const text = t.box.live.startedOver;
     commit(
-      { ...start, note: { kind: 'start-over', text, undo: { box: s.box, step: s.step, furthest: s.furthest, changed: at } } },
+      { ...start, note: { kind: 'start-over', text, undo: { box: s.box, step: s.step, furthest: s.furthest, handover: s.handover, changed: at } } },
       { say: text, focus: 'heading' },
     );
   }
+
+  /* -- "Your box": the day and the way (lib/handover.ts), saved with the box without restarting its clock -- */
+
+  function changeHandover(handover: Handover) {
+    const s = ref.current;
+    // a date that can't be the day is said as it is picked; anything else the native control says itself
+    const before = dateNote({ handover: s.handover, rules: handoverRules }, t, locale);
+    const note = dateNote({ handover, rules: handoverRules }, t, locale);
+    commit({ ...s, handover, said: null }, note !== before ? { say: note } : {});
+  }
+  const pickDate = (date: string | null) => changeHandover({ ...ref.current.handover, date });
+  /** A second press on the way picked takes it back: both are optional */
+  const pickWay = (way: Way) => changeHandover({ ...ref.current.handover, way: ref.current.handover.way === way ? null : way });
 
   /* -- "Your box": sending (#24, #27). Nothing here changes the box or its saved record. -- */
 
@@ -427,14 +446,16 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
     say(t.box.finish.copyFailed);
   }
 
+  const summaryNow = () => boxSummary(ref.current.box, t, locale, undefined, { handover: ref.current.handover, rules: handoverRules });
+
   async function send() {
-    const text = boxSummary(ref.current.box, t, locale);
+    const text = summaryNow();
     if (!text) return;
     await sending.send(text, (ok) => (ok ? say(t.box.finish.copiedSend) : copyFailed()));
   }
 
   async function copy() {
-    const text = boxSummary(ref.current.box, t, locale);
+    const text = summaryNow();
     if (!text) return;
     await sending.copy(text, (ok) => (ok ? say(t.box.finish.copied) : copyFailed()));
   }
@@ -519,7 +540,8 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
           note={boxNote}
           rise={rise}
           present={s.entry}
-          on={{ send, copy }}
+          handoverRules={handoverRules}
+          on={{ send, copy, date: pickDate, way: pickWay }}
         />
       )}
     </div>

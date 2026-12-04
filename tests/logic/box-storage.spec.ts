@@ -4,6 +4,8 @@ import { addPop, clearBox, emptyBox, openingStep as restoredStep, takeOutSlot, t
 import { clearSavedBox, loadBox, SAVED_BOX_KEY, saveBox, type StorageLike } from './frozen';
 import type { PopShape } from '../../lib/pop-shape';
 
+const none = { date: null, way: null };
+
 /*
  * The saved box (#29, #31 "box-storage.spec.ts"): one localStorage entry, `pops-box`, kept 24 hours from the last change. Storage is
  * a fake (a Map), time is a number passed in. Records are written out by hand: version 3 stores each slot as [flavour, pop shape];
@@ -75,7 +77,7 @@ test.describe('write then read', () => {
       step: 'fill',
       changed: T,
     });
-    expect(loadBox(storage, T + HOUR)).toEqual({ box, furthest: 'fill', step: 'fill', removed: [], droppedSizes: false });
+    expect(loadBox(storage, T + HOUR)).toEqual({ box, furthest: 'fill', step: 'fill', removed: [], droppedSizes: false, handover: none });
   });
 
   test('every box size from 6 to 24 round-trips', () => {
@@ -108,6 +110,7 @@ test.describe('a version-1 record (the three-step flow) is migrated, not dropped
       step: 'fill',
       removed: [],
       droppedSizes: false,
+      handover: none,
     });
     expect(record(storage)).toEqual({
       v: 3,
@@ -293,6 +296,7 @@ test.describe('a version-2 record (the pop sizes) is migrated: a Classic is a ca
       step: 'done',
       removed: [],
       droppedSizes: false,
+      handover: none,
     });
     expect(record(storage)).toEqual(
       v3({ slots: [stored(R), stored(R), stored(L), stored(L), stored(V), stored(C)], order: [5, 0, 1, 2, 3, 4], step: 'done' }),
@@ -309,6 +313,7 @@ test.describe('a version-2 record (the pop sizes) is migrated: a Classic is a ca
       step: 'fill',
       removed: [],
       droppedSizes: true,
+      handover: none,
     });
     // a Large is never turned into a cakesicle, nor a Mini into a disc: they are gone, and the time is the record's own
     expect(record(storage)).toEqual(v3({ slots: [stored(R), _, _, stored(V), _, _], order: [0, 3], step: 'done', changed: T - HOUR }));
@@ -317,7 +322,7 @@ test.describe('a version-2 record (the pop sizes) is migrated: a Classic is a ca
   test('a box of only Minis and Larges: an empty box with the note, the record deleted', () => {
     const storage = new FakeStorage();
     plant(storage, v2({ slots: [stored(R, 'mini'), stored(L, 'large'), _, _, _, _], order: [1, 0] }));
-    expect(loadBox(storage, T)).toEqual({ box: emptyBox(6), furthest: 'fill', step: 'fill', removed: [], droppedSizes: true });
+    expect(loadBox(storage, T)).toEqual({ box: emptyBox(6), furthest: 'fill', step: 'fill', removed: [], droppedSizes: true, handover: none });
     expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
   });
 
@@ -325,7 +330,7 @@ test.describe('a version-2 record (the pop sizes) is migrated: a Classic is a ca
     const storage = new FakeStorage();
     plant(storage, v2({ slots: [stored(R, 'classic'), stored(L, 'classic'), stored(V, 'large'), _, _, _], order: [0, 1, 2] }));
     const restored = loadBox(storage, T, flavourIds.filter((id) => id !== 'lemon'));
-    expect(restored).toMatchObject({ box: { slots: [pop(R), _, _, _, _, _], order: [0] }, removed: ['lemon'], droppedSizes: true });
+    expect(restored).toMatchObject({ box: { slots: [pop(R), _, _, _, _, _], order: [0] }, removed: ['lemon'], droppedSizes: true, handover: none });
     expect(record(storage)).toEqual(v3());
   });
 
@@ -355,6 +360,7 @@ test.describe('a pop shape id that isn’t one of the three', () => {
       step: 'fill',
       removed: [],
       droppedSizes: true,
+      handover: none,
     });
     expect(record(storage)).toEqual(v3({ slots: [stored(R), _, stored(C, 'disc'), _, _, _], order: [0, 2], step: 'done' }));
   });
@@ -362,13 +368,13 @@ test.describe('a pop shape id that isn’t one of the three', () => {
   test('a version-3 record’s `classic`, `mini` or `large` is no pop shape either (only version 2 maps a Classic)', () => {
     const storage = new FakeStorage();
     plant(storage, v3({ slots: [stored(R, 'classic'), stored(L, 'mini'), stored(V), _, _, _], order: [0, 1, 2] }));
-    expect(loadBox(storage, T)).toMatchObject({ box: { slots: [_, _, pop(V), _, _, _], order: [2] }, droppedSizes: true });
+    expect(loadBox(storage, T)).toMatchObject({ box: { slots: [_, _, pop(V), _, _, _], order: [2] }, droppedSizes: true, handover: none });
   });
 
   test('every pop of an unknown shape: an empty box, the record deleted', () => {
     const storage = new FakeStorage();
     plant(storage, v3({ slots: [stored(R, 'huge'), _, _, _, _, _] }));
-    expect(loadBox(storage, T)).toMatchObject({ box: emptyBox(6), droppedSizes: true });
+    expect(loadBox(storage, T)).toMatchObject({ box: emptyBox(6), droppedSizes: true, handover: none });
     expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
   });
 });
@@ -378,7 +384,7 @@ test.describe('a flavour no longer on the menu: edge cases', () => {
     const storage = new FakeStorage();
     plant(storage, v3({ slots: [stored(L), stored(L), _, _, _, _], order: [0, 1] }));
     const restored = loadBox(storage, T + HOUR, flavourIds.filter((id) => id !== 'lemon'));
-    expect(restored).toEqual({ box: emptyBox(6), furthest: 'fill', step: 'fill', removed: ['lemon'], droppedSizes: false });
+    expect(restored).toEqual({ box: emptyBox(6), furthest: 'fill', step: 'fill', removed: ['lemon'], droppedSizes: false, handover: none });
     expect(storage.getItem(SAVED_BOX_KEY)).toBeNull();
   });
 

@@ -12,13 +12,15 @@ import {
   type Slot,
   type Step,
 } from '@/lib/box';
+import { isDay, noHandover, ways, type Handover } from '@/lib/handover';
 import { isSold } from '@/lib/prices';
 import { rules, type Rules } from '@/lib/rules';
 
 /**
  * The saved box (#29): one localStorage entry, `pops-box`, kept 24 hours from the last change. It holds a format version, the box
  * size, each slot as a [flavour id, pop shape] pair or empty, the add order, the furthest step reached and the time of the last
- * change; never prices, flavour names, the language or the summary. Every read and write is wrapped, so storage that throws (private
+ * change, and the day and the way to get it once the visitor picks them (lib/handover.ts); never prices, flavour names, the language or the
+ * summary. Every read and write is wrapped, so storage that throws (private
  * mode, blocked site data) just means no saved box. Takes a Storage-like object and the time, so nothing here reads the clock.
  *
  * The clock: only a change to the box (adding or taking out a pop, a size change) restarts the 24 hours. Opening, reading, sending
@@ -61,6 +63,8 @@ export interface SavedBox {
   box: Box;
   /** The furthest step reached */
   furthest: Step;
+  /** Picked on "Your box"; neither restarts the clock */
+  handover?: Handover;
 }
 
 /** When a save happens (ms since the epoch), and whether the box itself changed (a pop in or out, a size change) */
@@ -70,6 +74,7 @@ export interface SaveClock {
 }
 
 export interface RestoredBox extends SavedBox {
+  handover: Handover;
   /** The step to open on: "Your box" for a full box that reached it, otherwise filling */
   step: Step;
   /** Ids of flavours the record held that are no longer on the menu, in slot order; their pops came out, leaving gaps */
@@ -94,6 +99,9 @@ interface SavedBoxRecord {
   order: number[];
   step: Step;
   changed: number;
+  /** Optional, so a record without them reads the same in every version 3 */
+  date?: string;
+  way?: Handover['way'];
 }
 
 /** The pop sizes' record (version 2): this layout, each slot's second id a pop size (mini, classic, large) */
@@ -125,10 +133,25 @@ function write(storage: StorageLike, record: SavedBoxRecord) {
   }
 }
 
-function toRecord({ box, furthest }: SavedBox, changed: number): SavedBoxRecord {
+function toRecord({ box, furthest, handover = noHandover }: SavedBox, changed: number): SavedBoxRecord {
   const slots = box.slots.map((pop): StoredSlot => (pop ? [pop.flavour, pop.shape] : null));
-  return { v: VERSION, size: box.size, slots, order: [...box.order], step: furthest, changed };
+  return {
+    v: VERSION,
+    size: box.size,
+    slots,
+    order: [...box.order],
+    step: furthest,
+    changed,
+    ...(handover.date && { date: handover.date }),
+    ...(handover.way && { way: handover.way }),
+  };
 }
+
+/** A record's day and way, each only if it reads as one: a bad one is dropped on its own, the box kept */
+const handoverOf = (record: SavedBoxRecord): Handover => ({
+  date: isDay(record.date) ? record.date : null,
+  way: ways.find((way) => way === record.way) ?? null,
+});
 
 /**
  * Saves the box, or deletes the entry when there's no box or nothing in it. With `changed`, the clock restarts at `now`; without
@@ -293,15 +316,17 @@ export function loadBox(
   const { box, removed: out } = changeSize(saved, size);
   const resized = size !== saved.size && { from: saved.size, to: size, out: out.length };
   const furthest = record.step;
+  const handover = handoverOf(record);
   const changed = removed.length > 0 || droppedSizes || unsold || resized !== false;
   if (changed) {
     if (isEmpty(box)) remove(storage);
-    else write(storage, toRecord({ box, furthest }, record.changed));
-  } else if (read.migrated) write(storage, toRecord({ box, furthest }, record.changed));
+    else write(storage, toRecord({ box, furthest, handover }, record.changed));
+  } else if (read.migrated) write(storage, toRecord({ box, furthest, handover }, record.changed));
 
   return {
     box,
     furthest,
+    handover,
     step: changed ? 'fill' : openingStep(box, furthest),
     removed,
     droppedSizes,

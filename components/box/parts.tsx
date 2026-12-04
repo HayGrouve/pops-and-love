@@ -20,6 +20,7 @@ import { flavoursSold, shapesOnSale } from '@/lib/prices';
 import { shapeArt, shapeMetrics } from '@/lib/shape-art';
 import {
   boxFullNote,
+  dateNote,
   fillLastLabel,
   popShapeName,
   sampleMark,
@@ -32,6 +33,7 @@ import {
   toGoLabel,
   type BoxWords,
 } from '@/lib/box-text';
+import { addDays, earliestDay, LATEST_DAYS, todayIn, wayFor, type Handover, type HandoverRules, type Way } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import { BoxPicture } from '../BoxPicture';
 import { Icon, type IconName } from '../Icon';
@@ -82,7 +84,8 @@ export function SizeSlider({ box, t, onSize, onWarm }: { box: Box; t: BoxWords; 
     <div className="box__sizer" style={{ '--fill': fill } as CSSProperties}>
       <div className="box__sizerhead">
         <label htmlFor="box-size">{t.box.sizeLabel}</label>
-        <span className="box__sizervalue" aria-hidden="true">
+        {/* as wide as the widest size's name, so the line never wraps as the slider runs */}
+        <span className="box__sizervalue" aria-hidden="true" data-widest={sizeName(LARGEST_BOX, t)}>
           {name}
         </span>
       </div>
@@ -143,9 +146,9 @@ export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: R
   useEffect(() => () => clearTimeout(leaving.current), []);
   /* Where it shows, worked out as it opens: beside the pills, to their left, where the heading leaves room for it on its line (wide
      screens, the heading and the pills side by side); otherwise on a line of its own under the pills (phones, and wide screens
-     where the heading's words reach too close, as in bg up to about 1400px). Set on the element, not in state: nothing else
-     depends on it. While it shows, and a moment after, the page keeps its scroll as it is (no scroll anchoring): a hint that opens
-     under the pills moves the heading down, and the browser would otherwise scroll the pills away to keep the heading still. */
+     where the heading's words reach too close, as in bg up to about 1400px), laid over what is there, so nothing moves. Set on
+     the element, not in state: nothing else depends on it. While it shows, and a moment after, scroll anchoring is off, as
+     measuring it in either place must never scroll the page. */
   const hint = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     const el = hint.current;
@@ -165,12 +168,7 @@ export function StepBar(props: { s: State; t: BoxWords; locale: Locale; rise?: R
       fits = pills.left - end >= el.offsetWidth + HINT_GAP + HINT_AIR;
     }
     el.dataset.place = fits ? 'beside' : 'under';
-    // under the pills beside the heading, the bar grows and its row centres it again: it is held where it was
-    const bar = el.parentElement!;
-    const lift = fits ? 0 : pills.top - bar.querySelector('ol')!.getBoundingClientRect().top;
-    if (Math.abs(lift) > 0.5) bar.style.top = `${lift}px`;
     return () => {
-      bar.style.removeProperty('top');
       // the hint's line goes with the next render: anchoring stays off until that layout is done
       window.setTimeout(() => {
         if (!document.querySelector('.box__hint:not([hidden])')) root.removeAttribute('data-box-hint');
@@ -510,6 +508,62 @@ export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRe
         <StripTally box={box} t={t} locale={locale} flash={flash} full={full} />
       </div>
       {note && <p className="box__stripnote">{note}</p>}
+    </div>
+  );
+}
+
+/**
+ * "Your box": the day and the way to get it, both optional (lib/handover.ts). The date is the phone's own picker, from the first day
+ * the box can be ready, with "Order at least 5 days ahead" under it, or why the day picked can't be it (the message then leaves the
+ * date blank). The way is two toggle buttons, so a second press takes it back; with only one way there is nothing to choose.
+ */
+export function HandoverFields(props: {
+  handover: Handover;
+  rules: HandoverRules;
+  t: BoxWords;
+  locale: Locale;
+  onDate: (date: string | null) => void;
+  onWay: (way: Way) => void;
+}) {
+  const { handover, rules: h, t, locale, onDate, onWay } = props;
+  const words = t.box.handover;
+  const today = todayIn();
+  const problem = dateNote({ handover, rules: h, today }, t, locale);
+  return (
+    <div className="box__handover">
+      <div className="box__field">
+        <label htmlFor="box-date">
+          {words.date} <small>{words.optional}</small>
+        </label>
+        <input
+          id="box-date"
+          className="box__date"
+          type="date"
+          min={earliestDay(today, h, wayFor(handover, h))}
+          max={addDays(today, LATEST_DAYS)}
+          value={handover.date ?? ''}
+          aria-describedby="box-date-hint"
+          aria-invalid={problem ? true : undefined}
+          onChange={(e) => onDate(e.currentTarget.value || null)}
+        />
+        <p className={`box__fieldhint${problem ? ' box__fieldhint--problem' : ''}`} id="box-date-hint">
+          {problem ?? t.box.finish.orderAhead}
+        </p>
+      </div>
+      {h.ways.length > 1 && (
+        <div className="box__field" role="group" aria-labelledby="box-way-label">
+          <p className="box__fieldlabel" id="box-way-label">
+            {words.way} <small>{words.optional}</small>
+          </p>
+          <div className="box__ways">
+            {h.ways.map((way) => (
+              <button key={way} type="button" className="box__way" aria-pressed={handover.way === way} onClick={() => onWay(way)}>
+                {words.ways[way]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

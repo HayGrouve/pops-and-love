@@ -40,7 +40,7 @@ Some tests hold today's answers or words, so nothing changes by accident. This i
 | What you changed | What fails | What to do |
 | --- | --- | --- |
 | A value in `lib/rules.ts` (questions 1, 2, 3, 5, 6, 7, 12, 18) | `tests/logic/live-rules.spec.ts` | Compare each number with the owners' answer once more, then write it there. |
-| `box.summary` in a dictionary (the message to the owners; "no pickup" and "no delivery" change it) | `tests/logic/box-text.spec.ts`, the two "Box of 12" tests | Write the new line there. |
+| `box.summary` in a dictionary (the message to the owners) | `tests/logic/box-text.spec.ts`, the two "Box of 12" tests | Write the new line there. |
 | Other `box` words (buttons, labels, messages) | `tests/logic/box-text.spec.ts` | Write the new words there. |
 | The privacy notice's words | `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts` or `tests/logic/seo.spec.ts` | Write the new sentence there. |
 | A page's description, now over 155 characters | `tests/logic/seo.spec.ts` | Make it shorter. |
@@ -50,7 +50,8 @@ Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), an
 Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm check` no wrong types. If both are clean,
 the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
 
-"Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
+"Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see. Questions 12, 13
+and 14 already reach "Your box": the date picker and the collect-or-delivery choice follow them by themselves.
 
 ## 1. Cake pop prices
 
@@ -369,8 +370,9 @@ closedWeekdays: known([]),
 closedDates: known([]),
 ```
 
-- **On the site** "Order at least 5 days ahead", everywhere, in both languages. The rest: next.
-- **Check** How to order, and the line by the Send button.
+- **On the site** "Order at least 5 days ahead", everywhere, in both languages. On "Your box" the date picker starts that many days from today.
+  Days off and closed dates can't be picked there: "We're closed that day", and the message leaves the date blank. Urgent orders: next.
+- **Check** How to order, the line under the date on "Your box", and a closed day picked there.
 - **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the
   dictionaries: `how.steps[1].body`, `box.finish.orderAhead`.
 
@@ -404,9 +406,11 @@ pickup: known({
 pickup: known('none'),
 ```
 
-- **On the site** Next.
+- **On the site** "Your box": with collection chosen, days without hours can't be picked (`'by appointment'`: any open day). The city, address
+  and hours themselves: next.
 - **Check** `pnpm facts` says if there are hours on one of question 12's days off.
-- **Forces a decision** *No pickup*: `known('none')`. `pnpm facts` lists the words that still offer it.
+- **Forces a decision** *No pickup*: `known('none')`. "Your box" then offers no choice and the message has no collect-or-delivery line.
+  `pnpm facts` lists the words that still offer it (not the choice's own words, which go with it).
 
 ## 14. Delivery
 
@@ -439,10 +443,12 @@ delivery: known({
 delivery: known('none'),
 ```
 
-- **On the site** Next. Today one sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
+- **On the site** "Your box" offers Collect or Delivery while both are possible. The zones and prices: next. Today one sentence says that
+  people hear the price when they order (`delivery` at the top of both dictionaries). It is
   true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
 - **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
-- **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it. Three of them are that one sentence:
+- **Forces a decision** *No delivery*: `known('none')`. "Your box" then offers no choice and the message has no collect-or-delivery line.
+  `pnpm facts` lists the words that still offer it (not the choice's own words, which go with it). Three of them are that one sentence:
   in both dictionaries take out `const delivery = …` and every `${delivery}`, with the space before it. Then reword the rest on the list.
 
 ## 15. Payment and deposit

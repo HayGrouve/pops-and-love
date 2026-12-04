@@ -1,5 +1,7 @@
 import { flavourIds, type Dictionary } from '@/dictionaries';
 import { notLoadedText, type BoxWords } from '@/lib/box-text';
+import { factsInUse } from '@/lib/facts-use';
+import { handoverRules } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import { BoxFallback } from './box/BoxFallback';
 import { BoxLoader } from './BoxLoader';
@@ -19,7 +21,8 @@ export function BoxSection({ t, locale }: { t: Dictionary; locale: Locale }) {
   };
   return (
     <section className="box" id="box" aria-labelledby="box-title">
-      <BoxLoader locale={locale} t={words} notLoaded={notLoadedText(words)}>
+      {/* the owners' facts stay here: only what they allow for the day and the way travels */}
+      <BoxLoader locale={locale} t={words} handoverRules={handoverRules(factsInUse())} notLoaded={notLoadedText(words)}>
         <BoxFallback t={words} locale={locale} />
       </BoxLoader>
       <p className="sr-only" id="box-live" aria-live="polite"></p>
