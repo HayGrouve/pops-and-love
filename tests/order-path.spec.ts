@@ -745,6 +745,20 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/);
     });
 
+  for (const by of [80, -80])
+    test(`opened at #craft and moved ${by}px before the scripts ran (Firefox does so by itself): it pins and opens with the scroll`, async ({ page }) => {
+      const release = await holdScripts(page);
+      await page.goto('/en#craft', { waitUntil: 'commit' });
+      await expect(page.locator('.footer__mark')).toBeAttached();
+      await landed(page);
+      await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), by);
+      await notStarted(page);
+      release();
+      await hydrated(page);
+      await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
+      await expect.poll(() => page.locator('.craft__fig').evaluate((fig) => fig.style.getPropertyValue('--p')), { timeout: 15_000 }).toMatch(/^\d\.\d{4}$/);
+    });
+
   test('a reload stays where it was left, away from the box, and takes no focus', async ({ page }) => {
     await page.goto('/en#box');
     await hydrated(page);

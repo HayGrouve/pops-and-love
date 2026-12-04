@@ -1,19 +1,19 @@
 import { focusLanding, land, landing, startLanding } from './landing';
 import { reducedMotion } from './media';
-import { scrollNow } from './scroll';
+import { asLeft, scrollNow } from './scroll';
 
 /** As long as Chromium's own smooth scroll: longer for a longer way, to a limit (ms) */
 const duration = (way: number) => Math.min(720, (Math.sqrt(Math.abs(way)) * 1000) / 60);
 const ease = (time: number) => (1 - Math.cos(Math.PI * time)) / 2;
 
-/** Scrolls to where `t` lands, a share of what is left each frame: whatever the page does on the way, it ends there. Any
-    other scroll ends it (startLanding). */
+/** Scrolls to where `t` lands, a share of what is left each frame: whatever the page does on the way, it ends there */
 function glideTo(t: HTMLElement, run: AbortController) {
   const lasts = duration(landing(t) - scrollY);
   let began = 0;
   let done = 0;
   const frame = (now: number) => {
     if (run.signal.aborted) return;
+    if (!asLeft()) return run.abort(); // a scroll this frame, before its scroll event
     began ||= now;
     const next = ease(Math.min(1, (now - began) / lasts));
     if (!(next < 1)) return land(t, run); // there, or nowhere to go

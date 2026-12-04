@@ -172,10 +172,11 @@ class Craft {
   }
 }
 
-/** The visitor has scrolled to it before this ran: it stays as they see it */
+/** Scrolled to by the visitor before this ran: it stays as they see it. Not if the address names it (Firefox moves it itself). */
 function seenOpen(section: HTMLElement) {
   const { top, bottom } = section.getBoundingClientRect();
-  return top < innerHeight && bottom > 0 && !leftBefore() && !landedAt();
+  const named = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  return top < innerHeight && bottom > 0 && !leftBefore() && !landedAt() && !(named && section.contains(named));
 }
 
 export function craft(): Cleanup | void {
