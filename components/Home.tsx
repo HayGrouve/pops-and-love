@@ -10,6 +10,7 @@ import { otherLocale, type Locale } from '@/lib/i18n';
 import type { PagePath } from '@/lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, ORDER_CHANNELS, type OrderChannelId } from '@/lib/site';
 import { BoxSection } from './BoxSection';
+import { AllergensLink, CompanyLine, FactLinks } from './FactLinks';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 /* The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork */
@@ -160,7 +161,7 @@ const FLAVOUR_SIZES = '(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.
 const flavourSrcSet = (id: string, ext: 'avif' | 'webp') =>
   `/img/pop-06-flavour-${id}-400.${ext} 400w, /img/pop-flavour-${id}-cut.${ext} 700w`;
 
-function FlavourGuide({ t }: { t: Dictionary }) {
+function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
   const f = t.flavours;
   return (
     <section className="flavours" id="flavours" aria-labelledby="flavours-title">
@@ -235,6 +236,7 @@ function FlavourGuide({ t }: { t: Dictionary }) {
           })}
         </div>
         <p className="sr-only" id="say-live" aria-live="polite"></p>
+        <AllergensLink locale={locale} className="flavours__more" />
       </div>
     </section>
   );
@@ -441,12 +443,14 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             <Icon name="gift" />
             {t.nav.how}
           </a>
+          <FactLinks locale={locale} page={page} />
           <a href={`/${locale}/privacy`} aria-current={page === '/privacy' ? 'page' : undefined}>
             <Icon name="shield" />
             {t.privacy.link}
           </a>
         </nav>
       </div>
+      <CompanyLine locale={locale} />
       {/* The logo, large, where the page ends (the brand's name is in the copyright line above, so this one is decoration) */}
       <div className="footer__mark">
         <img
@@ -474,7 +478,7 @@ export function Home({ locale }: { locale: Locale }) {
       <Header t={t} locale={locale} />
       <main id="main">
         <Hero t={t} />
-        <FlavourGuide t={t} />
+        <FlavourGuide t={t} locale={locale} />
         <Craft t={t} />
         {/* How to order first, so the steps are read before the box: building it and sending it is the last step */}
         <HowToOrder t={t} />

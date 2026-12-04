@@ -22,6 +22,8 @@ pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no brow
 pnpm exec playwright test        # browser tests of the build (see Tests and CI)
 pnpm facts                       # which of the owners' answers are in, and which can't be right (--launch: fails while something stops it)
 pnpm facts --readback            # the answers as sentences, to send to the owners for their yes (docs/client-answers.md)
+FACTS=sample pnpm build && FACTS=sample pnpm start   # the site with made-up answers: the pages they bring (never in production)
+FACTS=sample pnpm exec playwright test --project=chromium   # on that build: only the @sample tests
 pnpm photos                      # take in the owners' photographs (--check: only check; --remove NAME: take one off)
 ```
 
@@ -64,6 +66,8 @@ lib/
   rules.ts                what the site works with, each written once: prices, shapes made, box sizes, charges, VAT, lead time, contacts
   facts.ts                the owners' other answers. Pages read them through facts-use.ts; facts-check.ts and
                           facts-readback.ts are `pnpm facts`
+  fact-pages.ts           which pages that show the answers exist (allergens, ordering, terms, about: app/[locale]/[page],
+                          components/fact-pages/, words in dictionaries/fact-pages.ts); the others are 404s with no links
   prices.ts               sums and money formats over the rules' prices. A `placeholder` price shows as "sample price"
   photos.ts, photo-manifest.json   the owners' photographs that `pnpm photos` took in
   box.ts, box-text.ts, box-storage.ts   Create your box: its rules, its words, and the saved box

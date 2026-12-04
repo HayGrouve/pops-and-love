@@ -44,6 +44,8 @@ if (!understood) stop(`Not understood: ${args.join(' ')}\n\n${USAGE}`);
 const { checkFacts, LAST_BLOCKER } = await import('../lib/facts-check.ts');
 const { allFacts } = await import('../lib/facts-load.ts');
 const { readBackText, yesProblem, yesTo } = await import('../lib/facts-readback.ts');
+const { isLive, NEEDS } = await import('../lib/fact-pages.ts');
+const { factPagePaths } = await import('../lib/i18n.ts');
 
 // a launch, and the owners' yes, are only ever about the owners' own answers
 const real = command === '--launch' || command === '--yes';
@@ -88,5 +90,8 @@ if (command === '--readback') {
   if (untrue.length) console.log(`Questions whose answer makes words on the site untrue: ${untrue.join(', ')}`);
   if (unsure.length) console.log(`Questions to be sure of before launch: ${unsure.join(', ')}`);
   if (yes) console.log(`Before launch: ${yes}.`);
+  // the pages that show the answers come on by themselves once these are in
+  const pages = factPagePaths.map((path) => (isLive(path, all) ? `${path} shows` : `${path} waits for ${NEEDS[path].en} (${NEEDS[path].questions.join(', ')})`));
+  console.log(`Pages: ${pages.join('; ')}.`);
   if (command === '--launch' && (open.length > 0 || broken.length > 0 || untrue.length > 0 || unsure.length > 0 || yes)) process.exitCode = 1;
 }

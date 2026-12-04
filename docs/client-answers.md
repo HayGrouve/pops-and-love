@@ -31,7 +31,8 @@ For the person who has the answers. Work down the list. You don't need to read a
 - Money is whole cents: €3.50 is `350`. Dates: `2027-01-31`. Times: `09:00`.
 - They answered for some flavours only? Fill those. The rest stay `unknown`.
 - Not sure what they meant? Leave it `unknown` and ask. Never guess, above all for allergens.
-- Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`.
+- Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`. Put in answers a page shows (below)?
+  Change `CONTENT_UPDATED.answers` to today: it is the terms' date.
 
 ## Tests that fail on purpose
 
@@ -50,7 +51,11 @@ Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), an
 Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm check` no wrong types. If both are clean,
 the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
 
-"Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
+"Page" below names the pages that show these answers, in both languages: the allergens (`/bg/allergens`), ordering (`/bg/ordering`), terms
+(`/bg/terms`) and about (`/bg/about`) pages. Each comes on by itself once the answers it needs are in, with its link in the footer, the sitemap
+and search data; until then its address is a 404 and nothing links to it. The last line of `pnpm facts` says which page waits for what.
+**The terms page goes live with its answers.** Its words are ours, from the standard rules for distance sales: the read-back asks the owners to
+have a lawyer check it. Don't merge before they have.
 
 ## 1. Cake pop prices
 
@@ -139,7 +144,7 @@ pairs: known({
 shapeSizes: known({ cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } }),
 ```
 
-- **On the site** Next. Today only the menu's pictures, which are drawn to scale.
+- **On the site** Only the menu's pictures, which are drawn to scale.
 - **Check** If the disc is more than 0.5 cm wider or narrower than its drawing, `pnpm facts` says so. Then change the numbers in
   `scripts/shape-thumbs.mjs` and run it. The other two: compare by eye.
 
@@ -244,7 +249,7 @@ ingredients: {
 },
 ```
 
-- **On the site** Next: the full list. Today: the bubbles.
+- **On the site** Page: the allergens page, under each flavour (it appears with question 9). The bubbles too.
 - **Check** Read every bubble in both languages. Does anything in the full list bring an allergen that question 9 doesn't name?
 
 ## 9. Allergens
@@ -281,7 +286,8 @@ allergens: {
 },
 ```
 
-- **On the site** Next. The list shows only when all six flavours are known.
+- **On the site** Page: the allergens page, linked from the flavours, the box's last step and the footer. It appears only when all six
+  flavours are known.
 - **Check** Read it back to the owners, flavour by flavour, before publishing. This one can hurt someone.
 
 ## 10. Claims
@@ -324,7 +330,7 @@ storage: known({ bg: 'В хладилник, между 2 и 6 °C.', en: 'In th
 shelfLifeDays: known(3),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering and allergens pages.
 - **Check** The words and the number agree.
 
 ## 12. Lead time, urgent orders, days off
@@ -369,7 +375,8 @@ closedWeekdays: known([]),
 closedDates: known([]),
 ```
 
-- **On the site** "Order at least 5 days ahead", everywhere, in both languages. The rest: next.
+- **On the site** "Order at least 5 days ahead", everywhere, in both languages. Page: all four on the ordering page; past dates
+  drop off at the next deploy.
 - **Check** How to order, and the line by the Send button.
 - **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the
   dictionaries: `how.steps[1].body`, `box.finish.orderAhead`.
@@ -404,7 +411,7 @@ pickup: known({
 pickup: known('none'),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering page; with question 15 it makes that page appear. The address shows only if it is written here.
 - **Check** `pnpm facts` says if there are hours on one of question 12's days off.
 - **Forces a decision** *No pickup*: `known('none')`. `pnpm facts` lists the words that still offer it.
 
@@ -439,7 +446,7 @@ delivery: known({
 delivery: known('none'),
 ```
 
-- **On the site** Next. Today one sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
+- **On the site** Page: the ordering page, each zone with its price. Today one sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
   true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
 - **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
 - **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it. Three of them are that one sentence:
@@ -475,7 +482,7 @@ payment: known({
 payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При вземане.', en: 'On collection.' } }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering and terms pages.
 - **Check** It agrees with question 16. `pnpm facts` finds cash on delivery with no delivery. A deposit bigger than the cheapest box gets a
   note in the read-back. Never put an IBAN here: the owners send it themselves.
 
@@ -495,7 +502,7 @@ afterOrdering: known({
 }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering page, and the terms (cancelling, changing the date, complaints).
 - **Check** It doesn't take away what the law gives people. If unsure, ask someone who knows.
 
 ## 17. Replies and confirming
@@ -514,7 +521,7 @@ replies: known({
 }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering page; when an order is confirmed is in the terms too.
 - **Check** It is a promise they can keep in a busy week.
 
 ## 18. Contacts
@@ -561,7 +568,7 @@ company: known({
 }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: a company line in every page's footer, the seller in the terms, the producer on the allergens page.
 - **Check** `pnpm facts` checks the EIK's last digit, and that the VAT number is BG and the EIK and agrees with question 7.
 - **Forces a decision** *No company yet* (a private person): stop. They may not sell food without one. Leave it `unknown`.
 
@@ -577,7 +584,7 @@ company: known({
 bfsaRegistration: known('2210123'),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the terms and the allergens page.
 - **Check** The number against the photo.
 - **Forces a decision** *Not registered*: stop the launch. Leave it `unknown`.
 
@@ -596,7 +603,7 @@ dataController: known({
 }),
 ```
 
-- **On the site** Next: the privacy notice ("Who we are", "Orders and messages").
+- **On the site** Nothing yet: putting it in the privacy notice ("Who we are", "Orders and messages") needs code.
 - **Check** The privacy notice says the same, in both languages. Change `CONTENT_UPDATED.privacy`.
 
 ## 22. SuperHosting access
@@ -631,7 +638,7 @@ photos: known('none'),
 photos: known('received'),
 ```
 
-- **On the site** Next. Until a page uses them, nothing: today's pictures stay.
+- **On the site** Nothing yet: today's pictures stay until a page uses them.
 - **Check** Look at every picture that was written. Use only what question 24 allows. `pnpm facts` is red if none was taken in.
 
 ## 24. Photo rights
@@ -651,7 +658,7 @@ photoRights: known({ mayPublish: true, credit: { bg: 'Снимки: Иван П�
 photoRights: known({ mayPublish: true }),
 ```
 
-- **On the site** Next: the photographer's name, if they want it.
+- **On the site** Nothing yet: showing the photographer's name needs code.
 - **Check** `pnpm facts` is red if we have photos we may not publish. Then take them off: `pnpm photos --remove NAME`.
 
 ## 25. Macarons and celebration cakes
@@ -689,7 +696,7 @@ reviews: known([
 reviews: known([]),
 ```
 
-- **On the site** Next. The permission is never shown.
+- **On the site** Page: the about page, under the story (it needs question 27 too). The permission is never shown.
 - **Check** Never shorten one so that it means something else.
 
 ## 27. About us
@@ -707,7 +714,7 @@ about: known([
 ]),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the about page; it appears with this answer.
 - **Check** Let them read it before publishing.
 
 ## 28. Google Business profile
@@ -727,5 +734,5 @@ googleProfile: known('https://maps.app.goo.gl/AbCdEf123'),
 googleProfile: known('none'),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the about page, as a link.
 - **Check** The link opens their profile. Its phone and hours agree with questions 13 and 18.

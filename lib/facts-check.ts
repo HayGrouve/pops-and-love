@@ -132,16 +132,16 @@ export function siteWords(): SiteWord[] {
 }
 
 /** What the site says when a claim is made. A "chocolate-flavoured" coating, „с вкус на шоколад“, isn't a claim of chocolate. */
-const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
+export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
   madagascanVanilla: /madagas|мадагаск/i,
   realChocolate: /chocolate(?!-flavoured)|(?<!с вкус на )шоколад/i,
   handmade: /hand-?made|by hand|на ръка|ръчн/i,
   bakedForTheDay: /fresh (for|on) the day|за деня|в самия ден|специално за твоя/i,
 };
-const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
-const DELIVERY = /deliver|courier|достав(к|я)|куриер/i;
-const MACARONS = /macaron|макарон/i;
-const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
+export const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
+export const DELIVERY = /deliver|courier|достав(к|я)|куриер/i;
+export const MACARONS = /macaron|макарон/i;
+export const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 
 /* -- What can't be right -- */
 

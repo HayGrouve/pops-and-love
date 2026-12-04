@@ -410,6 +410,15 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </a>
         </p>
         {s.said && <p className="box__said">{s.said}</p>}
+        {!!t.info?.length && (
+          <p className="box__info">
+            {t.info.map(({ href, text }) => (
+              <a key={href} href={href}>
+                {text}
+              </a>
+            ))}
+          </p>
+        )}
       </div>
     </div>
   );

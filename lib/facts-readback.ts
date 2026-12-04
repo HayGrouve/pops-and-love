@@ -3,8 +3,11 @@ import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './bo
 import { shapeWord } from './box-text';
 import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
+import { factPageWords } from '@/dictionaries/fact-pages';
+import { ALLERGENS, DAYS, METHODS } from './fact-names';
+import { isLive, NEEDS } from './fact-pages';
 import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
-import { htmlLang, type Locale } from './i18n';
+import { factPagePaths, htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
 import { rulesFrom, type Contacts, type SiteFacts } from './rules';
@@ -12,52 +15,6 @@ import { rulesFrom, type Contacts, type SiteFacts } from './rules';
 /* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
    easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
 
-const ALLERGENS: Record<Trace, Text> = {
-  gluten: { bg: 'глутен', en: 'gluten' },
-  'gluten:wheat': { bg: 'глутен (пшеница)', en: 'gluten (wheat)' },
-  'gluten:rye': { bg: 'глутен (ръж)', en: 'gluten (rye)' },
-  'gluten:barley': { bg: 'глутен (ечемик)', en: 'gluten (barley)' },
-  'gluten:oats': { bg: 'глутен (овес)', en: 'gluten (oats)' },
-  'gluten:spelt': { bg: 'глутен (спелта)', en: 'gluten (spelt)' },
-  'gluten:khorasan': { bg: 'глутен (камут)', en: 'gluten (khorasan)' },
-  crustaceans: { bg: 'ракообразни', en: 'crustaceans' },
-  eggs: { bg: 'яйца', en: 'eggs' },
-  fish: { bg: 'риба', en: 'fish' },
-  peanuts: { bg: 'фъстъци', en: 'peanuts' },
-  soybeans: { bg: 'соя', en: 'soya' },
-  milk: { bg: 'мляко', en: 'milk' },
-  nuts: { bg: 'ядки', en: 'nuts' },
-  'nuts:almonds': { bg: 'ядки (бадеми)', en: 'nuts (almonds)' },
-  'nuts:hazelnuts': { bg: 'ядки (лешници)', en: 'nuts (hazelnuts)' },
-  'nuts:walnuts': { bg: 'ядки (орехи)', en: 'nuts (walnuts)' },
-  'nuts:cashews': { bg: 'ядки (кашу)', en: 'nuts (cashews)' },
-  'nuts:pecans': { bg: 'ядки (пекан)', en: 'nuts (pecans)' },
-  'nuts:brazils': { bg: 'ядки (бразилски орех)', en: 'nuts (Brazil nuts)' },
-  'nuts:pistachios': { bg: 'ядки (шамфъстък)', en: 'nuts (pistachios)' },
-  'nuts:macadamias': { bg: 'ядки (макадамия)', en: 'nuts (macadamias)' },
-  celery: { bg: 'целина', en: 'celery' },
-  mustard: { bg: 'синап', en: 'mustard' },
-  sesame: { bg: 'сусам', en: 'sesame' },
-  sulphites: { bg: 'сулфити', en: 'sulphites' },
-  lupin: { bg: 'лупина', en: 'lupin' },
-  molluscs: { bg: 'мекотели', en: 'molluscs' },
-};
-const DAYS: Record<Weekday, Text> = {
-  mon: { bg: 'понеделник', en: 'Monday' },
-  tue: { bg: 'вторник', en: 'Tuesday' },
-  wed: { bg: 'сряда', en: 'Wednesday' },
-  thu: { bg: 'четвъртък', en: 'Thursday' },
-  fri: { bg: 'петък', en: 'Friday' },
-  sat: { bg: 'събота', en: 'Saturday' },
-  sun: { bg: 'неделя', en: 'Sunday' },
-};
-const METHODS = {
-  cash: { bg: 'в брой', en: 'cash' },
-  card: { bg: 'с карта', en: 'card' },
-  'bank-transfer': { bg: 'по банков път', en: 'bank transfer' },
-  revolut: { bg: 'с Revolut', en: 'Revolut' },
-  'cash-on-delivery': { bg: 'с наложен платеж', en: 'cash on delivery' },
-} as const;
 const CLAIMS = {
   madagascanVanilla: { bg: 'ванилията е от Мадагаскар', en: 'the vanilla is Madagascan' },
   realChocolate: { bg: 'шоколадът е истински', en: 'the chocolate is real' },
@@ -83,6 +40,8 @@ export interface ReadBack {
   answers: { title: string; lines: string[] }[];
   /** What is still not answered */
   open: string[];
+  /** The pages these answers bring onto the site, and those still waiting for an answer */
+  pages: { live: string[]; waiting: string[] };
 }
 
 export function readBack(all: AllFacts, locale: Locale): ReadBack {
@@ -337,7 +296,23 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
           : [];
     return [`${number}. ${say(bg, en)}${some.length > 0 ? ` (${list(some)})` : ''}`];
   });
-  return { answers, open };
+  return { answers, open, pages: pagesOf(all, locale) };
+}
+
+/** The pages that show the answers: the terms with a request to have them checked, as nobody has yet */
+function pagesOf(all: AllFacts, locale: Locale): ReadBack['pages'] {
+  const words = factPageWords[locale];
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const name = (path: (typeof factPagePaths)[number]) =>
+    words[path.slice(1) as 'allergens' | 'ordering' | 'terms' | 'about'].meta.title.split(' | ')[0];
+  const check = say(
+    ' ВАЖНО: написахме ги ние, по стандартните правила за продажба от разстояние. Моля, прочетете ги целите и ги дайте на юрист, преди да ги публикуваме.',
+    ' IMPORTANT: we wrote them, from the standard rules for distance sales. Please read all of them and have a lawyer check them before we publish.',
+  );
+  return {
+    live: factPagePaths.filter((path) => isLive(path, all)).map((path) => `${name(path)} (/${locale}${path}).${path === '/terms' ? check : ''}`),
+    waiting: factPagePaths.filter((path) => !isLive(path, all)).map((path) => `${name(path)}: ${NEEDS[path][locale]}`),
+  };
 }
 
 /** What visitors see now that the answers change, old and new side by side: a slip like €29 for €2.90 is easiest to see there */
@@ -407,12 +382,14 @@ const spaced = (phone: string) => phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/
 
 /** The whole message, ready to paste into a chat. `now`: what the site shows today, for the list of what changes on it. */
 export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts): string {
-  const { answers, open } = readBack(all, locale);
+  const { answers, open, pages } = readBack(all, locale);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const changes = now ? siteChanges(all, now, locale) : [];
   return [
     say('Така разбрахме отговорите ви. Моля, прочетете всичко и ни пишете „да“ или какво да поправим.', 'This is how we understood your answers. Please read everything and reply "yes", or what to correct.'),
     ...(changes.length > 0 ? ['', say('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):', 'THIS CHANGES (now on the site → new):'), ...changes] : []),
+    ...(pages.live.length > 0 ? ['', say('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:', 'NEW PAGES ON THE SITE, with these answers:'), ...pages.live] : []),
+    ...(pages.live.length > 0 && pages.waiting.length > 0 ? [say('Още чакат отговор:', 'Still waiting for an answer:'), ...pages.waiting] : []),
     ...answers.flatMap((part) => ['', part.title, ...part.lines]),
     ...(open.length > 0 ? ['', say('Още чакаме отговор за:', 'Still waiting for an answer on:'), ...open] : []),
     '',

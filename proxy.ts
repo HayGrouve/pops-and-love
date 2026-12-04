@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isLocale, isPagePath, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale, type Locale } from '@/lib/i18n';
+import { livePages } from '@/lib/fact-pages';
+import { factPagePaths, isLocale, isPagePath, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale, type Locale, type PagePath } from '@/lib/i18n';
 
 /*
  * Language routing. Every page lives under /bg or /en, and those are never redirected (crawlers reach both).
  *   /, /privacy   a page's unprefixed address (its hreflang x-default): 307 to that page in a language: 1. the NEXT_LOCALE cookie,
  *                 set when the visitor picked a language with the switcher; 2. else Accept-Language: the first entry, by q-order,
- *                 that is Bulgarian or English; 3. else English. Any capitalisation (/Privacy) goes to the same page.
+ *                 that is Bulgarian or English; 3. else English. Any capitalisation (/Privacy) goes to the same page. A page that
+ *                 shows the owners' answers (/allergens) does so only once it exists (lib/fact-pages.ts); until then it is a 404.
  *   /BG/Privacy   308 to /bg/privacy: the whole path in lower case (every page's address is), query string kept. The browser keeps
  *                 a #fragment across the redirect itself (it never reaches the server).
  *   ?lang=bg|en   the prototype's shared links: 307 to that language's page (on /, and on /bg, /en and the pages under them).
@@ -14,6 +16,10 @@ import { isLocale, isPagePath, LOCALE_COOKIE, LOCALE_HEADER, visitorLocale, type
  *                 header: the address's (/bg/nope), else the one chosen as for / (or by ?lang=).
  * Trailing slashes are Next's own: /bg/ is 308 to /bg before this runs.
  */
+
+/** The fact pages that don't exist with this build's answers, worked out once */
+let missing: readonly PagePath[] | undefined;
+const isMissing = (page: PagePath) => (missing ??= factPagePaths.filter((path) => !livePages().includes(path))).includes(page);
 
 function pickLocale(request: NextRequest): Locale {
   return visitorLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));
@@ -56,7 +62,7 @@ export function proxy(request: NextRequest) {
 
   // A page's unprefixed address (/, /privacy): the page in the visitor's language
   const page = url.pathname === '/' ? '' : url.pathname.toLowerCase();
-  if (isPagePath(page)) {
+  if (isPagePath(page) && !isMissing(page)) {
     url.searchParams.delete('lang');
     url.pathname = `/${locale}${page}`;
     return personal(NextResponse.redirect(url, 307));
