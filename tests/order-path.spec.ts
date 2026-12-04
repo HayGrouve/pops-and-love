@@ -824,7 +824,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     await page.addInitScript(() =>
       new MutationObserver(() => {
         if (document.documentElement.hasAttribute('data-landing')) document.documentElement.dataset.landedAgain = '';
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-landing'] }),
+      }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-landing'] }), // <html> doesn't exist yet
     );
     await page.reload();
     await hydrated(page);
