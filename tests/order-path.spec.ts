@@ -633,7 +633,9 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
         }),
     );
     expect(Math.abs(seen.end)).toBeLessThanOrEqual(2);
-    expect(seen.places.length).toBeGreaterThanOrEqual(4);
+    // a glide, not a jump: on the way, somewhere neither the start nor the end (a slow machine may show only a frame or two of it)
+    const there = seen.places.at(-1)!;
+    expect(seen.places.some((y) => y > 2 && y < there - 2)).toBe(true);
     expect(seen.places.every((y, i) => !i || y > seen.places[i - 1])).toBe(true);
   });
 
@@ -676,19 +678,21 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       await hydrated(page);
       const at = await page.evaluate(
         ([selector, event]) =>
-          new Promise<number>((resolve) => {
+          new Promise<{ y: number; box: number }>((resolve) => {
             document.querySelector<HTMLElement>(selector)!.click();
             const tick = () => {
               if (scrollY < 100) return void requestAnimationFrame(tick);
               dispatchEvent(new Event(event));
-              resolve(scrollY);
+              resolve({ y: scrollY, box: document.getElementById('box')!.getBoundingClientRect().top });
             };
             requestAnimationFrame(tick);
           }),
         ['.nav__actions a[href="#box"]', event],
       );
       await landed(page);
-      expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThanOrEqual(1);
+      // still where it stopped, or (the pin letting go above the screen, which keeps it still) what is below is
+      const now = await page.evaluate(() => ({ y: scrollY, box: document.getElementById('box')!.getBoundingClientRect().top }));
+      expect(Math.min(Math.abs(now.y - at.y), Math.abs(now.box - at.box))).toBeLessThanOrEqual(1);
     });
 
   for (const by of [-100, -3, 3])
@@ -790,7 +794,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       await craftIsClosed(page);
     });
 
-  test('the box moving 1500px further down in the middle of the glide: followed all the way, no jump at the end', async ({ page }) => {
+  test('the box moving 10000px further down in the middle of the glide: followed all the way, no jump at the end', async ({ page }) => {
     await page.goto('/en');
     await hydrated(page);
     await nav(page).evaluate((a: HTMLElement) => {
@@ -798,7 +802,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       const tops: number[] = ((window as unknown as { tops: number[] }).tops = []);
       const tick = () => {
         // after the glide's own step in the same frame
-        if (!tops.length && scrollY >= 1) box.insertAdjacentHTML('beforebegin', '<div style="height:1500px"></div>');
+        if (!tops.length && scrollY >= 1) box.insertAdjacentHTML('beforebegin', '<div style="height:10000px"></div>');
         if (scrollY >= 1) tops.push(box.getBoundingClientRect().top);
         if (tops.length < 400) requestAnimationFrame(tick);
       };
@@ -808,8 +812,9 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     await onTheBox(page);
     const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
     const steps = tops.slice(1).map((top, i) => top - tops[i]).filter((step) => Math.abs(step) > 0.5);
-    // a glide that kept the first target would reach it, and then land with a jump of the whole 1500px
-    expect(Math.abs(steps.at(-1)!)).toBeLessThan(750);
+    // a glide that kept the first target would reach it, then land with a jump of the whole 10000px; the real one's last step is
+    // the rest of its ease, which comes to 8000px only after a frame of some 400ms
+    expect(Math.abs(steps.at(-1)!)).toBeLessThan(8000);
   });
 
   test('a reload while on the box neither lands it again nor takes focus', async ({ page }) => {
