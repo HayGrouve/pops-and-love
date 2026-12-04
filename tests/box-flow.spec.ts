@@ -655,8 +655,9 @@ test.describe('the step bar’s hint', () => {
   }
 
   /* Where it opens, the pills at the very top of the screen (the hardest case): beside them, to their left and centred on their row,
-     where the heading leaves room for it (en from 900px; bg's longer heading, from about 1400px); otherwise on a line of its own
-     under them. Either way it covers neither the heading's words nor the box size, and the page doesn't scroll. */
+     where the heading leaves room for it (en from 900px; bg's longer heading, from about 1400px), covering nothing; otherwise under
+     them, laid over what is there (a tooltip, gone with Escape, a tap elsewhere or the pointer leaving). Either way nothing moves
+     and the page doesn't scroll. */
   const places = [
     ['en', 1280, 'beside'],
     ['en', 900, 'beside'],
@@ -666,12 +667,14 @@ test.describe('the step bar’s hint', () => {
     ['en', 768, 'under'],
   ] as const;
   for (const [locale, width, place] of places) {
-    test(`${locale} at ${width}px, the pills at the top of the screen: the hint opens ${place} them, covering nothing`, { tag: '@desktop' }, async ({
+    test(`${locale} at ${width}px, the pills at the top of the screen: the hint opens ${place} them, moving nothing`, { tag: '@desktop' }, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await openBox(page, locale);
       const before = await pillsAtTop(page);
+      const title = () => heading(page).evaluate((el) => el.getBoundingClientRect().top);
+      const titleWas = await title();
       await stepButton(page, 2).focus();
       const hint = section(page).locator('#box-step-hint');
       await expect(hint).toBeVisible();
@@ -689,9 +692,10 @@ test.describe('the step bar’s hint', () => {
         };
       });
       const apart = (a: DOMRect, b: DOMRect) => a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
-      for (const r of [got.size, ...got.words]) expect(apart(got.hint, r), 'covers nothing').toBe(true);
       expect(got.hint.top).toBeGreaterThanOrEqual(0);
+      expect(Math.abs((await title()) - titleWas), 'the heading stays where it was').toBeLessThan(0.5);
       if (place === 'beside') {
+        for (const r of [got.size, ...got.words]) expect(apart(got.hint, r), 'covers nothing').toBe(true);
         expect(Math.abs(got.pills.left - 8 - got.hint.right), '8px left of the pills').toBeLessThanOrEqual(1);
         const middle = (r: DOMRect) => r.top + r.height / 2;
         expect(Math.abs(middle(got.hint) - middle(got.pills)), 'centred on their row').toBeLessThanOrEqual(1);
@@ -699,9 +703,8 @@ test.describe('the step bar’s hint', () => {
         expect(got.hint.top).toBeGreaterThanOrEqual(got.pills.bottom);
         expect(Math.abs(got.hint.right - got.pills.right), 'right-aligned under "Your box"').toBeLessThanOrEqual(1);
       }
-      // (a hint under the pills can make their row a hair taller, which lifts the pills by a pixel or two; nothing more)
-      expect(Math.abs(got.scrollY - before), 'no scroll').toBeLessThanOrEqual(3);
-      expect(got.pills.top).toBeGreaterThanOrEqual(-3);
+      expect(Math.abs(got.scrollY - before), 'no scroll').toBeLessThanOrEqual(1);
+      expect(Math.abs(got.pills.top), 'the pills stay at the top').toBeLessThanOrEqual(1);
     });
   }
 
@@ -725,25 +728,26 @@ test.describe('the step bar’s hint', () => {
   test('a tap on a phone shows the hint, and a tap elsewhere hides it; the page keeps its scroll both ways @phone', async ({ page }) => {
     await openBox(page, 'bg');
     const hint = section(page).locator('#box-step-hint');
-    // the pills at the very top of the screen: the hint's line pushes the heading down, and the browser must not scroll the pills
-    // away to keep the heading still (scroll anchoring)
+    // the pills at the very top of the screen: the hint lies over the heading under them, which neither moves nor has the browser
+    // scroll the page
     const before = await pillsAtTop(page);
+    const titleWas = await heading(page).evaluate((el) => el.getBoundingClientRect().top);
     await stepButton(page, 2).tap({ force: true });
     await expect(hint).toBeVisible();
     await expect(hint).toHaveText(toGoLabel(emptyBox(SMALLEST_BOX), words('bg')));
     const r = (await hint.boundingBox())!;
     expect(r.x).toBeGreaterThanOrEqual(0);
     expect(r.x + r.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    // on its own line under the pills: the heading moves down for it, never under it
     const [pills, title] = await page.evaluate(() =>
       ['#box .box__steps ol', '#box-title'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().toJSON() as DOMRect),
     );
     expect(r.y).toBeGreaterThanOrEqual(pills.bottom);
-    expect(r.y + r.height).toBeLessThanOrEqual(title.top);
+    expect(Math.abs(title.top - titleWas), 'the heading stays where it was').toBeLessThan(0.5);
     await page.waitForTimeout(300);
-    expect(Math.abs((await page.evaluate(() => scrollY)) - before), 'no scroll as it opens').toBeLessThanOrEqual(3);
-    expect(pills.top).toBeGreaterThanOrEqual(-3);
-    await heading(page).tap();
+    expect(Math.abs((await page.evaluate(() => scrollY)) - before), 'no scroll as it opens').toBeLessThanOrEqual(1);
+    expect(Math.abs(pills.top)).toBeLessThanOrEqual(1);
+    // the heading's start, clear of the hint at the right
+    await heading(page).tap({ position: { x: 4, y: 4 } });
     await expect(hint).toBeHidden();
     await page.waitForTimeout(300);
     expect(Math.abs((await page.evaluate(() => scrollY)) - before), 'no scroll as it closes').toBeLessThanOrEqual(3);
@@ -1200,7 +1204,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry', 'lemon');
     const strip = section(page).locator('.box__strip');
-    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+    await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
     await expect(strip).toHaveAttribute('data-shown', '');
     const short = stripTally(boxOf(SMALLEST_BOX, 'raspberry', 'lemon'), 'en');
     await expect(strip.locator('.box__tallytext')).toHaveText(`${short.count} · ${short.price}`);
@@ -1213,7 +1217,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
       for (const size of boxSizes.filter((each) => [10, 16, LARGEST_BOX].includes(each))) {
         await setSize(page, size);
         await fillWith(page, locale, 'raspberry');
-        await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+        await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
         await expect(strip).toHaveAttribute('data-shown', '');
         const text = strip.locator('.box__tallytext');
         const fontSize = await text.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('b')!).fontSize));
@@ -1236,7 +1240,8 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     const flash = section(page).locator('.box__stage .box__flash');
     await expect(flash).toBeVisible();
     const [f, pic] = [(await flash.boundingBox())!, (await bigBox(page).boundingBox())!];
-    expect(f.y).toBeGreaterThanOrEqual(pic.y + pic.height);
+    // under the box, or (a phone's smaller box) beside its corner
+    expect(f.y >= pic.y + pic.height || f.x >= pic.x + pic.width, JSON.stringify({ f, pic })).toBe(true);
   });
 
   test('the box-full note shows in the strip only while the note itself is out of sight; scroll padding follows the strip', async ({
@@ -1247,7 +1252,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     await add(page, 'en', 'raspberry', 'lemon');
     await fillWith(page, 'en', 'vanilla');
     const strip = section(page).locator('.box__strip');
-    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+    await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
     await expect(strip).toHaveAttribute('data-shown', '');
     await plus(page, 'en', 'lemon').click({ force: true });
     const inFlow = section(page).locator('.box__panel .box__note--full');

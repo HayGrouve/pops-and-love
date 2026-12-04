@@ -394,6 +394,15 @@ test.describe('answers that can’t be right are found', () => {
     const none = { pickup: known('none' as const), otherBakes: known({ macarons: false, celebrationCakes: false }) };
     expect(wordsToChange({ ...sample, ...none }, other)).toEqual([]);
     expect(wordsToChange({ ...sample, delivery: known('none') }, other)).toEqual([]);
+    // the choice on "Your box" goes with its way, so its own words are never listed; the same words elsewhere are
+    const choice = ['box.handover.way', 'box.handover.ways.pickup', 'box.handover.ways.delivery', 'box.summary.way', 'box.summary.ways.delivery'].map((at) => ({
+      at: `en ${at}`,
+      text: 'Collect or delivery',
+    }));
+    for (const way of [{ pickup: known('none' as const) }, { delivery: known('none' as const) }]) {
+      expect(wordsToChange({ ...sample, ...way }, choice)).toEqual([]);
+      expect(wordsToChange({ ...sample, ...way }, [{ at: 'en privacy.messages.many', text: 'Collect or delivery' }])).toHaveLength(1);
+    }
   });
   test('sizes the pictures don’t match', () => {
     const ours = { cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } };

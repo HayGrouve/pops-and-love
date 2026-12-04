@@ -515,11 +515,10 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     const first = await animations(page, '#box .box__send, #box .box__send *');
     expect(first).toEqual([]);
     expect(await section(page).locator('.box__send').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-    const settle = await animations(page, '#box .box__done .box__pic, #box .box__done .box__bigprice, #box .box__done .box__stage .box__pricenote');
-    // the price (and its note) rises from the swap, 0.3 s; the box settles once the morph is over
+    const settle = await animations(page, '#box .box__done .box__pic, #box .box__done .box__bigprice');
+    // the price rises from the swap, 0.3 s; the box settles once the morph is over
     expect(settle.map((a) => [a.name, a.duration, a.delay]).sort()).toEqual([
       ['box-present', 600, 400],
-      ['rise', 300, 0],
       ['rise', 300, 0],
     ]);
     await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeEnabled();
@@ -704,7 +703,7 @@ test.describe('reduced motion', () => {
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
     await add(page, 'en', 'raspberry');
-    await page.evaluate(() => scrollBy(0, document.querySelector('#box .box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+    await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('#box .box__stage .boxpic')!.getBoundingClientRect())));
     await expect(section(page).locator('.box__strip')).toHaveAttribute('data-shown', '');
     expect((await animations(page, '#box .box__strip, #box .box__strip *')).filter((a) => !a.cls.includes('box__flash'))).toEqual([]);
     const top = await page.evaluate(

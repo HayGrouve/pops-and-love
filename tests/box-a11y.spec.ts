@@ -126,7 +126,7 @@ test.describe('axe', () => {
     await openBox(page, 'bg');
     await setSize(page, MIDDLE_BOX);
     await add(page, 'bg', 'raspberry');
-    await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
+    await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
     await expect(section(page).locator('.box__strip')).toHaveAttribute('data-shown', '');
     expect(await axe(page, '#box')).toEqual([]);
   });

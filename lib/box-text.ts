@@ -17,6 +17,7 @@ import {
   type Step,
 } from '@/lib/box';
 import type { RestoredBox } from '@/lib/box-storage';
+import { dateProblem, handoverSent, noHandover, openHandover, todayIn, type Handover, type HandoverRules } from '@/lib/handover';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
 import {
@@ -25,6 +26,7 @@ import {
   formatPriceChange,
   formatPriceRange,
   popPrice,
+  shapesSold,
   type BoxSum,
 } from '@/lib/prices';
 import { rules, type Rules } from '@/lib/rules';
@@ -218,9 +220,11 @@ export function priceFlash(before: Box, after: Box, t: BoxWords, locale: Locale,
   return { text: formatPriceChange(change, locale), up: change > 0 };
 }
 
-/** The price note, the line beside the price */
+/** The price note, the line beside the price. While any price on the menu is a stand-in it never calls the prices final. */
 export function priceNoteText(t: BoxWords, r: Rules = rules): string {
-  return r.vatIncluded ? t.box.priceNote.vat : t.box.priceNote.noVat;
+  const samples = flavourIds.some((flavour) => shapesSold(flavour, r).some((shape) => popPrice(flavour, shape, r).placeholder));
+  const note = samples ? t.box.priceNote.whileSamples : t.box.priceNote;
+  return r.vatIncluded ? note.vat : note.noVat;
 }
 
 /* -- What #box-live says (#27 item 11) -- */
@@ -394,17 +398,55 @@ export function stepBarDetail(step: Step, box: Box, locale: Locale, r: Rules = r
 
 /* -- Sending (#24) -- */
 
+/** A day in words: "Saturday 12 December 2026", „събота, 12 декември 2026 г.“; without the year for the notes beside the picker.
+    Put together from its parts, as engines punctuate the whole date differently (WebKit's has no comma in English). */
+export function dayText(date: string, locale: Locale, year = true): string {
+  const format = new Intl.DateTimeFormat(htmlLang[locale], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const part = Object.fromEntries(format.formatToParts(new Date(`${date}T00:00:00Z`)).map(({ type, value }) => [type, value]));
+  const day = `${part.day} ${part.month}`;
+  if (locale === 'bg') return `${part.weekday}, ${day}${year ? ` ${part.year} г.` : ''}`;
+  return `${part.weekday} ${day}${year ? ` ${part.year}` : ''}`;
+}
+
+/** What the visitor picked on "Your box", what the owners allow, and today in Bulgaria (lib/handover.ts) */
+export interface HandoverInput {
+  handover: Handover;
+  rules: HandoverRules;
+  today?: string;
+}
+
+/** Why the date picked can't be the day, in words, or null */
+export function dateNote({ handover, rules: h, today = todayIn() }: HandoverInput, t: BoxWords, locale: Locale, r: Rules = rules): string | null {
+  const problem = dateProblem(handover, h, today, r);
+  if (!problem) return null;
+  if (problem.kind === 'early') return fill(t.box.handover.early, { date: dayText(problem.earliest, locale, false) });
+  if (problem.kind === 'format') return fill(t.box.handover.format, { example: problem.example });
+  return problem.kind === 'closed' ? t.box.handover.closed : t.box.handover.late;
+}
+
+/** The message's last lines: the date (blank to fill in, or the day picked) and, when there is a choice, the way (blank, or picked) */
+function handoverLines({ handover, rules: h, today = todayIn() }: HandoverInput, t: BoxWords, locale: Locale, r: Rules): string[] {
+  const s = t.box.summary;
+  const sent = handoverSent(handover, h, today, r);
+  return [
+    sent.date ? fill(s.dateIs, { date: dayText(sent.date, locale) }) : s.date,
+    ...(h.ways.length < 2 ? [] : [sent.way ? s.ways[sent.way] : s.way]),
+  ];
+}
+
 /**
  * The box summary that Copy, Send on Viber and WhatsApp send, and that "Your box" shows: greeting, size line, one line per flavour
  * in flavour-guide order with its pop shapes ("Raspberry: 3 cake pops, 1 disc"), the price line, a line saying some prices are samples
- * while any in the box is a stand-in, and blank date and collect-or-delivery lines. No-break spaces in flavour names become plain
- * spaces. Only a full box can be sent, so any other box has none (null); the price line is the box price.
+ * while any in the box is a stand-in, and the date and collect-or-delivery lines: what the visitor picked, or blank to fill in. No-break
+ * spaces in flavour names become plain spaces. Only a full box can be sent, so any other box has none (null); the price line is the
+ * box price.
  */
 export function boxSummary(
   box: Box,
   t: BoxWords,
   locale: Locale,
   r: Rules = rules,
+  { handover = { handover: noHandover, rules: openHandover } }: { handover?: HandoverInput } = {},
 ): string | null {
   const sum = boxPriceParts(box, r);
   if (!sum) return null;
@@ -420,8 +462,7 @@ export function boxSummary(
     fill(r.vatIncluded ? s.price : s.priceNoVat, { price }),
     ...(hasSamplePrice(box, r) ? [s.sampleNote] : []),
     '',
-    s.date,
-    s.delivery,
+    ...handoverLines(handover, t, locale, r),
   ].join('\n');
 }
 
@@ -444,7 +485,7 @@ export interface OrderLine {
 }
 
 /** The order as "Your box" shows it, laid out like a receipt: the box size, one row per flavour in guide order with its own sum,
-    then the total and what it includes. The same box and the same sum as boxSummary, which is the message sent; null until full. */
+    then the total (the price note under it says what it includes). The same box and the same sum as boxSummary, which is the message sent; null until full. */
 export function boxOrder(
   box: Box,
   t: BoxWords,
@@ -455,7 +496,6 @@ export function boxOrder(
   lines: OrderLine[];
   charges: { label: string; price: string }[];
   total: string;
-  vat: string | null;
   sample: boolean;
 } | null {
   const sum = boxPriceParts(box, r);
@@ -472,7 +512,6 @@ export function boxOrder(
     lines,
     charges: chargeLines(sum, t, locale),
     total: formatPrice(sum.total, locale),
-    vat: r.vatIncluded ? t.box.order.vatIncluded : null,
     sample: hasSamplePrice(box, r),
   };
 }
