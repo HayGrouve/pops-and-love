@@ -69,7 +69,7 @@ export function throughStretch(y: number, pinned: number, stretch: number) {
   return share >= 0 && share <= 1 ? share : NaN;
 }
 
-/** The scroll that keeps the screen still as the section gets `grown` taller. `gone`: what stands still is above the screen. */
+/** The scroll that keeps the screen still as the section grows; `gone`: the still part is off the top */
 export const pinShift = (grown: number, stand: number, top: number, gone = false) =>
   gone && grown > 0 ? grown : Math.sign(grown) * Math.min(Math.max(stand - top, 0), Math.abs(grown));
 
@@ -78,7 +78,7 @@ export interface Spring {
   speed: number;
 }
 
-/** A weight on a spring that never overshoots: the exact step, so any frame length is safe */
+/** A spring that never overshoots: an exact step, safe for any frame length */
 export function springStep({ p, speed }: Spring, target: number, dt: number): Spring & { there: boolean } {
   const ms = Math.max(0, Math.min(dt, LONGEST_STEP_MS));
   const off = p - target;

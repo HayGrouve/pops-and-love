@@ -21,7 +21,7 @@ export function openedAfresh() {
   return !entry || entry.type === 'navigate' || (entry.type as string) === 'prerender';
 }
 
-/** Keeps where the page is, in its history entry, as it is left; `before` runs first */
+/** Keeps where the page is, in its history entry, as it is left */
 export function keepPlace(signal: AbortSignal, before?: () => void) {
   addEventListener(
     'pagehide',
@@ -41,7 +41,7 @@ export function keptPlace(): number | null {
   return !openedAfresh() && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
 }
 
-/** A reload, back or forward, which the browser puts back where it was left: no link has moved it since */
+/** A reload, back or forward that no link has moved since: the browser puts it back where it was left */
 export function leftBefore() {
   const entry = performance.getEntriesByType('navigation')[0];
   return !openedAfresh() && !!entry && new URL(entry.name).hash === location.hash;

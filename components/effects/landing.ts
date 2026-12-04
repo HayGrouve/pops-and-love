@@ -16,7 +16,7 @@ export function focusLanding(t: HTMLElement) {
   to.focus({ preventScroll: true });
 }
 
-/** The #section the page stands at; null once the visitor has moved, or on a page put back where it was left */
+/** The #section the page stands at; null once moved, or on a page put back where it was left */
 export function landedAt() {
   const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
   return t && !leftBefore() && Math.abs(landing(t) - scrollY) <= 2 ? t : null;
@@ -52,8 +52,7 @@ export function land(t: HTMLElement, { signal }: AbortController) {
   signal.addEventListener('abort', () => resizes.disconnect());
 }
 
-/** The browser has landed a page opened at a #section, or sent there by a link before this ran. `change` may move the section: the
-    page goes along, and so does focus. */
+/** A page the browser landed at a #section before this ran. `change` may move the section: the page and focus go along. */
 export function opened(change: () => Cleanup | void, over: AbortSignal) {
   const t = landedAt();
   const cleanup = change();
