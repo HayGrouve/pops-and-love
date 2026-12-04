@@ -3,61 +3,19 @@ import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './bo
 import { shapeWord } from './box-text';
 import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
-import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
-import { htmlLang, type Locale } from './i18n';
+import { factPageWords } from '@/dictionaries/fact-pages';
+import { ALLERGENS, DAYS, METHODS } from './fact-names';
+import { isLive, NEEDS, termsCheckedNow, termsReady } from './fact-pages';
+import type { AllergenSet, AllFacts, Facts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
+import { handoverRules } from './handover';
+import { factPagePaths, htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
-import { rulesFrom, type Contacts, type SiteFacts } from './rules';
+import { rulesFrom, type Contacts, type SiteFacts, type TermsCheck } from './rules';
 
 /* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
    easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
 
-const ALLERGENS: Record<Trace, Text> = {
-  gluten: { bg: 'глутен', en: 'gluten' },
-  'gluten:wheat': { bg: 'глутен (пшеница)', en: 'gluten (wheat)' },
-  'gluten:rye': { bg: 'глутен (ръж)', en: 'gluten (rye)' },
-  'gluten:barley': { bg: 'глутен (ечемик)', en: 'gluten (barley)' },
-  'gluten:oats': { bg: 'глутен (овес)', en: 'gluten (oats)' },
-  'gluten:spelt': { bg: 'глутен (спелта)', en: 'gluten (spelt)' },
-  'gluten:khorasan': { bg: 'глутен (камут)', en: 'gluten (khorasan)' },
-  crustaceans: { bg: 'ракообразни', en: 'crustaceans' },
-  eggs: { bg: 'яйца', en: 'eggs' },
-  fish: { bg: 'риба', en: 'fish' },
-  peanuts: { bg: 'фъстъци', en: 'peanuts' },
-  soybeans: { bg: 'соя', en: 'soya' },
-  milk: { bg: 'мляко', en: 'milk' },
-  nuts: { bg: 'ядки', en: 'nuts' },
-  'nuts:almonds': { bg: 'ядки (бадеми)', en: 'nuts (almonds)' },
-  'nuts:hazelnuts': { bg: 'ядки (лешници)', en: 'nuts (hazelnuts)' },
-  'nuts:walnuts': { bg: 'ядки (орехи)', en: 'nuts (walnuts)' },
-  'nuts:cashews': { bg: 'ядки (кашу)', en: 'nuts (cashews)' },
-  'nuts:pecans': { bg: 'ядки (пекан)', en: 'nuts (pecans)' },
-  'nuts:brazils': { bg: 'ядки (бразилски орех)', en: 'nuts (Brazil nuts)' },
-  'nuts:pistachios': { bg: 'ядки (шамфъстък)', en: 'nuts (pistachios)' },
-  'nuts:macadamias': { bg: 'ядки (макадамия)', en: 'nuts (macadamias)' },
-  celery: { bg: 'целина', en: 'celery' },
-  mustard: { bg: 'синап', en: 'mustard' },
-  sesame: { bg: 'сусам', en: 'sesame' },
-  sulphites: { bg: 'сулфити', en: 'sulphites' },
-  lupin: { bg: 'лупина', en: 'lupin' },
-  molluscs: { bg: 'мекотели', en: 'molluscs' },
-};
-const DAYS: Record<Weekday, Text> = {
-  mon: { bg: 'понеделник', en: 'Monday' },
-  tue: { bg: 'вторник', en: 'Tuesday' },
-  wed: { bg: 'сряда', en: 'Wednesday' },
-  thu: { bg: 'четвъртък', en: 'Thursday' },
-  fri: { bg: 'петък', en: 'Friday' },
-  sat: { bg: 'събота', en: 'Saturday' },
-  sun: { bg: 'неделя', en: 'Sunday' },
-};
-const METHODS = {
-  cash: { bg: 'в брой', en: 'cash' },
-  card: { bg: 'с карта', en: 'card' },
-  'bank-transfer': { bg: 'по банков път', en: 'bank transfer' },
-  revolut: { bg: 'с Revolut', en: 'Revolut' },
-  'cash-on-delivery': { bg: 'с наложен платеж', en: 'cash on delivery' },
-} as const;
 const CLAIMS = {
   madagascanVanilla: { bg: 'ванилията е от Мадагаскар', en: 'the vanilla is Madagascan' },
   realChocolate: { bg: 'шоколадът е истински', en: 'the chocolate is real' },
@@ -83,9 +41,11 @@ export interface ReadBack {
   answers: { title: string; lines: string[] }[];
   /** What is still not answered */
   open: string[];
+  /** The pages these answers bring onto the site, those still waiting for an answer, and how to confirm an order once there are terms */
+  pages: { live: string[]; waiting: string[]; confirming: string[] };
 }
 
-export function readBack(all: AllFacts, locale: Locale): ReadBack {
+export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions = {}): ReadBack {
   const t = getDictionary(locale);
   const rules = rulesFrom(all);
   const in_ = (text: Text) => text[locale];
@@ -258,10 +218,10 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     '15': given(all.payment, ({ methods, deposit, how }) => [
       `${say('Плаща се', 'People pay by')}: ${list(methods.map((id) => in_(METHODS[id])))}.`,
       deposit === 'none'
-        ? say('Без капаро.', 'No deposit.')
+        ? say('Без аванс.', 'No advance payment.')
         : 'cents' in deposit
-          ? say(`Капаро ${money(deposit.cents)}.`, `A deposit of ${money(deposit.cents)}.`)
-          : say(`Капаро ${number(deposit.percent)}%`, `A deposit of ${number(deposit.percent)}%`) +
+          ? say(`Аванс ${money(deposit.cents)}.`, `An advance payment of ${money(deposit.cents)}.`)
+          : say(`Аванс ${number(deposit.percent)}%`, `An advance payment of ${number(deposit.percent)}%`) +
             (sum ? say(`: за кутия от ${money(sum.total)} това са ${money(Math.round((sum.total * deposit.percent) / 100))}.`, `: for a box of ${money(sum.total)} that is ${money(Math.round((sum.total * deposit.percent) / 100))}.`) : '.'),
       deposit !== 'none' && 'cents' in deposit && deposit.cents > smallestBox && say(`Внимание: това е повече от най-евтината кутия (${money(smallestBox)}).`, `Note: that is more than the cheapest box (${money(smallestBox)}).`),
       in_(how),
@@ -308,7 +268,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     ]),
     '26': given(all.reviews, (reviews) => [
       reviews.length === 0 && say('Без отзиви.', 'No reviews.'),
-      ...reviews.map(({ text, name, permission }) => `„${text}“ – ${name} (${say('съгласие', 'permission')}: ${permission})`),
+      ...reviews.map(({ text, name, permission, ordered }) => `„${text}“ – ${name} (${say('поръчка', 'order')}: ${ordered}; ${say('съгласие', 'permission')}: ${permission})`),
     ]),
     '27': given(all.about, (paragraphs) => paragraphs.map(in_)),
     '28': given(all.googleProfile, (link) => [link === 'none' ? say('Нямате профил.', 'You have no profile.') : link]),
@@ -337,15 +297,79 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
           : [];
     return [`${number}. ${say(bg, en)}${some.length > 0 ? ` (${list(some)})` : ''}`];
   });
-  return { answers, open };
+  return { answers, open, pages: pagesOf(all, locale, options) };
+}
+
+/** What the read-back may also say: whether the terms are checked, and the preview where the new pages can be opened */
+export interface ReadBackOptions {
+  termsChecked?: Fact<TermsCheck>;
+  /** A shareable link to the pull request's preview, e.g. https://…vercel.app */
+  preview?: string;
+}
+
+/** The pages that show the answers, and what the terms still need: they wait for a check, as nobody has read them yet */
+function pagesOf(all: AllFacts, locale: Locale, { termsChecked, preview }: ReadBackOptions): ReadBack['pages'] {
+  const words = factPageWords[locale];
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const name = (path: (typeof factPagePaths)[number]) =>
+    words[path.slice(1) as 'allergens' | 'ordering' | 'terms' | 'about'].title;
+  const checked = termsChecked && answer(termsChecked);
+  const list = say(
+    ' Въпросите към юриста са в отделен списък (docs/lawyer-checklist.md), който изпращаме заедно с това.',
+    ' The questions for the lawyer are in a separate list (docs/lawyer-checklist.md), sent with this.',
+  );
+  const terms = !checked
+    ? say(
+        ' ВАЖНО: написахме ги ние, по стандартните правила за продажба от разстояние. Прочетете ги целите и ги дайте на юрист. Ще се появят на сайта едва след като го направите и ни кажете кой ги е прегледал.',
+        ' IMPORTANT: we wrote them, from the standard rules for distance sales. Read all of them and have a lawyer check them. They appear on the site only after that, once you tell us who checked them.',
+      ) + list
+    : termsCheckedNow({ ...all, termsChecked })
+      ? say(` Прегледани: ${checked.by}, ${checked.date}.`, ` Checked: ${checked.by}, ${checked.date}.`)
+      : say(
+          ` ПРОМЕНЕНИ след проверката (${checked.by}, ${checked.date}): няма да се показват, докато не бъдат прегледани отново.`,
+          ` The terms CHANGED since the check (${checked.by}, ${checked.date}): they stay off the site until they are checked again.`,
+        ) + list;
+  const ready = (path: (typeof factPagePaths)[number]) => (path === '/terms' ? termsReady(all) : isLive(path, all));
+  return {
+    live: factPagePaths.filter(ready).map((path) => `${name(path)}: ${preview ?? ''}/${locale}${path}${path === '/terms' ? `.${terms}` : ''}`),
+    waiting: factPagePaths.filter((path) => !ready(path)).map((path) => `${name(path)}: ${NEEDS[path][locale]}`),
+    confirming: termsReady(all)
+      ? [
+          say(
+            'Когато потвърждавате поръчка в чата, напишете в самото потвърждение: името на фирмата, кейк попсовете, крайната цена, датата и как се получава поръчката, аванса, ако има, че правото на отказ не важи (бързо развалящи се храни), и връзката към общите условия. Сайтът не е траен носител, а съобщението в чата е.',
+            'When you confirm an order in the chat, put in the confirmation itself: the company’s name, the pops, the final price, the date and how the order is collected or delivered, the advance payment if any, that the right of withdrawal doesn’t apply (perishable food), and the link to the terms. The site isn’t a durable medium; the chat message is.',
+          ),
+        ]
+      : [],
+  };
 }
 
 /** What visitors see now that the answers change, old and new side by side: a slip like €29 for €2.90 is easiest to see there */
-export function siteChanges(all: AllFacts, now: SiteFacts, locale: Locale): string[] {
-  const [before, after] = [whatShows(now, locale), whatShows(all, locale)];
+export function siteChanges(all: AllFacts, now: LiveFacts, locale: Locale): string[] {
+  const [before, after] = [{ ...whatShows(now, locale), ...boxChoices(now, locale) }, { ...whatShows(all, locale), ...boxChoices(all, locale) }];
   return Object.keys(after)
-    .filter((name) => before[name] !== after[name])
+    .filter((name) => name in before && before[name] !== after[name])
     .map((name) => `${name}: ${before[name]} → ${after[name]}`);
+}
+
+/** What the live site is made from (main's lib/rules.ts, and lib/facts.ts for what "Your box" offers, when it could be read) */
+export type LiveFacts = SiteFacts & Partial<Pick<Facts, HandoverFact>>;
+type HandoverFact = 'closedWeekdays' | 'closedDates' | 'pickup' | 'delivery';
+
+/** What "Your box" lets a visitor pick (lib/handover.ts), from questions 12 to 14: the days that can't be the day, and the ways */
+function boxChoices(facts: Partial<Pick<Facts, HandoverFact>>, locale: Locale): Record<string, string> {
+  if (!facts.closedWeekdays || !facts.closedDates || !facts.pickup || !facts.delivery) return {};
+  const h = handoverRules(facts as Pick<Facts, HandoverFact>);
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const box = say('„Твоята кутия“', '"Your box"');
+  const offered = (way: 'pickup' | 'delivery') => (h.ways.includes(way) ? say('предлага се', 'offered') : say('не се предлага', 'not offered'));
+  const closed = [...h.closedWeekdays.map((id) => DAYS[id][locale]), ...h.closedDates.map(({ from, to }) => (from === to ? from : `${from} – ${to}`))];
+  return {
+    [`${box}, ${say('дати, които не могат да се изберат', 'days that can’t be picked')}`]: closed.join(', ') || say('няма', 'none'),
+    [`${box}, ${say('вземане на място', 'collect')}`]:
+      h.ways.includes('pickup') && h.pickupDays ? `${offered('pickup')}: ${h.pickupDays.map((id) => DAYS[id][locale]).join(', ')}` : offered('pickup'),
+    [`${box}, ${say('доставка', 'delivery')}`]: offered('delivery'),
+  };
 }
 
 /** Every fact the site shows, by its name. One entry for each of them, so a new fact can't be left out. */
@@ -406,13 +430,16 @@ function whatShows(facts: SiteFacts, locale: Locale): Record<string, string> {
 const spaced = (phone: string) => phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
 
 /** The whole message, ready to paste into a chat. `now`: what the site shows today, for the list of what changes on it. */
-export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts): string {
-  const { answers, open } = readBack(all, locale);
+export function readBackText(all: AllFacts, locale: Locale, now?: LiveFacts, options: ReadBackOptions = {}): string {
+  const { answers, open, pages } = readBack(all, locale, options);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const changes = now ? siteChanges(all, now, locale) : [];
   return [
     say('Така разбрахме отговорите ви. Моля, прочетете всичко и ни пишете „да“ или какво да поправим.', 'This is how we understood your answers. Please read everything and reply "yes", or what to correct.'),
     ...(changes.length > 0 ? ['', say('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):', 'THIS CHANGES (now on the site → new):'), ...changes] : []),
+    ...(pages.live.length > 0 ? ['', say('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:', 'NEW PAGES ON THE SITE, with these answers:'), ...pages.live] : []),
+    ...(pages.live.length > 0 && pages.waiting.length > 0 ? [say('Още чакат отговор:', 'Still waiting for an answer:'), ...pages.waiting] : []),
+    ...(pages.confirming.length > 0 ? ['', say('ПОТВЪРЖДАВАНЕ НА ПОРЪЧКИ:', 'CONFIRMING ORDERS:'), ...pages.confirming] : []),
     ...answers.flatMap((part) => ['', part.title, ...part.lines]),
     ...(open.length > 0 ? ['', say('Още чакаме отговор за:', 'Still waiting for an answer on:'), ...open] : []),
     '',

@@ -28,7 +28,10 @@ export type IconName =
   | 'viber'
   | 'whatsapp'
   | 'shield'
-  | 'cake';
+  | 'cake'
+  | 'info'
+  | 'document'
+  | 'heart';
 
 const paths: Record<IconName, ReactNode> = {
   // a cake pop held at a slant, the way a lollipop is drawn (upright, a ball on a stick reads as a map pin), with the two
@@ -135,6 +138,20 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M12 3.5c1 1.2 1.4 2.1 1 2.9a1.1 1.1 0 0 1-2 0c-.4-.8 0-1.7 1-2.9z" />
     </>
   ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 10.5v6M12 7v1.75" />
+    </>
+  ),
+  // a page with a folded corner
+  document: (
+    <>
+      <path d="M5.5 3.5h9l4 4v13h-13z" />
+      <path d="M14.5 3.5v4h4M9 12h6M9 15.5h6" />
+    </>
+  ),
+  heart: <path d="M12 20l-7.6-7.7a4.5 4.5 0 0 1 6.4-6.4L12 7.1l1.2-1.2a4.5 4.5 0 0 1 6.4 6.4z" />,
 };
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {

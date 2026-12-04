@@ -1,5 +1,5 @@
 import type { FlavourId } from '@/dictionaries';
-import { inForce, known, unconfirmed, type ShownFact } from './fact';
+import { inForce, known, unconfirmed, unknown, type Fact, type ShownFact } from './fact';
 import type { PopShape } from './pop-shape';
 import type { OrderChannelId } from './site';
 
@@ -108,6 +108,22 @@ export const siteFacts: SiteFacts = {
   }),
   channels: unconfirmed(['viber', 'whatsapp']),
 };
+
+/** Who read the terms of sale (/bg/terms) against the answers and said they may go live, and on what day: the page's date */
+export interface TermsCheck {
+  /** As they agree to be named here, e.g. "адв. Мария Петрова и собствениците" */
+  by: string;
+  date: string;
+  /** The code `pnpm facts` prints for the answers they checked (lib/terms-check.ts): a later change to one of them hides the terms */
+  answers: string;
+}
+
+/**
+ * The terms' check: not a question to the owners, but the terms page stays off without it, and `pnpm facts --launch` fails while the
+ * terms' answers are in and this isn't. `unknown` becomes known({ by: '…', date: '2027-01-31' }) once a lawyer and the owners have read
+ * the page on a preview (docs/client-answers.md, "The terms' check").
+ */
+export const termsChecked: Fact<TermsCheck> = unknown;
 
 /** The same, as the pricing, box and text code takes it */
 export interface Rules {

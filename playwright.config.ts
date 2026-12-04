@@ -6,6 +6,13 @@ import { defineConfig, devices } from '@playwright/test';
  * already listening there.
  */
 const port = Number(process.env.PORT ?? 3100);
+/* A build with the made-up answers (FACTS=sample, lib/facts-load.ts) runs only the @sample tests, which need every answer in; any
+   other build runs everything else */
+const sample = process.env.FACTS === 'sample';
+const only = (project: { grep?: RegExp; grepInvert?: RegExp }) =>
+  sample
+    ? { ...project, grep: /@sample/ }
+    : { ...project, grepInvert: project.grepInvert ? new RegExp(`${project.grepInvert.source}|@sample`) : /@sample/ };
 const baseURL = `http://localhost:${port}`;
 
 /*
@@ -58,7 +65,7 @@ export default defineConfig({
       grepInvert: /@desktop/,
       use: { ...devices['Pixel 7'] },
     },
-  ],
+  ].map(only),
   webServer: {
     command: `pnpm start -p ${port}`,
     url: `${baseURL}/en`,

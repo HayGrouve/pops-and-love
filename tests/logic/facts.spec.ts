@@ -10,7 +10,7 @@ import { allFacts, loadFacts } from '../../lib/facts-load';
 import { versionOf, yesProblem, yesTo } from '../../lib/facts-readback';
 import { forgotten } from '../../lib/facts-words';
 import { allergenGroups, allergens, type AllFacts, type Company } from '../../lib/facts-types';
-import { allergensComplete, allergensOf, factsInUse } from '../../lib/facts-use';
+import { allergensComplete, allergensOf, factsInUse, shown } from '../../lib/facts-use';
 import { photos } from '../../lib/photos';
 import { popShapes } from '../../lib/pop-shape';
 import { boxLimitsText, flavourCountText, leadDaysText, mixText, owner, rules, rulesFrom, siteFacts } from '../../lib/rules';
@@ -220,10 +220,10 @@ test.describe('the facts stay on the server', () => {
     const inside = [...private_, 'lib/facts-types.ts'];
     for (const file of sources.keys())
       if (!inside.includes(file)) expect(importsOf(file).filter((path) => private_.includes(path) && path !== 'lib/facts-use.ts'), file).toEqual([]);
-    const review = { text: 'Good', locale: 'en' as const, name: 'A', permission: 'PRIVATE' };
+    const review = { text: 'Good', locale: 'en' as const, name: 'A', permission: 'PRIVATE', ordered: 'PRIVATE' };
     expect(valueOf(loadFacts({ FACTS: 'sample' }).reviews)[0].permission).toBeTruthy();
-    expect(JSON.stringify(factsInUse({ FACTS: 'sample' }))).not.toContain('permission');
-    expect(Object.keys(valueOf(factsInUse({ FACTS: 'sample' }).reviews)[0]).sort()).toEqual(Object.keys(review).filter((key) => key !== 'permission').sort());
+    expect(JSON.stringify(factsInUse({ FACTS: 'sample' }))).not.toMatch(/permission|ordered/);
+    expect(Object.keys(valueOf(factsInUse({ FACTS: 'sample' }).reviews)[0]).sort()).toEqual(Object.keys(review).filter((key) => key !== 'permission' && key !== 'ordered').sort());
   });
 });
 
@@ -394,6 +394,15 @@ test.describe('answers that can’t be right are found', () => {
     const none = { pickup: known('none' as const), otherBakes: known({ macarons: false, celebrationCakes: false }) };
     expect(wordsToChange({ ...sample, ...none }, other)).toEqual([]);
     expect(wordsToChange({ ...sample, delivery: known('none') }, other)).toEqual([]);
+    // the choice on "Your box" goes with its way, so its own words are never listed; the same words elsewhere are
+    const choice = ['box.handover.way', 'box.handover.ways.pickup', 'box.handover.ways.delivery', 'box.summary.way', 'box.summary.ways.delivery'].map((at) => ({
+      at: `en ${at}`,
+      text: 'Collect or delivery',
+    }));
+    for (const way of [{ pickup: known('none' as const) }, { delivery: known('none' as const) }]) {
+      expect(wordsToChange({ ...sample, ...way }, choice)).toEqual([]);
+      expect(wordsToChange({ ...sample, ...way }, [{ at: 'en privacy.messages.many', text: 'Collect or delivery' }])).toHaveLength(1);
+    }
   });
   test('sizes the pictures don’t match', () => {
     const ours = { cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } };
@@ -500,6 +509,9 @@ test.describe('answers that can’t be right are found', () => {
     expect(wrong(24, { photos: known('received'), photoRights: known({ mayPublish: false }) })).toHaveLength(1);
     const review = valueOf(sample.reviews)[0];
     expect(wrong(26, { reviews: known([{ ...review, permission: '' }]) })).toHaveLength(1);
+    expect(wrong(26, { reviews: known([{ ...review, ordered: ' ' }]) })).toHaveLength(1);
+    // and a review without its order isn't shown
+    expect(valueOf(shown(known([review, { ...review, ordered: '' }, { ...review, permission: ' ' }])))).toHaveLength(1);
     const profile = (link: string) => factProblems({ ...sample, googleProfile: known(link) }).filter((problem) => problem.question === 28);
     for (const link of ['maps', 'http://maps.google.com/x', 'https://facebook.com/google.com/x', 'https://google.evil.com/maps', 'https://notgoogle.com/x', 'https://evil.com.goo.gl/x']) expect(profile(link), link).toHaveLength(1);
     for (const link of ['none', 'https://maps.app.goo.gl/abc', 'https://www.google.com/maps/place/x', 'https://g.page/x']) expect(profile(link), link).toEqual([]);

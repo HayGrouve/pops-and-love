@@ -3,9 +3,13 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = 'en';
 
-/** Every page's path below its language: '' for the home page (/bg, /en), '/privacy' for the privacy notice. Each also answers at
-    its unprefixed address (/, /privacy: hreflang x-default), which proxy.ts sends to the visitor's language. */
-export const pagePaths = ['', '/privacy'] as const;
+/** The pages that exist only once the owners' answers they show are in (lib/fact-pages.ts) */
+export const factPagePaths = ['/allergens', '/ordering', '/terms', '/about'] as const;
+export type FactPagePath = (typeof factPagePaths)[number];
+
+/** Every page's path below its language: '' for the home page (/bg, /en), '/privacy' for the privacy notice, and the fact pages. Each
+    also answers at its unprefixed address (/, /privacy: hreflang x-default), which proxy.ts sends to the visitor's language. */
+export const pagePaths = ['', '/privacy', ...factPagePaths] as const;
 export type PagePath = (typeof pagePaths)[number];
 
 export function isPagePath(value: string): value is PagePath {

@@ -35,7 +35,7 @@ const copy = {
     five: 'Five things may be saved in your browser',
     allFive: 'You can delete all five at any time',
     popsBox:
-      'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
+      'Your box while you put it together: its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
   },
   bg: {
     privacyDescription:
@@ -43,7 +43,7 @@ const copy = {
     five: 'само пет неща',
     allFive: 'Можеш да изтриеш и петте',
     popsBox:
-      'Кутията ти, докато я подреждаш – размерът ѝ и вкусът и формата на всичко в нея. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
+      'Кутията ти, докато я подреждаш – размерът ѝ, вкусът и формата на всичко в нея и датата и начинът да я получиш, ако ги избереш. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
   },
 } as const;
 

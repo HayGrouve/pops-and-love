@@ -179,8 +179,9 @@ export interface BoxCopy {
   notLoaded: string;
   /** The small marker beside a price that is a stand-in (lib/prices.ts popPrices), and beside a sum that includes one */
   sampleMark: { price: string; total: string };
-  /** The price note: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */
-  priceNote: { vat: string; noVat: string };
+  /** The price note: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded); `whileSamples` while
+      any price on the menu is a stand-in, so it never calls a sample price final */
+  priceNote: { vat: string; noVat: string; whileSamples: { vat: string; noVat: string } };
   /**
    * The pop shapes' words (#54). `label` names a shape on its own (a shape's column in the menu, the shortcuts' shape choice):
    * "Cake pop", „Близалка“. `one` and `many` are the words in a sentence and after a number, for one pop and for several, in lower
@@ -324,13 +325,25 @@ export interface BoxCopy {
     box: string;
     discount: string;
     total: string;
-    vatIncluded: string;
-    /** Under the total: what the message leaves for the visitor to fill in */
-    blanks: string;
     /** The disclosure that shows the message itself, word for word */
     message: string;
   };
-  /** The box summary (#24), line by line; `date` and `delivery` end with a space, left blank to fill in */
+  /** "Your box": the day and the way to get it (lib/handover.ts), both optional. `optional` follows each label; `choose` shows in
+      the empty date field; `early`, `closed`, `late` and `format` say why a date can't be the day ({date}: the earliest that can, in
+      words; {example}: that day as the field takes it, where the browser has no date picker) */
+  handover: {
+    date: string;
+    way: string;
+    optional: string;
+    choose: string;
+    ways: { pickup: string; delivery: string };
+    early: string;
+    closed: string;
+    late: string;
+    format: string;
+  };
+  /** The box summary (#24), line by line. `date` and `way` end with a space, left blank to fill in when nothing is picked; `dateIs`
+      with a date picked ({date} in words), `ways` with a way picked. No way line when there is only one way. */
   summary: {
     greeting: string;
     size: string;
@@ -343,7 +356,9 @@ export interface BoxCopy {
     /** After the price line while any price in the box is a stand-in */
     sampleNote: string;
     date: string;
-    delivery: string;
+    dateIs: string;
+    way: string;
+    ways: { pickup: string; delivery: string };
   };
   /** Order channels in a sentence: "on Viber", „във Viber“ (the privacy paragraph that names them is `privacy.messages`) */
   channels: {

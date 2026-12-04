@@ -3,12 +3,14 @@
 import type { CSSProperties, MouseEvent, PointerEvent } from 'react';
 import type { BoxSize, Pop } from '@/lib/box';
 import { boxArt, POP_SIDE_PER_BALL, popSrc, popVariant, slotScale } from '@/lib/box-art';
+import type { PopShape } from '@/lib/pop-shape';
+import { shapeMetrics, shapeSrc } from '@/lib/shape-art';
 
 /*
  * Create your box: the box, drawn the way lib/box-art.ts says (#26 "Laying it out"). A wrapper the size of the box itself, the box
- * picture hung over it, then for each filled slot the same round pop whatever its shape: the box shows one look in every slot, on
- * both steps (#52, docs/adr/0001), and the menu carries the shape. So: the shadows under every pop, the pops, and the lips over
- * them. Every layer is in percentages of the picture, so the box scales smoothly to any width. Empty slots get nothing: the hole
+ * picture hung over it, then the shadows under every pop, the pops, and the lips over them. While filling every slot shows the same
+ * round pop; on "Your box" (`shapes`) a disc or a cakesicle is drawn as itself, its head lying face up over its hole, sized to the
+ * slot rather than to scale (docs/adr/0002). Every layer is in percentages of the picture, so the box scales smoothly to any width. Empty slots get nothing: the hole
  * shows through. Server-renderable (no hooks); the builder (components/BoxBuilder.tsx) passes a slot handler for the fill step.
  *
  * Every layer is one element per filled slot, keyed by slot, flavour and pop shape and marked with data-slot, so the drop and lift
@@ -46,6 +48,43 @@ function square(size: BoxSize, slot: number, side: number): CSSProperties {
   };
 }
 
+/** The flat shapes' height against the closest two slots' distance: a disc never meets its neighbour, nor two cakesicles in a honeycomb */
+const SHAPE_FIT: Partial<Record<PopShape, number>> = { disc: 0.94, cakesicle: 0.86 };
+
+/** What of a flat shape's picture shows, px of the picture (lib/shape-art.ts, the same in every flavour): the disc's round head without
+    the collar it meets its stick in, and the cakesicle down to just above where its stick shows */
+const FLAT_HEAD: Partial<Record<PopShape, { left: number; top: number; right: number; bottom: number; round?: boolean }>> = {
+  disc: { left: 6, top: 6, right: 240, bottom: 240, round: true },
+  cakesicle: { left: 6, top: 5, right: 174, bottom: 294.5 },
+};
+
+/** The distance between the closest two slot centres, px of the picture */
+function pitch(size: BoxSize): number {
+  const { balls } = boxArt[size];
+  let best = Infinity;
+  balls.forEach(([x, y], i) => balls.slice(i + 1).forEach(([u, v]) => (best = Math.min(best, Math.hypot(u - x, v - y)))));
+  return best;
+}
+
+/** A disc's or a cakesicle's picture from the menu, its head centred on its slot and `fit` of the pitch tall: where the whole picture
+    goes, in percentages, and the clip that leaves only the head */
+function flatShape(size: BoxSize, slot: number, shape: PopShape, fit: number): { frame: CSSProperties; clipPath: string } {
+  const { width, height } = shapeMetrics[shape];
+  const head = FLAT_HEAD[shape]!;
+  const k = (fit * pitch(size)) / (head.bottom - head.top);
+  const art = boxArt[size];
+  const [cx, cy] = art.balls[slot];
+  const [hx, hy] = [(head.left + head.right) / 2, (head.top + head.bottom) / 2];
+  const r = (head.right - head.left) / 2 + 0.5; // its anti-aliased rim inside
+  return {
+    frame: { left: pct((cx - hx * k) / art.width), top: pct((cy - hy * k) / art.height), width: pct((width * k) / art.width), height: pct((height * k) / art.height) },
+    // a circle's radius in percentages is of the picture's diagonal over √2
+    clipPath: head.round
+      ? `circle(${pct(r / Math.sqrt((width ** 2 + height ** 2) / 2))} at ${pct(hx / width)} ${pct(hy / height)})`
+      : `inset(0 0 ${pct((height - head.bottom) / height)} 0)`,
+  };
+}
+
 /** Which slot a point on the box falls in (a pop's disc round its slot centre, a touch generous), or null. Coordinates relative to
     the wrapper. */
 export function slotAt(size: BoxSize, x: number, y: number, width: number, height: number): number | null {
@@ -75,15 +114,19 @@ interface BoxPictureProps {
   onSlot?: (slot: number) => void;
   /** Every pop at its plain size, without the per-slot variation (the strip's small copy) */
   flat?: boolean;
+  /** Each pop drawn as its shape ("Your box") */
+  shapes?: boolean;
   /** The pops going in (slot → delay, ms): they drop (the strip's only fade, at once). Omitted: everything is simply there. */
   drops?: ReadonlyMap<number, number>;
   className?: string;
 }
 
-export function BoxPicture({ size, slots, label, onSlot, flat, drops, className }: BoxPictureProps) {
+export function BoxPicture({ size, slots, label, onSlot, flat, shapes, drops, className }: BoxPictureProps) {
   const art = boxArt[size];
   const { x0, y0, w, h } = boxRect(size);
   const filled = slots.flatMap((pop, slot) => (pop ? [{ slot, ...pop, key: `${slot}-${pop.flavour}-${pop.shape}` }] : []));
+  // a flat shape lies over its hole: no shadow into it, no lip over it
+  const inHole = filled.filter(({ shape }) => !shapes || !SHAPE_FIT[shape]);
   const side = 2 * art.ballR * POP_SIDE_PER_BALL;
 
   function click(e: MouseEvent<HTMLDivElement>) {
@@ -110,7 +153,7 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
 
   /** The shadow or the rim, for every filled slot: the hole's, so it keeps its size whatever the slot's pop scale */
   const layer = (which: 'shadow' | 'rim') =>
-    filled.map(({ slot, key }) => (
+    inHole.map(({ slot, key }) => (
       <img
         key={`${which}-${key}`}
         className={`boxpic__${which}`}
@@ -124,8 +167,9 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
       />
     ));
   // its clip circle, whatever the pop's own scale: under the middle of the lip, which hides it even when a browser draws the pop half a
-  // pixel off its hole. Set as --clip, which the stylesheet applies to the pop (box.css); a lifting copy has none and rises whole.
-  const clip = (scale: number): Vars => ({ '--clip': `circle(${pct(art.clipR / side / scale)} at 50% 50%)` });
+  // pixel off its hole, and a quarter of a screen pixel inside that, for a box drawn small (a phone's, where the lip is under a pixel
+  // wide). Set as --clip, which the stylesheet applies to the pop (box.css); a lifting copy has none and rises whole.
+  const clip = (scale: number): Vars => ({ '--clip': `circle(calc(${pct(art.clipR / side / scale)} - 0.25px) at 50% 50%)` });
 
   return (
     <div
@@ -143,25 +187,37 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
       >
         <img className="boxpic__plate" src={art.picture} width={art.width} height={art.height} alt="" decoding="async" draggable={false} />
         {layer('shadow')}
-        {filled.map(({ slot, flavour, shape, key }) => (
-          <img
-            key={`pop-${key}`}
-            className="boxpic__pop"
-            data-slot={slot}
-            data-flavour={flavour}
-            data-pop-shape={shape}
-            data-drop={drop(slot)['data-drop']}
-            src={popSrc[flavour][popVariant(size, slot)]}
-            style={
-              flat
-                ? { ...square(size, slot, side), ...clip(1) }
-                : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...clip(slotScale[size][slot]), ...drop(slot).delay }
-            }
-            alt=""
-            decoding="async"
-            draggable={false}
-          />
-        ))}
+        {filled.map(({ slot, flavour, shape, key }) => {
+          const fit = shapes ? SHAPE_FIT[shape] : undefined;
+          if (fit) {
+            const { frame, clipPath } = flatShape(size, slot, shape, fit);
+            // the shadow on the wrapper: on the picture itself, the clip would cut it off
+            return (
+              <span key={`pop-${key}`} className="boxpic__pop boxpic__pop--flat" data-slot={slot} data-flavour={flavour} data-pop-shape={shape} style={frame}>
+                <img src={shapeSrc[shape][flavour]} style={{ clipPath }} alt="" decoding="async" draggable={false} />
+              </span>
+            );
+          }
+          return (
+            <img
+              key={`pop-${key}`}
+              className="boxpic__pop"
+              data-slot={slot}
+              data-flavour={flavour}
+              data-pop-shape={shape}
+              data-drop={drop(slot)['data-drop']}
+              src={popSrc[flavour][popVariant(size, slot)]}
+              style={
+                flat
+                  ? { ...square(size, slot, side), ...clip(1) }
+                  : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...clip(slotScale[size][slot]), ...drop(slot).delay }
+              }
+              alt=""
+              decoding="async"
+              draggable={false}
+            />
+          );
+        })}
         {layer('rim')}
       </div>
     </div>

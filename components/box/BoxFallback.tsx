@@ -1,6 +1,6 @@
 import { flavourIds } from '@/dictionaries';
 import { priceNoteText, sampleMark, sizeName, stepBarDetail, stepHeading, type BoxWords } from '@/lib/box-text';
-import { startBox } from '@/lib/box';
+import { LARGEST_BOX, startBox } from '@/lib/box';
 import type { Locale } from '@/lib/i18n';
 import { popPrice, shapesSold } from '@/lib/prices';
 import { CONTACT } from '@/lib/site';
@@ -52,7 +52,7 @@ export function BoxFallback({ t, locale }: { t: BoxWords; locale: Locale }) {
         <div className="box__room box__roomfill" aria-hidden="true">
           <div className="box__roomsize">
             <span data-text={t.box.sizeLabel} />
-            <b data-text={sizeName(startBox.size, t)} />
+            <b data-text={sizeName(startBox.size, t)} data-widest={sizeName(LARGEST_BOX, t)} />
           </div>
           {sample && <small className="box__roommark" data-text={sampleMark('price', t)} />}
           <p data-text={priceNoteText(t)} />

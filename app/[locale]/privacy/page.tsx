@@ -4,13 +4,33 @@ import { Fragment } from 'react';
 import { Footer, Header } from '@/components/Home';
 import { PageEffects } from '@/components/PageEffects';
 import { getDictionary, type PrivacyItem } from '@/dictionaries';
+import { factPageWords } from '@/dictionaries/fact-pages';
+import { answer } from '@/lib/fact';
+import { answersInUse } from '@/lib/facts-use';
 import { channelsPrivacyParagraph } from '@/lib/box-text';
 import { htmlLang, isLocale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
 import { CONTACT, CONTENT_UPDATED } from '@/lib/site';
 
 /* The privacy notice, /bg/privacy and /en/privacy: the home page's nav and footer around a plain text page (the .legal block at
-   the end of app/globals.css). The words are in the dictionaries (privacy); the date is CONTENT_UPDATED.privacy (lib/site.ts). */
+   the end of app/globals.css). The words are in the dictionaries (privacy); the date is CONTENT_UPDATED.privacy (lib/site.ts). Once
+   the owners name the data controller (question 21), "Who we are" names it, as the footer and the terms name the company, and
+   "Orders and messages" says how long messages are kept; until then the notice is as it was. */
+
+/** Question 21's lines: after the first paragraph of "Who we are", and after the one that follows the messages paragraph */
+function controllerLines(locale: 'bg' | 'en') {
+  const all = answersInUse();
+  const controller = answer(all.dataController);
+  if (!controller) return {};
+  const w = factPageWords[locale].privacy;
+  const company = answer(all.company);
+  const name = controller.name[locale];
+  const who =
+    company && company.name[locale] === name
+      ? w.controllerCompany.replace('{name}', name).replace('{eik}', company.eik).replace('{address}', company.address[locale])
+      : w.controller.replace('{name}', name);
+  return { who, kept: w.kept.replace('{time}', controller.messagesKeptFor[locale]) };
+}
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/privacy'>): Promise<Metadata> {
   const { locale } = await params;
@@ -61,6 +81,7 @@ export default async function PrivacyPage({ params }: PageProps<'/[locale]/priva
   const t = getDictionary(locale);
   const p = t.privacy;
   const messages = channelsPrivacyParagraph(t, locale);
+  const { who, kept } = controllerLines(locale);
   const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${CONTENT_UPDATED.privacy}T00:00:00Z`),
   );
@@ -82,9 +103,11 @@ export default async function PrivacyPage({ params }: PageProps<'/[locale]/priva
           {p.sections.map((section) => (
             <section key={section.title}>
               <h2>{section.title}</h2>
-              {section.body.map((block, i) =>
+              {section.body.flatMap((block, i) => [
                 typeof block === 'string' ? <Paragraph key={i} text={block === '{messages}' ? messages : block} /> : <Items key={i} items={block} />,
-              )}
+                ...(who && section === p.sections[0] && i === 0 ? [<Paragraph key={`${i}-who`} text={who} />] : []),
+                ...(kept && section.body[i - 1] === '{messages}' ? [<Paragraph key={`${i}-kept`} text={kept} />] : []),
+              ])}
             </section>
           ))}
         </div>
