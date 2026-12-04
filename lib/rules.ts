@@ -114,6 +114,8 @@ export interface TermsCheck {
   /** As they agree to be named here, e.g. "адв. Мария Петрова и собствениците" */
   by: string;
   date: string;
+  /** The code `pnpm facts` prints for the answers they checked (lib/terms-check.ts): a later change to one of them hides the terms */
+  answers: string;
 }
 
 /**

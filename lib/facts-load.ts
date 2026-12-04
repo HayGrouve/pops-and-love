@@ -40,9 +40,12 @@ function sampleAnswers(env: Env): { sampleFacts: Facts; sampleSiteFacts: SiteFac
   return createRequire(`${process.cwd()}/`)('./tests/fixtures/sample-facts.ts');
 }
 
-/** Called by next.config.ts too, so a production build with FACTS=sample fails whether or not a page reads a fact. VERCEL_TARGET_ENV
-    names a custom environment's target, so a promoted custom build counts too. */
+/** Called by next.config.ts too, so a build with FACTS fails whether or not a page reads a fact. An allow-list: FACTS works off
+    Vercel (a local build or test run) or on a Vercel preview, and nowhere else. `vercel build --prod` sets VERCEL but neither
+    VERCEL_ENV nor VERCEL_TARGET_ENV, so only "is it a preview" can be trusted, not "is it production". */
 export function refuseSampleInProduction(env: Env) {
-  if (env.FACTS && (env.VERCEL_ENV === 'production' || env.VERCEL_TARGET_ENV === 'production'))
-    throw new Error('FACTS is set in production: made-up facts must never be published');
+  if (!env.FACTS) return;
+  const onVercel = !!(env.VERCEL || env.VERCEL_ENV || env.VERCEL_TARGET_ENV);
+  const preview = env.VERCEL_ENV === 'preview' && (env.VERCEL_TARGET_ENV ?? 'preview') === 'preview';
+  if (onVercel && !preview) throw new Error('FACTS is set outside a Vercel preview: made-up facts and drafts must never be published');
 }

@@ -14,8 +14,8 @@ import { ORDER_CHANNELS } from '@/lib/site';
    cancelling and pickup or delivery are known and someone has checked it (lib/rules.ts termsChecked), whose date it carries; before
    that only a draft preview shows it, marked as such. */
 
-export function TermsPage({ locale }: { locale: Locale }) {
-  const all = answersInUse();
+/** `all`: this build's answers; a test passes others (the draft, which no build of today's answers shows) */
+export function TermsPage({ locale, all = answersInUse() }: { locale: Locale; all?: ReturnType<typeof answersInUse> }) {
   const t = getDictionary(locale);
   const words = factPageWords[locale];
   const w = words.terms;

@@ -18,16 +18,18 @@ export interface FactPageWords {
   links: Record<FactPagePath, string>;
   /** The longer name, where a link stands alone */
   allergensLink: string;
-  /** Before the links in the box's last step */
-  beforeSend: string;
+  /** The box's last step: the words before its links, and the terms' link there, short so the line fits a phone */
+  beforeSend: { lead: string; terms: string };
   company: { eik: string; vat: string };
   days: { one: string; many: string };
   none: string;
   allergens: Head & {
     /** The title, description and intro once every flavour's ingredients are in too; until then the page promises only allergens */
     full: { meta: { title: string; description: string }; intro: string };
-    /** The table at the top: a flavour per row, an allergen present in any of them per column */
-    glance: { title: string; key: string; caption: string; flavour: string; yes: string; traces: string; no: string };
+    /** The table at the top: an allergen per row, the flavours that have it, then those that may have traces */
+    glance: { title: string; caption: string; allergen: string; contains: string; traces: string; all: string; none: string; absent: string };
+    /** Before a shape's own extra allergens, in the ingredients */
+    also: string;
     ingredients: string;
     contains: string;
     traces: string;
@@ -70,7 +72,7 @@ export interface FactPageWords {
 const en: FactPageWords = {
   links: { '/allergens': 'Allergens', '/ordering': 'Ordering', '/terms': 'Terms', '/about': 'About us' },
   allergensLink: 'Allergens in every flavour',
-  beforeSend: 'Before you send:',
+  beforeSend: { lead: 'Before you send:', terms: 'Terms' },
   company: { eik: 'EIK', vat: 'VAT' },
   days: { one: 'day', many: 'days' },
   none: 'none',
@@ -90,13 +92,15 @@ const en: FactPageWords = {
     },
     glance: {
       title: 'At a glance',
-      key: 'Yes: in every shape. A shape’s name: only in that shape. Traces: may contain traces.',
-      caption: 'Allergens by flavour',
-      flavour: 'Flavour',
-      yes: 'Yes',
-      traces: 'Traces',
-      no: 'No',
+      caption: 'The allergens in our flavours',
+      allergen: 'Allergen',
+      contains: 'Contained in',
+      traces: 'May contain traces',
+      all: 'All flavours',
+      none: 'None',
+      absent: 'In none of our flavours, not even as traces: {list}.',
     },
+    also: 'also',
     ingredients: 'Ingredients',
     contains: 'Allergens',
     traces: 'May contain traces of',
@@ -177,7 +181,7 @@ const en: FactPageWords = {
     title: 'About us',
     story: 'Our story',
     reviews: 'Reviews',
-    reviewsNote: 'Each review is from a customer who ordered from us and agreed to let us show it, in their own words.',
+    reviewsNote: 'We show only reviews from customers whose orders we have in our chats, with their permission.',
     google: 'On Google',
     googleLink: 'Our Google profile',
   },
@@ -191,7 +195,7 @@ const en: FactPageWords = {
 const bg: FactPageWords = {
   links: { '/allergens': 'Алергени', '/ordering': 'Поръчки', '/terms': 'Общи условия', '/about': 'За нас' },
   allergensLink: 'Алергените във всеки вкус',
-  beforeSend: 'Преди да изпратиш:',
+  beforeSend: { lead: 'Преди да изпратиш:', terms: 'Условия' },
   company: { eik: 'ЕИК', vat: 'ДДС №' },
   days: { one: 'ден', many: 'дни' },
   none: 'няма',
@@ -211,13 +215,15 @@ const bg: FactPageWords = {
     },
     glance: {
       title: 'Накратко',
-      key: '„Да“: във всяка форма. Име на форма: само в нея. „Следи“: може да съдържа следи.',
-      caption: 'Алергени по вкус',
-      flavour: 'Вкус',
-      yes: 'Да',
-      traces: 'Следи',
-      no: 'Не',
+      caption: 'Алергените във вкусовете ни',
+      allergen: 'Алерген',
+      contains: 'Съдържат го',
+      traces: 'Може да съдържат следи',
+      all: 'Всички вкусове',
+      none: 'Няма',
+      absent: 'В нито един от вкусовете ни, дори като следи: {list}.',
     },
+    also: 'също',
     ingredients: 'Съставки',
     contains: 'Алергени',
     traces: 'Може да съдържа следи от',
@@ -298,7 +304,7 @@ const bg: FactPageWords = {
     title: 'За нас',
     story: 'Нашата история',
     reviews: 'Отзиви',
-    reviewsNote: 'Всеки отзив е от клиент, който е поръчвал от нас и е разрешил да го покажем, с неговите думи.',
+    reviewsNote: 'Показваме само отзиви от клиенти, чиито поръчки са в чатовете ни, и само с тяхно разрешение.',
     google: 'В Google',
     googleLink: 'Профилът ни в Google',
   },

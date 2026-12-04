@@ -53,7 +53,8 @@ if (!understood) stop(`Not understood: ${args.join(' ')}\n\n${USAGE}`);
 const { checkFacts, LAST_BLOCKER, termsLaunchProblems } = await import('../lib/facts-check.ts');
 const { allFacts, loadTermsChecked } = await import('../lib/facts-load.ts');
 const { readBackText, yesProblem, yesTo } = await import('../lib/facts-readback.ts');
-const { isLive, NEEDS } = await import('../lib/fact-pages.ts');
+const { isLive, NEEDS, termsReady } = await import('../lib/fact-pages.ts');
+const { termsFingerprint } = await import('../lib/terms-check.ts');
 const { factPagePaths } = await import('../lib/i18n.ts');
 
 // a launch, and the owners' yes, are only ever about the owners' own answers
@@ -105,6 +106,8 @@ if (command === '--readback') {
   // the pages that show the answers come on by themselves once these are in
   const pages = factPagePaths.map((path) => (isLive(path, { ...all, termsChecked }) ? `${path} shows` : `${path} waits for ${NEEDS[path].en} (${NEEDS[path].questions.join(', ')})`));
   console.log(`Pages: ${pages.join('; ')}.`);
+  // what termsChecked.answers takes once someone has checked the terms with these answers
+  if (termsReady(all)) console.log(`The terms' answers: ${termsFingerprint(all)} (lib/rules.ts termsChecked, answers).`);
   for (const problem of termsProblems) console.log(`Before launch: ${problem}.`);
   if (command === '--launch' && (open.length > 0 || broken.length > 0 || untrue.length > 0 || unsure.length > 0 || yes || termsProblems.length > 0)) process.exitCode = 1;
 }

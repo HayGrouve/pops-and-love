@@ -1,7 +1,9 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { answer, known, type Fact } from './fact';
+import { ALLERGENS } from './fact-names';
 import { allFacts, loadFacts, loadTermsChecked, termsDraft } from './facts-load';
-import { allergens, traces, type Allergen, type Facts, type PageFacts, type Review, type Trace } from './facts-types';
+import { allergens, traces, type Allergen, type AllergenGroup, type Facts, type PageFacts, type Review, type Trace } from './facts-types';
+import { allergenSpans } from './facts-words';
 import { popShapes, type PopShape } from './pop-shape';
 import type { SiteFacts, TermsCheck } from './rules';
 
@@ -22,9 +24,11 @@ export function answersInUse(env: Env = process.env): PageFacts & SiteFacts & { 
   return { ...all, reviews: shown(all.reviews), termsChecked: loadTermsChecked(env), termsDraft: termsDraft(env) };
 }
 
-function shown(fact: Facts['reviews']): PageFacts['reviews'] {
+/** What visitors see of the reviews: no permission, no order, and only those from an order we have */
+export function shown(fact: Facts['reviews']): PageFacts['reviews'] {
   const reviews = answer(fact);
-  return reviews ? known(reviews.map(({ text, locale, name }: Review) => ({ text, locale, name }))) : { status: 'unknown' };
+  // a review without its order is no customer's we can point to: it isn't shown (pnpm facts says so too)
+  return reviews ? known(reviews.filter(({ ordered }: Review) => !!ordered?.trim()).map(({ text, locale, name }: Review) => ({ text, locale, name }))) : { status: 'unknown' };
 }
 
 /** A flavour's allergens in one shape, in the law's order: the flavour's own and the shape's extra. An allergen it contains is not
@@ -49,6 +53,13 @@ export function allergensOf(
 /** Whether every flavour's allergens are known: the site shows the list only when it can show all of it */
 export function allergensComplete(from: Pick<Facts, 'allergens'> = factsInUse()): boolean {
   return flavourIds.every((flavour) => popShapes.every((shape) => allergensOf(flavour, shape, from) !== undefined));
+}
+
+/** Where an ingredients list names the allergens declared for it, as [start, end) spans, for the page to put in bold: by their names
+    in either language ("пшеница", "eggs") and the words that bring them (lib/facts-words.ts) */
+export function allergensIn(text: string, declared: readonly Allergen[]): [number, number][] {
+  const names = (allergen: Allergen | AllergenGroup) => (['bg', 'en'] as const).flatMap((l) => ALLERGENS[allergen][l].split(/[()]/).map((word) => word.trim()));
+  return allergenSpans(text, declared, names);
 }
 
 /** Every flavour's ingredients are in: until then the allergens page doesn't promise them */

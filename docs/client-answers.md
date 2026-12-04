@@ -63,15 +63,19 @@ and search data; until then its address is a 404 and nothing links to it. The la
 ## The terms' check
 
 The terms page is the one page that needs more than answers. Its words are ours, from the standard rules for distance sales, so it stays off
-until someone has checked it, even with all its answers in, and `pnpm facts --launch` fails until then.
+until someone has checked it, even with all its answers in, and `pnpm facts --launch` fails until then. Every legal question we couldn't
+settle ourselves is in one list for the lawyer: [docs/lawyer-checklist.md](lawyer-checklist.md). Send it with the read-back.
 
 1. Put in its answers (questions 7, 13, 14, 15, 16, 19). The read-back lists the terms with "IMPORTANT".
-2. The owners and a lawyer read the whole page, marked as a draft, in both languages. To show it before the check, set `FACTS` to
-   `terms-draft` for the branch's previews (`vercel env add FACTS preview <branch>`) and redeploy, or locally run
-   `FACTS=terms-draft pnpm build && FACTS=terms-draft pnpm start`. A production build with `FACTS` set fails, so the draft can't reach
-   visitors. The page prints cleanly, so a PDF of it can go to the lawyer too.
-3. Once they say it's right, change `termsChecked` in `lib/rules.ts` from `unknown` to `known({ by: 'Name Surname, lawyer', date: '2027-01-31' })`.
-   The date is the day of the check; the terms show it as theirs. A change to the terms' answers later needs a new check and a new date.
+2. The owners and a lawyer read the whole page, marked as a draft, in both languages, and go through the checklist. To show the page before
+   the check, set `FACTS` to `terms-draft` for the branch's previews (`vercel env add FACTS preview <branch>`) and redeploy, or locally run
+   `FACTS=terms-draft pnpm build && FACTS=terms-draft pnpm start`. `FACTS` works only off Vercel or on a Vercel preview, so the draft can't
+   reach visitors. The page prints cleanly, so a PDF of it can go to the lawyer too.
+3. Once they say it's right, change `termsChecked` in `lib/rules.ts` from `unknown` to
+   `known({ by: 'Name Surname, lawyer', date: '2027-01-31', answers: '1a2b3c4d' })`. The date is the day of the check; the terms show it as
+   theirs. `answers` is the code on the last line of `pnpm facts` ("The terms' answers: …"): it stands for the answers they checked.
+4. A later change to any of those answers (questions 7, 13–17, 19, 20) gives a new code: the terms go off the site, the read-back says they
+   changed since the check, and `pnpm facts --launch` fails until someone checks them again and the new code and date are written in.
 
 ## 1. Cake pop prices
 
@@ -303,7 +307,7 @@ allergens: {
 ```
 
 - **On the site** Page: the allergens page, linked from the flavours, the box's last step and the footer. It appears only when all six
-  flavours are known.
+  flavours are known, and the company (question 19), as the producer. The allergens in the ingredients are in bold.
 - **Check** Read it back to the owners, flavour by flavour, before publishing. This one can hurt someone.
 
 ## 10. Claims
@@ -700,14 +704,15 @@ otherBakes: known({ macarons: true, celebrationCakes: true }),
 
 - **BG** Имате ли отзиви, които клиентите са разрешили да покажем?
 - **EN** Do you have reviews that customers allowed you to show?
-- **If unclear** Who said it, when, and how did they agree? Did they buy from you? The about page says each review is from a customer who
-  agreed to show it; a review from someone who didn't order doesn't go in.
+- **If unclear** Who said it, when, and how did they agree? Which order of theirs is it, in the chats? The about page says it shows only
+  reviews from customers whose orders are in the chats, with their permission. `ordered` names that order; a review without one isn't shown,
+  and `pnpm facts` says so.
 - **Edit** `reviews`, in the customer's own words and language.
 
 ```ts
 // lib/facts.ts
 reviews: known([
-  { text: 'Децата ги изядоха за минута!', locale: 'bg', name: 'Елена', permission: 'Viber, 2026-12-10' },
+  { text: 'Децата ги изядоха за минута!', locale: 'bg', name: 'Елена', ordered: 'Viber, 2026-11-28', permission: 'Viber, 2026-12-10' },
 ]),
 ```
 
@@ -716,7 +721,7 @@ reviews: known([
 reviews: known([]),
 ```
 
-- **On the site** Page: the about page, under the story (it needs question 27 too). The permission is never shown.
+- **On the site** Page: the about page, under the story (it needs question 27 too). The order and the permission are never shown.
 - **Check** Never shorten one so that it means something else.
 
 ## 27. About us

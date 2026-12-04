@@ -5,7 +5,7 @@ import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
 import { factPageWords } from '@/dictionaries/fact-pages';
 import { ALLERGENS, DAYS, METHODS } from './fact-names';
-import { isLive, NEEDS, termsReady } from './fact-pages';
+import { isLive, NEEDS, termsCheckedNow, termsReady } from './fact-pages';
 import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
 import { factPagePaths, htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
@@ -267,7 +267,7 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
     ]),
     '26': given(all.reviews, (reviews) => [
       reviews.length === 0 && say('Без отзиви.', 'No reviews.'),
-      ...reviews.map(({ text, name, permission }) => `„${text}“ – ${name} (${say('съгласие', 'permission')}: ${permission})`),
+      ...reviews.map(({ text, name, permission, ordered }) => `„${text}“ – ${name} (${say('поръчка', 'order')}: ${ordered}; ${say('съгласие', 'permission')}: ${permission})`),
     ]),
     '27': given(all.about, (paragraphs) => paragraphs.map(in_)),
     '28': given(all.googleProfile, (link) => [link === 'none' ? say('Нямате профил.', 'You have no profile.') : link]),
@@ -313,12 +313,21 @@ function pagesOf(all: AllFacts, locale: Locale, { termsChecked, preview }: ReadB
   const name = (path: (typeof factPagePaths)[number]) =>
     words[path.slice(1) as 'allergens' | 'ordering' | 'terms' | 'about'].title;
   const checked = termsChecked && answer(termsChecked);
-  const terms = checked
-    ? say(` Прегледани: ${checked.by}, ${checked.date}.`, ` Checked: ${checked.by}, ${checked.date}.`)
-    : say(
+  const list = say(
+    ' Въпросите към юриста са в отделен списък (docs/lawyer-checklist.md), който изпращаме заедно с това.',
+    ' The questions for the lawyer are in a separate list (docs/lawyer-checklist.md), sent with this.',
+  );
+  const terms = !checked
+    ? say(
         ' ВАЖНО: написахме ги ние, по стандартните правила за продажба от разстояние. Прочетете ги целите и ги дайте на юрист. Ще се появят на сайта едва след като го направите и ни кажете кой ги е прегледал.',
         ' IMPORTANT: we wrote them, from the standard rules for distance sales. Read all of them and have a lawyer check them. They appear on the site only after that, once you tell us who checked them.',
-      );
+      ) + list
+    : termsCheckedNow({ ...all, termsChecked })
+      ? say(` Прегледани: ${checked.by}, ${checked.date}.`, ` Checked: ${checked.by}, ${checked.date}.`)
+      : say(
+          ` ПРОМЕНЕНИ след проверката (${checked.by}, ${checked.date}): няма да се показват, докато не бъдат прегледани отново.`,
+          ` The terms CHANGED since the check (${checked.by}, ${checked.date}): they stay off the site until they are checked again.`,
+        ) + list;
   const ready = (path: (typeof factPagePaths)[number]) => (path === '/terms' ? termsReady(all) : isLive(path, all));
   return {
     live: factPagePaths.filter(ready).map((path) => `${name(path)}: ${preview ?? ''}/${locale}${path}${path === '/terms' ? `.${terms}` : ''}`),

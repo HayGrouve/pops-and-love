@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { AboutPage } from '@/components/fact-pages/About';
-import { allergensHead, AllergensPage } from '@/components/fact-pages/Allergens';
+import { AllergensPage } from '@/components/fact-pages/Allergens';
 import { OrderingPage } from '@/components/fact-pages/Ordering';
 import { TermsPage } from '@/components/fact-pages/Terms';
 import { factPageWords } from '@/dictionaries/fact-pages';
-import { livePages } from '@/lib/fact-pages';
+import { allergensHead, livePages } from '@/lib/fact-pages';
 import { isLocale, type FactPagePath, type Locale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
 

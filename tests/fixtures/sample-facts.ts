@@ -73,7 +73,7 @@ export const sampleFacts = {
   photos: known('none' as const),
   photoRights: known({ mayPublish: true, credit: text('Фотограф', 'Photographer') }),
   otherBakes: known({ macarons: true, celebrationCakes: true }),
-  reviews: known([{ text: 'Sample review, not real.', locale: 'en' as const, name: 'Sample Customer', permission: 'sample' }]),
+  reviews: known([{ text: 'Sample review, not real.', locale: 'en' as const, name: 'Sample Customer', permission: 'sample', ordered: 'sample' }]),
   about: known([text('за нас', 'about us')]),
   googleProfile: known('https://example.com/sample-profile'),
 } satisfies Facts;
@@ -93,4 +93,5 @@ export const sampleSiteFacts = {
 } satisfies SiteFacts;
 
 /** In place of lib/rules.ts's termsChecked */
-export const sampleTermsChecked = known<TermsCheck>({ by: 'Sample Checker', date: '2026-12-01' });
+/** answers: the code of the sample's own answers (tests/logic/fact-pages.spec.ts says so when they change) */
+export const sampleTermsChecked = known<TermsCheck>({ by: 'Sample Checker', date: '2026-12-01', answers: '860615a0' });

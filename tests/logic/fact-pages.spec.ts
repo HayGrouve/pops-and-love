@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { factPageWords } from '../../dictionaries/fact-pages';
-import { known, unconfirmed, unknown } from '../../lib/fact';
-import { livePages, termsDate, upcoming, type Answers } from '../../lib/fact-pages';
+import { answer, known, unconfirmed, unknown } from '../../lib/fact';
+import { allergensHead, livePages, termsDate, termsReady, upcoming, type Answers } from '../../lib/fact-pages';
 import { CAKES, CLAIMS, DELIVERY, MACARONS, PICKUP, termsCheckProblems, termsLaunchProblems } from '../../lib/facts-check';
-import { termsDraft } from '../../lib/facts-load';
+import { refuseSampleInProduction, termsDraft } from '../../lib/facts-load';
 import { readBack, readBackText } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
-import { answersInUse, ingredientsComplete } from '../../lib/facts-use';
+import { allergensIn, answersInUse, ingredientsComplete } from '../../lib/facts-use';
 import { factPagePaths } from '../../lib/i18n';
+import { termsFingerprint } from '../../lib/terms-check';
 import { sampleFacts, sampleSiteFacts, sampleTermsChecked } from '../fixtures/sample-facts';
 
 /* The pages that show the owners' answers: which exist with which answers, and that their words claim nothing on their own. */
@@ -29,6 +30,25 @@ test.describe('which pages exist', () => {
     // but until all are in, the page promises only allergens
     expect(ingredientsComplete(sample)).toBe(true);
     expect(ingredientsComplete({ ingredients: { ...sample.ingredients, lemon: unknown } })).toBe(false);
+    for (const locale of ['bg', 'en'] as const) {
+      const w = factPageWords[locale].allergens;
+      expect(allergensHead(locale, sample)).toBe(w.full);
+      expect(allergensHead(locale, { ...sample, ingredients: { ...sample.ingredients, lemon: unknown } })).toBe(w);
+      expect(w.meta.title + w.meta.description + w.intro).not.toMatch(/ingredient|съставк/i);
+    }
+  });
+
+  test('allergens: in the ingredients, the declared ones are found as whole words, and only those', () => {
+    const bold = (text: string, declared: Parameters<typeof allergensIn>[1]) => allergensIn(text, declared).map(([start, end]) => text.slice(start, end));
+    expect(bold('брашно (пшеница), яйца, захар, сметана', ['gluten:wheat', 'eggs', 'milk'])).toEqual(['брашно', 'пшеница', 'яйца', 'сметана']);
+    // eggs undeclared: left as they are, the check for that is pnpm facts's
+    expect(bold('брашно, яйца', ['gluten:wheat'])).toEqual(['брашно']);
+    expect(bold('Wheat flour, almond flakes, sesame seeds', ['gluten:wheat', 'nuts:almonds', 'sesame'])).toEqual(['Wheat', 'flour', 'almond', 'sesame']);
+    expect(bold('hazelnut praline', ['nuts:almonds'])).toEqual([]);
+  });
+
+  test('allergens: the producer too, its name and address', () => {
+    expect(live({ company: unknown })).not.toContain('/allergens');
   });
 
   test('ordering: pickup or delivery, and payment', () => {
@@ -48,7 +68,8 @@ test.describe('which pages exist', () => {
   test('terms: the company, VAT, payment, cancelling and complaints, and pickup or delivery', () => {
     for (const change of [{ company: unknown }, { vat: unconfirmed('included' as const) }, { payment: unknown }, { afterOrdering: unknown }, { pickup: unknown, delivery: unknown }])
       expect(live(change), JSON.stringify(change)).not.toContain('/terms');
-    expect(live({ replies: unknown, bfsaRegistration: unknown })).toContain('/terms');
+    // the rest are shown when given, not needed (a change to them still needs a new check, below)
+    expect(termsReady({ ...sample, replies: unknown, bfsaRegistration: unknown })).toBe(true);
   });
 
   test('terms: never without their check, unless a draft is asked for off production', () => {
@@ -60,9 +81,28 @@ test.describe('which pages exist', () => {
     expect(termsDraft({ FACTS: 'terms-draft' })).toBe(true);
     expect(termsDraft({})).toBe(false);
     for (const env of [{ VERCEL_ENV: 'production' }, { VERCEL_TARGET_ENV: 'production' }])
-      expect(() => termsDraft({ FACTS: 'terms-draft', ...env }), JSON.stringify(env)).toThrow(/production/);
+      expect(() => termsDraft({ FACTS: 'terms-draft', ...env }), JSON.stringify(env)).toThrow(/outside a Vercel preview/);
     // the owners' own answers, not the sample's
     expect(answersInUse({ FACTS: 'terms-draft' }).company).toEqual(answersInUse({}).company);
+  });
+
+  test('FACTS only off Vercel or on a Vercel preview: anything else throws, `vercel build --prod` too', () => {
+    const allowed = [{}, { VERCEL_ENV: 'preview' }, { VERCEL: '1', VERCEL_ENV: 'preview' }, { VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'preview' }];
+    const refused = [
+      { VERCEL: '1' },
+      { VERCEL: '1', VERCEL_ENV: 'production' },
+      { VERCEL_ENV: 'production' },
+      { VERCEL_TARGET_ENV: 'production' },
+      { VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'production' },
+      { VERCEL: '1', VERCEL_ENV: 'development' },
+      { VERCEL: '1', VERCEL_TARGET_ENV: 'staging' },
+    ];
+    for (const FACTS of ['sample', 'terms-draft']) {
+      for (const env of allowed) expect(() => refuseSampleInProduction({ FACTS, ...env }), JSON.stringify(env)).not.toThrow();
+      for (const env of refused) expect(() => refuseSampleInProduction({ FACTS, ...env }), JSON.stringify(env)).toThrow(/outside a Vercel preview/);
+    }
+    // without FACTS, nothing to refuse
+    for (const env of refused) expect(() => refuseSampleInProduction(env)).not.toThrow();
   });
 
   test('terms: their date is the check’s, or today on a draft', () => {
@@ -72,10 +112,25 @@ test.describe('which pages exist', () => {
 
   test('the terms’ check: who, and a day that has come', () => {
     expect(termsCheckProblems(unknown)).toEqual([]);
-    expect(termsCheckProblems(known({ by: 'A. Lawyer', date: '2026-12-01' }), '2026-12-04')).toEqual([]);
-    expect(termsCheckProblems(known({ by: ' ', date: '2026-12-01' }), '2026-12-04')).toHaveLength(1);
-    expect(termsCheckProblems(known({ by: 'A. Lawyer', date: '2026-12-05' }), '2026-12-04')).toHaveLength(1);
-    expect(termsCheckProblems(known({ by: 'A. Lawyer', date: '1 Dec' }), '2026-12-04')).toHaveLength(1);
+    const check = (change: object) => known({ by: 'A. Lawyer', date: '2026-12-01', answers: '0123abcd', ...change });
+    expect(termsCheckProblems(check({}), '2026-12-04')).toEqual([]);
+    expect(termsCheckProblems(check({ by: ' ' }), '2026-12-04')).toHaveLength(1);
+    expect(termsCheckProblems(check({ date: '2026-12-05' }), '2026-12-04')).toHaveLength(1);
+    expect(termsCheckProblems(check({ date: '1 Dec' }), '2026-12-04')).toHaveLength(1);
+    expect(termsCheckProblems(check({ answers: '' }), '2026-12-04')).toHaveLength(1);
+  });
+
+  test('the check is of these answers: the sample’s code is its own, and a changed answer hides the terms and stops a launch', () => {
+    expect(sampleTermsChecked.value.answers).toBe(termsFingerprint(sample));
+    // the order fields are written in doesn't matter; a value does
+    const company = answer(sample.company)!;
+    const reordered = known({ vatNumber: company.vatNumber, address: company.address, eik: company.eik, name: company.name });
+    expect(termsFingerprint({ ...sample, company: reordered })).toBe(termsFingerprint(sample));
+    const changed = { company: known({ ...company, eik: '123456786' }) };
+    expect(live(changed)).not.toContain('/terms');
+    expect(termsLaunchProblems({ ...sample, ...changed }, sampleTermsChecked)).toEqual([expect.stringContaining('changed since the check')]);
+    // answers the terms don't use change nothing
+    expect(live({ about: unknown })).toContain('/terms');
   });
 
   test('the launch stops while the terms’ answers are in without a check, and only then', () => {
@@ -126,6 +181,13 @@ test.describe('the read-back', () => {
       'Terms of sale: https://x.vercel.app/en/terms. Checked: Sample Checker, 2026-12-01.',
     );
     expect(readBack({ ...sample, about: unknown }, 'en').pages.waiting).toEqual(['About us: the About us text']);
+    expect(readBackText(sample, 'en')).toContain('docs/lawyer-checklist.md');
+  });
+
+  test('says when the terms changed since their check', () => {
+    const changed = { ...sample, payment: known({ ...answer(sample.payment)!, deposit: 'none' as const }) };
+    expect(readBackText(changed, 'en', undefined, { termsChecked: sampleTermsChecked })).toMatch(/Terms of sale: \/en\/terms\. The terms CHANGED since the check \(Sample Checker, 2026-12-01\).*lawyer-checklist/);
+    expect(readBackText(changed, 'bg', undefined, { termsChecked: sampleTermsChecked })).toContain('ПРОМЕНЕНИ след проверката');
   });
 
   test('once there are terms, asks for the key terms in every confirmation', () => {

@@ -98,13 +98,44 @@ test.describe('with every answer in @sample', () => {
     await expect(page.locator('.flavours__more a')).toHaveAttribute('href', '/bg/allergens');
   });
 
-  test('the allergens table: a header per allergen present, a row per flavour, a shape’s extra and traces said', async ({ page }) => {
+  test('the allergens table: a row per allergen present, the flavours that have it, by shape, and those absent named', async ({ page }) => {
     await page.goto('/en/allergens');
-    const table = page.getByRole('region', { name: 'Allergens by flavour' }).getByRole('table', { name: 'Allergens by flavour' });
-    await expect(table.locator('thead th')).toHaveText(['Flavour', 'Gluten', 'Eggs', 'Peanuts', 'Soya', 'Milk', 'Nuts']);
-    await expect(table.locator('thead th').first()).toHaveAttribute('scope', 'col');
-    await expect(table.locator('tbody th[scope="row"]')).toHaveCount(6);
-    await expect(table.locator('tbody tr').first().locator('td')).toHaveText(['Yes', 'Yes', 'Traces', 'Cakesicle', 'Yes', 'Cakesicle, traces']);
+    const table = page.getByRole('table', { name: 'The allergens in our flavours' });
+    // one accessible name: no region around it any more
+    await expect(page.getByRole('region', { name: 'The allergens in our flavours' })).toHaveCount(0);
+    await expect(table.locator('thead th')).toHaveText(['Allergen', 'Contained in', 'May contain traces']);
+    await expect(table.locator('tbody th[scope="row"]')).toHaveText(['Gluten', 'Eggs', 'Peanuts', 'Soya', 'Milk', 'Nuts']);
+    const row = (name: string) => table.locator('tbody tr', { has: page.locator('th', { hasText: name }) }).locator('td');
+    await expect(row('Gluten')).toHaveText(['All flavours', 'None']);
+    // the sample's cakesicles alone have soya and almonds, and peanut traces; every shape may have traces of nuts
+    await expect(row('Soya')).toHaveText(['All flavours (cakesicle)', 'None']);
+    await expect(row('Peanuts')).toHaveText(['None', 'All flavours (cakesicle)']);
+    await expect(row('Nuts')).toHaveText(['All flavours (cakesicle)', 'All flavours']);
+    // "All flavours" bold, "None" quieter by weight and slant, not colour alone
+    const looks = await row('Gluten').evaluateAll((cells) => cells.map((cell) => {
+      const el = cell.firstElementChild!;
+      return { tag: el.tagName, weight: getComputedStyle(el).fontWeight, style: getComputedStyle(el).fontStyle };
+    }));
+    expect(looks).toEqual([{ tag: 'STRONG', weight: '700', style: 'normal' }, { tag: 'SPAN', weight: '400', style: 'italic' }]);
+    await expect(page.locator('.legal section', { has: table })).toContainText(
+      'In none of our flavours, not even as traces: crustaceans, fish, celery, mustard, sesame, sulphites, lupin and molluscs.',
+    );
+  });
+
+  test('the ingredients: the declared allergens in them bold, and a shape’s own extra named', async ({ page }) => {
+    await page.goto('/en/allergens');
+    const ingredients = page.locator('.legal section').nth(2).locator('dl > div', { has: page.locator('dt', { hasText: 'Ingredients' }) }).locator('dd');
+    await expect(ingredients.locator('.legal__line')).toHaveText(['Sample: flour, sugar, sample ingredient', 'Cakesicle: also soya, nuts (almonds)']);
+    await expect(ingredients.locator('.legal__line').first().locator('strong')).toHaveText(['flour']);
+    await expect(ingredients.locator('.legal__line').nth(1).locator('strong')).toHaveText(['soya', 'nuts (almonds)']);
+    await page.goto('/bg/allergens');
+    const bg = page.locator('.legal section').nth(2).locator('dl > div', { has: page.locator('dt', { hasText: 'Съставки' }) }).locator('dd .legal__line').first();
+    await expect(bg.locator('strong')).toHaveText(['брашно']);
+  });
+
+  test('the allergens page names the producer', async ({ page }) => {
+    await page.goto('/en/allergens');
+    await expect(page.locator('.legal section', { has: page.locator('h2', { hasText: 'Made by' }) })).toContainText('Sample: Sample Ltd, Sample: Sample Street 1');
   });
 
   test('every allergen name in the lists is bold, in <strong>, and nothing else is', async ({ page }) => {
@@ -130,14 +161,15 @@ test.describe('with every answer in @sample', () => {
     }
   });
 
-  test('the allergens table scrolls inside its own box on a phone; the page doesn’t', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const locale of locales) {
-      await page.goto(`/${locale}/allergens`);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-      const box = page.locator('.legal__table');
-      await expect(box).toHaveAttribute('tabindex', '0');
-      expect((await box.boundingBox())!.width).toBeLessThanOrEqual(390);
+  test('the allergens table fits a phone without scrolling, from 320px', async ({ page }) => {
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const locale of locales) {
+        await page.goto(`/${locale}/allergens`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${width}`).toBeLessThanOrEqual(width);
+        const box = (await page.locator('.legal__table').boundingBox())!;
+        expect(box.x + box.width, `${locale} ${width}`).toBeLessThanOrEqual(width);
+      }
     }
   });
 
@@ -196,9 +228,10 @@ test.describe('with every answer in @sample', () => {
     }
   });
 
-  test('a review keeps its own language', async ({ page }) => {
+  test('a review keeps its own language, under the line on which reviews are shown', async ({ page }) => {
     await page.goto('/bg/about');
     await expect(page.locator('.legal__quote blockquote')).toHaveAttribute('lang', 'en-GB');
+    await expect(page.locator('.legal section', { has: page.locator('.legal__quote') }).locator('p').first()).toHaveText(factPageWords.bg.about.reviewsNote);
   });
 
   test('the box’s last step links the allergens, the ordering information and the terms, above the send buttons', async ({ page }) => {
@@ -206,7 +239,7 @@ test.describe('with every answer in @sample', () => {
     await toDone(page, 'en');
     const info = section(page).locator('.box__info');
     await expect(info).toHaveText(/^Before you send:/);
-    await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.links['/terms']]);
+    await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.beforeSend.terms]);
     await expect(info.locator('a').nth(2)).toHaveAttribute('href', '/en/terms');
     // it comes before the buttons that send
     expect(await info.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('.box__lead')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
