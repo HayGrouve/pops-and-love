@@ -1,4 +1,5 @@
 import { freeRange, pinnedRange, pinPlan, pinShift, throughStretch, type CraftRange, type CraftSizes, type PinHow } from '@/lib/craft-scroll';
+import { keepScreen, scrollNow } from '../scroll';
 import type { CraftParts } from './parts';
 
 /** The stylesheet's own query for the stacked craft section */
@@ -64,7 +65,7 @@ export class Pin {
     this.range = range;
     this.span = { pinned, stretch };
     if (keep && fresh && !Number.isNaN(was)) {
-      scrollTo(0, pinned + was * stretch); // as far through the new stretch as through the old one
+      scrollNow(pinned + was * stretch); // as far through the new stretch as through the old one
       this.progress = was;
     }
   }
@@ -96,25 +97,29 @@ export class Pin {
     return freeRange(sizes, { top, land, beside: pageTop(heading) < top + sizes.height });
   }
 
-  /** Pins, or lets go (null). Pinned, the section is the stretch taller; `keep` scrolls the page so that nothing moves on screen.
-      Not on the first pin: a reloaded page's position was taken with the section pinned. */
+  /** Pins, or lets go (null). Pinned, the section is the stretch taller; `keep` scrolls the page so that nothing moves on screen */
   private hold(how: PinHow | null, keep: boolean, stand: number) {
-    const { section, runway } = this.parts;
+    const { section, runway, fig, grid } = this.parts;
     const was = section.classList.contains('craft--pin');
-    const holder = (how ?? section.dataset.pin) === 'figure' ? runway : section;
+    const alone = (how ?? section.dataset.pin) === 'figure';
+    const holder = alone ? runway : section;
     if (how) section.dataset.pin = how;
     if (was === !!how) return;
     const root = document.documentElement;
     const before = section.offsetHeight;
     const top = holder.getBoundingClientRect().top;
-    const y = scrollY; // read first: a page that gets shorter is pulled up
+    const gone = (alone ? fig : grid).getBoundingClientRect().bottom <= 0;
     root.style.overflowAnchor = 'none'; // or the browser's own anchoring would move the page as well
-    section.classList.toggle('craft--pin', !!how);
-    if (!how) {
-      section.style.removeProperty('--craft-top');
-      delete section.dataset.pin;
-    }
-    if (keep) scrollTo(0, y + pinShift(section.offsetHeight - before, stand, top));
+    const change = () => {
+      section.classList.toggle('craft--pin', !!how);
+      if (!how) {
+        section.style.removeProperty('--craft-top');
+        delete section.dataset.pin;
+      }
+      return pinShift(section.offsetHeight - before, stand, top, gone);
+    };
+    if (keep) keepScreen(change);
+    else change();
     requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
   }
 

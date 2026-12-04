@@ -11,9 +11,9 @@ import { boxOf, copyingButton, heading, live, MIDDLE_BOX, onViber, openBox, save
 import { stillFor } from './page-helpers';
 
 /*
- * The page around Create your box: "Order a box",
- * How to order, the call section, the privacy notice, the meta descriptions and the JSON-LD. Words an owner's answer may change are
- * read from the dictionaries, and numbers from lib/rules.ts; the privacy notice's own are written out here by hand.
+ * The page around Create your box (the links to it: order-path.spec.ts): How to order, the call section, the privacy notice, the meta
+ * descriptions and the JSON-LD. Words an owner's answer may change are read from the dictionaries, and numbers from lib/rules.ts;
+ * the privacy notice's own are written out here by hand.
  *
  * Projects (playwright.config.ts): desktop Chromium runs everything; the phone runs all but the per-language strings and the sending
  * (@desktop), as in the section's own specs.
@@ -77,40 +77,6 @@ for (const locale of locales) {
   const t = getDictionary(locale);
 
   test.describe(`/${locale}`, () => {
-    test('the nav\'s "Order a box" goes to How to order, which Create your box follows; the hero\'s one button to the flavours', async ({
-      page,
-      isMobile,
-    }) => {
-      await page.goto(`/${locale}`);
-      const nav = page.locator('.nav__actions a', { hasText: t.nav.cta });
-      await expect(nav).toHaveAttribute('href', '#how');
-      // the phone hides the nav's two links (the hero's button right below goes to the flavours, and the guide on from there)
-      if (isMobile) await expect(nav).toBeHidden();
-      else await expect(nav).toBeVisible();
-      const hero = page.locator('.hero a');
-      await expect(hero).toHaveCount(1);
-      await expect(hero).toHaveText(t.hero.cta);
-      await expect(hero).toHaveAttribute('href', '#flavours');
-      await expect(hero).toBeVisible();
-      // How to order is the nav's link and the footer's; nothing skips past it to the box (the guide reaches the box only from
-      // How to order: at the top of the page it points to the flavours)
-      await expect(page.locator('.footer a[href="#how"]')).toHaveCount(1);
-      await expect(page.locator('a[href="#how"]')).toHaveCount(2);
-      await expect(page.locator('a[href*="#box"]')).toHaveCount(0);
-    });
-
-    test('"Order a box" lands on How to order (the nav\'s, on desktop); the hero\'s button on the flavours', async ({ page, isMobile }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await openBox(page, locale);
-      await page.locator('.hero a.btn').click();
-      await expect(page).toHaveURL(new RegExp(`/${locale}#flavours$`));
-      await expect(page.locator('#flavours-title')).toBeInViewport();
-      if (isMobile) return;
-      await page.evaluate(() => scrollTo(0, 0));
-      await page.locator('.nav__actions a', { hasText: t.nav.cta }).click();
-      await expect(page.locator('#how-title')).toBeInViewport();
-    });
-
     test('the price note shows; prices only inside the section', async ({
       page,
     }) => {
@@ -294,14 +260,13 @@ for (const locale of locales) {
       expect(paragraphs[1]).toBe(plain(channelsPrivacyParagraph(t, locale)));
     });
 
-    test('"Last updated" follows CONTENT_UPDATED.privacy; the nav\'s "Order a box" goes to How to order', async ({ page }) => {
+    test('"Last updated" follows CONTENT_UPDATED.privacy', async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
         new Date(`${CONTENT_UPDATED.privacy}T00:00:00Z`),
       );
       await expect(page.locator('.legal__updated time')).toHaveAttribute('datetime', CONTENT_UPDATED.privacy);
       await expect(page.locator('.legal__updated time')).toHaveText(updated);
-      await expect(page.locator('.nav__actions a', { hasText: t.nav.cta })).toHaveAttribute('href', `/${locale}#how`);
     });
 
     test('meta: the description and the title', { tag: '@desktop' }, async ({ page }) => {

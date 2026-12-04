@@ -48,7 +48,7 @@ export interface Dictionary {
     aria: string;
     flavours: string;
     how: string;
-    /** The nav's order link */
+    /** The order link in the nav and the footer, to the box */
     cta: string;
   };
   /** The switcher's accessible name when it points to this language: "English, EN", "Български, BG". It contains the visible code
@@ -70,6 +70,8 @@ export interface Dictionary {
     madeWith: string;
     /** The bubble's close button */
     close: string;
+    /** The link under the six, to the box */
+    toBox: string;
     items: Record<FlavourId, FlavourCopy>;
   };
   craft: {

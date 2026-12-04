@@ -14,6 +14,7 @@ export type IconName =
   | 'calendar'
   | 'swatches'
   | 'gift'
+  | 'steps'
   | 'arrow-down'
   | 'arrow-left'
   | 'retry'
@@ -73,6 +74,8 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M12 6C10.5 2.5 6.5 1.6 6.5 4 6.5 5.6 9 6 12 6zM12 6c1.5-3.5 5.5-4.4 5.5-2 0 1.6-2.5 2-5.5 2z" />
     </>
   ),
+  // three things to do, one after the other
+  steps: <path d="M3 4h3v3H3zM3 10.5h3v3H3zM3 17h3v3H3zM11 5.5h10M11 12h10M11 18.5h10" />,
   'arrow-down': <path d="M12 4v15M6 13.5l6 6 6-6" />,
   'arrow-left': <path d="M20 12H5M10.5 6l-6 6 6 6" />,
   retry: <path d="M19.5 12A7.5 7.5 0 1 1 17 6.4M18 2.5v4.5h-4.5" />,

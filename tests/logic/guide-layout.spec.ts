@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { bubbleShapes, coversWords, hintFits, hintSpots, liftedBall, mostlyInView, placeBubble, roomToGreet, type Box } from '../../lib/guide-layout';
+import { bubbleShapes, hintFits, hintSpots, liftedBall, mostlyInView, placeBubble, reaches, roomToGreet, type Box } from '../../lib/guide-layout';
 
 /* Where bubbles and hints go in the flavour guide (lib/guide-layout.ts) */
 
@@ -68,10 +68,14 @@ test.describe('the bubble', () => {
   });
   test('fades the words it lies over, counting a label’s tick above them', () => {
     const at = place(2)!; // 470 to 770 across, 528 to 728 down
-    expect(coversWords(at, bubble, box(500, 600, 80, 20), 590)).toBe(true);
-    expect(coversWords(at, bubble, box(800, 600, 80, 20), 590)).toBe(false);
-    expect(coversWords(at, bubble, box(500, 740, 80, 20), 720)).toBe(true); // only its tick
-    expect(coversWords(at, bubble, box(500, 500, 80, 20), 490)).toBe(false);
+    const over = (words: Box, gap = 0) => reaches(at, bubble, { box: words, gap });
+    expect(over(box(500, 590, 80, 30))).toBe(true);
+    expect(over(box(800, 590, 80, 30))).toBe(false);
+    const under = at.y + bubble.height;
+    expect(over(box(at.x + 20, under + 3, 80, 20), 4)).toBe(true);
+    expect(over(box(at.x + 20, under + 4, 80, 20), 4)).toBe(false);
+    expect(over(box(500, 720, 80, 40))).toBe(true); // only its tick
+    expect(over(box(500, 490, 80, 30))).toBe(false);
   });
   test('and its tail, as boxes', () => {
     expect(bubbleShapes(place(2)!, bubble)).toEqual([box(470, 528, 300, 200), box(590, 504, 30, 24)]); // leans left

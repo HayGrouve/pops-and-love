@@ -1,6 +1,9 @@
-import { coversWords, placeBubble, type BubblePlace, type Side } from '@/lib/guide-layout';
+import { placeBubble, reaches, type BubblePlace, type Side } from '@/lib/guide-layout';
 import { ballOf, bubbleOf, columnAt, columns, type Guide } from './guide';
 import type { Lift } from './lift';
+
+/** The bubble this near the words or the icon of the link under the pops fades it (px) */
+const LINK_GAP = 4;
 
 /** "Hello, I'm Raspberry. I'm … Made with raspberries, vanilla sponge, …" in the page's language */
 function wordsOf(say: HTMLElement) {
@@ -40,6 +43,7 @@ export class Bubbles {
     document.addEventListener('pointerdown', () => (this.pressedOn = lift.open), { capture: true, signal });
     guide.list.addEventListener('click', (e) => this.clicked(e), { signal });
     for (const column of columns(guide)) this.wire(column, signal);
+    guide.more?.addEventListener('focus', () => lift.open && bubbleOf(lift.open).hidePopover(), { signal });
     addEventListener('scroll', () => lift.open && !this.frame && this.placeSoon(false), on);
     addEventListener('resize', () => this.resized(), on);
   }
@@ -135,6 +139,7 @@ export class Bubbles {
     if (this.lift.open === column) this.lift.open = null;
     if (this.greeted === column) this.greeted = null;
     this.guide.list.querySelectorAll('.hush').forEach((li) => li.classList.remove('hush'));
+    this.guide.more?.classList.remove('hush');
     this.lift.sync();
   }
 
@@ -173,10 +178,15 @@ export class Bubbles {
     for (const li of columns(this.guide)) {
       const covered = Array.from(li.querySelectorAll('h3, p')).some((label) => {
         ink.selectNodeContents(label);
-        return coversWords(at, bubble, ink.getBoundingClientRect(), label.getBoundingClientRect().top);
+        const { left, right, bottom } = ink.getBoundingClientRect();
+        return reaches(at, bubble, { box: { left, right, bottom, top: label.getBoundingClientRect().top }, gap: 0 });
       });
       li.classList.toggle('hush', covered);
     }
+    const { more } = this.guide;
+    if (!more) return;
+    const near = Array.from(more.children).some((el) => reaches(at, bubble, { box: el.getBoundingClientRect(), gap: LINK_GAP }));
+    more.classList.toggle('hush', near);
   }
 
   stop() {

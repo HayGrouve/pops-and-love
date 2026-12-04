@@ -4,6 +4,8 @@ import { reducedMotion } from '../media';
 export interface Guide {
   list: HTMLElement;
   card: HTMLElement;
+  /** the link to the box, under the pops */
+  more: HTMLElement | null;
   /** the polite live region */
   live: HTMLElement;
   /** this browser has popovers: the pops talk */
@@ -25,7 +27,8 @@ export function findGuide(): Guide | null {
     ball.setAttribute('aria-hidden', 'true');
   }
   if (talks) list.classList.add('live');
-  return { list, live, talks, card: list.closest<HTMLElement>('.card') ?? list, lifts: !reducedMotion() };
+  const card = list.closest<HTMLElement>('.card') ?? list;
+  return { list, live, talks, card, more: card.querySelector<HTMLElement>('.card__more a'), lifts: !reducedMotion() };
 }
 
 export const columns = (guide: Guide) => Array.from(guide.list.children) as HTMLElement[];
@@ -49,7 +52,7 @@ export function keyboardColumn(e: FocusEvent): HTMLElement | null {
 export const isMouse = (e: PointerEvent) => e.pointerType === 'mouse';
 
 /** Leaves the guide as the server rendered it, with every bubble closed */
-export function resetGuide({ list }: Guide) {
+export function resetGuide({ list, more }: Guide) {
   for (const say of document.querySelectorAll<HTMLElement>('.say')) {
     try {
       if (say.matches(':popover-open')) say.hidePopover();
@@ -58,4 +61,5 @@ export function resetGuide({ list }: Guide) {
   list.querySelectorAll('.peep').forEach((el) => el.remove());
   list.querySelectorAll('.up, .hush, .hint').forEach((el) => el.classList.remove('up', 'hush', 'hint'));
   list.classList.remove('has-up');
+  more?.classList.remove('hush');
 }

@@ -1,4 +1,6 @@
+import { landedAt } from '../landing';
 import type { Cleanup } from '../media';
+import { leftBefore } from '../navigation';
 import { Rest } from '../rest';
 import { landPinned, landUnpinned } from './landings';
 import { findCraft, type CraftParts } from './parts';
@@ -50,7 +52,7 @@ class Craft {
       rememberOpened();
       this.letGoAtRest();
     });
-    this.pin.measure(false);
+    this.pin.measure(!leftBefore()); // a reloaded page's position was taken with the section pinned
     landPinned(parts.section, this.run.signal);
     this.listen(still);
     this.observe();
@@ -171,11 +173,18 @@ class Craft {
   }
 }
 
+/** Scrolled to by the visitor before this ran: it stays as they see it. Not if the address names it (Firefox moves it itself). */
+function seenOpen(section: HTMLElement) {
+  const { top, bottom } = section.getBoundingClientRect();
+  const named = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  return top < innerHeight && bottom > 0 && !leftBefore() && !landedAt() && !(named && section.contains(named));
+}
+
 export function craft(): Cleanup | void {
   const parts = findCraft();
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!parts || still.matches) return;
-  if (openedBefore()) return landUnpinned();
+  if (openedBefore() || seenOpen(parts.section)) return landUnpinned();
   const run = new Craft(parts, still);
   // for the whole page view, even once the section is as served
   const life = new AbortController();

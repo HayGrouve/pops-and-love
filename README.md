@@ -51,7 +51,8 @@ app/
 components/
   Home.tsx                the page's markup (server component)
   PageEffects.tsx         the list of the page's effects, wired up once it has hydrated
-  effects/                one module per effect: scroll reveal, gliding in-page links, the language switcher's cookie, parallax,
+  effects/                one module per effect: scroll reveal, gliding in-page links, where they land, the language switcher's
+                          cookie, parallax,
                           flavours/ (pops that come forward, speech bubbles, the greeting, hints) and craft/ (the pop that opens
                           with the scroll, once per visit: its pin, its scrub, its pictures, where reloads land)
   BoxSection.tsx, BoxLoader.tsx, BoxBuilder.tsx, BoxPicture.tsx, box/   Create your box: the section, what fetches the builder after
@@ -301,6 +302,7 @@ The browser tests cover (`smoke-*.spec.ts` by area: routing, page, flavours, hin
 - a pop opens its speech bubble by click, tap or keyboard, and Esc closes it; the greeting and the hints; the craft pop's opening;
   reduced motion leaves nothing hidden or moving;
 - Create your box: filling, sizes, shortcuts, sending, the saved box, its motion, keyboard and screen-reader words;
+- every link to the box (`order-path.spec.ts`): where it lands, focus, and a visitor's own scroll left alone;
 - no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
   under the CSP; the link previews, icons (`/favicon.ico` too), manifest and security headers are served; an unknown path is a
   404 with `noindex`;

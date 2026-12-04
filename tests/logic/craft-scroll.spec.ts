@@ -93,6 +93,7 @@ test('a section that gets taller or shorter moves the page only by what is above
   expect(pinShift(1000, 100, 400)).toBe(0); // still below where it stands
   expect(pinShift(1000, 100, -300)).toBe(400); // part of the way through
   expect(pinShift(1000, 100, -5000)).toBe(1000); // all of it past
+  expect(pinShift(1000, 100, -300, true)).toBe(1000); // the figure gone up off the screen: past the whole stretch
   expect(pinShift(-1000, 100, -300)).toBe(-400); // and back
 });
 

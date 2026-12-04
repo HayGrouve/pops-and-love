@@ -132,7 +132,7 @@ h3{font-family:var(--label);font-weight:700;line-height:1}
 .nav .lang{grid-column:3;justify-self:end}
 .nav__brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px}
 .nav__brand img{display:block;width:auto;height:56px}
-.nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none}
+.nav__link{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;color:var(--muted);font-size:15px;font-weight:500;text-decoration:none;white-space:nowrap}
 .nav__link:hover{color:var(--text)}
 /* Language switcher: one link to the page in the other language (its flag and code), a plain link that works without scripts. Flags with the page's rounded corners
    here, a hairline round them so Bulgaria's white keeps its edge on the dark; the same 44px target and hover as the nav links. */
@@ -170,6 +170,10 @@ h1 span{display:block}
 .card{position:relative;padding:clamp(48px,5 * var(--u),88px) clamp(16px,4.4 * var(--u),72px) clamp(44px,4.6 * var(--u),80px);background:var(--surface-1);text-align:center;border-radius:var(--radius)}
 .card::before{content:"";position:absolute;inset:10px;border:1px solid var(--hairline);pointer-events:none;border-radius:var(--radius)}
 .card h2{font-size:min(var(--h2),(100 * var(--u) - 4 * var(--gutter) - 24px) / var(--fit-card,7.46))} /* one line inside the frame (the card's padding follows the gutter); phones let it take two lines at full size */
+.card__more{margin-top:clamp(28px,3 * var(--u),52px)}
+@media (min-width:940px) and (max-width:1199px){.card__more{margin-top:46px}}
+.card__more .link{min-height:44px;scroll-margin:16px;color:var(--muted)}
+.card__more .link:hover{color:var(--text)}
 .card__intro{margin-top:clamp(12px,1.4 * var(--u),22px);color:var(--muted);text-wrap:balance}
 .pops{--w:140%;--row-gap:40px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:clamp(8px,1.2 * var(--u),20px)}
 .pops li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
@@ -192,8 +196,9 @@ h1 span{display:block}
 .pops__btn::after{content:"";position:absolute;inset:-7px -7px auto;aspect-ratio:1;border:2px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
 .pops__btn:focus-visible::after{opacity:1}
 .pops.live li{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pops h3,.pops p{transition:opacity .25s var(--ease)}
-.pops li.hush h3,.pops li.hush p{opacity:0}
+.pops h3,.pops p,.card__more .link{transition:opacity .25s var(--ease)}
+.pops li.hush h3,.pops li.hush p,.card__more .hush{opacity:0}
+.card__more .hush{pointer-events:none}
 
 /* Speech bubbles: popovers, so they sit in the top layer and Esc or a click elsewhere closes them. The script hangs each under its
    ball like a tag on the stick (over it if the screen has no room below), leaning towards the card's middle, and keeps it there
@@ -228,9 +233,9 @@ h1 span{display:block}
 .say__x:focus-visible{outline:2px solid var(--bg);outline-offset:-8px}
 .say__x::before,.say__x::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:1.5px;margin:-.75px 0 0 -7px;background:currentColor;transform:rotate(45deg)}
 .say__x::after{transform:rotate(-45deg)}
-/* Stacked rows (tablets, phones): a tighter bubble, so one hanging from a pop in the top row clears the balls of the row below
-   (it can't go over the ball there without covering the heading) */
-@media (max-width:939px){
+/* A tighter bubble: in stacked rows (tablets, phones) one hanging from a pop in the top row clears the balls of the row below (it
+   can't go over the ball there without covering the heading), and on small laptops the greeting clears the link under the pops */
+@media (max-width:1199px){
   .say{padding:20px 18px 16px;font-size:15px;line-height:1.4}
   .say__hi{font-size:22px}
   .say__hi + p{margin-top:8px}
@@ -318,6 +323,11 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 .steps li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
 .steps span{margin-left:-.02em;color:var(--accent);font-size:clamp(80px,10.5 * var(--u),180px);line-height:.8}
 .steps h3{margin-top:clamp(14px,1.5 * var(--u),24px);font-size:clamp(28px,2.4 * var(--u),40px)}
+.steps__link{position:relative;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:.28em}
+.steps__link:hover{text-decoration-color:currentColor}
+.steps__link::before{content:"";position:absolute;inset:-9px -6px -9px calc(-1.22em - 6px);border-radius:var(--radius)} /* 44px tall or more for a finger, over the icon too, and room round both ends */
+.steps__link:focus-visible{outline:none}
+.steps__link:focus-visible::before{outline:2px solid var(--accent)}
 .steps p{max-width:36ch;margin-top:10px;color:var(--muted)}
 .how__row{width:100%;margin-top:clamp(40px,4.45 * var(--u),76px)} /* the sticks have faded out 64px under the steps at 1440 */
 
@@ -331,8 +341,8 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 
 /* Footer: the surface runs to both screen edges; the logo sits large and centred below the links. */
 .footer{container-type:inline-size;padding:clamp(16px,2 * var(--u),32px) var(--gutter) env(safe-area-inset-bottom);background:var(--surface-1);box-shadow:0 0 0 100vmax var(--surface-1);-webkit-clip-path:inset(0 -100vmax);clip-path:inset(0 -100vmax)}
-.footer__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px}
-.footer__row nav{display:flex;gap:28px}
+.footer__row{display:flex;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px} /* never wraps: short of room, the copyright takes two lines */
+.footer__row nav{display:flex;flex:none;gap:28px}
 .footer__row a{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;text-decoration:none}
 .footer__row a:hover{color:var(--text)}
 .footer__mark{display:flex;justify-content:center;padding-block:clamp(32px,5 * var(--u),80px) clamp(40px,6 * var(--u),96px)}
@@ -586,8 +596,12 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   :root{--stagger:0ms;--nav-h:64px}
   body{font-size:17px}
   .nav__brand img{height:48px}
-  .nav__actions{display:none} /* the hero's two buttons, right below the bar, lead to the same places */
-  .lang{gap:6px}
+  .nav{grid-template-columns:auto 1fr auto;column-gap:16px}
+  .nav__actions{justify-content:flex-end}
+  .nav__link--flavours{display:none} /* the hero's button, right below the bar, goes there */
+  .nav__brand img{max-width:none}
+  .lang{gap:6px;margin-left:-4px}
+  .nav .lang{justify-self:start} /* a bar too full runs into the gutter, not the order link */
   .btn{min-height:52px;padding-inline:28px}
   .card::before{inset:8px}
   .steps{grid-template-columns:1fr;row-gap:36px}
@@ -599,8 +613,15 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .close{min-height:0;padding:96px var(--gutter) 80px}
   .close h2{font-size:min(clamp(48px,17vw,108px),var(--close-max,999px))}
   .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-  .footer__row{flex-direction:column-reverse;align-items:flex-start}
-  .footer__row p{align-self:center} /* the copyright line sits centred under the links, above the centred-looking wordmark */
+  .nav a:focus-visible{outline-offset:-2px} /* the links touch: a ring outside one would run into the next */
+  .nav__brand:focus-visible{outline-offset:0}
+}
+/* the narrowest phones: the order link in words alone, so it clears the logo in Bulgarian too */
+@media (max-width:359px){
+  .nav__link{font-size:14px}
+  .nav__link .icon{display:none}
+  .nav{column-gap:12px}
+  .lang{gap:3px;margin-left:0}
 }
 @media (max-width:599px){
   .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -640,8 +661,23 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
   .legal h2{grid-row:1/span 9;padding-top:.12em}
   .legal h2 + p,.legal h2 + .legal__facts{margin-top:0}
 }
-/* The footer's links wrap rather than overflow once there are three of them on a narrow phone */
-.footer__row nav{flex-wrap:wrap;row-gap:0}
+/* The footer's four links: on one row with the copyright from 700px, closer together on tablets; two columns on phones.
+   The row's gap less a link's 8px of tap area leaves 20px after the copyright; the room is for WebKit's wider Bulgarian. */
+@media (max-width:899px){
+  .footer__row{column-gap:28px}
+  .footer__row nav{gap:16px}
+}
+@media (min-width:700px) and (max-width:767px){
+  .footer__row{font-size:14px}
+  .footer__row nav{gap:12px}
+  .footer__row nav a{gap:4px}
+}
+@media (max-width:699px){
+  .footer__row{flex-direction:column-reverse;gap:16px} /* centred, like the wordmark below */
+  .footer__row nav{display:grid;grid-template-columns:auto auto;gap:0 24px}
+}
+
+html[data-landing],html[data-landing] *{overflow-anchor:none} /* while a page lands at a section (components/effects/landing.ts); Firefox heeds it only on each element */
 
 /* The pages that show the owners' answers (components/FactPage.tsx, FactLinks.tsx) borrow .legal; these are their few extras, and the
    links to them, which appear only once a page exists. */

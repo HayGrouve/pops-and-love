@@ -1,3 +1,5 @@
+import { openedAfresh } from '../navigation';
+
 /* What this visit (this tab) remembers: that the pop has been opened, and where the page was left */
 
 const OPENED_KEY = 'pops-craft-opened';
@@ -15,13 +17,7 @@ export function rememberOpened() {
   } catch {}
 }
 
-/** Not a reload, back or forward */
-export function openedAfresh() {
-  const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  return !entry || entry.type === 'navigate' || (entry.type as string) === 'prerender';
-}
-
-/** Keeps where the page is, in its history entry, as it is left; `before` runs first */
+/** Keeps where the page is, in its history entry, as it is left */
 export function keepPlace(signal: AbortSignal, before?: () => void) {
   addEventListener(
     'pagehide',
@@ -40,3 +36,4 @@ export function keptPlace(): number | null {
   const state = (history.state ?? {}) as { craftY?: number; craftW?: number };
   return !openedAfresh() && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
 }
+

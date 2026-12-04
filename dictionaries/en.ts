@@ -38,6 +38,7 @@ export const en: Dictionary = {
     intro: `Mix them however you like, in boxes of ${sizes}.`,
     madeWith: 'Made with',
     close: 'Close',
+    toBox: 'Fill a box with them',
     items: {
       raspberry: {
         name: 'Raspberry',

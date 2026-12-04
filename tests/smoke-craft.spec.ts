@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { craft, craftAt, craftHasOpened, craftIsClosed, craftIsOpen, craftIsServed, craftP, craftRest, craftUntil, toCraft } from './craft-helpers';
+import { craft, craftAt, craftHasOpened, craftIsClosed, craftIsOpen, craftIsServed, craftRest, craftUntil, toCraft } from './craft-helpers';
 import { hydrated, pages } from './page-helpers';
 
 /* -- The craft section: the pop that opens with the scroll (components/effects/craft/, "3. Craft" in app/globals.css) -- */
@@ -111,7 +111,7 @@ test('the craft pop, once opened, stays open for the rest of the visit', async (
 test('a pop only ever seen open (a page opened at #craft) still slices for the visitor later', async ({ page }) => {
   await page.goto('/en#craft');
   await hydrated(page);
-  await expect.poll(() => craftP(page), { timeout: 15_000 }).toBe('1.0000');
+  await craftHasOpened(page); // written open, or as served where Firefox moved it first
   await page.evaluate(() => scrollTo(0, 0));
   await craftAt(page, 1); // scrolled back up to the fold: closed, the slicing still to see
   await craftIsClosed(page);
@@ -198,9 +198,8 @@ test.describe('on a tall screen', () => {
 test('a glide past the craft section leaves it open', async ({ page }) => {
   await page.goto('/en');
   await hydrated(page);
-  // the nav's "Order a box" glides over the section to "How to order", below the craft (on the phone the link is in the page,
-  // only not shown: clicked by script, it glides the same)
-  await page.locator('.nav__actions a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
+  // a link to "How to order" glides over the section (clicked by script, from the top of the page)
+  await page.locator('.footer a[href="#how"]').evaluate((a: HTMLAnchorElement) => a.click());
   await expect(page.locator('#how-title')).toBeInViewport();
   await expect(page.locator(craft.figure)).not.toBeInViewport();
   await craftIsOpen(page); // open where it now is, above the screen, whether or not its pictures were in as it went by

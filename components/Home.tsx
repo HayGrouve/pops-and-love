@@ -63,15 +63,13 @@ export function Header({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             alt="Pops and Love"
           />
         </a>
-        {/* The two ways into the page, in the middle of the bar (hidden on phones: the hero's button right below goes to the
-            flavours) */}
+        {/* The two ways into the page. Phones show the box only: the hero's button right below goes to the flavours */}
         <div className="nav__actions">
-          <a className="nav__link" href={`${home}#flavours`}>
+          <a className="nav__link nav__link--flavours" href={`${home}#flavours`}>
             <Icon name="pop" />
             {t.nav.flavours}
           </a>
-          {/* How to order, always: the steps are read first, and Create your box follows them */}
-          <a className="nav__link" href={`${home}#how`}>
+          <a className="nav__link" href={`${home}#box`}>
             <Icon name="gift" />
             {t.nav.cta}
           </a>
@@ -235,6 +233,12 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
             );
           })}
         </div>
+        <p className="card__more">
+          <a className="link" href="#box">
+            <Icon name="gift" />
+            <span>{f.toBox}</span>
+          </a>
+        </p>
         <p className="sr-only" id="say-live" aria-live="polite"></p>
         <AllergensLink locale={locale} className="flavours__more" />
       </div>
@@ -319,7 +323,13 @@ function HowToOrder({ t }: { t: Dictionary }) {
             <span aria-hidden="true">{i + 1}</span>
             <h3>
               <Icon name={stepIcons[i]} />
-              {step.title}
+              {i === 0 ? (
+                <a className="steps__link" href="#box">
+                  {step.title}
+                </a>
+              ) : (
+                step.title
+              )}
             </h3>
             <p>{step.body}</p>
           </li>
@@ -439,8 +449,12 @@ export function Footer({ t, locale, page = '' }: { t: Dictionary; locale: Locale
             <Icon name="pop" />
             {t.nav.flavours}
           </a>
-          <a href={`${home}#how`}>
+          <a href={`${home}#box`}>
             <Icon name="gift" />
+            {t.nav.cta}
+          </a>
+          <a href={`${home}#how`}>
+            <Icon name="steps" />
             {t.nav.how}
           </a>
           <FactLinks locale={locale} page={page} />
