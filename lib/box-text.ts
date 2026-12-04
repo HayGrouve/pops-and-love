@@ -43,7 +43,7 @@ import { CONTACT, ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 export interface BoxWords {
   box: Dictionary['box'];
   flavours: { items: Record<FlavourId, { name: string }> };
-  /** "Before you send:" and the pages to read first (allergens, ordering, terms), those that exist: the last step links them */
+  /** "Good to know:" and the pages to read first (allergens, ordering, terms), those that exist: the last step links them */
   info?: { lead: string; links: readonly { href: string; text: string }[] };
 }
 

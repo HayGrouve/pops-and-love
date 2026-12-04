@@ -238,8 +238,8 @@ test.describe('with every answer in @sample', () => {
     await openBox(page, 'en');
     await toDone(page, 'en');
     const info = section(page).locator('.box__info');
-    await expect(info).toHaveText(/^Before you send:/);
-    await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.beforeSend.terms]);
+    await expect(info).toHaveText(new RegExp(`^${factPageWords.en.goodToKnow.lead}`));
+    await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.goodToKnow.terms]);
     await expect(info.locator('a').nth(2)).toHaveAttribute('href', '/en/terms');
     // side by side it comes before the buttons that send; stacked, on a phone, after them and before the order, so Send stays on screen
     const stacked = await page.evaluate(() => document.querySelector('.box__send')!.getAttribute('data-first') === 'send');
@@ -258,7 +258,7 @@ test.describe('with every answer in @sample', () => {
         await openBox(page, locale);
         await toDone(page, locale);
         const info = section(page).locator('.box__info');
-        await expect(info).toBeVisible();
+        await expect(info.locator('span')).toHaveText(factPageWords[locale].goodToKnow.lead);
         // one row: every part centred on the same line (the lead is shorter than the 44px links)
         const middles = await info.evaluate((el) => [...el.children].map((child) => {
           const { top, bottom } = child.getBoundingClientRect();

@@ -20,6 +20,9 @@ Where: page and section, then the words' place in `dictionaries/fact-pages.ts` (
 3. **Преддоговорна информация / Pre-contract information** (the whole page, `/bg/ordering`). Има ли всичко по чл. 47 ЗЗП и чл. 4 ЗЕТ
    (продавач, цена, плащане, доставка, рекламации, гаранция за съответствие, извънсъдебни спорове)? Липсва ли нещо? · Is everything
    Art. 47 and the E-Commerce Act Art. 4 ask for there? Is anything missing?
+   „Твоята кутия“ води към тези страници до бутоните за изпращане („Полезно:“); на телефон връзките са под бутоните, на същия екран, преди
+   изпращането. Достатъчно ли е? · "Your box" links these pages by the send buttons ("Good to know:"); on a phone the links follow the
+   buttons, still on the same screen, before sending. Is that enough?
 4. **Аванс / Advance payment** (`ordering.payment.deposit`, the owners' `afterOrdering.cancel`). Пишем „аванс“, не „капаро“. Връща ли се при
    анулиране преди датата, и законни ли са сроковете за анулиране на собствениците? · We say "advance payment", not a deposit kept under
    Art. 93 ЗЗД. Is it refunded on cancelling before the date, and are the owners' cancelling deadlines lawful?

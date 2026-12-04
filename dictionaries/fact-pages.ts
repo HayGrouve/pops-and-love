@@ -19,7 +19,7 @@ export interface FactPageWords {
   /** The longer name, where a link stands alone */
   allergensLink: string;
   /** The box's last step: the words before its links, and the terms' link there, short so the line fits a phone */
-  beforeSend: { lead: string; terms: string };
+  goodToKnow: { lead: string; terms: string };
   company: { eik: string; vat: string };
   days: { one: string; many: string };
   none: string;
@@ -72,7 +72,7 @@ export interface FactPageWords {
 const en: FactPageWords = {
   links: { '/allergens': 'Allergens', '/ordering': 'Ordering', '/terms': 'Terms', '/about': 'About us' },
   allergensLink: 'Allergens in every flavour',
-  beforeSend: { lead: 'Before you send:', terms: 'Terms' },
+  goodToKnow: { lead: 'Good to know:', terms: 'Terms' },
   company: { eik: 'EIK', vat: 'VAT' },
   days: { one: 'day', many: 'days' },
   none: 'none',
@@ -195,7 +195,7 @@ const en: FactPageWords = {
 const bg: FactPageWords = {
   links: { '/allergens': 'Алергени', '/ordering': 'Поръчки', '/terms': 'Общи условия', '/about': 'За нас' },
   allergensLink: 'Алергените във всеки вкус',
-  beforeSend: { lead: 'Преди да изпратиш:', terms: 'Условия' },
+  goodToKnow: { lead: 'Полезно:', terms: 'Условия' },
   company: { eik: 'ЕИК', vat: 'ДДС №' },
   days: { one: 'ден', many: 'дни' },
   none: 'няма',
