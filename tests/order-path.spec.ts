@@ -622,7 +622,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
   });
 
   test('from the flavour guide on a phone, its pops still rising', async ({ page }) => {
-    // WebKit's scroll anchoring goes along with them
+    // WebKit's scroll anchoring goes along with them, and for a moment after it is off
     await page.setViewportSize({ width: 390, height: 844 });
     for (const locale of ['en', 'bg', 'en'] as const) {
       await page.goto(`/${locale}`);
