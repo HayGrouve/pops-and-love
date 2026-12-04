@@ -1,0 +1,56 @@
+/* Create your box: the section itself and what the server sends in it (BoxFallback.tsx), in the page's first stylesheet. The builder's
+   own styles come with it (box.css), in no fixed order after these, so neither file may depend on the other's order. */
+.box{max-width:var(--max);margin:var(--space) auto 0;padding-inline:var(--gutter);overflow-x:clip}
+html[lang=bg] .box *{font-language-override:"RUS"} /* the page's standard Cyrillic letterforms (see Letterforms): every `font` shorthand below resets it */
+.box h2{--ink:-.025em;font-size:clamp(40px,5.6 * var(--u),92px)}
+html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn sets about 17% wider */
+@media (max-width:640px){.box h2,html[lang=bg] .box h2{font-size:clamp(34px,10vw,56px)}}
+.box__head{display:flex;flex-direction:column;gap:clamp(16px,2 * var(--u),24px);margin-bottom:clamp(20px,2.2 * var(--u),32px)}
+@media (min-width:900px){
+  .box__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:32px}
+  .box__head h2{grid-area:1/1}
+  .box__head .box__steps{grid-area:1/2}
+}
+.box__sizesline{max-width:52ch;color:var(--muted);font-size:17px;line-height:1.5}
+.box__pricenote{margin-top:14px;color:var(--muted);font-size:15px}
+.box__noscript{max-width:46ch;margin-top:20px;color:var(--muted)}
+.box__notloaded{display:none}
+[data-failed] .box__notloaded{display:block}
+.box__notloaded .box__tel{color:var(--text);text-decoration:underline;text-underline-offset:.2em;white-space:nowrap}
+/* The fallback's height until the builder comes (BoxFallback.tsx). In .box__room, unseen, the lines that wrap, set as box.css sets
+   them, and under them the height of all that doesn't: the slider, the flavours with Raspberry open and the tools' closed header;
+   stacked, the box too, a fifth of the screen. In a browser that can't tell whether scripts are on, there is none of it. */
+.box__waiting{display:grid;grid-template-columns:minmax(0,1fr)}
+.box__waiting > *{grid-area:1/1}
+.box__room{display:none}
+@media (scripting:enabled){
+  .box__roomsteps{display:flex;visibility:hidden;flex-wrap:wrap;gap:8px}
+  .box__roomfill{display:block;visibility:hidden}
+}
+.box__room [data-text]::before{content:attr(data-text)}
+.box__roomsteps > div{display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:11px 16px 9px 14px}
+.box__roomsteps > div > div{display:inline-flex;align-items:baseline;gap:8px;font:700 19px/1 var(--label)}
+.box__roomsteps b{font:900 20px/1 var(--display);font-synthesis:none}
+.box__roomsteps small{min-width:7.5ch;font:500 14px/1 var(--body);font-variant-numeric:tabular-nums}
+.box__roomsteps > :first-child small{min-width:5ch}
+.box__roomsize{display:flex;align-items:baseline;gap:4px 16px;justify-content:space-between;padding-inline:14px}
+.box__roomsize span{font:700 19px/1 var(--label);letter-spacing:.02em}
+.box__roomsize b{font:900 clamp(28px,2.4 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
+html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
+.box__roomfill p{height:775px;font-size:0}
+@media (min-width:900px){.box__head .box__roomsteps{grid-area:1/2}}
+@media (max-width:899px){
+  .box__roomsize{flex-wrap:wrap}
+  .box__roomfill p{height:auto;padding-bottom:calc(845px + 20vh);font-size:14px;line-height:1.35}
+}
+@media (max-width:640px){
+  .box__roomsteps{gap:6px}
+  .box__roomsteps > div{flex:1 1 0;gap:6px;min-width:0;padding:11px 10px 9px}
+  .box__roomsteps > div > div{gap:6px;font-size:17px}
+  .box__roomsteps small{font-size:13px}
+  .box__roomfill p{padding-bottom:calc(805px + 20vh)}
+}
+@media (max-width:380px){.box__roomsteps small{display:none}}
+
+/* while the builder replaces the fallback (BoxLoader) */
+html[data-box-swap]{overflow-anchor:none}

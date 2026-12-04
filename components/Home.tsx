@@ -155,6 +155,11 @@ function Hero({ t }: { t: Dictionary }) {
   );
 }
 
+/* The guide's photographs: AVIF first (scripts/flavour-avif.mjs), the WebP behind it */
+const FLAVOUR_SIZES = '(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)';
+const flavourSrcSet = (id: string, ext: 'avif' | 'webp') =>
+  `/img/pop-06-flavour-${id}-400.${ext} 400w, /img/pop-flavour-${id}-cut.${ext} 700w`;
+
 function FlavourGuide({ t }: { t: Dictionary }) {
   const f = t.flavours;
   return (
@@ -171,16 +176,19 @@ function FlavourGuide({ t }: { t: Dictionary }) {
             style['--t'] = look.tick;
             return (
               <li key={id} data-rise="" style={style}>
-                <img
-                  src={`/img/pop-flavour-${id}-cut.webp`}
-                  srcSet={`/img/pop-06-flavour-${id}-400.webp 400w, /img/pop-flavour-${id}-cut.webp 700w`}
-                  sizes="(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)"
-                  width={700}
-                  height={900}
-                  loading="lazy"
-                  decoding="async"
-                  alt={copy.alt}
-                />
+                <picture>
+                  <source type="image/avif" srcSet={flavourSrcSet(id, 'avif')} sizes={FLAVOUR_SIZES} />
+                  <img
+                    src={`/img/pop-flavour-${id}-cut.webp`}
+                    srcSet={flavourSrcSet(id, 'webp')}
+                    sizes={FLAVOUR_SIZES}
+                    width={700}
+                    height={900}
+                    loading="lazy"
+                    decoding="async"
+                    alt={copy.alt}
+                  />
+                </picture>
                 {/* Hidden until PageEffects runs: without scripts the guide is a plain list */}
                 <button
                   className="pops__btn"

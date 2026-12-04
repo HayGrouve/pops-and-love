@@ -18,7 +18,7 @@ import {
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { popShapes, type PopShape } from '@/lib/pop-shape';
 import { cakePopBoxRange, formatPrice, formatPriceChange, formatPriceRange, popPrice, prices } from '@/lib/prices';
-import { ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
+import { CONTACT, ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 
 /**
  * Every string Create your box shows or says, from `(box, dictionary, locale)`: the box summary, the picture's label, the tally,
@@ -77,6 +77,11 @@ function spokenPrice(box: Box, locale: Locale, t: BoxWords): string {
 }
 
 /* -- The box size -- */
+
+/** The line for a builder that couldn't be fetched */
+export function notLoadedText(t: BoxWords): string {
+  return fill(t.box.notLoaded, { phone: CONTACT.telephoneLocal });
+}
 
 /** The box size in words: "Box of 12", the slider's value and its aria-valuetext */
 export function sizeName(size: BoxSize, t: BoxWords): string {

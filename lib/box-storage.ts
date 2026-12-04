@@ -1,3 +1,4 @@
+import { SAVED_BOX_KEY } from './saved-box-key';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { isBoxSize, isEmpty, isPopShape, openingStep, type Box, type Slot, type Step } from '@/lib/box';
 
@@ -29,8 +30,7 @@ import { isBoxSize, isEmpty, isPopShape, openingStep, type Box, type Slot, type 
  * tab, and costs that one box at that moment; a reload of the old tab ends it.
  */
 
-/** The localStorage key */
-export const SAVED_BOX_KEY = 'pops-box';
+export { SAVED_BOX_KEY };
 const VERSION = 3;
 /** Kept this long after the last change */
 export const SAVED_BOX_MS = 24 * 60 * 60 * 1000;

@@ -124,6 +124,7 @@ export const en: Dictionary = {
     sizeLabel: 'Box size',
     sizesLine: 'A box holds any even number of pops from 6 to\u00a024, in any mix of flavours and shapes.',
     noScript: 'Turn on JavaScript to fill your box here, or call us and we’ll put it together.',
+    notLoaded: 'The box didn’t load. Reload the page, or call us on {phone} and we’ll put it together.',
     sampleMark: { price: 'sample price', total: 'includes sample prices' },
     priceNote: {
       vat: 'Prices include VAT. Delivery is extra, priced when you order.',
