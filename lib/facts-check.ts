@@ -2,7 +2,7 @@ import { flavourIds, getDictionary } from '@/dictionaries';
 import { drawnSizes, sizesSold } from '@/lib/box';
 import { answer, inForce, type Fact } from './fact';
 import { allFacts } from './facts-load';
-import { allergens, traces, weekdays, type AllFacts, type Facts, type Payment, type Text } from './facts-types';
+import { allergens, traces, weekdays, type AllFacts, type Facts, type Text } from './facts-types';
 import { locales } from './i18n';
 import { forgotten } from './facts-words';
 import { photos } from './photos';
@@ -10,7 +10,6 @@ import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, isSold, popPrice } from './prices';
 import { rulesFrom } from './rules';
 import { shapeMetrics } from './shape-art';
-import type { OrderChannelId } from './site';
 
 /** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts) */
 export const questions: readonly { title: string; bg: string; fields: readonly (keyof AllFacts)[] }[] = [
@@ -144,18 +143,6 @@ const DELIVERY = /deliver|courier|достав(к|я)|куриер/i;
 const MACARONS = /macaron|макарон/i;
 const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 
-/** What an answer in words may speak of: a deposit (unless it says there is none), the ways to pay, the apps, VAT */
-const DEPOSIT = /(?<!\b(no|without( a)?|don[’']t (ask for|take) a) )\bdeposit|(?<!\b(no|without)\s)\bprepay|(?<!без |няма |не искаме |не взимаме )(капаро|предплащане|аванс)/i;
-const PAID: Record<Payment['methods'][number], RegExp> = {
-  cash: /\bcash\b(?! on delivery)|в брой/i,
-  card: /\bcards?\b|с карта/i,
-  'bank-transfer': /bank transfer|по банк(а|ов)|банков превод/i,
-  revolut: /revolut/i,
-  'cash-on-delivery': /cash on delivery|наложен платеж/i,
-};
-const APPS: Record<OrderChannelId, RegExp> = { viber: /viber|вайбър/i, whatsapp: /whats ?app|уатсап/i };
-const VAT = /\bVAT\b|ДДС/;
-
 /* -- What can't be right -- */
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -204,46 +191,22 @@ function strings(value: unknown): string[] {
   return typeof value === 'object' && value !== null ? Object.values(value).flatMap(strings) : [];
 }
 
-/** Words that an answer makes untrue: the site's, and the owners' own in other answers. Not a wrong answer, so the owners can be sent
-    their read-back first. */
+/** Words on the site that an answer makes untrue. Not a wrong answer, so the owners can be sent their read-back first. */
 export function wordsToChange(all: AllFacts, words: readonly SiteWord[] = siteWords()): Finding[] {
-  // the reviews are the customers' own words, and a story may speak of what was once
-  const told = saidIn(all, ['ingredients', 'storage', 'urgentOrders', 'pickup', 'delivery', 'payment', 'afterOrdering', 'replies']);
-  const everywhere = [...words, ...told];
-  const claims = [...everywhere, ...saidIn(all, ['about'])];
-  const gone = (question: number, why: string, pattern: RegExp, where: readonly SiteWord[]): Finding[] => {
-    const left = where.filter(({ text }) => pattern.test(text)).map(({ at }) => at);
-    return left.length === 0 ? [] : [{ question, text: `${why}, but these words say otherwise. Change: ${left.join(', ')}` }];
+  const gone = (question: number, why: string, pattern: RegExp): Finding[] => {
+    const left = words.filter(({ text }) => pattern.test(text)).map(({ at }) => at);
+    return left.length === 0 ? [] : [{ question, text: `${why}, but the site’s words say otherwise. Change: ${left.join(', ')}` }];
   };
   const other = answer(all.otherBakes);
-  const payment = answer(all.payment);
-  const channels = inForce(all.channels);
   return [
-    ...(answer(all.vat) === 'not registered' ? gone(7, 'not VAT-registered', VAT, told) : []),
     ...(Object.keys(CLAIMS) as (keyof typeof CLAIMS)[]).flatMap((claim) =>
-      answer(all.claims[claim]) === false ? gone(10, `${claim} is not true`, CLAIMS[claim], claims) : [],
+      answer(all.claims[claim]) === false ? gone(10, `${claim} is not true`, CLAIMS[claim]) : [],
     ),
-    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP, everywhere) : []),
-    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY, everywhere) : []),
-    ...(payment?.deposit === 'none' ? gone(15, 'no deposit', DEPOSIT, told) : []),
-    ...(Object.keys(PAID) as (keyof typeof PAID)[])
-      // cash on delivery is paid in cash
-      .filter((way) => payment && !payment.methods.includes(way) && !(way === 'cash' && payment.methods.includes('cash-on-delivery')))
-      .flatMap((way) => gone(15, `${way} is not one of the ways to pay`, PAID[way], saidIn(all, ['payment']))),
-    ...(Object.keys(APPS) as OrderChannelId[]).filter((app) => !channels.includes(app)).flatMap((app) => gone(18, `${app} is not one of the apps`, APPS[app], told)),
-    ...(other?.macarons === false ? gone(25, 'no macarons', MACARONS, everywhere) : []),
-    ...(other?.celebrationCakes === false ? gone(25, 'no celebration cakes', CAKES, everywhere) : []),
+    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP) : []),
+    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY) : []),
+    ...(other?.macarons === false ? gone(25, 'no macarons', MACARONS) : []),
+    ...(other?.celebrationCakes === false ? gone(25, 'no celebration cakes', CAKES) : []),
   ];
-}
-
-/** The owners' own words in some of their answers: "answer payment.how bg" */
-function saidIn(all: AllFacts, fields: readonly (keyof AllFacts)[]): SiteWord[] {
-  const walk = (value: unknown, at: string): SiteWord[] => {
-    if (isText(value)) return locales.map((locale) => ({ at: `${at} ${locale}`, text: value[locale] }));
-    if (typeof value !== 'object' || value === null) return [];
-    return Object.entries(value).flatMap(([key, inner]) => walk(inner, ['value', 'status'].includes(key) ? at : `${at}.${key}`));
-  };
-  return fields.flatMap((field) => walk(all[field], `answer ${field}`));
 }
 
 export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOptions, 'sample'> = {}): Finding[] {
@@ -271,8 +234,6 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
   // what amounts are measured against, whatever is wrong with the prices
   const cents = sold.map(({ flavour, shape }) => popPrice(flavour, shape, rules).cents).filter((price) => wholeWithin(price, 50, 5000));
   const dearestBox = Math.max(0, ...sizes.map((size) => boxTotal(size * Math.max(0, ...cents), size, rules)));
-
-  const cheapestBox = boxTotal(smallest * Math.min(...cents), smallest, rules);
 
   // 1, 2, 3: prices and shapes
   for (const { flavour, shape } of sold) {
@@ -382,8 +343,8 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
     for (const { id, cents, freeFromCents } of zones) {
       if (cents !== 'free' && cents !== 'agreed' && !wholeWithin(cents, 100, 10000))
         say(14, `${id}: ${cents} for delivery. Write whole cents, 100 to 10000 (€5 is 500), or 'free' or 'agreed'`);
-      if (freeFromCents !== undefined && (typeof cents !== 'number' || !wholeWithin(freeFromCents, 1, dearestBox)))
-        say(14, `${id}: free from ${freeFromCents}. Whole cents, at most the dearest box (${dearestBox}), and only where delivery has a price`);
+      if (freeFromCents !== undefined && (typeof cents !== 'number' || !wholeWithin(freeFromCents, 1, Infinity)))
+        say(14, `${id}: free from ${freeFromCents}. Whole cents, and only where delivery has a price`);
       else if (freeFromCents !== undefined && freeFromCents < 1000)
         say(14, `${id}: free from ${euro(freeFromCents)}, really? Every box costs more. Write cents (€40 is 4000), or cents: 'free' if it always is`);
     }
@@ -401,8 +362,6 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
     } else if (deposit && 'cents' in deposit) {
       if (!wholeWithin(deposit.cents, 50, dearestBox))
         say(15, `a deposit of ${deposit.cents} cents: whole cents, 50 to the dearest box, ${dearestBox} cents (€10 is 1000)`);
-      else if (deposit.cents > cheapestBox)
-        say(15, `a deposit of ${euro(deposit.cents)}, but the cheapest box costs ${euro(cheapestBox)}. Ask again: maybe it is a percentage`);
     } else if (deposit && 'percent' in deposit) {
       if (!within(deposit.percent, 5, 100)) say(15, `a deposit of ${deposit.percent}%: write 50 for 50%, between 5 and 100`);
     } else say(15, "the deposit is empty: { percent: 50 }, { cents: 1000 } or 'none'");

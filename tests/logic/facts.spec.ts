@@ -369,15 +369,9 @@ test.describe('answers that can’t be right are found', () => {
     const coating = [{ at: 'bg x', text: 'глазура с вкус на шоколад' }, { at: 'en x', text: 'a chocolate-flavoured coating' }];
     expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, coating)).toEqual([]);
   });
-  /** Answers in words that speak of nothing, so only a test's own words are found */
-  const quiet = {
-    payment: known({ ...valueOf(sample.payment), how: t }),
-    pickup: known({ city: t, hours: 'by appointment' as const }),
-    delivery: known({ how: t, zones: [{ id: 'a', name: t, cents: 500 }] }),
-  };
   test('no pickup, no delivery, no macarons, no cakes: while the site says otherwise', () => {
     const said = (change: Partial<AllFacts>, question: number, words: string[]) => {
-      for (const text of words) expect(untrue(question, { ...quiet, ...change }, [{ at: 'here', text }]), text).toHaveLength(1);
+      for (const text of words) expect(untrue(question, { ...change }, [{ at: 'here', text }]), text).toHaveLength(1);
     };
     said({ pickup: known('none') }, 13, ['Collect or delivery: ', 'Collect or have it delivered', 'You can pick it up', 'Вземи на място', 'Взимане на място', 'дали ще я вземеш']);
     said({ delivery: known('none') }, 14, [
@@ -398,33 +392,8 @@ test.describe('answers that can’t be right are found', () => {
     // what isn't about it stays
     const other = ['It collects as little as it can', 'Cake pops in 6 flavours', 'our hosting provider', 'хостинг доставчика ни'].map((text) => ({ at: 'en', text }));
     const none = { pickup: known('none' as const), otherBakes: known({ macarons: false, celebrationCakes: false }) };
-    expect(wordsToChange({ ...sample, ...quiet, ...none }, other)).toEqual([]);
-    expect(wordsToChange({ ...sample, ...quiet, delivery: known('none') }, other)).toEqual([]);
-  });
-  test('answers that contradict each other in words', () => {
-    const both = (question: number, change: Partial<AllFacts>, where: string) =>
-      expect(untrue(question, { ...quiet, ...change }, []), where).toEqual([expect.stringContaining(`answer ${where}`)]);
-    const paid = (methods: readonly ('cash' | 'card' | 'bank-transfer' | 'revolut' | 'cash-on-delivery')[], en: string, deposit: 'none' | { percent: number } = { percent: 50 }) =>
-      known({ methods, deposit, how: { bg: 'Текст', en } });
-    both(13, { pickup: known('none'), payment: paid(['cash'], 'The rest on collection.') }, 'payment.how en');
-    both(13, { pickup: known('none'), urgentOrders: known({ possible: true, note: { bg: 'Взимаш я същия ден.', en: 'Text' } }) }, 'urgentOrders.note bg');
-    both(14, { delivery: known('none'), payment: paid(['cash'], 'You pay the courier.') }, 'payment.how en');
-    both(15, { payment: paid(['cash'], 'The deposit by post.', 'none') }, 'payment.how en');
-    both(15, { payment: paid(['cash'], 'Text', 'none'), replies: known({ who: t, howFast: t, confirmedWhen: { bg: 'Когато получим капарото.', en: 'Text' } }) }, 'replies.confirmedWhen bg');
-    both(15, { payment: paid(['cash'], 'The deposit by bank transfer.') }, 'payment.how en');
-    both(15, { payment: paid(['revolut'], 'By card, please.') }, 'payment.how en');
-    both(18, { channels: known(['viber']), replies: known({ who: { bg: 'Мария, в WhatsApp', en: 'Text' }, howFast: t, confirmedWhen: t }) }, 'replies.who bg');
-    both(10, { claims: { ...sample.claims, realChocolate: known(false) }, ingredients: { ...sample.ingredients, lemon: known({ bg: 'Текст', en: 'white chocolate' }) } }, 'ingredients.lemon en');
-    both(10, { claims: { ...sample.claims, handmade: known(false) }, about: known([{ bg: 'Всичко правим на ръка.', en: 'Text' }]) }, 'about.0 bg');
-    both(25, { otherBakes: known({ macarons: false, celebrationCakes: true }), replies: known({ who: t, howFast: { bg: 'За торти и макарони – до ден.', en: 'Text' }, confirmedWhen: t }) }, 'replies.howFast bg');
-    both(7, { vat: known('not registered'), payment: paid(['cash'], 'Prices with VAT.') }, 'payment.how en');
-    // none of these is one
-    for (const how of ['No deposit, cash.', 'Без капаро, в брой.', 'Cash on collection.', 'We don’t ask for a deposit.'])
-      expect(untrue(15, { ...quiet, payment: known({ methods: ['cash'], deposit: 'none', how: { bg: how, en: how } }) }, []), how).toEqual([]);
-    expect(untrue(15, { payment: paid(['cash-on-delivery'], 'In cash, to the courier.') }, [])).toEqual([]);
-    // a story of what was once, and the customers' own words
-    const was = { about: known([{ bg: 'Започнахме с торти.', en: 'We began with cakes.' }]), reviews: known([{ text: 'Great cakes!', locale: 'en' as const, name: 'A', permission: 'B' }]) };
-    expect(untrue(25, { ...quiet, ...was, otherBakes: known({ macarons: true, celebrationCakes: false }) }, [])).toEqual([]);
+    expect(wordsToChange({ ...sample, ...none }, other)).toEqual([]);
+    expect(wordsToChange({ ...sample, delivery: known('none') }, other)).toEqual([]);
   });
   test('sizes the pictures don’t match', () => {
     const ours = { cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } };
@@ -495,11 +464,12 @@ test.describe('answers that can’t be right are found', () => {
     const one = (change: object) => wrong(14, { delivery: known({ how: t, zones: [{ ...zone, ...change }] }) });
     for (const cents of [0, 5, 99, 4.5, 10001, null]) expect(one({ cents }), `${cents}`).toHaveLength(1);
     for (const cents of [100, 500, 'free', 'agreed']) expect(one({ cents }), `${cents}`).toEqual([]);
-    expect(one({ freeFromCents: 5000 })).toEqual([]);
+    // more than any one box: two boxes get there
+    for (const freeFromCents of [5000, 12500]) expect(one({ freeFromCents })).toEqual([]);
     expect(one({ freeFromCents: 999 })[0]).toContain('really?');
     const noPrices = Object.fromEntries(Object.entries(sample.prices).map(([id]) => [id, { cakepop: owner(NaN), disc: owner(NaN), cakesicle: owner(NaN) }]));
     for (const text of wrong(14, { prices: noPrices as never, delivery: known({ how: t, zones: [{ ...zone, freeFromCents: 5000 }] }) })) expect(text).not.toContain('NaN');
-    for (const freeFromCents of [50, 50.5, 99999]) expect(one({ freeFromCents }), `${freeFromCents}`).toHaveLength(1);
+    for (const freeFromCents of [50, 50.5]) expect(one({ freeFromCents }), `${freeFromCents}`).toHaveLength(1);
     expect(one({ cents: 'agreed', freeFromCents: 5000 })).toHaveLength(1);
     expect(wrong(14, { delivery: known('none'), pickup: known('none') })).toHaveLength(1);
     expect(wrong(14, { delivery: known('none') })).toEqual([]);
@@ -508,9 +478,8 @@ test.describe('answers that can’t be right are found', () => {
     for (const deposit of [{ percent: 0 }, { percent: 0.5 }, { percent: 101 }, { cents: 10 }, { cents: 10.5 }, { cents: 10000 }, {}, undefined])
       expect(wrong(15, { payment: known({ ...payment, deposit: deposit as never }) }), JSON.stringify(deposit)).toHaveLength(1);
     expect(wrong(15, { payment: known({ ...payment, deposit: 'none' }) })).toEqual([]);
-    // the cheapest box is 6 × 2.50
-    expect(wrong(15, { payment: known({ ...payment, deposit: { cents: 1500 } }) })).toEqual([]);
-    expect(wrong(15, { payment: known({ ...payment, deposit: { cents: 1501 } }) })[0]).toContain('cheapest box costs €15.00');
+    // more than the cheapest box (6 × 2.50): the read-back says so
+    expect(wrong(15, { payment: known({ ...payment, deposit: { cents: 1501 } }) })).toEqual([]);
     const onDelivery = { payment: known({ ...payment, methods: ['cash', 'cash-on-delivery'] as const }) };
     expect(wrong(15, onDelivery)).toEqual([]);
     expect(wrong(15, { ...onDelivery, delivery: known('none') })[0]).toContain('question 14 says there is no delivery');

@@ -6,8 +6,8 @@ import { checkFacts, isDate, questions } from './facts-check';
 import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
 import { htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
-import { flavoursSold, formatPrice, isSold, popPrice, shapesSold } from './prices';
-import { rulesFrom, type SiteFacts } from './rules';
+import { boxSum, flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
+import { rulesFrom, type Contacts, type SiteFacts } from './rules';
 
 /* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
    easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
@@ -106,13 +106,15 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
   const [first] = flavoursSold('cakepop', rules);
   const exampleOf = (size: BoxSize) => ({
     sum: boxPriceParts(fillRest(emptyBox(size), first, 'cakepop', rules), rules),
-    boxName: `${say('кутия с', 'a box of')} ${size} ${shapeWord('cakepop', size, t)} ${say(flavour(first), `(${flavour(first)})`)}`,
+    boxName: `${say('кутия с', 'a box of')} ${size} ${shapeWord('cakepop', size, t)} ${say(`с вкус ${flavour(first)}`, `(${flavour(first)})`)}`,
   });
   const discounted = rules.charges.discounts.map(({ from }) => sizes.find((size) => size >= from)).filter((size) => size !== undefined);
   const worked = [...new Set(discounted)].sort((a, b) => a - b);
   const examples = (worked.length > 0 ? worked : [sizes.includes(12) ? 12 : sizes[0]]).map(exampleOf);
   const [{ sum, boxName }] = examples;
   const price = popPrice(first, 'cakepop', rules);
+  const anyPrice = Math.min(...flavourIds.flatMap((id) => shapesSold(id, rules).map((each) => popPrice(id, each, rules).cents)));
+  const smallestBox = boxSum(sizes[0] * anyPrice, sizes[0], rules).total;
   const unsure = price.placeholder || price.asked ? say(` (при ${money(price.cents)} за брой, което още не сте потвърдили)`, ` (at ${money(price.cents)} each, which you haven’t confirmed yet)`) : '';
 
   const prices = (shapes: readonly (typeof popShapes)[number][]) =>
@@ -129,7 +131,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
   const extras = (set: FlavourAllergens) =>
     popShapes.flatMap((id) => {
       const text = set.extraIn?.[id] && extraIn(set.extraIn[id]);
-      return text ? [`  ${say('Отгоре на това', 'On top of that')}, ${shape(id).toLowerCase()}: ${text}`] : [];
+      return text ? [`  ${say('Освен това', 'On top of that')}, ${shape(id).toLowerCase()}: ${text}`] : [];
     });
   const allergenLines = (set: FlavourAllergens) => [
     `  ${say('Алергени', 'Allergens')}: ${allergensIn(set)}`,
@@ -261,6 +263,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
           ? say(`Капаро ${money(deposit.cents)}.`, `A deposit of ${money(deposit.cents)}.`)
           : say(`Капаро ${number(deposit.percent)}%`, `A deposit of ${number(deposit.percent)}%`) +
             (sum ? say(`: за кутия от ${money(sum.total)} това са ${money(Math.round((sum.total * deposit.percent) / 100))}.`, `: for a box of ${money(sum.total)} that is ${money(Math.round((sum.total * deposit.percent) / 100))}.`) : '.'),
+      deposit !== 'none' && 'cents' in deposit && deposit.cents > smallestBox && say(`Внимание: това е повече от най-евтината кутия (${money(smallestBox)}).`, `Note: that is more than the cheapest box (${money(smallestBox)}).`),
       in_(how),
     ]),
     '16': given(all.afterOrdering, ({ cancel, changeDate, complaints }) => [
@@ -271,7 +274,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     '17': given(all.replies, ({ who, howFast, confirmedWhen }) => [
       `${say('Отговаря', 'Who replies')}: ${in_(who)}`,
       `${say('Колко бързо', 'How fast')}: ${in_(howFast)}`,
-      `${say('Поръчката е потвърдена', 'The order is confirmed')}: ${in_(confirmedWhen)}`,
+      `${say('Поръчката е потвърдена', 'The order is confirmed')}: ${in_(confirmedWhen).replace(/^(Когато|След|Щом|При|When|After|Once|If)(?= )/, (word) => word.toLowerCase())}`,
     ]),
     '18': [
       ...given(all.contacts, ({ phone, email, instagram, tiktok }) => [
@@ -339,33 +342,65 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
 
 /** What visitors see now that the answers change, old and new side by side: a slip like €29 for €2.90 is easiest to see there */
 export function siteChanges(all: AllFacts, now: SiteFacts, locale: Locale): string[] {
+  const [before, after] = [whatShows(now, locale), whatShows(all, locale)];
+  return Object.keys(after)
+    .filter((name) => before[name] !== after[name])
+    .map((name) => `${name}: ${before[name]} → ${after[name]}`);
+}
+
+/** Every fact the site shows, by its name. One entry for each of them, so a new fact can't be left out. */
+function whatShows(facts: SiteFacts, locale: Locale): Record<string, string> {
   const t = getDictionary(locale);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
-  const [old, next] = [rulesFrom(now), rulesFrom(all)];
-  const [oldContacts, newContacts] = [inForce(now.contacts), inForce(all.contacts)];
-  const money = (cents: number) => formatPrice(cents, locale).replace(' ', ' ');
-  const days = (n: number) => `${n} ${n === 1 ? say('ден', 'day') : say('дни', 'days')}`;
-  const changed = (name: string, before: string, after: string) => (before === after ? [] : [`${name}: ${before} → ${after}`]);
-  return [
-    ...popShapes.flatMap((shape) =>
-      flavourIds
-        .filter((id) => isSold(id, shape, old) && isSold(id, shape, next))
-        .flatMap((id) =>
-          changed(
-            `${t.box.popShapes[shape].label}, ${t.flavours.items[id].name.replace(/ /g, ' ')}`,
-            money(popPrice(id, shape, old).cents),
-            money(popPrice(id, shape, next).cents),
-          ),
-        ),
-    ),
-    ...changed(say('Най-малка кутия', 'Smallest box'), `${old.boxes.smallest}`, `${next.boxes.smallest}`),
-    ...changed(say('Най-голяма кутия', 'Biggest box'), `${old.boxes.largest}`, `${next.boxes.largest}`),
-    ...changed(say('Поръчва се предварително', 'Orders ahead'), days(old.leadDays), days(next.leadDays)),
-    ...changed(say('Телефон', 'Phone'), spaced(oldContacts.phone), spaced(newContacts.phone)),
-    ...changed(say('Имейл', 'Email'), oldContacts.email, newContacts.email),
-    ...changed('Instagram', `@${oldContacts.instagram}`, `@${newContacts.instagram}`),
-    ...changed('TikTok', `@${oldContacts.tiktok}`, `@${newContacts.tiktok}`),
-  ];
+  const plain = (text: string) => text.replace(/ /g, ' ');
+  const money = (cents: number) => plain(formatPrice(cents, locale));
+  const rules = rulesFrom(facts);
+  const contact: Record<keyof Contacts, [name: string, shown: (value: string) => string]> = {
+    phone: [say('Телефон', 'Phone'), spaced],
+    email: [say('Имейл', 'Email'), (value) => value],
+    instagram: ['Instagram', (value) => `@${value}`],
+    tiktok: ['TikTok', (value) => `@${value}`],
+  };
+  const entries: Record<keyof SiteFacts, () => [name: string, value: string][]> = {
+    prices: () =>
+      popShapes.flatMap((shape) =>
+        flavourIds.map((id): [string, string] => {
+          const { cents, placeholder } = popPrice(id, shape, rules);
+          const shown = `${money(cents)}${placeholder ? say(' (примерна)', ' (sample)') : ''}`;
+          return [`${t.box.popShapes[shape].label}, ${plain(t.flavours.items[id].name)}`, shapesSold(id, rules).includes(shape) ? shown : say('не се прави', 'not made')];
+        }),
+      ),
+    // with the prices: a shape that isn't made has none
+    pairs: () => [],
+    boxes: () => [
+      [say('Най-малка кутия', 'Smallest box'), `${rules.boxes.smallest}`],
+      [say('Най-голяма кутия', 'Biggest box'), `${rules.boxes.largest}`],
+    ],
+    charges: () => {
+      const { box, discounts } = rules.charges;
+      const boxPrice = (cents: number) => (cents === 0 ? say('влиза в цената', 'included') : money(cents));
+      return [
+        [
+          say('Цена на кутията', 'The box’s price'),
+          typeof box === 'number' ? boxPrice(box) : Object.entries(box).map(([size, cents]) => `${say(`${size} броя`, `${size} pops`)} ${boxPrice(cents)}`).join(', '),
+        ],
+        [
+          say('Отстъпки', 'Discounts'),
+          discounts.map((each) => `${'percent' in each ? `${each.percent.toLocaleString(htmlLang[locale])}%` : money(each.cents)} ${say(`от ${each.from} броя`, `from ${each.from} pops`)}`).join(', ') ||
+            say('няма', 'none'),
+        ],
+      ];
+    },
+    vat: () => [[say('ДДС', 'VAT'), rules.vatIncluded ? say('включен в цените', 'included in the prices') : say('не се споменава', 'not mentioned')]],
+    leadDays: () => [[say('Поръчва се предварително', 'Orders ahead'), `${rules.leadDays} ${rules.leadDays === 1 ? say('ден', 'day') : say('дни', 'days')}`]],
+    contacts: () =>
+      Object.entries(inForce(facts.contacts)).map(([key, value]): [string, string] => {
+        const [name, shown] = contact[key as keyof Contacts];
+        return [name, shown(value)];
+      }),
+    channels: () => [[say('Приложения, първото е най-отпред', 'Apps, the first one leads'), inForce(facts.channels).map((id) => (id === 'viber' ? 'Viber' : 'WhatsApp')).join(', ')]],
+  };
+  return Object.fromEntries(Object.values(entries).flatMap((list) => list()));
 }
 
 const spaced = (phone: string) => phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');

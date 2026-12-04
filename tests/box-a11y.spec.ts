@@ -397,7 +397,7 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     await clearOfWords('.box__stage > .box__note');
     await seeYourBox(page, 'en').click();
     const finish = await section(page).locator('.box__alt .box__ghost').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-    expect(finish).toHaveLength(finishActions().filter((action) => action !== 'viber').length); // all but Send
+    expect(finish).toHaveLength(finishActions().length - 1); // all but the first channel
     for (const h of finish) expect(h).toBeGreaterThanOrEqual(44);
   });
 });

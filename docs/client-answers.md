@@ -12,7 +12,7 @@ For the person who has the answers. Work down the list. You don't need to read a
    on after a failure, so the end of it lists all that failed. Something did? See "Tests that fail on purpose" below.
 5. Open a pull request.
 6. **Read it back.** First `git fetch origin main`. Then `pnpm facts --readback` prints every answer in plain Bulgarian sentences, with
-   worked-out sums. Its first part lists what changes on the site: "now → new" for prices, boxes, lead time and contacts.
+   worked-out sums. Its first part lists everything visitors will see change: "now → new".
    - Read it yourself. Then read `pnpm facts --readback --en` too: the English words visitors will see are only there.
    - Send the owners the Bulgarian one and wait for their yes. Something is wrong? Correct it and send it again.
    - Once they say yes, write that down, with the version at the end of the read-back and the day they said it, and commit it:
@@ -476,8 +476,8 @@ payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При взем
 ```
 
 - **On the site** Next.
-- **Check** It agrees with question 16. `pnpm facts` finds answers that contradict each other: cash on delivery with no delivery, a way to pay
-  or a deposit in the words that isn't in the answer, a deposit bigger than the cheapest box. Never put an IBAN here: the owners send it themselves.
+- **Check** It agrees with question 16. `pnpm facts` finds cash on delivery with no delivery. A deposit bigger than the cheapest box gets a
+  note in the read-back. Never put an IBAN here: the owners send it themselves.
 
 ## 16. Cancelling, changing the date, complaints
 

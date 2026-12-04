@@ -2,13 +2,13 @@ import { ESLint } from 'eslint';
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
 import { boxOrder, boxPriceParts, boxSummary, emptyBox, fillRest, sizesSold } from './frozen';
-import { known, unconfirmed, unknown } from '../../lib/fact';
+import { inForce, known, unconfirmed, unknown } from '../../lib/fact';
 import { checkFacts, factProblems, factWarnings, questions } from '../../lib/facts-check';
 import { readBack, readBackText, siteChanges, versionOf } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
 import { allergensComplete } from '../../lib/facts-use';
 import { photos } from '../../lib/photos';
-import { asked, owner, rulesFrom, sample } from '../../lib/rules';
+import { asked, owner, rulesFrom, sample, type SiteFacts } from '../../lib/rules';
 import { examples, files, fill, guide, original, root, run, typeErrors, type AnswerFile } from './guide-examples';
 
 /* The guide is followed here as a person would follow it: its examples in lib/rules.ts and lib/facts.ts, and two whole sets of answers. */
@@ -126,14 +126,14 @@ test.describe('an awkward set of answers', () => {
       'Кутии с четен брой, от 6 до 20.',
       'Кутията се плаща отделно: 1,00 €.',
       'Отстъпка 10% от 18 броя нагоре, само от цената на попсовете.',
-      'Пример: кутия с 18 кейк попс Малина = 52,20 € + 1,00 € за кутията − 5,22 € отстъпка = 47,98 €.',
+      'Пример: кутия с 18 кейк попс с вкус Малина = 52,20 € + 1,00 € за кутията − 5,22 € отстъпка = 47,98 €.',
       'НЕ сте регистрирани по ДДС. Цените са крайни и никъде не пише ДДС.',
       'Малина\n  Съставки: захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, лимонов сок\n  Алергени: глутен (пшеница), яйца, мляко, соя. Може да има следи от: ядки.\n  Еднакво за всички форми.',
       'Поръчва се поне 3 дни предварително.',
       'Почивни дни: понеделник.',
       'Часът се уговаря за всяка поръчка.',
       'център: 5,00 €.\nостаналите квартали: 8,00 €, безплатно от 60,00 € нагоре.',
-      'Пример за поръчка: кутия с 18 кейк попс Малина 47,98 € + доставка (център) 5,00 € = 52,98 €.',
+      'Пример за поръчка: кутия с 18 кейк попс с вкус Малина 47,98 € + доставка (център) 5,00 € = 52,98 €.',
       'Капаро 50%: за кутия от 47,98 € това са 23,99 €.',
     ])
       expect(bg).toContain(line);
@@ -158,13 +158,14 @@ test.describe('an awkward set of answers', () => {
       ...before,
       boxes: known({ smallest: 8, largest: 20 }),
       leadDays: known(1),
-      // a shape that is new has no price on the site to compare with
       pairs: known(each(all)),
       contacts: known({ phone: '+359878123465', email: 'b@b.bg', instagram: 'c', tiktok: 'd' }),
       prices: { ...before.prices, raspberry: { cakepop: owner(2900), disc: owner(350), cakesicle: sample(420) }, lemon: { ...before.prices.lemon, cakesicle: owner(9900) } },
     };
     expect(siteChanges(after, before, 'bg').map(euros)).toEqual([
       'Кейк поп, Малина: 2,90 € → 29,00 €',
+      'Близалка, Малина: 3,50 € (примерна) → 3,50 €',
+      'Ескимо, Лимон: не се прави → 99,00 €',
       'Най-малка кутия: 6 → 8',
       'Най-голяма кутия: 24 → 20',
       'Поръчва се предварително: 5 дни → 1 ден',
@@ -180,6 +181,55 @@ test.describe('an awkward set of answers', () => {
     expect(readBackText(after, 'bg')).not.toContain('→');
     // a yes is to the answers, whatever the site shows
     expect(readBackText(after, 'bg', before)).toContain(`Версия ${versionOf(after)}`);
+  });
+
+  test('every fact visitors see, changed alone, is in that list', () => {
+    const { prices, contacts } = awkward;
+    const none = <T>(list: readonly T[], one: T) => list.filter((each) => each !== one);
+    const pairs = inForce(awkward.pairs);
+    const start = { ...awkward, charges: known({ box: 100, discounts: [{ from: 12, percent: 5 }, { from: 18, cents: 300 }] }), channels: known(['viber', 'whatsapp'] as const) };
+    const changes: Record<keyof SiteFacts, Partial<SiteFacts>[]> = {
+      prices: flavourIds.flatMap((id) =>
+        pairs[id].flatMap((shape) => [owner(999), sample(prices[id][shape].cents)].map((price) => ({ prices: { ...prices, [id]: { ...prices[id], [shape]: price } } }))),
+      ),
+      pairs: [
+        ...flavourIds.flatMap((id) => pairs[id].map((shape) => ({ pairs: known({ ...pairs, [id]: none(pairs[id], shape) }) }))),
+        { pairs: known({ ...pairs, lemon: all }) },
+      ],
+      boxes: [{ boxes: known({ smallest: 8, largest: 20 }) }, { boxes: known({ smallest: 6, largest: 22 }) }],
+      charges: [
+        { box: 0 },
+        { box: 120 },
+        { box: { 6: 100, 8: 100, 10: 100, 12: 100, 14: 100, 16: 100, 18: 100, 20: 150 } },
+        { discounts: [] },
+        { discounts: [{ from: 12, percent: 5 }] },
+        { discounts: [{ from: 14, percent: 5 }, { from: 18, cents: 300 }] },
+        { discounts: [{ from: 12, percent: 6 }, { from: 18, cents: 300 }] },
+        { discounts: [{ from: 12, percent: 5 }, { from: 18, cents: 400 }] },
+      ].map((change) => ({ charges: known({ ...inForce(start.charges), ...change }) })),
+      vat: [{ vat: known('included') }],
+      leadDays: [{ leadDays: known(4) }],
+      contacts: Object.entries({ phone: '+359878999999', email: 'other@example.com', instagram: 'other', tiktok: 'other' }).map(([key, value]) => ({
+        contacts: known({ ...inForce(contacts), [key]: value }),
+      })),
+      channels: [{ channels: known(['viber']) }, { channels: known(['whatsapp']) }, { channels: known(['whatsapp', 'viber']) }],
+    };
+    for (const locale of ['bg', 'en'] as const) {
+      expect(siteChanges(start, start, locale)).toEqual([]);
+      for (const change of Object.values(changes).flat()) expect(siteChanges({ ...start, ...change }, start, locale), JSON.stringify(change)).toHaveLength(1);
+    }
+    expect(euros(siteChanges({ ...start, ...changes.charges[6] }, start, 'bg')[0])).toBe('Отстъпки: 5% от 12 броя, 3,00 € от 18 броя → 6% от 12 броя, 3,00 € от 18 броя');
+    expect(euros(siteChanges({ ...start, ...changes.channels[2] }, start, 'bg')[0])).toBe('Приложения, първото е най-отпред: Viber, WhatsApp → WhatsApp, Viber');
+  });
+
+  test('the read-back: a deposit bigger than the cheapest box, and words that go on from a colon', () => {
+    const said = (cents: number) => euros(readBackText({ ...awkward, payment: known({ methods: ['cash'], deposit: { cents }, how: t('При вземане.', 'On collection.') }) }, 'bg'));
+    // 6 × 2.50 and the box
+    expect(said(1601)).toContain('Внимание: това е повече от най-евтината кутия (16,00 €).');
+    expect(said(1600)).not.toContain('Внимание');
+    const confirmed = (confirmedWhen: string) => readBackText({ ...awkward, replies: known({ who: t('М', 'M'), howFast: t('до час', 'in an hour'), confirmedWhen: t(confirmedWhen, 'When we reply.') }) }, 'bg');
+    expect(confirmed('Когато ти отговорим.')).toContain('Поръчката е потвърдена: когато ти отговорим.');
+    expect(confirmed('Мария ти пише.')).toContain('Поръчката е потвърдена: Мария ти пише.');
   });
 
   test('the read-back: a sum for each discount, numbers as Bulgarians write them, every flavour’s allergens', () => {
@@ -200,13 +250,13 @@ test.describe('an awkward set of answers', () => {
     );
     for (const line of [
       'Отстъпка 2,5% от 13 броя нагоре, само от цената на попсовете.',
-      'Пример: кутия с 14 кейк попс Малина = 40,60 € + 1,00 € за кутията − 1,02 € отстъпка = 40,58 €.',
-      'Пример: кутия с 18 кейк попс Малина = 52,20 € + 1,00 € за кутията − 6,00 € отстъпка = 47,20 €.',
+      'Пример: кутия с 14 кейк попс с вкус Малина = 40,60 € + 1,00 € за кутията − 1,02 € отстъпка = 40,58 €.',
+      'Пример: кутия с 18 кейк попс с вкус Малина = 52,20 € + 1,00 € за кутията − 6,00 € отстъпка = 47,20 €.',
       'Капаро 12,5%: за кутия от 40,58 € това са 5,07 €.',
       'Телефон: +359 878 123 456',
       'Малина\n  Съставки: още чакаме\n  Алергени: още чакаме\nБоровинка',
       '  Алергени: няма. Следи: няма.\n  Еднакво за всички форми.',
-      '  Алергени: мляко. Следи: няма.\n  Отгоре на това, ескимо: соя.\n',
+      '  Алергени: мляко. Следи: няма.\n  Освен това, ескимо: соя.\n',
     ])
       expect(bg).toContain(line);
   });

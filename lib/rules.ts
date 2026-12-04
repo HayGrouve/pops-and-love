@@ -145,6 +145,13 @@ export function flavourCountText(locale: 'bg' | 'en', r: Rules = rules): string 
   return `${count}\u00a0${locale === 'bg' ? (count === 1 ? 'вкус' : 'вкуса') : count === 1 ? 'flavour' : 'flavours'}`;
 }
 
+/** "six flavours", „шестте вкуса“: all of them, in whatever shape */
+export function allFlavoursText(locale: 'bg' | 'en', r: Rules = rules): string {
+  const count = Object.keys(r.pairs).length;
+  const words = { en: ['one', 'two', 'three', 'four', 'five', 'six'], bg: ['единия', 'двата', 'трите', 'четирите', 'петте', 'шестте'] };
+  return `${words[locale][count - 1] ?? count} ${locale === 'bg' ? (count === 1 ? 'вкус' : 'вкуса') : count === 1 ? 'flavour' : 'flavours'}`;
+}
+
 /** What a box mixes: "flavours and shapes", or only "flavours" when all the pops are made in one shape */
 export function mixText(locale: 'bg' | 'en', r: Rules = rules): string {
   const oneShape = new Set(Object.values(r.pairs).flat()).size === 1;

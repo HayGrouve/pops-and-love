@@ -1,14 +1,17 @@
 // `pnpm check`: every check, in order, on the site as it is now. It goes on after one fails, so all of them are listed at the end.
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
 
 const port = process.env.PORT ?? '3100';
-const taken = await fetch(`http://localhost:${port}`, { signal: AbortSignal.timeout(5000) }).then(
-  () => true,
-  (error) => error.name === 'TimeoutError',
-);
+// binding the port, as connecting to one that nothing listens on can hang
+const taken = await new Promise((resolve) => {
+  const server = createServer();
+  server.once('error', () => resolve(true));
+  server.listen(Number(port), () => server.close(() => resolve(false)));
+});
 // the tests would use that server, which may hold an older build
 if (taken) {
-  console.error(`Something already answers on port ${port}. Stop it, or choose another port: PORT=3170 pnpm check`);
+  console.error(`Something already uses port ${port}. Stop it, or choose another port: PORT=3170 pnpm check`);
   process.exit(1);
 }
 

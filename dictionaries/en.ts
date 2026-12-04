@@ -1,4 +1,4 @@
-import { boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
+import { allFlavoursText, boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
 import type { Dictionary } from './types';
 
 const days = leadDaysText('en');
@@ -29,7 +29,7 @@ export const en: Dictionary = {
     line2: 'made to order.',
     sub: `Baked fresh for the day you choose, in ${flavours}.`,
     cta: 'See the flavours',
-    alt: '8 cake pops (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase',
+    alt: `8 cake pops in the colours of the ${allFlavoursText('en')} (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase`,
   },
   flavours: {
     title: 'The flavour guide',

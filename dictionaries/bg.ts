@@ -1,4 +1,4 @@
-import { boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
+import { allFlavoursText, boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
 import type { Dictionary } from './types';
 
 const days = leadDaysText('bg');
@@ -32,7 +32,7 @@ export const bg: Dictionary = {
     line2: 'по поръчка.',
     sub: `Изпечени специално за деня, който избереш\u00a0– в\u00a0${flavours}.`,
     cta: 'Виж вкусовете',
-    alt: '8 кейк попс (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), с гладка глазура на ситни точици, някои с шоколадови ивици, други със захарни перли, на клечки в тъмна оребрена ваза',
+    alt: `8 кейк попс в цветовете на ${allFlavoursText('bg')} (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), с гладка глазура на ситни точици, някои с шоколадови ивици, други със захарни перли, на клечки в тъмна оребрена ваза`,
   },
   flavours: {
     title: 'Нашите вкусове',
