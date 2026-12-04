@@ -8,6 +8,7 @@ import { shapeSrc } from '../lib/shape-art';
 import { viberChatUrl, whatsappUrl } from '../lib/site';
 import {
   add,
+  atRest,
   boxOf,
   cakesicle,
   copyingButton,
@@ -46,6 +47,13 @@ async function toDoneWithShapes(page: Page, locale: 'en' | 'bg') {
   await fillWith(page, locale, 'vanilla');
   await seeYourBox(page, locale).click();
   await expect(section(page).locator('.box__done')).toBeVisible();
+}
+
+/** The send button wholly on screen once the page has stopped scrolling (it can pass the screen on the way) */
+async function sendAtRestOnScreen(page: Page, height: number) {
+  const { top, bottom } = await atRest(section(page).locator('.box__lead .btn'));
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(bottom).toBeLessThanOrEqual(height);
 }
 
 for (const locale of locales) {
@@ -201,7 +209,11 @@ for (const locale of locales) {
         const drawn = section(page).locator(`.box__done .boxpic__pop[data-slot="${slot}"]`);
         await expect(drawn).toHaveAttribute('data-pop-shape', pop!.shape);
         if (pop!.shape === 'cakepop') await expect(drawn).not.toHaveClass(/boxpic__pop--flat/);
-        else await expect(drawn.locator('img')).toHaveAttribute('src', shapeSrc[pop!.shape][pop!.flavour]);
+        else {
+          await expect(drawn.locator('img')).toHaveAttribute('src', shapeSrc[pop!.shape][pop!.flavour]);
+          // the picture clipped to the head: a disc's round edge, a cakesicle's stick cut off
+          await expect(drawn.locator('img')).toHaveCSS('clip-path', pop!.shape === 'disc' ? /^circle\(/ : /^inset\(0px 0px \d/);
+        }
       }
       // no hole's lip over a flat shape
       await expect(section(page).locator('.box__done .boxpic__rim')).toHaveCount(box.slots.filter((pop) => pop?.shape === 'cakepop').length);
@@ -221,7 +233,7 @@ for (const locale of locales) {
           if (shapes) await toDoneWithShapes(page, locale);
           else await toDone(page, locale);
           await expect(heading(page)).toBeFocused();
-          await expect(section(page).locator('.box__lead .btn')).toBeInViewport({ ratio: 1 });
+          await sendAtRestOnScreen(page, height);
           const before = await section(page).evaluate((el) => {
             const send = el.querySelector('.box__lead .btn')!.getBoundingClientRect().top;
             return [...el.querySelectorAll('.box__bigprice, .box__ordertotal')].filter((total) => total.getBoundingClientRect().top < send).length;
@@ -271,13 +283,18 @@ for (const locale of locales) {
     }
   });
 
-  // the tightest of them in every engine, which lay the page out a little differently
-  test(`${locale}: 390×664, a disc and a cakesicle: the send button on the first screen of "Your box"`, { tag: '@engines' }, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
-    await openBox(page, locale);
-    await toDoneWithShapes(page, locale);
-    await expect(section(page).locator('.box__lead .btn')).toBeInViewport({ ratio: 1 });
-  });
+  // the tightest of them in every engine, which lay the page out a little differently (WebKit's „Твоята кутия“ is 10px wider)
+  for (const [width, height] of [
+    [390, 664],
+    [320, 640],
+  ]) {
+    test(`${locale}: ${width}×${height}, a disc and a cakesicle: the send button on the first screen of "Your box"`, { tag: '@engines' }, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openBox(page, locale);
+      await toDoneWithShapes(page, locale);
+      await sendAtRestOnScreen(page, height);
+    });
+  }
 
   test.describe(`${locale}: the step bar's hint`, { tag: ['@chromium', '@desktop'] }, () => {
     for (const width of [390, 1024, 1440]) {

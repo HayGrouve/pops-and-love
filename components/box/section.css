@@ -57,9 +57,10 @@ html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
   html[lang=bg] .box__roomsize span{font-size:17px}
   html[lang=bg] .box__roomsize b{font-size:26px}
   .box__roomsteps{gap:6px}
-  .box__roomsteps > div{flex:1 1 0;gap:6px;min-width:0;padding:11px 10px 9px}
-  .box__roomsteps > div > div{gap:6px;font-size:17px}
+  .box__roomsteps > div{flex:1 1 0;gap:4px;min-width:0;padding:11px 8px 9px;white-space:nowrap} /* one line each, as box.css */
+  .box__roomsteps > div > div{gap:5px;font-size:17px}
   .box__roomsteps small{font-size:13px}
+  .box__roomsteps > :last-child small{min-width:7ch}
   .box__roomfill p{padding-bottom:calc(734px + min(20vh,120px))} /* the box filling is kept smaller on a phone (box.css) */
   .box__roommark{padding-inline:4px;font-size:11px}
 }

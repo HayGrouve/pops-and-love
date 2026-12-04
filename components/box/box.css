@@ -346,7 +346,11 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__count,.box__ghost,.box__segface,.box__notebtn,.box .btn{border:1px solid ButtonText}
   .box__samplemark{border:1px solid CanvasText}
   .box__steps button::after,.box__note,.box__summary,.box__order,.box__chooser,.box__hint,.box__date,.box__way{border:1px solid CanvasText}
-  .box__date[data-empty]:not(:focus){forced-color-adjust:none;color:transparent} /* the empty field's own text stays hidden under "Choose a day" */
+  /* the empty field's own text stays hidden under "Choose a day"; the field and its calendar button keep the system colours, the
+     button drawn for the system's light or dark theme (not white on a light one) */
+  .box__date{color-scheme:light dark}
+  .box__date[data-empty]:not(:focus)::-webkit-datetime-edit{opacity:0}
+  @supports (-moz-appearance:none){.box__date[data-empty]:not(:focus){color:Field}}
   .box__dateempty{color:GrayText}
   .box__way[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
   .box__range{forced-color-adjust:none}
@@ -365,9 +369,11 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 }
 @media (max-width:640px){
   .box__steps ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} /* the two tabs share the row evenly */
-  .box__steps li{gap:6px;padding:11px 10px 9px}
-  .box__steps button{gap:6px;font-size:17px}
+  /* one line in each tab, so the bar keeps its 44px: „Твоята кутия“ and its price need 166px in WebKit, the tab has 167.5 at 381px */
+  .box__steps li{gap:4px;padding:11px 8px 9px;white-space:nowrap}
+  .box__steps button{gap:5px;font-size:17px}
   .box__steps small{font-size:13px}
+  .box__steps li:last-child small{min-width:7ch}
   .box__tallytext{white-space:nowrap;font-size:20px}
   .box__tallytext b{font-size:30px}
   .box__flavourbtn{--colgap:12px;min-height:56px;padding-inline:10px}
