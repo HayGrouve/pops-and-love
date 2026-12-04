@@ -1,6 +1,7 @@
 import { flavourIds, getDictionary } from '@/dictionaries';
 import { drawnSizes, sizesSold } from '@/lib/box';
 import { answer, inForce, type Fact } from './fact';
+import { termsReady, type Answers } from './fact-pages';
 import { allFacts } from './facts-load';
 import { allergens, traces, weekdays, type AllFacts, type Facts, type Text } from './facts-types';
 import { locales } from './i18n';
@@ -8,7 +9,7 @@ import { forgotten } from './facts-words';
 import { photos } from './photos';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, isSold, popPrice } from './prices';
-import { rulesFrom } from './rules';
+import { rulesFrom, type TermsCheck } from './rules';
 import { shapeMetrics } from './shape-art';
 
 /** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts) */
@@ -139,7 +140,7 @@ export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
   bakedForTheDay: /fresh (for|on) the day|за деня|в самия ден|специално за твоя/i,
 };
 export const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
-export const DELIVERY = /deliver|courier|достав(к|я)|куриер/i;
+export const DELIVERY = /deliver|courier|(?<!пре)достав(к|я)|куриер/i; // not „предоставяне“, "providing"
 export const MACARONS = /macaron|макарон/i;
 export const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 
@@ -403,6 +404,24 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
   const profile = answer(all.googleProfile);
   if (profile !== undefined && profile !== 'none' && !sample && !GOOGLE.test(profile)) say(28, `not a link to a Google profile: ${profile}`);
   return found;
+}
+
+/** What is wrong with the terms' check (lib/rules.ts termsChecked): who checked, and a real day that has come */
+export function termsCheckProblems(check: Fact<TermsCheck>, today = new Date().toISOString().slice(0, 10)): string[] {
+  const value = answer(check);
+  if (!value) return [];
+  return [
+    ...(value.by?.trim() ? [] : ['termsChecked: who checked them is missing']),
+    ...(isDate(value.date) && value.date <= today ? [] : [`termsChecked: not a day that has come (2027-01-31): ${value.date}`]),
+  ];
+}
+
+/** What stops a launch about the terms: a check that is filled in wrong, or their answers in without one (`pnpm facts --launch`) */
+export function termsLaunchProblems(all: Answers, check: Fact<TermsCheck>, today?: string): string[] {
+  return [
+    ...termsCheckProblems(check, today),
+    ...(termsReady(all) && check.status !== 'known' ? ['the terms’ answers are in, but nobody has checked the terms page (lib/rules.ts termsChecked)'] : []),
+  ];
 }
 
 /** A full box's total, or 0 while the charges have a hole (question 6 says so) */

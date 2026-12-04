@@ -638,7 +638,7 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
   .legal section{display:grid;grid-template-columns:var(--cols);column-gap:var(--col-gap);align-items:start}
   .legal section > :not(h2){grid-column:2}
   .legal h2{grid-row:1/span 9;padding-top:.12em}
-  .legal h2 + p{margin-top:0}
+  .legal h2 + p,.legal h2 + .legal__facts{margin-top:0}
 }
 /* The footer's links wrap rather than overflow once there are three of them on a narrow phone */
 .footer__row nav{flex-wrap:wrap;row-gap:0}
@@ -653,11 +653,43 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
 .legal__quote blockquote{margin:0}
 .legal__quote blockquote p{margin:0;color:var(--text);font-size:18px;line-height:1.5}
 .legal__quote figcaption{margin-top:8px;color:var(--muted);font-size:15px}
+.legal .legal__facts{gap:0;margin:14px 0 4px} /* a fact page's answers: label and value on one row, hairlines between, not a card each */
+.legal .legal__facts div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:20px;padding:12px 0;background:none;border-radius:0;border-top:1px solid var(--hairline)}
+.legal .legal__facts div:first-child{border-top:0}
+.legal .legal__facts dd{margin:0}
+@media (max-width:479px){.legal .legal__facts div{grid-template-columns:1fr}.legal .legal__facts dd{margin-top:4px}}
+.legal__draft{margin-top:clamp(20px,2 * var(--u),32px);padding:12px 16px;border:1px solid var(--accent);border-radius:var(--radius);color:var(--text);font-size:16px}
+.legal__table{max-width:100%;margin-top:18px;overflow-x:auto;border-radius:var(--radius);background:var(--surface-1)} /* scrolls inside its own box on a phone; the page doesn't */
+.legal__table:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legal__table table{min-width:100%;border-collapse:collapse;font-size:15px;line-height:1.35}
+.legal__table caption{padding:14px 16px 4px;color:var(--text);font-weight:700;text-align:start}
+.legal__table th,.legal__table td{padding:10px 12px;border-top:1px solid var(--hairline);text-align:start;vertical-align:top}
+.legal__table thead th{border-top:0;color:var(--accent);white-space:nowrap}
+.legal__table tbody th{color:var(--text)}
+.legal__table th:first-child{position:sticky;left:0;z-index:1;padding-inline-start:16px;background:var(--surface-1)} /* the flavour stays in view while the row scrolls */
+.legal__table td{color:var(--muted);white-space:nowrap}
+/* Printed (privacy, terms, allergens): the words only, dark on white, the allergens in bold black */
+@media print{
+  body:has(main.legal) :is(header#top,.skip),.legal ~ .footer{display:none !important}
+  html:has(main.legal),html:has(main.legal) body{background:#fff !important;color:#000;color-scheme:light}
+  .legal{--text:#000;--muted:#222;--accent:#000;--hairline:#999;--surface-1:transparent;max-width:none;padding:0;color:#000} /* every token dark on white, so no rule is missed */
+  .legal h1{font-size:28pt}
+  .legal section{break-inside:auto;border-top-color:#999}
+  .legal h2,.legal dt>*,.legal__table thead th{color:#000;break-after:avoid}
+  .legal section p,.legal dd,.legal__updated,.legal__table td,.legal__quote figcaption{color:#222}
+  .legal dl div,.legal .legal__facts div,.legal__quote,.legal__table{background:none !important;box-shadow:none;border-radius:0;padding-inline:0}
+  .legal dl div{padding-block:6px;break-inside:avoid}
+  .legal dd strong,.legal__table th,.legal__quote blockquote p,.legal__draft{color:#000;font-weight:700}
+  .legal__table{overflow:visible}
+  .legal__table th:first-child{position:static;background:none}
+  .legal__table th,.legal__table td{border-top-color:#999}
+  .legal section a{color:#000}
+}
 .footer__company{padding-bottom:8px;color:var(--muted);font-size:14px;line-height:1.5;text-align:center}
 .flavours__more{margin-top:clamp(28px,3 * var(--u),48px);text-align:center}
 .flavours__more a,.box__info a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--text);text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:5px}
 .flavours__more a:hover,.box__info a:hover{text-decoration-color:currentColor}
-.box__info{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:10px;font-size:15px}
+.box__info{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:4px 0 10px;color:var(--muted);font-size:15px}
 
 /* ===== Edge pages: 404, error, offline (components/StatusPage.tsx) and the connection banner (components/ConnectionStatus.tsx) =====
    Not part of the prototype. They borrow the page's nav, buttons, footer and speech bubble; nothing above depends on this block.

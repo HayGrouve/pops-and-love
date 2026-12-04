@@ -1,5 +1,5 @@
 import type { Facts, FlavourAllergens, Text } from '../../lib/facts-types';
-import type { SiteFacts } from '../../lib/rules';
+import type { SiteFacts, TermsCheck } from '../../lib/rules';
 
 /*
  * Made-up answers to every question, for tests and for looking at pages locally (FACTS=sample, lib/facts-use.ts). Never published.
@@ -91,3 +91,6 @@ export const sampleSiteFacts = {
   contacts: known({ phone: '+359888000000', email: 'sample@example.com', instagram: 'sample', tiktok: 'sample' }),
   channels: known(['viber'] as const),
 } satisfies SiteFacts;
+
+/** In place of lib/rules.ts's termsChecked */
+export const sampleTermsChecked = known<TermsCheck>({ by: 'Sample Checker', date: '2026-12-01' });

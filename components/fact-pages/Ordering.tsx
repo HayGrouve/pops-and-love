@@ -2,15 +2,13 @@ import { daysText, FactPageShell, Items, money, Rich, Section } from '@/componen
 import { factPageWords } from '@/dictionaries/fact-pages';
 import { answer } from '@/lib/fact';
 import { DAYS, METHODS } from '@/lib/fact-names';
+import { upcoming } from '@/lib/fact-pages';
 import { answersInUse } from '@/lib/facts-use';
 import { weekdays } from '@/lib/facts-types';
 import { htmlLang, type Locale } from '@/lib/i18n';
 
 /* How ordering works: when to order, replies, pickup, delivery, payment, changes, storage. It exists once pickup or delivery and
    payment are known; every other part shows once its answer is. */
-
-/** Dates the bakery is closed that haven't passed when the site is built */
-const today = new Date().toISOString().slice(0, 10);
 
 export function OrderingPage({ locale }: { locale: Locale }) {
   const all = answersInUse();
@@ -25,7 +23,8 @@ export function OrderingPage({ locale }: { locale: Locale }) {
   const leadDays = answer(all.leadDays);
   const urgent = answer(all.urgentOrders);
   const daysOff = answer(all.closedWeekdays);
-  const closed = answer(all.closedDates)?.filter(({ to }) => to >= today);
+  // the page is built at deploy: a date that passes goes at the next one (docs/client-answers.md, question 12)
+  const closed = upcoming(answer(all.closedDates) ?? [], new Date().toISOString().slice(0, 10));
   const replies = answer(all.replies);
   const pickup = answer(all.pickup);
   const delivery = answer(all.delivery);
@@ -36,14 +35,14 @@ export function OrderingPage({ locale }: { locale: Locale }) {
 
   return (
     <FactPageShell locale={locale} page="/ordering" title={w.title} intro={<p>{w.intro}</p>} fit={{ en: 4.05, bg: 4.65 }}>
-      {(leadDays !== undefined || urgent || daysOff || (closed && closed.length > 0)) && (
+      {(leadDays !== undefined || urgent || daysOff || closed.length > 0) && (
         <Section title={w.when.title}>
           <Items
             rows={[
               leadDays !== undefined && [w.when.leadTime, <Rich key="d" text={w.when.ahead} parts={{ days: daysText(leadDays, locale) }} />],
               urgent && [w.when.urgent, [urgent.possible ? w.when.urgentYes : w.when.urgentNo, urgent.note && say(urgent.note)].filter(Boolean).join(' ')],
               daysOff && [w.when.daysOff, daysOff.length > 0 ? capital(list(weekdays.filter((id) => daysOff.includes(id)).map((id) => say(DAYS[id])))) : capital(words.none)],
-              closed && closed.length > 0 && [w.when.closed, list(closed.map(({ from, to }) => (from === to ? dates.format(day(from)) : dates.formatRange(day(from), day(to)))))],
+              closed.length > 0 && [w.when.closed, list(closed.map(({ from, to }) => (from === to ? dates.format(day(from)) : dates.formatRange(day(from), day(to)))))],
             ]}
           />
         </Section>

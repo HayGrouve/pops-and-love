@@ -24,6 +24,7 @@ pnpm facts                       # which of the owners' answers are in, and whic
 pnpm facts --readback            # the answers as sentences, to send to the owners for their yes (docs/client-answers.md)
 FACTS=sample pnpm build && FACTS=sample pnpm start   # the site with made-up answers: the pages they bring (never in production)
 FACTS=sample pnpm exec playwright test --project=chromium   # on that build: only the @sample tests
+FACTS=terms-draft pnpm build && FACTS=terms-draft pnpm start   # the owners' answers, with the terms shown as a draft before their check
 pnpm photos                      # take in the owners' photographs (--check: only check; --remove NAME: take one off)
 ```
 

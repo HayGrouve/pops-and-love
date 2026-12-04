@@ -1,9 +1,9 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
-import { answer, known } from './fact';
-import { allFacts, loadFacts } from './facts-load';
+import { answer, known, type Fact } from './fact';
+import { allFacts, loadFacts, loadTermsChecked, termsDraft } from './facts-load';
 import { allergens, traces, type Allergen, type Facts, type PageFacts, type Review, type Trace } from './facts-types';
 import { popShapes, type PopShape } from './pop-shape';
-import type { SiteFacts } from './rules';
+import type { SiteFacts, TermsCheck } from './rules';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -16,10 +16,10 @@ export function factsInUse(env: Env = process.env): PageFacts {
   return { ...all, reviews: shown(all.reviews) };
 }
 
-/** Every answer this build uses, the site's (lib/rules.ts) too, without what is private: what the fact pages read */
-export function answersInUse(env: Env = process.env): PageFacts & SiteFacts {
+/** Every answer this build uses, the site's (lib/rules.ts) and the terms' check too, without what is private: what the fact pages read */
+export function answersInUse(env: Env = process.env): PageFacts & SiteFacts & { termsChecked: Fact<TermsCheck>; termsDraft: boolean } {
   const all = allFacts(env);
-  return { ...all, reviews: shown(all.reviews) };
+  return { ...all, reviews: shown(all.reviews), termsChecked: loadTermsChecked(env), termsDraft: termsDraft(env) };
 }
 
 function shown(fact: Facts['reviews']): PageFacts['reviews'] {
@@ -49,4 +49,9 @@ export function allergensOf(
 /** Whether every flavour's allergens are known: the site shows the list only when it can show all of it */
 export function allergensComplete(from: Pick<Facts, 'allergens'> = factsInUse()): boolean {
   return flavourIds.every((flavour) => popShapes.every((shape) => allergensOf(flavour, shape, from) !== undefined));
+}
+
+/** Every flavour's ingredients are in: until then the allergens page doesn't promise them */
+export function ingredientsComplete(from: Pick<Facts, 'ingredients'> = factsInUse()): boolean {
+  return flavourIds.every((flavour) => answer(from.ingredients[flavour]) !== undefined);
 }

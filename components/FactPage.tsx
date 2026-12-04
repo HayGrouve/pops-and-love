@@ -55,12 +55,12 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** Labelled answers, each on its own card; a row without a value is left out */
+/** Labelled answers, a row each (.legal__facts); a row without a value is left out */
 export function Items({ rows }: { rows: readonly (readonly [label: string, value: ReactNode] | false | undefined)[] }) {
   const shown = rows.filter((row): row is readonly [string, ReactNode] => !!row && row[1] !== undefined && row[1] !== null);
   if (shown.length === 0) return null;
   return (
-    <dl>
+    <dl className="legal__facts">
       {shown.map(([label, value]) => (
         <div key={label}>
           <dt>

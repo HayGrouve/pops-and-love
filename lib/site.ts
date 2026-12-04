@@ -46,7 +46,8 @@ export const BRAND_TEXT = '#F4E6DF';
 export const CONTENT_UPDATED = {
   home: '2026-12-03',
   privacy: '2026-11-30',
-  /** The pages that show the owners' answers (lib/fact-pages.ts): the day those answers last changed, also the terms' date */
+  /** The pages that show the owners' answers (lib/fact-pages.ts): the day those answers last changed, their date in the sitemap.
+      The terms show the day they were checked instead (lib/rules.ts termsChecked). */
   answers: '2026-12-04',
 } as const;
 

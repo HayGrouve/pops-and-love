@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { AboutPage } from '@/components/fact-pages/About';
-import { AllergensPage } from '@/components/fact-pages/Allergens';
+import { allergensHead, AllergensPage } from '@/components/fact-pages/Allergens';
 import { OrderingPage } from '@/components/fact-pages/Ordering';
 import { TermsPage } from '@/components/fact-pages/Terms';
 import { factPageWords } from '@/dictionaries/fact-pages';
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/[page]'>
   const { locale, page } = await params;
   const path = pathOf(page);
   if (!isLocale(locale) || !path) return {};
-  const { meta } = factPageWords[locale][pages[path].words];
+  const { meta } = path === '/allergens' ? allergensHead(locale) : factPageWords[locale][pages[path].words];
   return pageMetadata({ locale, path, title: meta.title, description: meta.description });
 }
 

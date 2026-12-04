@@ -17,9 +17,19 @@ import { factPagePaths, isLocale, isPagePath, LOCALE_COOKIE, LOCALE_HEADER, visi
  * Trailing slashes are Next's own: /bg/ is 308 to /bg before this runs.
  */
 
-/** The fact pages that don't exist with this build's answers, worked out once */
+/** The fact pages that don't exist with this build's answers, worked out once. Where the answers can't be read here (FACTS=sample on a
+    preview, whose function doesn't carry the test fixture) every one counts as missing: their unprefixed addresses are 404s, not errors. */
 let missing: readonly PagePath[] | undefined;
-const isMissing = (page: PagePath) => (missing ??= factPagePaths.filter((path) => !livePages().includes(path))).includes(page);
+const isMissing = (page: PagePath) => (missing ??= missingPages()).includes(page);
+
+function missingPages(): readonly PagePath[] {
+  try {
+    const live = livePages();
+    return factPagePaths.filter((path) => !live.includes(path));
+  } catch {
+    return factPagePaths;
+  }
+}
 
 function pickLocale(request: NextRequest): Locale {
   return visitorLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));

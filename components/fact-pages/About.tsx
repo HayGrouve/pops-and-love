@@ -5,7 +5,8 @@ import { answersInUse } from '@/lib/facts-use';
 import { htmlLang, type Locale } from '@/lib/i18n';
 
 /* The owners' story in their words, then the reviews customers allowed us to show, each in its own language, and the Google profile.
-   It exists once the story is known. */
+   It exists once the story is known. No photo yet: there is no answer for one (question 23's photos are of the pops); a portrait would
+   go above the story, from its own answer. */
 
 export function AboutPage({ locale }: { locale: Locale }) {
   const all = answersInUse();
@@ -22,6 +23,7 @@ export function AboutPage({ locale }: { locale: Locale }) {
       </Section>
       {reviews.length > 0 && (
         <Section title={w.reviews}>
+          <p>{w.reviewsNote}</p>
           {reviews.map((review, i) => (
             <figure key={i} className="legal__quote">
               <blockquote lang={htmlLang[review.locale]}>

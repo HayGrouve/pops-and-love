@@ -4,14 +4,15 @@ import { factPageWords } from '@/dictionaries/fact-pages';
 import { channelPhrase } from '@/lib/box-text';
 import { answer } from '@/lib/fact';
 import { METHODS } from '@/lib/fact-names';
-import { isLive } from '@/lib/fact-pages';
+import { isLive, termsDate } from '@/lib/fact-pages';
 import { answersInUse } from '@/lib/facts-use';
 import { htmlLang, type Locale } from '@/lib/i18n';
-import { CONTENT_UPDATED, ORDER_CHANNELS } from '@/lib/site';
+import { ORDER_CHANNELS } from '@/lib/site';
 
 /* The terms of sale: the seller, prices, how an order becomes a contract, payment, why there is no 14-day withdrawal (perishable,
-   made to order), complaints. Only what the owners' answers and those standard rules say; a lawyer and the owners read it before it
-   goes live (the read-back says so). It exists once the company, VAT, payment, cancelling and pickup or delivery are known. */
+   made to order), complaints. Only what the owners' answers and those standard rules say. It exists once the company, VAT, payment,
+   cancelling and pickup or delivery are known and someone has checked it (lib/rules.ts termsChecked), whose date it carries; before
+   that only a draft preview shows it, marked as such. */
 
 export function TermsPage({ locale }: { locale: Locale }) {
   const all = answersInUse();
@@ -38,8 +39,10 @@ export function TermsPage({ locale }: { locale: Locale }) {
       </a>
     ),
   };
+  const draft = answer(all.termsChecked) === undefined;
+  const date = termsDate(all, new Date().toISOString().slice(0, 10));
   const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${CONTENT_UPDATED.answers}T00:00:00Z`),
+    new Date(`${date}T00:00:00Z`),
   );
   const ordering = words.ordering;
   return (
@@ -50,8 +53,13 @@ export function TermsPage({ locale }: { locale: Locale }) {
       fit={{ en: 5.75, bg: 7.3 }}
       intro={
         <>
+          {draft && (
+            <p className="legal__draft" role="note">
+              <strong>{w.draft}</strong>
+            </p>
+          )}
           <p className="legal__updated">
-            {t.privacy.updated}: <time dateTime={CONTENT_UPDATED.answers}>{updated}</time>
+            {t.privacy.updated}: <time dateTime={date}>{updated}</time>
           </p>
           <p>{w.intro}</p>
         </>
@@ -117,6 +125,7 @@ export function TermsPage({ locale }: { locale: Locale }) {
       )}
       <Section title={w.withdrawal.title}>
         <p>{w.withdrawal.law}</p>
+        <p>{w.withdrawal.custom}</p>
         <p>{w.withdrawal.still}</p>
         <Items rows={[[ordering.changes.cancel, say(after.cancel)], [ordering.changes.changeDate, say(after.changeDate)]]} />
       </Section>

@@ -5,12 +5,12 @@ import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
 import { factPageWords } from '@/dictionaries/fact-pages';
 import { ALLERGENS, DAYS, METHODS } from './fact-names';
-import { isLive, NEEDS } from './fact-pages';
+import { isLive, NEEDS, termsReady } from './fact-pages';
 import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
 import { factPagePaths, htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
-import { rulesFrom, type Contacts, type SiteFacts } from './rules';
+import { rulesFrom, type Contacts, type SiteFacts, type TermsCheck } from './rules';
 
 /* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
    easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
@@ -40,11 +40,11 @@ export interface ReadBack {
   answers: { title: string; lines: string[] }[];
   /** What is still not answered */
   open: string[];
-  /** The pages these answers bring onto the site, and those still waiting for an answer */
-  pages: { live: string[]; waiting: string[] };
+  /** The pages these answers bring onto the site, those still waiting for an answer, and how to confirm an order once there are terms */
+  pages: { live: string[]; waiting: string[]; confirming: string[] };
 }
 
-export function readBack(all: AllFacts, locale: Locale): ReadBack {
+export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions = {}): ReadBack {
   const t = getDictionary(locale);
   const rules = rulesFrom(all);
   const in_ = (text: Text) => text[locale];
@@ -217,10 +217,10 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     '15': given(all.payment, ({ methods, deposit, how }) => [
       `${say('Плаща се', 'People pay by')}: ${list(methods.map((id) => in_(METHODS[id])))}.`,
       deposit === 'none'
-        ? say('Без капаро.', 'No deposit.')
+        ? say('Без аванс.', 'No advance payment.')
         : 'cents' in deposit
-          ? say(`Капаро ${money(deposit.cents)}.`, `A deposit of ${money(deposit.cents)}.`)
-          : say(`Капаро ${number(deposit.percent)}%`, `A deposit of ${number(deposit.percent)}%`) +
+          ? say(`Аванс ${money(deposit.cents)}.`, `An advance payment of ${money(deposit.cents)}.`)
+          : say(`Аванс ${number(deposit.percent)}%`, `An advance payment of ${number(deposit.percent)}%`) +
             (sum ? say(`: за кутия от ${money(sum.total)} това са ${money(Math.round((sum.total * deposit.percent) / 100))}.`, `: for a box of ${money(sum.total)} that is ${money(Math.round((sum.total * deposit.percent) / 100))}.`) : '.'),
       deposit !== 'none' && 'cents' in deposit && deposit.cents > smallestBox && say(`Внимание: това е повече от най-евтината кутия (${money(smallestBox)}).`, `Note: that is more than the cheapest box (${money(smallestBox)}).`),
       in_(how),
@@ -296,22 +296,41 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
           : [];
     return [`${number}. ${say(bg, en)}${some.length > 0 ? ` (${list(some)})` : ''}`];
   });
-  return { answers, open, pages: pagesOf(all, locale) };
+  return { answers, open, pages: pagesOf(all, locale, options) };
 }
 
-/** The pages that show the answers: the terms with a request to have them checked, as nobody has yet */
-function pagesOf(all: AllFacts, locale: Locale): ReadBack['pages'] {
+/** What the read-back may also say: whether the terms are checked, and the preview where the new pages can be opened */
+export interface ReadBackOptions {
+  termsChecked?: Fact<TermsCheck>;
+  /** A shareable link to the pull request's preview, e.g. https://…vercel.app */
+  preview?: string;
+}
+
+/** The pages that show the answers, and what the terms still need: they wait for a check, as nobody has read them yet */
+function pagesOf(all: AllFacts, locale: Locale, { termsChecked, preview }: ReadBackOptions): ReadBack['pages'] {
   const words = factPageWords[locale];
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const name = (path: (typeof factPagePaths)[number]) =>
-    words[path.slice(1) as 'allergens' | 'ordering' | 'terms' | 'about'].meta.title.split(' | ')[0];
-  const check = say(
-    ' ВАЖНО: написахме ги ние, по стандартните правила за продажба от разстояние. Моля, прочетете ги целите и ги дайте на юрист, преди да ги публикуваме.',
-    ' IMPORTANT: we wrote them, from the standard rules for distance sales. Please read all of them and have a lawyer check them before we publish.',
-  );
+    words[path.slice(1) as 'allergens' | 'ordering' | 'terms' | 'about'].title;
+  const checked = termsChecked && answer(termsChecked);
+  const terms = checked
+    ? say(` Прегледани: ${checked.by}, ${checked.date}.`, ` Checked: ${checked.by}, ${checked.date}.`)
+    : say(
+        ' ВАЖНО: написахме ги ние, по стандартните правила за продажба от разстояние. Прочетете ги целите и ги дайте на юрист. Ще се появят на сайта едва след като го направите и ни кажете кой ги е прегледал.',
+        ' IMPORTANT: we wrote them, from the standard rules for distance sales. Read all of them and have a lawyer check them. They appear on the site only after that, once you tell us who checked them.',
+      );
+  const ready = (path: (typeof factPagePaths)[number]) => (path === '/terms' ? termsReady(all) : isLive(path, all));
   return {
-    live: factPagePaths.filter((path) => isLive(path, all)).map((path) => `${name(path)} (/${locale}${path}).${path === '/terms' ? check : ''}`),
-    waiting: factPagePaths.filter((path) => !isLive(path, all)).map((path) => `${name(path)}: ${NEEDS[path][locale]}`),
+    live: factPagePaths.filter(ready).map((path) => `${name(path)}: ${preview ?? ''}/${locale}${path}${path === '/terms' ? `.${terms}` : ''}`),
+    waiting: factPagePaths.filter((path) => !ready(path)).map((path) => `${name(path)}: ${NEEDS[path][locale]}`),
+    confirming: termsReady(all)
+      ? [
+          say(
+            'Когато потвърждавате поръчка в чата, напишете в самото потвърждение: името на фирмата, кейк попсовете, крайната цена, датата и как се получава поръчката, аванса, ако има, че правото на отказ не важи (бързо развалящи се храни), и връзката към общите условия. Сайтът не е траен носител, а съобщението в чата е.',
+            'When you confirm an order in the chat, put in the confirmation itself: the company’s name, the pops, the final price, the date and how the order is collected or delivered, the advance payment if any, that the right of withdrawal doesn’t apply (perishable food), and the link to the terms. The site isn’t a durable medium; the chat message is.',
+          ),
+        ]
+      : [],
   };
 }
 
@@ -381,8 +400,8 @@ function whatShows(facts: SiteFacts, locale: Locale): Record<string, string> {
 const spaced = (phone: string) => phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
 
 /** The whole message, ready to paste into a chat. `now`: what the site shows today, for the list of what changes on it. */
-export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts): string {
-  const { answers, open, pages } = readBack(all, locale);
+export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts, options: ReadBackOptions = {}): string {
+  const { answers, open, pages } = readBack(all, locale, options);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const changes = now ? siteChanges(all, now, locale) : [];
   return [
@@ -390,6 +409,7 @@ export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts): st
     ...(changes.length > 0 ? ['', say('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):', 'THIS CHANGES (now on the site → new):'), ...changes] : []),
     ...(pages.live.length > 0 ? ['', say('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:', 'NEW PAGES ON THE SITE, with these answers:'), ...pages.live] : []),
     ...(pages.live.length > 0 && pages.waiting.length > 0 ? [say('Още чакат отговор:', 'Still waiting for an answer:'), ...pages.waiting] : []),
+    ...(pages.confirming.length > 0 ? ['', say('ПОТВЪРЖДАВАНЕ НА ПОРЪЧКИ:', 'CONFIRMING ORDERS:'), ...pages.confirming] : []),
     ...answers.flatMap((part) => ['', part.title, ...part.lines]),
     ...(open.length > 0 ? ['', say('Още чакаме отговор за:', 'Still waiting for an answer on:'), ...open] : []),
     '',

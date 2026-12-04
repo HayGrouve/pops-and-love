@@ -1,18 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { factPageWords } from '../../dictionaries/fact-pages';
 import { known, unconfirmed, unknown } from '../../lib/fact';
-import { livePages } from '../../lib/fact-pages';
-import { CAKES, CLAIMS, DELIVERY, MACARONS, PICKUP } from '../../lib/facts-check';
+import { livePages, termsDate, upcoming, type Answers } from '../../lib/fact-pages';
+import { CAKES, CLAIMS, DELIVERY, MACARONS, PICKUP, termsCheckProblems, termsLaunchProblems } from '../../lib/facts-check';
+import { termsDraft } from '../../lib/facts-load';
 import { readBack, readBackText } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
-import { answersInUse } from '../../lib/facts-use';
+import { answersInUse, ingredientsComplete } from '../../lib/facts-use';
 import { factPagePaths } from '../../lib/i18n';
-import { sampleFacts, sampleSiteFacts } from '../fixtures/sample-facts';
+import { sampleFacts, sampleSiteFacts, sampleTermsChecked } from '../fixtures/sample-facts';
 
 /* The pages that show the owners' answers: which exist with which answers, and that their words claim nothing on their own. */
 
-const sample: AllFacts = { ...sampleFacts, ...sampleSiteFacts };
-const live = (change: Partial<AllFacts>) => livePages({ ...sample, ...change });
+const sample: AllFacts & Answers = { ...sampleFacts, ...sampleSiteFacts, termsChecked: sampleTermsChecked };
+const live = (change: Partial<AllFacts & Answers>) => livePages({ ...sample, ...change });
 
 test.describe('which pages exist', () => {
   test('none with today’s answers; all four with every answer in', () => {
@@ -25,6 +26,9 @@ test.describe('which pages exist', () => {
     expect(live({ allergens: { ...sample.allergens, lemon: unknown } })).not.toContain('/allergens');
     // the ingredients can follow
     expect(live({ ingredients: { ...sample.ingredients, lemon: unknown } })).toContain('/allergens');
+    // but until all are in, the page promises only allergens
+    expect(ingredientsComplete(sample)).toBe(true);
+    expect(ingredientsComplete({ ingredients: { ...sample.ingredients, lemon: unknown } })).toBe(false);
   });
 
   test('ordering: pickup or delivery, and payment', () => {
@@ -34,10 +38,56 @@ test.describe('which pages exist', () => {
     expect(live({ delivery: known('none') })).toContain('/ordering');
   });
 
+  test('ordering and terms: "none" is no way to get the order', () => {
+    for (const change of [{ pickup: known('none' as const), delivery: unknown }, { pickup: unknown, delivery: known('none' as const) }, { pickup: known('none' as const), delivery: known('none' as const) }]) {
+      expect(live(change), JSON.stringify(change)).not.toContain('/ordering');
+      expect(live(change), JSON.stringify(change)).not.toContain('/terms');
+    }
+  });
+
   test('terms: the company, VAT, payment, cancelling and complaints, and pickup or delivery', () => {
     for (const change of [{ company: unknown }, { vat: unconfirmed('included' as const) }, { payment: unknown }, { afterOrdering: unknown }, { pickup: unknown, delivery: unknown }])
       expect(live(change), JSON.stringify(change)).not.toContain('/terms');
     expect(live({ replies: unknown, bfsaRegistration: unknown })).toContain('/terms');
+  });
+
+  test('terms: never without their check, unless a draft is asked for off production', () => {
+    expect(live({ termsChecked: unknown })).not.toContain('/terms');
+    expect(live({ termsChecked: undefined })).not.toContain('/terms');
+    expect(live({ termsChecked: unknown, termsDraft: true })).toContain('/terms');
+    // a draft still needs the answers
+    expect(live({ termsChecked: unknown, termsDraft: true, company: unknown })).not.toContain('/terms');
+    expect(termsDraft({ FACTS: 'terms-draft' })).toBe(true);
+    expect(termsDraft({})).toBe(false);
+    for (const env of [{ VERCEL_ENV: 'production' }, { VERCEL_TARGET_ENV: 'production' }])
+      expect(() => termsDraft({ FACTS: 'terms-draft', ...env }), JSON.stringify(env)).toThrow(/production/);
+    // the owners' own answers, not the sample's
+    expect(answersInUse({ FACTS: 'terms-draft' }).company).toEqual(answersInUse({}).company);
+  });
+
+  test('terms: their date is the check’s, or today on a draft', () => {
+    expect(termsDate(sample, '2027-05-05')).toBe('2026-12-01');
+    expect(termsDate({ ...sample, termsChecked: unknown }, '2027-05-05')).toBe('2027-05-05');
+  });
+
+  test('the terms’ check: who, and a day that has come', () => {
+    expect(termsCheckProblems(unknown)).toEqual([]);
+    expect(termsCheckProblems(known({ by: 'A. Lawyer', date: '2026-12-01' }), '2026-12-04')).toEqual([]);
+    expect(termsCheckProblems(known({ by: ' ', date: '2026-12-01' }), '2026-12-04')).toHaveLength(1);
+    expect(termsCheckProblems(known({ by: 'A. Lawyer', date: '2026-12-05' }), '2026-12-04')).toHaveLength(1);
+    expect(termsCheckProblems(known({ by: 'A. Lawyer', date: '1 Dec' }), '2026-12-04')).toHaveLength(1);
+  });
+
+  test('the launch stops while the terms’ answers are in without a check, and only then', () => {
+    expect(termsLaunchProblems(sample, unknown)).toEqual([expect.stringContaining('nobody has checked')]);
+    expect(termsLaunchProblems(sample, sampleTermsChecked)).toEqual([]);
+    expect(termsLaunchProblems({ ...sample, company: unknown }, unknown)).toEqual([]);
+    expect(termsLaunchProblems(answersInUse({}), answersInUse({}).termsChecked)).toEqual([]);
+  });
+
+  test('ordering: closed dates that have ended are left out', () => {
+    const dates = [{ from: '2026-12-01', to: '2026-12-03' }, { from: '2026-12-04', to: '2026-12-04' }, { from: '2027-01-01', to: '2027-01-02' }];
+    expect(upcoming(dates, '2026-12-04')).toEqual(dates.slice(1));
   });
 
   test('about: the story; reviews alone are no page', () => {
@@ -67,12 +117,20 @@ test.describe('their words', () => {
 });
 
 test.describe('the read-back', () => {
-  test('lists the pages the answers bring, and asks for the terms to be checked', () => {
+  test('lists the pages the answers bring, on the preview when given, and asks for the terms to be checked', () => {
     const bg = readBackText(sample, 'bg');
-    expect(bg).toContain('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:\nАлергени и съставки (/bg/allergens).');
-    expect(bg).toMatch(/Общи условия \(\/bg\/terms\)\. ВАЖНО: .*юрист/);
-    expect(readBackText(sample, 'en')).toMatch(/Terms of sale \(\/en\/terms\)\. IMPORTANT: .*lawyer/);
+    expect(bg).toContain('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:\nАлергени: /bg/allergens');
+    expect(bg).toMatch(/Общи условия: \/bg\/terms\. ВАЖНО: .*юрист/);
+    expect(readBackText(sample, 'en')).toMatch(/Terms of sale: \/en\/terms\. IMPORTANT: .*lawyer/);
+    expect(readBackText(sample, 'en', undefined, { termsChecked: sampleTermsChecked, preview: 'https://x.vercel.app' })).toContain(
+      'Terms of sale: https://x.vercel.app/en/terms. Checked: Sample Checker, 2026-12-01.',
+    );
     expect(readBack({ ...sample, about: unknown }, 'en').pages.waiting).toEqual(['About us: the About us text']);
+  });
+
+  test('once there are terms, asks for the key terms in every confirmation', () => {
+    expect(readBackText(sample, 'bg')).toMatch(/ПОТВЪРЖДАВАНЕ НА ПОРЪЧКИ:\n.*правото на отказ не важи.*траен носител/);
+    expect(readBack({ ...sample, company: unknown }, 'en').pages.confirming).toEqual([]);
   });
 
   test('says nothing about pages while none would show', () => {

@@ -1,4 +1,5 @@
 import { flavourIds, type Dictionary } from '@/dictionaries';
+import { factPageWords } from '@/dictionaries/fact-pages';
 import { notLoadedText, type BoxWords } from '@/lib/box-text';
 import type { Locale } from '@/lib/i18n';
 import { BoxFallback } from './box/BoxFallback';
@@ -19,7 +20,7 @@ export function BoxSection({ t, locale }: { t: Dictionary; locale: Locale }) {
       items: Object.fromEntries(flavourIds.map((id) => [id, { name: t.flavours.items[id].name }])) as BoxWords['flavours']['items'],
     },
     // only when there is something to link, so the page stays byte for byte the same until then
-    ...(info.length > 0 && { info }),
+    ...(info.length > 0 && { info: { lead: factPageWords[locale].beforeSend, links: info } }),
   };
   return (
     <section className="box" id="box" aria-labelledby="box-title">

@@ -18,8 +18,13 @@ For the person who has the answers. Work down the list. You don't need to read a
    - Once they say yes, write that down, with the version at the end of the read-back and the day they said it, and commit it:
      `pnpm facts --yes 1a2b3c4d 2027-01-31`. A later change to any answer needs a new read-back and a new yes.
    - A PROBLEM stops the read-back. Words to change don't: they can wait until after it.
+   - The owners can't open a page that isn't live yet. Give them the pull request's preview: `pnpm facts --readback --preview URL` puts it
+     in front of each new page's address. The preview asks for a Vercel login, so send a share link (Vercel, the preview, Share).
+   - Once there are terms, the read-back asks the owners to put the key terms in every order confirmation in the chat: the company, the
+     pops, the final price, the date and how it is collected or delivered, the advance payment, that the right of withdrawal doesn't
+     apply, and the terms' link. A web page isn't a durable medium; the chat message is.
 7. `pnpm facts --launch` must pass before launch: questions 1–22 done, nothing wrong, no words left to change, nothing left to be sure of,
-   and the owners' yes.
+   the owners' yes, and the terms checked once their answers are in (below).
 
 ## How to fill a field
 
@@ -32,7 +37,7 @@ For the person who has the answers. Work down the list. You don't need to read a
 - They answered for some flavours only? Fill those. The rest stay `unknown`.
 - Not sure what they meant? Leave it `unknown` and ask. Never guess, above all for allergens.
 - Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`. Put in answers a page shows (below)?
-  Change `CONTENT_UPDATED.answers` to today: it is the terms' date.
+  Change `CONTENT_UPDATED.answers` to today: it is those pages' date in the sitemap. The terms carry the day they were checked.
 
 ## Tests that fail on purpose
 
@@ -54,8 +59,19 @@ the site can't follow that answer yet. Don't change the test: give the answer an
 "Page" below names the pages that show these answers, in both languages: the allergens (`/bg/allergens`), ordering (`/bg/ordering`), terms
 (`/bg/terms`) and about (`/bg/about`) pages. Each comes on by itself once the answers it needs are in, with its link in the footer, the sitemap
 and search data; until then its address is a 404 and nothing links to it. The last line of `pnpm facts` says which page waits for what.
-**The terms page goes live with its answers.** Its words are ours, from the standard rules for distance sales: the read-back asks the owners to
-have a lawyer check it. Don't merge before they have.
+
+## The terms' check
+
+The terms page is the one page that needs more than answers. Its words are ours, from the standard rules for distance sales, so it stays off
+until someone has checked it, even with all its answers in, and `pnpm facts --launch` fails until then.
+
+1. Put in its answers (questions 7, 13, 14, 15, 16, 19). The read-back lists the terms with "IMPORTANT".
+2. The owners and a lawyer read the whole page, marked as a draft, in both languages. To show it before the check, set `FACTS` to
+   `terms-draft` for the branch's previews (`vercel env add FACTS preview <branch>`) and redeploy, or locally run
+   `FACTS=terms-draft pnpm build && FACTS=terms-draft pnpm start`. A production build with `FACTS` set fails, so the draft can't reach
+   visitors. The page prints cleanly, so a PDF of it can go to the lawyer too.
+3. Once they say it's right, change `termsChecked` in `lib/rules.ts` from `unknown` to `known({ by: 'Name Surname, lawyer', date: '2027-01-31' })`.
+   The date is the day of the check; the terms show it as theirs. A change to the terms' answers later needs a new check and a new date.
 
 ## 1. Cake pop prices
 
@@ -452,11 +468,12 @@ delivery: known('none'),
 - **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it. Three of them are that one sentence:
   in both dictionaries take out `const delivery = …` and every `${delivery}`, with the space before it. Then reword the rest on the list.
 
-## 15. Payment and deposit
+## 15. Payment and advance payment
 
-- **BG** Как се плаща и искате ли предплащане (капаро)?
-- **EN** How do people pay, and do you ask for a deposit?
-- **If unclear** How much, when, and is it given back if the order is cancelled?
+- **BG** Как се плаща и искате ли аванс (предплащане)?
+- **EN** How do people pay, and do you ask for an advance payment?
+- **If unclear** How much, when, and is it given back if the order is cancelled? If they call it капаро, ask whether they mean a
+  deposit kept when the customer cancels (ЗЗД art. 93): the pages say „аванс“ unless they do.
 - **Edit** `payment`. The ways to pay are the words in the examples.
 
 ```ts
@@ -464,7 +481,7 @@ delivery: known('none'),
 payment: known({
   methods: ['cash', 'bank-transfer'],
   deposit: { percent: 50 },
-  how: { bg: 'Капарото – по банков път, останалото – при вземане.', en: 'The deposit by bank transfer, the rest on collection.' },
+  how: { bg: 'Авансът – по банков път, останалото – при вземане.', en: 'The advance by bank transfer, the rest on collection.' },
 }),
 ```
 
@@ -473,7 +490,7 @@ payment: known({
 payment: known({
   methods: ['cash', 'card', 'revolut', 'cash-on-delivery'],
   deposit: { cents: 1000 },
-  how: { bg: 'Капарото – с Revolut, останалото – при получаване.', en: 'The deposit by Revolut, the rest on delivery.' },
+  how: { bg: 'Авансът – с Revolut, останалото – при получаване.', en: 'The advance by Revolut, the rest on delivery.' },
 }),
 ```
 
@@ -490,7 +507,7 @@ payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При взем
 
 - **BG** До кога може да се откаже поръчка или да се смени датата? Какво се прави при оплакване?
 - **EN** Until when can an order be cancelled or moved? What happens with a complaint?
-- **If unclear** How many days before, and what happens to the deposit? Who do people write to?
+- **If unclear** How many days before, and what happens to the advance payment? Who do people write to?
 - **Edit** `afterOrdering`.
 
 ```ts
@@ -509,7 +526,7 @@ afterOrdering: known({
 
 - **BG** Кой отговаря, колко бързо и кога една поръчка е потвърдена?
 - **EN** Who replies, how fast, and when is an order confirmed?
-- **If unclear** Is it confirmed after a reply, or after the deposit? Do they reply at weekends?
+- **If unclear** Is it confirmed after a reply, or after the advance payment? Do they reply at weekends?
 - **Edit** `replies`.
 
 ```ts
@@ -517,7 +534,7 @@ afterOrdering: known({
 replies: known({
   who: { bg: 'Мария', en: 'Maria' },
   howFast: { bg: 'До края на работния ден.', en: 'By the end of the working day.' },
-  confirmedWhen: { bg: 'Когато получим капарото.', en: 'When we have the deposit.' },
+  confirmedWhen: { bg: 'Когато получим аванса.', en: 'When we have the advance payment.' },
 }),
 ```
 
@@ -603,8 +620,10 @@ dataController: known({
 }),
 ```
 
-- **On the site** Nothing yet: putting it in the privacy notice ("Who we are", "Orders and messages") needs code.
-- **Check** The privacy notice says the same, in both languages. Change `CONTENT_UPDATED.privacy`.
+- **On the site** The privacy notice: "Who we are" names the controller (with the company's ЕИК and address when it is the company from
+  question 19), and "Orders and messages" says how long messages are kept.
+- **Check** It is the company the footer and the terms name, written the same way, unless the owners say otherwise. Change
+  `CONTENT_UPDATED.privacy`.
 
 ## 22. SuperHosting access
 
@@ -681,7 +700,8 @@ otherBakes: known({ macarons: true, celebrationCakes: true }),
 
 - **BG** Имате ли отзиви, които клиентите са разрешили да покажем?
 - **EN** Do you have reviews that customers allowed you to show?
-- **If unclear** Who said it, when, and how did they agree?
+- **If unclear** Who said it, when, and how did they agree? Did they buy from you? The about page says each review is from a customer who
+  agreed to show it; a review from someone who didn't order doesn't go in.
 - **Edit** `reviews`, in the customer's own words and language.
 
 ```ts

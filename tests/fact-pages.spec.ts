@@ -41,13 +41,15 @@ test.describe('with today’s answers', () => {
 test.describe('with every answer in @sample', () => {
   for (const { locale, path, url } of addresses) {
     const w = factPageWords[locale][words[path]];
+    // the sample has every flavour's ingredients, so the allergens page promises them too
+    const head = path === '/allergens' ? factPageWords[locale].allergens.full : w;
     test(`${url}: its title, description, canonical and languages`, async ({ page }) => {
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);
       await expect(page.locator('html')).toHaveAttribute('lang', htmlLang[locale]);
-      await expect(page).toHaveTitle(w.meta.title);
+      await expect(page).toHaveTitle(head.meta.title);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(w.title);
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', w.meta.description);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', head.meta.description);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/${locale}${path}$`));
       for (const other of locales)
         await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`)).toHaveAttribute('href', new RegExp(`/${other}${path}$`));
@@ -84,15 +86,59 @@ test.describe('with every answer in @sample', () => {
     }
   });
 
-  test('the allergens: every flavour, a shape’s extra named with the shape, linked from the flavours', async ({ page }) => {
+  test('the allergens: first how to ask, then the table, then every flavour, a shape’s extra named with the shape', async ({ page }) => {
     await page.goto('/en/allergens');
-    await expect(page.locator('.legal section h2').first()).toHaveText('Raspberry');
+    await expect(page.locator('.legal section h2')).toHaveText(['Allergies', 'At a glance', 'Raspberry', 'Blueberry', 'Salted caramel', 'Strawberry & cream', 'Vanilla bean', 'Lemon', 'Storage', 'Made by']);
+    await expect(page.locator('.legal section').first()).toContainText('Have an allergy? Ask us');
     // the sample's cakesicles add almonds; the cake pops don't have them
-    const raspberry = page.locator('.legal section').first();
+    const raspberry = page.locator('.legal section').nth(2);
     const contains = raspberry.locator('dl > div', { has: page.getByText('Allergens', { exact: true }) }).locator('.legal__line');
     await expect(contains).toHaveText(['Cake pop and disc: gluten (wheat), eggs, milk', 'Cakesicle: gluten (wheat), eggs, soya, milk, nuts (almonds)']);
     await page.goto('/bg');
     await expect(page.locator('.flavours__more a')).toHaveAttribute('href', '/bg/allergens');
+  });
+
+  test('the allergens table: a header per allergen present, a row per flavour, a shape’s extra and traces said', async ({ page }) => {
+    await page.goto('/en/allergens');
+    const table = page.getByRole('region', { name: 'Allergens by flavour' }).getByRole('table', { name: 'Allergens by flavour' });
+    await expect(table.locator('thead th')).toHaveText(['Flavour', 'Gluten', 'Eggs', 'Peanuts', 'Soya', 'Milk', 'Nuts']);
+    await expect(table.locator('thead th').first()).toHaveAttribute('scope', 'col');
+    await expect(table.locator('tbody th[scope="row"]')).toHaveCount(6);
+    await expect(table.locator('tbody tr').first().locator('td')).toHaveText(['Yes', 'Yes', 'Traces', 'Cakesicle', 'Yes', 'Cakesicle, traces']);
+  });
+
+  test('every allergen name in the lists is bold, in <strong>, and nothing else is', async ({ page }) => {
+    for (const locale of locales) {
+      await page.goto(`/${locale}/allergens`);
+      const lists = page.locator('.legal section dl > div').filter({ has: page.locator('dt', { hasText: factPageWords[locale].allergens.contains }) });
+      await expect(lists.first()).toBeVisible();
+      for (const dd of await lists.locator('dd').all()) {
+        const none = factPageWords[locale].none;
+        const { parts, strong, bold } = await dd.evaluate((el, none) => {
+          // a line per group of shapes ("Cakesicle: …"), or the list alone; each comma-separated name must be a whole <strong>
+          const lines = el.querySelectorAll('.legal__line').length ? [...el.querySelectorAll('.legal__line')].map((line) => line.textContent!.replace(/^[^:]*:\s*/, '')) : [el.textContent!];
+          const names = el.querySelectorAll('strong');
+          return {
+            parts: lines.flatMap((line) => line.split(/,\s*/)).map((part) => part.trim()).filter((part) => part !== none),
+            strong: [...names].map((name) => name.textContent),
+            bold: [...names].every((name) => Number(getComputedStyle(name).fontWeight) >= 700),
+          };
+        }, none);
+        expect(strong, locale).toEqual(parts);
+        expect(bold).toBe(true);
+      }
+    }
+  });
+
+  test('the allergens table scrolls inside its own box on a phone; the page doesn’t', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const locale of locales) {
+      await page.goto(`/${locale}/allergens`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      const box = page.locator('.legal__table');
+      await expect(box).toHaveAttribute('tabindex', '0');
+      expect((await box.boundingBox())!.width).toBeLessThanOrEqual(390);
+    }
   });
 
   test('the terms name the seller, link the ordering information, the privacy notice and the consumer authority', async ({ page }) => {
@@ -102,7 +148,52 @@ test.describe('with every answer in @sample', () => {
     await expect(main.locator('a[href="/en/ordering"]').first()).toBeVisible();
     await expect(main.locator('a[href="/en/privacy"]')).toBeVisible();
     await expect(main.locator('a[href="https://kzp.bg/"]')).toBeVisible();
-    await expect(main).toContainText('Art. 57');
+    await expect(main).toContainText('Art. 57, point 4');
+    await expect(main.locator('h2', { hasText: 'Right of withdrawal' })).toBeVisible();
+    await expect(main).toContainText('Cancelling an order');
+    await expect(main).toContainText('legal guarantee of conformity');
+    // checked: no draft note, and the check's date
+    await expect(main.locator('.legal__draft')).toHaveCount(0);
+    await expect(main.locator('.legal__updated time')).toHaveAttribute('datetime', '2026-12-01');
+    await page.goto('/bg/terms');
+    await expect(page.locator('main h2', { hasText: 'Право на отказ' })).toBeVisible();
+    await expect(page.locator('main')).toContainText('Анулиране на поръчката');
+    await expect(page.locator('main')).toContainText('Аванс');
+    await expect(page.locator('main')).not.toContainText('апаро');
+  });
+
+  test('the privacy notice names the controller as the footer names the company, and how long messages are kept', async ({ page }) => {
+    await page.goto('/en/privacy');
+    const who = page.locator('.legal section').first();
+    await expect(who.locator('p').nth(1)).toHaveText('The controller of your personal data is Sample Ltd, EIK 999999995, Sample Street 1.');
+    await expect(page.locator('.legal section', { hasText: 'Orders and messages' })).toContainText('For us, that is 99 months.');
+    await page.goto('/bg/privacy');
+    await expect(page.locator('.legal section').first().locator('p').nth(1)).toHaveText('Администратор на личните ти данни е Примерна ООД, ЕИК 999999995, ул. „Примерна“ 1.');
+  });
+
+  test('printed: dark words on white, no header, footer or logo, the allergens bold and black', async ({ page }) => {
+    await page.emulateMedia({ media: 'print' });
+    for (const url of ['/en/allergens', '/bg/allergens', '/en/privacy', '/bg/privacy', '/en/terms', '/bg/terms']) {
+      await page.goto(url);
+      await expect(page.locator('header#top'), url).toBeHidden();
+      await expect(page.locator('.footer'), url).toBeHidden();
+      const looks = await page.evaluate(() => {
+        const css = (selector: string) => {
+          const el = document.querySelector(selector);
+          return el && getComputedStyle(el);
+        };
+        return {
+          body: css('body')!.backgroundColor,
+          h1: css('.legal h1')!.color,
+          card: css('.legal dl div')?.backgroundColor ?? 'rgba(0, 0, 0, 0)',
+          strong: css('.legal dd strong') && { color: css('.legal dd strong')!.color, weight: css('.legal dd strong')!.fontWeight },
+        };
+      });
+      expect(looks.body, url).toBe('rgb(255, 255, 255)');
+      expect(looks.h1, url).toBe('rgb(0, 0, 0)');
+      expect(looks.card, url).toBe('rgba(0, 0, 0, 0)');
+      if (url.endsWith('allergens')) expect(looks.strong, url).toEqual({ color: 'rgb(0, 0, 0)', weight: '700' });
+    }
   });
 
   test('a review keeps its own language', async ({ page }) => {
@@ -110,11 +201,14 @@ test.describe('with every answer in @sample', () => {
     await expect(page.locator('.legal__quote blockquote')).toHaveAttribute('lang', 'en-GB');
   });
 
-  test('the box’s last step links the allergens, the ordering information and the terms', async ({ page }) => {
+  test('the box’s last step links the allergens, the ordering information and the terms, above the send buttons', async ({ page }) => {
     await openBox(page, 'en');
     await toDone(page, 'en');
-    const links = section(page).locator('.box__info a');
-    await expect(links).toHaveText([factPageWords.en.allergensLink, factPageWords.en.links['/ordering'], factPageWords.en.terms.title]);
-    await expect(links.nth(2)).toHaveAttribute('href', '/en/terms');
+    const info = section(page).locator('.box__info');
+    await expect(info).toHaveText(/^Before you send:/);
+    await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.links['/terms']]);
+    await expect(info.locator('a').nth(2)).toHaveAttribute('href', '/en/terms');
+    // it comes before the buttons that send
+    expect(await info.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('.box__lead')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   });
 });

@@ -392,6 +392,16 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
             {summary}
           </p>
         </details>
+        {t.info && (
+          <p className="box__info">
+            <span>{t.info.lead}</span>
+            {t.info.links.map(({ href, text }) => (
+              <a key={href} href={href}>
+                {text}
+              </a>
+            ))}
+          </p>
+        )}
         <div className="box__lead">
           {sendOn(lead.id, 'btn', true)}
           <p className="box__ahead">{t.box.finish.orderAhead}</p>
@@ -410,15 +420,6 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </a>
         </p>
         {s.said && <p className="box__said">{s.said}</p>}
-        {!!t.info?.length && (
-          <p className="box__info">
-            {t.info.map(({ href, text }) => (
-              <a key={href} href={href}>
-                {text}
-              </a>
-            ))}
-          </p>
-        )}
       </div>
     </div>
   );

@@ -34,13 +34,13 @@ export function AllergensLink({ locale, className }: { locale: Locale; className
   );
 }
 
-/** The links the box's last step shows before sending: the allergens, the ordering information, the terms, as far as they exist */
+/** The links the box's last step shows above the send buttons: the allergens, the ordering information, the terms, as far as they
+    exist, in their footer words so they fit one line */
 export function infoLinks(locale: Locale): { href: string; text: string }[] {
   const words = factPageWords[locale];
-  const text = { '/allergens': words.allergensLink, '/ordering': words.links['/ordering'], '/terms': words.terms.title } as const;
   return livePages()
     .filter((path) => path !== '/about')
-    .map((path) => ({ href: `/${locale}${path}`, text: text[path as keyof typeof text] }));
+    .map((path) => ({ href: `/${locale}${path}`, text: words.links[path] }));
 }
 
 /** The seller's registered name, EIK, address and VAT number, under the footer's links once the owners have given them */
