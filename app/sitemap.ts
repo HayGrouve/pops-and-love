@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { livePages } from '@/lib/fact-pages';
 import { locales } from '@/lib/i18n';
 import type { PagePath } from '@/lib/seo';
 import { CONTENT_UPDATED, SITE_URL } from '@/lib/site';
@@ -10,7 +11,9 @@ const pages: { path: PagePath; updated: string; changeFrequency: 'monthly' | 'ye
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return pages.flatMap(({ path, updated, changeFrequency, priority }) => {
+  // the pages that show the owners' answers, once they exist
+  const answered = livePages().map((path) => ({ path, updated: CONTENT_UPDATED.answers, changeFrequency: 'monthly' as const, priority: 0.5 }));
+  return [...pages, ...answered].flatMap(({ path, updated, changeFrequency, priority }) => {
     const languages = Object.fromEntries(locales.map((l) => [l, `${SITE_URL}/${l}${path}`]));
     return locales.map((locale) => ({
       url: `${SITE_URL}/${locale}${path}`,

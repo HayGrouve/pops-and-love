@@ -108,6 +108,8 @@ export interface Review {
   name: string;
   /** How and when they agreed, e.g. "Viber, 2026-12-10" (never shown) */
   permission: string;
+  /** Their order, as it is in the chats, e.g. "Viber, 2026-11-28": only a customer's review is shown (never shown itself) */
+  ordered: string;
 }
 
 export interface Facts {
@@ -145,4 +147,4 @@ export interface Facts {
 export type AllFacts = Facts & SiteFacts;
 
 /** What a page may have: a review's permission note stays private */
-export type PageFacts = Omit<Facts, 'reviews'> & { reviews: Fact<readonly Omit<Review, 'permission'>[]> };
+export type PageFacts = Omit<Facts, 'reviews'> & { reviews: Fact<readonly Omit<Review, 'permission' | 'ordered'>[]> };

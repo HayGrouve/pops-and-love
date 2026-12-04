@@ -43,6 +43,8 @@ import { CONTACT, ORDER_CHANNELS, type OrderChannel } from '@/lib/site';
 export interface BoxWords {
   box: Dictionary['box'];
   flavours: { items: Record<FlavourId, { name: string }> };
+  /** "Good to know:" and the pages to read first (allergens, ordering, terms), those that exist: the last step links them */
+  info?: { lead: string; links: readonly { href: string; text: string }[] };
 }
 
 type Values = Record<string, string | number>;
@@ -517,7 +519,7 @@ export function boxOrder(
 }
 
 /** The order channels in a sentence, the first with its preposition: "on Viber or WhatsApp", „във Viber или WhatsApp“ */
-function channelPhrase(channels: readonly OrderChannel[], t: BoxWords, locale: Locale): string {
+export function channelPhrase(channels: readonly OrderChannel[], t: BoxWords, locale: Locale): string {
   const [first, ...rest] = channels;
   return list([t.box.channels.on[first.id], ...rest.map((channel) => channel.name)], locale, 'disjunction');
 }

@@ -60,6 +60,8 @@ jobs:
           - { name: phone, project: phone, engine: chromium, shard: 1/1 }
           - { name: firefox, project: firefox, engine: firefox, shard: 1/1 }
           - { name: webkit, project: webkit, engine: webkit, shard: 1/1 }
+          # The pages that show the owners' answers, built with the made-up ones (tests/fixtures/sample-facts.ts): only the @sample tests
+          - { name: sample answers, project: chromium --project=phone, engine: chromium, shard: 1/1, facts: sample }
     steps:
       - uses: actions/checkout@v7
 
@@ -77,12 +79,14 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'dictionaries/**', 'lib/**', 'public/**', 'assets/**', '*.ts') }}
+          key: next-${{ matrix.facts }}${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'dictionaries/**', 'lib/**', 'public/**', 'assets/**', '*.ts') }}
           restore-keys: |
-            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            next-${{ matrix.facts }}${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Build
         run: pnpm build
+        env:
+          FACTS: ${{ matrix.facts }}
 
       # The engine is cached by Playwright's version; the system libraries it needs are installed on every run
       - name: Playwright version
@@ -116,6 +120,8 @@ jobs:
       # playwright.config.ts starts `pnpm start` on the build
       - name: Browser tests
         run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        env:
+          FACTS: ${{ matrix.facts }}
 
       - name: Keep the traces of failed tests
         if: failure()

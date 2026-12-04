@@ -1,6 +1,8 @@
 import { flavourIds, getDictionary } from '@/dictionaries';
 import { drawnSizes, sizesSold } from '@/lib/box';
 import { answer, inForce, type Fact } from './fact';
+import { termsCheckedNow, termsReady, type Answers } from './fact-pages';
+import { termsFingerprint } from './terms-check';
 import { allFacts } from './facts-load';
 import { allergens, traces, weekdays, type AllFacts, type Facts, type Text } from './facts-types';
 import { locales } from './i18n';
@@ -8,7 +10,7 @@ import { forgotten } from './facts-words';
 import { photos } from './photos';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, isSold, popPrice } from './prices';
-import { rulesFrom } from './rules';
+import { rulesFrom, type TermsCheck } from './rules';
 import { shapeMetrics } from './shape-art';
 
 /** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts) */
@@ -132,18 +134,18 @@ export function siteWords(): SiteWord[] {
 }
 
 /** What the site says when a claim is made. A "chocolate-flavoured" coating, „с вкус на шоколад“, isn't a claim of chocolate. */
-const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
+export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
   madagascanVanilla: /madagas|мадагаск/i,
   realChocolate: /chocolate(?!-flavoured)|(?<!с вкус на )шоколад/i,
   handmade: /hand-?made|by hand|на ръка|ръчн/i,
   bakedForTheDay: /fresh (for|on) the day|за деня|в самия ден|специално за твоя/i,
 };
-const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
-const DELIVERY = /deliver|courier|достав(к|я)|куриер/i;
+export const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
+export const DELIVERY = /deliver|courier|(?<!пре)достав(к|я)|куриер/i; // not „предоставяне“, "providing"
 /** The handover's way words, which the builder shows only while both ways are offered (lib/handover.ts) */
 const WAY_CHOICE = /^\w+ box\.(handover|summary)\.ways?(\.|$)/;
-const MACARONS = /macaron|макарон/i;
-const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
+export const MACARONS = /macaron|макарон/i;
+export const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 
 /* -- What can't be right -- */
 
@@ -400,11 +402,37 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
 
   // 26, 27, 28
   for (const review of answer(all.reviews) ?? [])
-    if (!review.text.trim() || !review.name.trim() || !review.permission.trim()) say(26, 'a review needs its text, a name and the permission');
+    if (!review.text.trim() || !review.name.trim() || !review.permission.trim() || !review.ordered?.trim())
+      say(26, 'a review needs its text, a name, the permission and the order it came from (ordered: "Viber, 2026-11-28")');
   if (answer(all.about)?.length === 0) say(27, 'about us has no paragraphs');
   const profile = answer(all.googleProfile);
   if (profile !== undefined && profile !== 'none' && !sample && !GOOGLE.test(profile)) say(28, `not a link to a Google profile: ${profile}`);
   return found;
+}
+
+/** What is wrong with the terms' check (lib/rules.ts termsChecked): who checked, and a real day that has come */
+export function termsCheckProblems(check: Fact<TermsCheck>, today = new Date().toISOString().slice(0, 10)): string[] {
+  const value = answer(check);
+  if (!value) return [];
+  return [
+    ...(value.by?.trim() ? [] : ['termsChecked: who checked them is missing']),
+    ...(/^[0-9a-f]{8}$/.test(value.answers ?? '') ? [] : ['termsChecked: answers is missing: the code `pnpm facts` prints for the terms’ answers']),
+    ...(isDate(value.date) && value.date <= today ? [] : [`termsChecked: not a day that has come (2027-01-31): ${value.date}`]),
+  ];
+}
+
+/** What stops a launch about the terms: a check that is filled in wrong, their answers in without one, or answers changed since it
+    (`pnpm facts --launch`) */
+export function termsLaunchProblems(all: Answers, check: Fact<TermsCheck>, today?: string): string[] {
+  const checked = answer(check);
+  const now = termsFingerprint(all);
+  return [
+    ...termsCheckProblems(check, today),
+    ...(termsReady(all) && !checked ? ['the terms’ answers are in, but nobody has checked the terms page (lib/rules.ts termsChecked)'] : []),
+    ...(checked && !termsCheckedNow({ ...all, termsChecked: check })
+      ? [`the terms changed since the check: their answers are ${now} now, ${checked.answers} when checked. Have them checked again`]
+      : []),
+  ];
 }
 
 /** A full box's total, or 0 while the charges have a hole (question 6 says so) */

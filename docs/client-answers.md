@@ -18,8 +18,13 @@ For the person who has the answers. Work down the list. You don't need to read a
    - Once they say yes, write that down, with the version at the end of the read-back and the day they said it, and commit it:
      `pnpm facts --yes 1a2b3c4d 2027-01-31`. A later change to any answer needs a new read-back and a new yes.
    - A PROBLEM stops the read-back. Words to change don't: they can wait until after it.
+   - The owners can't open a page that isn't live yet. Give them the pull request's preview: `pnpm facts --readback --preview URL` puts it
+     in front of each new page's address. The preview asks for a Vercel login, so send a share link (Vercel, the preview, Share).
+   - Once there are terms, the read-back asks the owners to put the key terms in every order confirmation in the chat: the company, the
+     pops, the final price, the date and how it is collected or delivered, the advance payment, that the right of withdrawal doesn't
+     apply, and the terms' link. A web page isn't a durable medium; the chat message is.
 7. `pnpm facts --launch` must pass before launch: questions 1–22 done, nothing wrong, no words left to change, nothing left to be sure of,
-   and the owners' yes.
+   the owners' yes, and the terms checked once their answers are in (below).
 
 ## How to fill a field
 
@@ -31,7 +36,8 @@ For the person who has the answers. Work down the list. You don't need to read a
 - Money is whole cents: €3.50 is `350`. Dates: `2027-01-31`. Times: `09:00`.
 - They answered for some flavours only? Fill those. The rest stay `unknown`.
 - Not sure what they meant? Leave it `unknown` and ask. Never guess, above all for allergens.
-- Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`.
+- Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`. Put in answers a page shows (below)?
+  Change `CONTENT_UPDATED.answers` to today: it is those pages' date in the sitemap. The terms carry the day they were checked.
 
 ## Tests that fail on purpose
 
@@ -50,8 +56,28 @@ Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), an
 Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm check` no wrong types. If both are clean,
 the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
 
-"Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see. Questions 12, 13
-and 14 already reach "Your box": the date picker and the collect-or-delivery choice follow them by themselves.
+"Page" below names the pages that show these answers, in both languages: the allergens (`/bg/allergens`), ordering (`/bg/ordering`), terms
+(`/bg/terms`) and about (`/bg/about`) pages. Each comes on by itself once the answers it needs are in, with its link in the footer, the sitemap
+and search data; until then its address is a 404 and nothing links to it. The last line of `pnpm facts` says which page waits for what.
+Questions 12, 13 and 14 also reach "Your box": the date picker and the collect-or-delivery choice follow them by themselves.
+
+## The terms' check
+
+The terms page is the one page that needs more than answers. Its words are ours, from the standard rules for distance sales, so it stays off
+until someone has checked it, even with all its answers in, and `pnpm facts --launch` fails until then. Every legal question we couldn't
+settle ourselves is in one list for the lawyer: [docs/lawyer-checklist.md](lawyer-checklist.md). Send it with the read-back.
+
+1. Put in its answers (questions 7, 13, 14, 15, 16, 19). The read-back lists the terms with "IMPORTANT".
+2. The owners and a lawyer read the whole page, marked as a draft, in both languages, and go through the checklist. To show the page before
+   the check, set `FACTS` to `terms-draft` for the branch's previews (`vercel env add FACTS preview <branch>`) and redeploy, or locally run
+   `FACTS=terms-draft pnpm build && FACTS=terms-draft pnpm start`. `FACTS` works only off Vercel or on a Vercel preview, so the draft can't
+   reach visitors. The page prints cleanly, so a PDF of it can go to the lawyer too.
+3. Once they say it's right, change `termsChecked` in `lib/rules.ts` from `unknown` to
+   `known({ by: 'Name Surname, lawyer', date: '2027-01-31', answers: '1a2b3c4d' })`. The date is the day of the check; the terms show it as
+   theirs. `answers` is the code on the last line of `pnpm facts` ("The terms' answers: …"): it stands for the answers they checked.
+4. A later change to any of those answers (questions 7 and 13–20, the contacts and order channels too) gives a new code: the terms go off
+   the site, the read-back says they changed since the check, and `pnpm facts --launch` fails until someone checks them again and the new
+   code and date are written in.
 
 ## 1. Cake pop prices
 
@@ -140,7 +166,7 @@ pairs: known({
 shapeSizes: known({ cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } }),
 ```
 
-- **On the site** Next. Today only the menu's pictures, which are drawn to scale.
+- **On the site** Only the menu's pictures, which are drawn to scale.
 - **Check** If the disc is more than 0.5 cm wider or narrower than its drawing, `pnpm facts` says so. Then change the numbers in
   `scripts/shape-thumbs.mjs` and run it. The other two: compare by eye.
 
@@ -245,7 +271,7 @@ ingredients: {
 },
 ```
 
-- **On the site** Next: the full list. Today: the bubbles.
+- **On the site** Page: the allergens page, under each flavour (it appears with question 9). The bubbles too.
 - **Check** Read every bubble in both languages. Does anything in the full list bring an allergen that question 9 doesn't name?
 
 ## 9. Allergens
@@ -282,7 +308,8 @@ allergens: {
 },
 ```
 
-- **On the site** Next. The list shows only when all six flavours are known.
+- **On the site** Page: the allergens page, linked from the flavours, the box's last step and the footer. It appears only when all six
+  flavours are known, and the company (question 19), as the producer. The allergens in the ingredients are in bold.
 - **Check** Read it back to the owners, flavour by flavour, before publishing. This one can hurt someone.
 
 ## 10. Claims
@@ -325,7 +352,7 @@ storage: known({ bg: 'В хладилник, между 2 и 6 °C.', en: 'In th
 shelfLifeDays: known(3),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering and allergens pages.
 - **Check** The words and the number agree.
 
 ## 12. Lead time, urgent orders, days off
@@ -371,7 +398,8 @@ closedDates: known([]),
 ```
 
 - **On the site** "Order at least 5 days ahead", everywhere, in both languages. On "Your box" the date picker starts that many days from today.
-  Days off and closed dates can't be picked there: "We're closed that day", and the message leaves the date blank. Urgent orders: next.
+  Days off and closed dates can't be picked there: "We're closed that day", and the message leaves the date blank. Page: all four on the
+  ordering page; past dates drop off at the next deploy.
 - **Check** How to order, the line under the date on "Your box", and a closed day picked there.
 - **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the
   dictionaries: `how.steps[1].body`, `box.finish.orderAhead`.
@@ -406,8 +434,8 @@ pickup: known({
 pickup: known('none'),
 ```
 
-- **On the site** "Your box": with collection chosen, days without hours can't be picked (`'by appointment'`: any open day). The city, address
-  and hours themselves: next.
+- **On the site** "Your box": with collection chosen, days without hours can't be picked (`'by appointment'`: any open day). Page: the
+  ordering page, with the city, address and hours; with question 15 it makes that page appear. The address shows only if it is written here.
 - **Check** `pnpm facts` says if there are hours on one of question 12's days off.
 - **Forces a decision** *No pickup*: `known('none')`. "Your box" then offers no choice and the message has no collect-or-delivery line.
   `pnpm facts` lists the words that still offer it (not the choice's own words, which go with it).
@@ -443,19 +471,20 @@ delivery: known({
 delivery: known('none'),
 ```
 
-- **On the site** "Your box" offers Collect or Delivery while both are possible. The zones and prices: next. Today one sentence says that
-  people hear the price when they order (`delivery` at the top of both dictionaries). It is
+- **On the site** "Your box" offers Collect or Delivery while both are possible. Page: the ordering page, each zone with its price. Today one
+  sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
   true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
 - **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
 - **Forces a decision** *No delivery*: `known('none')`. "Your box" then offers no choice and the message has no collect-or-delivery line.
   `pnpm facts` lists the words that still offer it (not the choice's own words, which go with it). Three of them are that one sentence:
   in both dictionaries take out `const delivery = …` and every `${delivery}`, with the space before it. Then reword the rest on the list.
 
-## 15. Payment and deposit
+## 15. Payment and advance payment
 
-- **BG** Как се плаща и искате ли предплащане (капаро)?
-- **EN** How do people pay, and do you ask for a deposit?
-- **If unclear** How much, when, and is it given back if the order is cancelled?
+- **BG** Как се плаща и искате ли аванс (предплащане)?
+- **EN** How do people pay, and do you ask for an advance payment?
+- **If unclear** How much, when, and is it given back if the order is cancelled? If they call it капаро, ask whether they mean a
+  deposit kept when the customer cancels (ЗЗД art. 93): the pages say „аванс“ unless they do.
 - **Edit** `payment`. The ways to pay are the words in the examples.
 
 ```ts
@@ -463,7 +492,7 @@ delivery: known('none'),
 payment: known({
   methods: ['cash', 'bank-transfer'],
   deposit: { percent: 50 },
-  how: { bg: 'Капарото – по банков път, останалото – при вземане.', en: 'The deposit by bank transfer, the rest on collection.' },
+  how: { bg: 'Авансът – по банков път, останалото – при вземане.', en: 'The advance by bank transfer, the rest on collection.' },
 }),
 ```
 
@@ -472,7 +501,7 @@ payment: known({
 payment: known({
   methods: ['cash', 'card', 'revolut', 'cash-on-delivery'],
   deposit: { cents: 1000 },
-  how: { bg: 'Капарото – с Revolut, останалото – при получаване.', en: 'The deposit by Revolut, the rest on delivery.' },
+  how: { bg: 'Авансът – с Revolut, останалото – при получаване.', en: 'The advance by Revolut, the rest on delivery.' },
 }),
 ```
 
@@ -481,7 +510,7 @@ payment: known({
 payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При вземане.', en: 'On collection.' } }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering and terms pages.
 - **Check** It agrees with question 16. `pnpm facts` finds cash on delivery with no delivery. A deposit bigger than the cheapest box gets a
   note in the read-back. Never put an IBAN here: the owners send it themselves.
 
@@ -489,7 +518,7 @@ payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При взем
 
 - **BG** До кога може да се откаже поръчка или да се смени датата? Какво се прави при оплакване?
 - **EN** Until when can an order be cancelled or moved? What happens with a complaint?
-- **If unclear** How many days before, and what happens to the deposit? Who do people write to?
+- **If unclear** How many days before, and what happens to the advance payment? Who do people write to?
 - **Edit** `afterOrdering`.
 
 ```ts
@@ -501,14 +530,14 @@ afterOrdering: known({
 }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering page, and the terms (cancelling, changing the date, complaints).
 - **Check** It doesn't take away what the law gives people. If unsure, ask someone who knows.
 
 ## 17. Replies and confirming
 
 - **BG** Кой отговаря, колко бързо и кога една поръчка е потвърдена?
 - **EN** Who replies, how fast, and when is an order confirmed?
-- **If unclear** Is it confirmed after a reply, or after the deposit? Do they reply at weekends?
+- **If unclear** Is it confirmed after a reply, or after the advance payment? Do they reply at weekends?
 - **Edit** `replies`.
 
 ```ts
@@ -516,11 +545,11 @@ afterOrdering: known({
 replies: known({
   who: { bg: 'Мария', en: 'Maria' },
   howFast: { bg: 'До края на работния ден.', en: 'By the end of the working day.' },
-  confirmedWhen: { bg: 'Когато получим капарото.', en: 'When we have the deposit.' },
+  confirmedWhen: { bg: 'Когато получим аванса.', en: 'When we have the advance payment.' },
 }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the ordering page; when an order is confirmed is in the terms too.
 - **Check** It is a promise they can keep in a busy week.
 
 ## 18. Contacts
@@ -567,7 +596,7 @@ company: known({
 }),
 ```
 
-- **On the site** Next.
+- **On the site** Page: a company line in every page's footer, the seller in the terms, the producer on the allergens page.
 - **Check** `pnpm facts` checks the EIK's last digit, and that the VAT number is BG and the EIK and agrees with question 7.
 - **Forces a decision** *No company yet* (a private person): stop. They may not sell food without one. Leave it `unknown`.
 
@@ -583,7 +612,7 @@ company: known({
 bfsaRegistration: known('2210123'),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the terms and the allergens page.
 - **Check** The number against the photo.
 - **Forces a decision** *Not registered*: stop the launch. Leave it `unknown`.
 
@@ -602,8 +631,10 @@ dataController: known({
 }),
 ```
 
-- **On the site** Next: the privacy notice ("Who we are", "Orders and messages").
-- **Check** The privacy notice says the same, in both languages. Change `CONTENT_UPDATED.privacy`.
+- **On the site** The privacy notice: "Who we are" names the controller (with the company's ЕИК and address when it is the company from
+  question 19), and "Orders and messages" says how long messages are kept.
+- **Check** It is the company the footer and the terms name, written the same way, unless the owners say otherwise. Change
+  `CONTENT_UPDATED.privacy`.
 
 ## 22. SuperHosting access
 
@@ -637,7 +668,7 @@ photos: known('none'),
 photos: known('received'),
 ```
 
-- **On the site** Next. Until a page uses them, nothing: today's pictures stay.
+- **On the site** Nothing yet: today's pictures stay until a page uses them.
 - **Check** Look at every picture that was written. Use only what question 24 allows. `pnpm facts` is red if none was taken in.
 
 ## 24. Photo rights
@@ -657,7 +688,7 @@ photoRights: known({ mayPublish: true, credit: { bg: 'Снимки: Иван П�
 photoRights: known({ mayPublish: true }),
 ```
 
-- **On the site** Next: the photographer's name, if they want it.
+- **On the site** Nothing yet: showing the photographer's name needs code.
 - **Check** `pnpm facts` is red if we have photos we may not publish. Then take them off: `pnpm photos --remove NAME`.
 
 ## 25. Macarons and celebration cakes
@@ -680,13 +711,15 @@ otherBakes: known({ macarons: true, celebrationCakes: true }),
 
 - **BG** Имате ли отзиви, които клиентите са разрешили да покажем?
 - **EN** Do you have reviews that customers allowed you to show?
-- **If unclear** Who said it, when, and how did they agree?
+- **If unclear** Who said it, when, and how did they agree? Which order of theirs is it, in the chats? The about page says it shows only
+  reviews from customers whose orders are in the chats, with their permission. `ordered` names that order; a review without one isn't shown,
+  and `pnpm facts` says so.
 - **Edit** `reviews`, in the customer's own words and language.
 
 ```ts
 // lib/facts.ts
 reviews: known([
-  { text: 'Децата ги изядоха за минута!', locale: 'bg', name: 'Елена', permission: 'Viber, 2026-12-10' },
+  { text: 'Децата ги изядоха за минута!', locale: 'bg', name: 'Елена', ordered: 'Viber, 2026-11-28', permission: 'Viber, 2026-12-10' },
 ]),
 ```
 
@@ -695,7 +728,7 @@ reviews: known([
 reviews: known([]),
 ```
 
-- **On the site** Next. The permission is never shown.
+- **On the site** Page: the about page, under the story (it needs question 27 too). The order and the permission are never shown.
 - **Check** Never shorten one so that it means something else.
 
 ## 27. About us
@@ -713,7 +746,7 @@ about: known([
 ]),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the about page; it appears with this answer.
 - **Check** Let them read it before publishing.
 
 ## 28. Google Business profile
@@ -733,5 +766,5 @@ googleProfile: known('https://maps.app.goo.gl/AbCdEf123'),
 googleProfile: known('none'),
 ```
 
-- **On the site** Next.
+- **On the site** Page: the about page, as a link.
 - **Check** The link opens their profile. Its phone and hours agree with questions 13 and 18.

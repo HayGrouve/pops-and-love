@@ -1,5 +1,5 @@
 import type { Facts, FlavourAllergens, Text } from '../../lib/facts-types';
-import type { SiteFacts } from '../../lib/rules';
+import type { SiteFacts, TermsCheck } from '../../lib/rules';
 
 /*
  * Made-up answers to every question, for tests and for looking at pages locally (FACTS=sample, lib/facts-use.ts). Never published.
@@ -73,7 +73,7 @@ export const sampleFacts = {
   photos: known('none' as const),
   photoRights: known({ mayPublish: true, credit: text('Фотограф', 'Photographer') }),
   otherBakes: known({ macarons: true, celebrationCakes: true }),
-  reviews: known([{ text: 'Sample review, not real.', locale: 'en' as const, name: 'Sample Customer', permission: 'sample' }]),
+  reviews: known([{ text: 'Sample review, not real.', locale: 'en' as const, name: 'Sample Customer', permission: 'sample', ordered: 'sample' }]),
   about: known([text('за нас', 'about us')]),
   googleProfile: known('https://example.com/sample-profile'),
 } satisfies Facts;
@@ -91,3 +91,7 @@ export const sampleSiteFacts = {
   contacts: known({ phone: '+359888000000', email: 'sample@example.com', instagram: 'sample', tiktok: 'sample' }),
   channels: known(['viber'] as const),
 } satisfies SiteFacts;
+
+/** In place of lib/rules.ts's termsChecked */
+/** answers: the code of the sample's own answers (tests/logic/fact-pages.spec.ts says so when they change) */
+export const sampleTermsChecked = known<TermsCheck>({ by: 'Sample Checker', date: '2026-12-01', answers: 'e4d15c54' });
