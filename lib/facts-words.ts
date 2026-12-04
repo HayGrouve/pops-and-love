@@ -29,7 +29,8 @@ export function forgotten(ingredients: Text, listed: readonly Allergen[]): { gro
   });
 }
 
-/** Where in a list of ingredients the given allergens are named, as [start, end) spans of whole words, for the page to emphasise
+/** Where in a list of ingredients the given allergens are named, as [start, end) spans of whole words (a match runs on to its
+    word's end, never back into a longer one), for the page to emphasise
     (EU Regulation 1169/2011, Art. 21(1)(b)). Only the allergens the owners declared: a word for one they didn't is left as it is. */
 export function allergenSpans(text: string, declared: readonly Allergen[], names: (allergen: Allergen | AllergenGroup) => readonly string[]): [number, number][] {
   const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -41,11 +42,13 @@ export function allergenSpans(text: string, declared: readonly Allergen[], names
   });
   const letter = /[\p{L}\p{M}]/u;
   const spans = patterns.flatMap((pattern) =>
-    [...text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))].map((match): [number, number] => {
-      let [start, end] = [match.index, match.index + match[0].length];
-      while (start > 0 && letter.test(text[start - 1])) start--;
+    [...text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))].flatMap((match): [number, number][] => {
+      const start = match.index;
+      // inside a longer word ("buck|wheat"): another word, not this allergen
+      if (start > 0 && letter.test(text[start - 1])) return [];
+      let end = start + match[0].length;
       while (end < text.length && letter.test(text[end])) end++;
-      return [start, end];
+      return [[start, end]];
     }),
   );
   // overlapping or touching spans become one

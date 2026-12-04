@@ -4,7 +4,7 @@ import { factPageWords } from '@/dictionaries/fact-pages';
 import { channelPhrase } from '@/lib/box-text';
 import { answer } from '@/lib/fact';
 import { METHODS } from '@/lib/fact-names';
-import { isLive, termsDate } from '@/lib/fact-pages';
+import { isLive, termsCheckedNow, termsDate } from '@/lib/fact-pages';
 import { answersInUse } from '@/lib/facts-use';
 import { htmlLang, type Locale } from '@/lib/i18n';
 import { ORDER_CHANNELS } from '@/lib/site';
@@ -39,7 +39,8 @@ export function TermsPage({ locale, all = answersInUse() }: { locale: Locale; al
       </a>
     ),
   };
-  const draft = answer(all.termsChecked) === undefined;
+  // no check, or one of other answers: only a draft preview gets here, and it must not read as in force
+  const draft = !termsCheckedNow(all);
   const date = termsDate(all, new Date().toISOString().slice(0, 10));
   const updated = new Intl.DateTimeFormat(htmlLang[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),

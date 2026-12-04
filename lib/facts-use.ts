@@ -27,8 +27,8 @@ export function answersInUse(env: Env = process.env): PageFacts & SiteFacts & { 
 /** What visitors see of the reviews: no permission, no order, and only those from an order we have */
 export function shown(fact: Facts['reviews']): PageFacts['reviews'] {
   const reviews = answer(fact);
-  // a review without its order is no customer's we can point to: it isn't shown (pnpm facts says so too)
-  return reviews ? known(reviews.filter(({ ordered }: Review) => !!ordered?.trim()).map(({ text, locale, name }: Review) => ({ text, locale, name }))) : { status: 'unknown' };
+  // a review without its order is no customer's we can point to, without permission no one's to show: neither is shown
+  return reviews ? known(reviews.filter(({ ordered, permission }: Review) => !!ordered?.trim() && !!permission?.trim()).map(({ text, locale, name }: Review) => ({ text, locale, name }))) : { status: 'unknown' };
 }
 
 /** A flavour's allergens in one shape, in the law's order: the flavour's own and the shape's extra. An allergen it contains is not

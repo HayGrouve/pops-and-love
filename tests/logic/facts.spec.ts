@@ -502,7 +502,7 @@ test.describe('answers that can’t be right are found', () => {
     expect(wrong(26, { reviews: known([{ ...review, permission: '' }]) })).toHaveLength(1);
     expect(wrong(26, { reviews: known([{ ...review, ordered: ' ' }]) })).toHaveLength(1);
     // and a review without its order isn't shown
-    expect(valueOf(shown(known([review, { ...review, ordered: '' }])))).toHaveLength(1);
+    expect(valueOf(shown(known([review, { ...review, ordered: '' }, { ...review, permission: ' ' }])))).toHaveLength(1);
     const profile = (link: string) => factProblems({ ...sample, googleProfile: known(link) }).filter((problem) => problem.question === 28);
     for (const link of ['maps', 'http://maps.google.com/x', 'https://facebook.com/google.com/x', 'https://google.evil.com/maps', 'https://notgoogle.com/x', 'https://evil.com.goo.gl/x']) expect(profile(link), link).toHaveLength(1);
     for (const link of ['none', 'https://maps.app.goo.gl/abc', 'https://www.google.com/maps/place/x', 'https://g.page/x']) expect(profile(link), link).toEqual([]);

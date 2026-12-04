@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { factPageWords } from '../../dictionaries/fact-pages';
-import { answer, known, unconfirmed, unknown } from '../../lib/fact';
+import { answer, inForce, known, unconfirmed, unknown } from '../../lib/fact';
 import { allergensHead, livePages, termsDate, termsReady, upcoming, type Answers } from '../../lib/fact-pages';
 import { CAKES, CLAIMS, DELIVERY, MACARONS, PICKUP, termsCheckProblems, termsLaunchProblems } from '../../lib/facts-check';
 import { refuseSampleInProduction, termsDraft } from '../../lib/facts-load';
@@ -45,6 +45,9 @@ test.describe('which pages exist', () => {
     expect(bold('брашно, яйца', ['gluten:wheat'])).toEqual(['брашно']);
     expect(bold('Wheat flour, almond flakes, sesame seeds', ['gluten:wheat', 'nuts:almonds', 'sesame'])).toEqual(['Wheat', 'flour', 'almond', 'sesame']);
     expect(bold('hazelnut praline', ['nuts:almonds'])).toEqual([]);
+    // a match inside a longer word is no match: buckwheat isn't wheat; a longer ending is still the word
+    expect(bold('buckwheat flour', ['gluten:wheat'])).toEqual(['flour']);
+    expect(bold('Buckwheat, wheatgerm', ['gluten:wheat'])).toEqual(['wheatgerm']);
   });
 
   test('allergens: the producer too, its name and address', () => {
@@ -108,6 +111,7 @@ test.describe('which pages exist', () => {
   test('terms: their date is the check’s, or today on a draft', () => {
     expect(termsDate(sample, '2027-05-05')).toBe('2026-12-01');
     expect(termsDate({ ...sample, termsChecked: unknown }, '2027-05-05')).toBe('2027-05-05');
+    expect(termsDate({ ...sample, payment: unknown }, '2027-05-05')).toBe('2027-05-05');
   });
 
   test('the terms’ check: who, and a day that has come', () => {
@@ -129,6 +133,9 @@ test.describe('which pages exist', () => {
     const changed = { company: known({ ...company, eik: '123456786' }) };
     expect(live(changed)).not.toContain('/terms');
     expect(termsLaunchProblems({ ...sample, ...changed }, sampleTermsChecked)).toEqual([expect.stringContaining('changed since the check')]);
+    // the contacts and order channels the terms name count too, confirmed or only shown
+    expect(termsFingerprint({ ...sample, channels: known(['viber', 'whatsapp'] as const) })).not.toBe(termsFingerprint(sample));
+    expect(termsFingerprint({ ...sample, contacts: known({ ...inForce(sample.contacts), email: 'other@example.com' }) })).not.toBe(termsFingerprint(sample));
     // answers the terms don't use change nothing
     expect(live({ about: unknown })).toContain('/terms');
   });

@@ -66,9 +66,9 @@ export function livePages(all: Answers = answersInUse()): FactPagePath[] {
   return factPagePaths.filter((path) => isLive(path, all));
 }
 
-/** The terms' date: the day they were checked, or `today` on a draft (YYYY-MM-DD) */
+/** The terms' date: the day they were checked, if that check is of these answers; otherwise they are a draft, dated `today` */
 export function termsDate(all: Answers, today: string): string {
-  return (all.termsChecked && answer(all.termsChecked)?.date) ?? today;
+  return termsCheckedNow(all) ? answer(all.termsChecked!)!.date : today;
 }
 
 /** The closed dates that haven't ended by `today` (YYYY-MM-DD): the pages are built at deploy, so a past one goes at the next deploy */

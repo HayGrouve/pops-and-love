@@ -94,4 +94,4 @@ export const sampleSiteFacts = {
 
 /** In place of lib/rules.ts's termsChecked */
 /** answers: the code of the sample's own answers (tests/logic/fact-pages.spec.ts says so when they change) */
-export const sampleTermsChecked = known<TermsCheck>({ by: 'Sample Checker', date: '2026-12-01', answers: '860615a0' });
+export const sampleTermsChecked = known<TermsCheck>({ by: 'Sample Checker', date: '2026-12-01', answers: 'e4d15c54' });

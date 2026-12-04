@@ -74,8 +74,9 @@ settle ourselves is in one list for the lawyer: [docs/lawyer-checklist.md](lawye
 3. Once they say it's right, change `termsChecked` in `lib/rules.ts` from `unknown` to
    `known({ by: 'Name Surname, lawyer', date: '2027-01-31', answers: '1a2b3c4d' })`. The date is the day of the check; the terms show it as
    theirs. `answers` is the code on the last line of `pnpm facts` ("The terms' answers: …"): it stands for the answers they checked.
-4. A later change to any of those answers (questions 7, 13–17, 19, 20) gives a new code: the terms go off the site, the read-back says they
-   changed since the check, and `pnpm facts --launch` fails until someone checks them again and the new code and date are written in.
+4. A later change to any of those answers (questions 7 and 13–20, the contacts and order channels too) gives a new code: the terms go off
+   the site, the read-back says they changed since the check, and `pnpm facts --launch` fails until someone checks them again and the new
+   code and date are written in.
 
 ## 1. Cake pop prices
 

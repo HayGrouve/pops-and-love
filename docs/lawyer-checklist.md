@@ -31,25 +31,41 @@ Where: page and section, then the words' place in `dictionaries/fact-pages.ts` (
    conciliation committees (the EU ODR platform closed in July 2025). Must we name a specific ADR body?
 7. **Цени / Prices** (`terms.prices`). Само в евро, с ДДС или „не сме регистрирани по ДДС“. Нужно ли е още двойно обозначаване в лева? ·
    Euros only. Is showing prices in leva as well still required?
-8. **Език / Language**. Кой текст е обвързващ, българският или английският? · Which version binds, the Bulgarian or the English one?
+8. **Поръчки по телефона / Phone orders** (`terms.contract.body`). Поръчка по телефона става договор с писменото ни потвърждение в чата. Нужно ли
+   е нещо повече (напр. информация преди разговора, потвърждение на траен носител)? · A phone order becomes a contract with our written
+   confirmation in the chat. Is anything more needed?
+9. **Доставка / Delivery** (`terms.getting`, `/bg/ordering`). Кога рискът минава у клиента и какъв е срокът, ако не е уговорена дата? · When
+   does the risk pass to the customer, and what is the deadline when no date was agreed?
+10. **Информация по чл. 4 ЗЕТ / E-Commerce Act Art. 4** (the footer's company line, `terms.seller`). Достатъчен ли е редът във футъра (фирма,
+    ЕИК, адрес, ДДС №)? Трябва ли да посочим БАБХ като надзорен орган? · Is the footer line (company, EIK, address, VAT number) enough? Must
+    we name the BFSA as the supervising authority?
+11. **Език / Language**. Кой текст е обвързващ, българският или английският? · Which version binds, the Bulgarian or the English one?
 
 ## Алергени · Allergens (`/bg/allergens`)
 
-9. **Задължителна информация / Mandatory food information** (the whole page). Показваме алергени, съставки, съхранение, годност и
+12. **Задължителна информация / Mandatory food information** (the whole page). Показваме алергени, съставки, съхранение, годност и
    производителя (чл. 9 и 14 от Регламент 1169/2011). Нужни ли са още нетно количество, срок на годност при доставка или друго? · We show
    allergens, ingredients, storage, shelf life and the producer. Do we also need net quantity, the date at delivery, or anything else?
-10. **Следи / Traces** (`allergens.traces`, `glance.absent`). Изразът „може да съдържа следи от“ и редът „в нито един вкус, дори като следи“
+13. **Съставки по форми / Ingredients per shape** (`/bg/allergens`, question 8 in docs/client-answers.md). Питаме за съставките само по вкус;
+    за формите с добавки (напр. ескимо с бадеми) показваме допълнителните алергени, не пълен списък на съставките. Достатъчно ли е по
+    чл. 9(1)(б) и чл. 18 от Регламент 1169/2011, или всяка форма трябва да има свой пълен списък? · We ask for ingredients per flavour only;
+    for a shape with extras (a cakesicle with almonds) we show its extra allergens, not a full ingredients list. Is that enough under
+    Art. 9(1)(b) and 18, or does each shape need its own full list?
+14. **Следи / Traces** (`allergens.traces`, `glance.absent`). Изразът „може да съдържа следи от“ и редът „в нито един вкус, дори като следи“
     допустими ли са така? · Are "may contain traces of" and "in none of our flavours, not even as traces" acceptable as worded?
 
 ## Поверителност · Privacy (`/bg/privacy`)
 
-11. **Администратор и срокове / Controller and how long** (`privacy.controller`, `.kept`). Достатъчни ли са за чл. 13 GDPR, заедно с
+15. **Администратор и срокове / Controller and how long** (`privacy.controller`, `.kept`). Достатъчни ли са за чл. 13 GDPR, заедно с
     основанията, описани в „Поръчки и съобщения“? · Are these enough for GDPR Art. 13, with the grounds in "Orders and messages"?
 
 ## Отзиви · Reviews (`/bg/about`)
 
-12. **Проверка на отзивите / How reviews are checked** (`about.reviewsNote`). „Показваме само отзиви от клиенти, чиито поръчки са в чатовете
+16. **Проверка на отзивите / How reviews are checked** (`about.reviewsNote`). „Показваме само отзиви от клиенти, чиито поръчки са в чатовете
     ни, и само с тяхно разрешение.“ Достатъчно ли е по правилата за нелоялни търговски практики (Директива 2005/29/ЕО, чл. 7, пар. 6)? · Is that enough for UCPD Art. 7(6)?
+17. **Имената на клиентите / Reviewers' names** (the reviews' `name`, `permission`). Показваме името, както клиентът иска. Достатъчно ли е
+    „да“ в чата като съгласие по GDPR, и как да пазим доказателство за него? · We show the name as the customer wants it. Is a "yes" in the
+    chat enough consent under the GDPR, and how should we keep proof of it?
 
 ---
 
