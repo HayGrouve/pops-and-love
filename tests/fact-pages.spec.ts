@@ -105,7 +105,7 @@ test.describe('with every answer in @sample', () => {
     await expect(page.getByRole('region', { name: 'The allergens in our flavours' })).toHaveCount(0);
     await expect(table.locator('thead th')).toHaveText(['Allergen', 'Contained in', 'May contain traces']);
     await expect(table.locator('tbody th[scope="row"]')).toHaveText(['Gluten', 'Eggs', 'Peanuts', 'Soya', 'Milk', 'Nuts']);
-    const row = (name: string) => table.locator('tbody tr', { has: page.locator('th', { hasText: name }) }).locator('td');
+    const row = (name: string) => table.locator('tbody tr', { has: page.getByRole('rowheader', { name, exact: true }) }).locator('td');
     await expect(row('Gluten')).toHaveText(['All flavours', 'None']);
     // the sample's cakesicles alone have soya and almonds, and peanut traces; every shape may have traces of nuts
     await expect(row('Soya')).toHaveText(['All flavours (cakesicle)', 'None']);
