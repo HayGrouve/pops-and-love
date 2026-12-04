@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "check": "node scripts/check.mjs",
     "facts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/facts.mjs",
     "photos": "node scripts/photos/photos.mjs"
   },

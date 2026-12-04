@@ -1,10 +1,11 @@
-import { boxLimitsText, leadDaysText, mixText } from '@/lib/rules';
+import { boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
 import type { Dictionary } from './types';
 
 const days = leadDaysText('en');
 /** The smallest and the biggest box */
 const sizes = boxLimitsText('en');
 const mix = mixText('en');
+const flavours = flavourCountText('en');
 /** True whatever delivery costs, so it names no price */
 const delivery = 'When you order, we’ll tell you what delivery costs.';
 
@@ -13,7 +14,7 @@ export const en: Dictionary = {
   meta: {
     title: 'Pops and Love | Handmade cake pops to order in Bulgaria',
     description:
-      `Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of ${sizes} and see the price as you go.`,
+      `Cake pops in ${flavours}, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of ${sizes} and see the price as you go.`,
   },
   skip: 'Skip to content',
   nav: {
@@ -26,9 +27,9 @@ export const en: Dictionary = {
   hero: {
     line1: 'Cake pops,',
     line2: 'made to order.',
-    sub: 'Baked fresh for the day you choose, in 6\u00a0flavours.',
+    sub: `Baked fresh for the day you choose, in ${flavours}.`,
     cta: 'See the flavours',
-    alt: '8 cake pops in the colours of the six flavours (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase',
+    alt: '8 cake pops (raspberry pink, blueberry violet, lemon yellow, vanilla white, strawberry pink and caramel), speckled, some drizzled with chocolate and some with sugar pearls, standing on sticks in a dark fluted vase',
   },
   flavours: {
     title: 'The flavour guide',

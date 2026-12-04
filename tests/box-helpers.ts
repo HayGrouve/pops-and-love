@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
-import { addPop, emptyBox, fillRest, type Box, type BoxSize, type Pop } from '../lib/box';
+import { addPop, boxSizes, emptyBox, fillRest, LARGEST_BOX, SMALLEST_BOX, type Box, type BoxSize, type Pop } from '../lib/box';
 import { addLabel, takeOutLabel } from '../lib/box-text';
 import { SAVED_BOX_KEY, saveBox } from '../lib/box-storage';
 import type { Locale } from '../lib/i18n';
@@ -54,6 +54,14 @@ export async function setSize(page: Page, size: BoxSize) {
   for (let i = 0; i < Math.abs(size - now) / 2; i++) await page.keyboard.press(key);
   await expect(range).toHaveValue(String(size));
 }
+
+/* The owners choose the smallest and the biggest box (lib/rules.ts), so the tests choose theirs from what there is */
+
+/** A size with a smaller one below it */
+export const MIDDLE_BOX: BoxSize = boxSizes.find((size) => size === 12 && size > SMALLEST_BOX && size < LARGEST_BOX) ?? boxSizes[boxSizes.length >> 1];
+/** A size with a bigger one above it, and that bigger one */
+export const GROWING_BOX: BoxSize = MIDDLE_BOX < LARGEST_BOX ? MIDDLE_BOX : SMALLEST_BOX;
+export const GROWN_BOX: BoxSize = boxSizes[boxSizes.indexOf(GROWING_BOX) + 1];
 
 /** A flavour's button (it shows and hides its pop shapes) */
 export const flavourButton = (page: Page, flavour: FlavourId) =>
@@ -128,15 +136,15 @@ export const copyingButton = (page: Page, locale: Locale) => {
   return section(page).getByRole('button', { name: onViber ? send : copy, exact: true });
 };
 
-/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all cake pops */
+/** A full MIDDLE_BOX on "Your box": 2 Raspberry, then Lemon to the end, all cake pops */
 export async function toDone(page: Page, locale: Locale) {
-  await setSize(page, 12);
+  await setSize(page, MIDDLE_BOX);
   const first = fillable('raspberry');
   await add(page, locale, first, first);
   await fillWith(page, locale, 'lemon');
   await seeYourBox(page, locale).click();
   await expect(section(page).locator('.box__done')).toBeVisible();
-  return filledWith(boxOf(12, first, first), 'lemon');
+  return filledWith(boxOf(MIDDLE_BOX, first, first), 'lemon');
 }
 
 export function escape(text: string) {

@@ -37,7 +37,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__steps button:focus-visible::after{outline:2px solid var(--accent);outline-offset:3px}
 .box__steps b{color:var(--accent);font:900 20px/1 var(--display);font-synthesis:none}
 .box__steps small{font:500 14px/1 var(--body);font-variant-numeric:tabular-nums}
-.box__steps li:first-child small{min-width:5ch} /* "0/6" to "14/24": the pill keeps its width */
+.box__steps li:first-child small{min-width:5.5ch} /* "0/6" to "14/24": the pill keeps its width */
 .box__steps li:last-child small{min-width:7.5ch} /* room kept for the box price ("65,40 €"), so a price arriving moves neither tab */
 .box__steps li:not(.is-off):hover{color:var(--text)}
 .box__steps li:not(.is-off):hover button::after{box-shadow:inset 0 0 0 1px var(--control-border)}
@@ -112,7 +112,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .boxpic__pic img{position:absolute;max-width:none;height:auto;-webkit-user-drag:none}
 .boxpic__plate{inset:0;width:100%;height:100%!important}
 .boxpic__pic .boxpic__shadow,.boxpic__pic .boxpic__pop,.boxpic__pic .boxpic__rim{height:auto}
-.boxpic__pic .boxpic__pop{clip-path:var(--clip,none)} /* a hair inside the ball's own edge (BoxPicture --clip), so its resampled edge never shows past the lip and nothing of it is trimmed mid-drop; a lifting copy (.boxpic__ghost) has none */
+.boxpic__pic .boxpic__pop{clip-path:var(--clip,none)} /* under the middle of the lip (BoxPicture --clip), so its edge never shows past it; a lifting copy (.boxpic__ghost) has none */
 .boxpic--live .boxpic__pop{pointer-events:auto;cursor:pointer} /* a tap on a pop takes it out: the wrapper works out which slot */
 
 /* 1. Fill: the box on the left, staying put while the page scrolls; on the right the slider, then the flavours. The stage is exactly

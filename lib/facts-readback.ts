@@ -1,13 +1,13 @@
 import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
 import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './box';
 import { shapeWord } from './box-text';
-import { answer, type Fact } from './fact';
+import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
 import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
 import { htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
-import { flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
-import { rulesFrom } from './rules';
+import { flavoursSold, formatPrice, isSold, popPrice, shapesSold } from './prices';
+import { rulesFrom, type SiteFacts } from './rules';
 
 /* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
    easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
@@ -275,7 +275,7 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
     ]),
     '18': [
       ...given(all.contacts, ({ phone, email, instagram, tiktok }) => [
-        `${say('Телефон', 'Phone')}: ${phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}`,
+        `${say('Телефон', 'Phone')}: ${spaced(phone)}`,
         `${say('Имейл', 'Email')}: ${email}`,
         `Instagram: @${instagram}, TikTok: @${tiktok}`,
       ]),
@@ -337,12 +337,47 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
   return { answers, open };
 }
 
-/** The whole message, ready to paste into a chat */
-export function readBackText(all: AllFacts, locale: Locale): string {
+/** What visitors see now that the answers change, old and new side by side: a slip like €29 for €2.90 is easiest to see there */
+export function siteChanges(all: AllFacts, now: SiteFacts, locale: Locale): string[] {
+  const t = getDictionary(locale);
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const [old, next] = [rulesFrom(now), rulesFrom(all)];
+  const [oldContacts, newContacts] = [inForce(now.contacts), inForce(all.contacts)];
+  const money = (cents: number) => formatPrice(cents, locale).replace(' ', ' ');
+  const days = (n: number) => `${n} ${n === 1 ? say('ден', 'day') : say('дни', 'days')}`;
+  const changed = (name: string, before: string, after: string) => (before === after ? [] : [`${name}: ${before} → ${after}`]);
+  return [
+    ...popShapes.flatMap((shape) =>
+      flavourIds
+        .filter((id) => isSold(id, shape, old) && isSold(id, shape, next))
+        .flatMap((id) =>
+          changed(
+            `${t.box.popShapes[shape].label}, ${t.flavours.items[id].name.replace(/ /g, ' ')}`,
+            money(popPrice(id, shape, old).cents),
+            money(popPrice(id, shape, next).cents),
+          ),
+        ),
+    ),
+    ...changed(say('Най-малка кутия', 'Smallest box'), `${old.boxes.smallest}`, `${next.boxes.smallest}`),
+    ...changed(say('Най-голяма кутия', 'Biggest box'), `${old.boxes.largest}`, `${next.boxes.largest}`),
+    ...changed(say('Поръчва се предварително', 'Orders ahead'), days(old.leadDays), days(next.leadDays)),
+    ...changed(say('Телефон', 'Phone'), spaced(oldContacts.phone), spaced(newContacts.phone)),
+    ...changed(say('Имейл', 'Email'), oldContacts.email, newContacts.email),
+    ...changed('Instagram', `@${oldContacts.instagram}`, `@${newContacts.instagram}`),
+    ...changed('TikTok', `@${oldContacts.tiktok}`, `@${newContacts.tiktok}`),
+  ];
+}
+
+const spaced = (phone: string) => phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
+
+/** The whole message, ready to paste into a chat. `now`: what the site shows today, for the list of what changes on it. */
+export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts): string {
   const { answers, open } = readBack(all, locale);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const changes = now ? siteChanges(all, now, locale) : [];
   return [
     say('Така разбрахме отговорите ви. Моля, прочетете всичко и ни пишете „да“ или какво да поправим.', 'This is how we understood your answers. Please read everything and reply "yes", or what to correct.'),
+    ...(changes.length > 0 ? ['', say('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):', 'THIS CHANGES (now on the site → new):'), ...changes] : []),
     ...answers.flatMap((part) => ['', part.title, ...part.lines]),
     ...(open.length > 0 ? ['', say('Още чакаме отговор за:', 'Still waiting for an answer on:'), ...open] : []),
     '',

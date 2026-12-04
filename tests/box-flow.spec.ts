@@ -79,6 +79,9 @@ import {
   stepButton,
   toDone,
   words,
+  GROWING_BOX,
+  GROWN_BOX,
+  MIDDLE_BOX,
 } from './box-helpers';
 
 /*
@@ -333,7 +336,7 @@ test.describe('the box size slider', () => {
     await expect(slider(page)).toHaveAttribute('aria-valuetext', sizeName(boxSizes[1], t));
     await expect(tallyText(page)).toHaveText(tally(emptyBox(boxSizes[1]), t, 'en'));
     await page.keyboard.press('ArrowUp');
-    await expect(slider(page)).toHaveValue(String(boxSizes[2]));
+    await expect(slider(page)).toHaveValue(String(boxSizes[2] ?? LARGEST_BOX));
     await page.keyboard.press('End');
     await expect(slider(page)).toHaveValue(String(LARGEST_BOX));
     await expect(section(page).locator('.box__sizervalue')).toHaveText(sizeName(LARGEST_BOX, t));
@@ -353,13 +356,14 @@ test.describe('the box size slider', () => {
     await openBox(page, 'en');
     const range = slider(page);
     await range.scrollIntoViewIfNeeded();
-    // the "16" tick's centre, straight above it on the track
-    const tick = (await section(page).locator('.box__ticks li').nth(boxSizes.indexOf(16)).boundingBox())!;
+    const size = boxSizes[boxSizes.length >> 1];
+    // its tick's centre, straight above it on the track
+    const tick = (await section(page).locator('.box__ticks li').nth(boxSizes.indexOf(size)).boundingBox())!;
     const track = (await range.boundingBox())!;
     await page.mouse.click(tick.x + tick.width / 2, track.y + track.height / 2);
-    await expect(range).toHaveValue('16');
-    await expect(range).toHaveAttribute('aria-valuetext', sizeName(16, t));
-    await expect(bigBox(page)).toHaveAttribute('data-size', '16');
+    await expect(range).toHaveValue(String(size));
+    await expect(range).toHaveAttribute('aria-valuetext', sizeName(size, t));
+    await expect(bigBox(page)).toHaveAttribute('data-size', String(size));
   });
 });
 
@@ -369,14 +373,14 @@ test.describe('filling', () => {
   }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await setSize(page, 12);
-    await expect(tallyText(page)).toHaveText(tally(emptyBox(12), t, 'en'));
+    await setSize(page, MIDDLE_BOX);
+    await expect(tallyText(page)).toHaveText(tally(emptyBox(MIDDLE_BOX), t, 'en'));
 
     await plus(page, 'en', 'raspberry').click();
-    let box = boxOf(12, 'raspberry');
+    let box = boxOf(MIDDLE_BOX, 'raspberry');
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     const flash = section(page).locator('.box__stage .box__flash');
-    await expect(flash).toHaveText(priceFlash(emptyBox(12), box, words('en'), 'en')!.text);
+    await expect(flash).toHaveText(priceFlash(emptyBox(MIDDLE_BOX), box, words('en'), 'en')!.text);
     await expect(flash).toHaveAttribute('aria-hidden', 'true');
 
     // opening Lemon closes Raspberry, which now says what of it is in the box
@@ -393,13 +397,13 @@ test.describe('filling', () => {
     const cakesicleColumn = section(page).locator('#box-shapes-lemon .box__shape').nth(shapesSold('lemon').indexOf(big));
     await cakesicleColumn.locator('.box__shapename').click();
     await cakesicleColumn.locator('.box__stand').click();
-    await expect(tallyText(page)).toHaveText(tally(boxOf(12, 'raspberry'), t, 'en'));
+    await expect(tallyText(page)).toHaveText(tally(boxOf(MIDDLE_BOX, 'raspberry'), t, 'en'));
     await plus(page, 'en', 'lemon', 'cakesicle').click();
-    box = boxOf(12, 'raspberry', cakesicle('lemon'));
+    box = boxOf(MIDDLE_BOX, 'raspberry', cakesicle('lemon'));
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
-    await expect(flash).toHaveText(priceFlash(boxOf(12, 'raspberry'), box, words('en'), 'en')!.text);
+    await expect(flash).toHaveText(priceFlash(boxOf(MIDDLE_BOX, 'raspberry'), box, words('en'), 'en')!.text);
     await add(page, 'en', disc('lemon'), disc('lemon'), 'vanilla');
-    box = boxOf(12, 'raspberry', cakesicle('lemon'), disc('lemon'), disc('lemon'), 'vanilla');
+    box = boxOf(MIDDLE_BOX, 'raspberry', cakesicle('lemon'), disc('lemon'), disc('lemon'), 'vanilla');
     expect(await drawnPops(page)).toEqual(popsOf(box));
     // the sum includes stand-in prices: marked
     await expect(section(page).locator('.box__stage .box__samplemark')).toHaveText(hasSamplePrice(box) ? [sampleMark('total', t)] : []);
@@ -418,7 +422,7 @@ test.describe('filling', () => {
     await expect(section(page).locator('.box__stage [role="img"]')).toHaveAttribute('aria-label', boxLabel(box, t));
 
     // a tap on a pop takes out that slot's pop
-    await tapSlot(page, 12, 0);
+    await tapSlot(page, MIDDLE_BOX, 0);
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveCount(0);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(3);
 
@@ -442,12 +446,12 @@ test.describe('filling', () => {
 });
 
 test.describe('a full box', () => {
-  test('"See your box" comes once the box is full (no button before); + shows the box-full note under its flavour; "Make it a box of 14" keeps every pop', async ({
+  test('"See your box" comes once the box is full (no button before); + shows the box-full note under its flavour; "Make it a box of…" keeps every pop', async ({
     page,
   }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, GROWING_BOX);
     const go = section(page).locator('.box__go');
     await expect(section(page).locator('.box__next')).toHaveCount(0);
     await fillWith(page, 'en', 'raspberry');
@@ -455,7 +459,7 @@ test.describe('a full box', () => {
     await expect(go).not.toHaveAttribute('aria-disabled');
     await expect(go).toHaveText(t.box.seeYourBox);
 
-    const full = filledWith(emptyBox(12), 'raspberry');
+    const full = filledWith(emptyBox(GROWING_BOX), 'raspberry');
     await openFlavour(page, 'lemon');
     // + on a full box looks inactive (aria-disabled) but still answers: force past Playwright's own "enabled" check
     await plus(page, 'en', 'lemon', 'cakesicle').click({ force: true });
@@ -463,16 +467,16 @@ test.describe('a full box', () => {
     const note = section(page).locator('.box__flavour').nth(flavourIds.indexOf('lemon')).locator('.box__note--full');
     await expect(note).toContainText(boxFullNote(full, t));
     await expect(live(page)).toHaveText(boxFullMessage(full, t));
-    await expect(note.getByRole('button')).toHaveText(sizeUpButton(14, t));
+    await expect(note.getByRole('button')).toHaveText(sizeUpButton(GROWN_BOX, t));
     await note.getByRole('button').click();
-    await expect(slider(page)).toHaveValue('14');
-    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(13);
-    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="12"]')).toHaveAttribute('data-pop-shape', shapeOf('lemon', 'cakesicle'));
+    await expect(slider(page)).toHaveValue(String(GROWN_BOX));
+    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(GROWING_BOX + 1);
+    await expect(section(page).locator(`.box__stage .boxpic__pop[data-slot="${GROWING_BOX}"]`)).toHaveAttribute('data-pop-shape', shapeOf('lemon', 'cakesicle'));
     await expect(plus(page, 'en', 'lemon', 'cakesicle')).toBeFocused();
     await expect(section(page).locator('.box__note--full')).toHaveCount(0);
   });
 
-  test('a full 24 offers no bigger box; the note goes with the next change', { tag: '@desktop' }, async ({ page }) => {
+  test('a full biggest box offers no bigger box; the note goes with the next change', { tag: '@desktop' }, async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
     await setSize(page, LARGEST_BOX);
@@ -501,7 +505,7 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     const filler = flavoursSold(second)[1] ?? flavoursSold(second)[0];
     const other = flavourIds.find((id) => id !== filler)!;
     const pop = { flavour: other, shape: shapeOf(other, second) };
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'en', pop);
     await openTools(page);
     // a disc added doesn't change what the shortcuts use: the cake pop, shown checked
@@ -510,24 +514,24 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
     const chooser = section(page).locator('#box-chooser');
     await expect(chooser.getByRole('button')).toHaveCount(flavoursSold('cakepop').length);
-    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, pop), 'cakepop', t) })).toBeVisible();
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(MIDDLE_BOX, pop), 'cakepop', t) })).toBeVisible();
     // pick the disc: the chooser's line says so
     await shapes.getByRole('radio', { name: t.box.popShapes[second].label }).check();
-    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(12, pop), second, t) })).toBeVisible();
+    await expect(section(page).getByRole('group', { name: fillLastLabel(boxOf(MIDDLE_BOX, pop), second, t) })).toBeVisible();
     await chooser.getByRole('button', { name: t.flavours.items[filler].name }).click();
-    await expect(section(page).locator(`.box__stage .boxpic__pop[data-flavour="${filler}"][data-pop-shape="${second}"]`)).toHaveCount(11);
+    await expect(section(page).locator(`.box__stage .boxpic__pop[data-flavour="${filler}"][data-pop-shape="${second}"]`)).toHaveCount(MIDDLE_BOX - 1);
 
     await section(page).getByRole('button', { name: t.box.shortcuts.clear }).click();
-    await expect(live(page)).toHaveText(t.box.live.cleared.replace('{n}', '12'));
+    await expect(live(page)).toHaveText(t.box.live.cleared.replace('{n}', String(MIDDLE_BOX)));
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(0);
     // no flash as the box empties: the tally shows the cake pop range then
     await expect(section(page).locator('.box__stage .box__flash')).toHaveCount(0);
     // no note with its own button: the bin's place is Undo now, until the box changes again, and a quiet line says what happened
     await expect(section(page).locator('.box__note')).toHaveCount(0);
-    await expect(section(page).locator('.box__toolshead + .box__toolnote')).toHaveText(t.box.live.cleared.replace('{n}', '12'));
+    await expect(section(page).locator('.box__toolshead + .box__toolnote')).toHaveText(t.box.live.cleared.replace('{n}', String(MIDDLE_BOX)));
     await expect(section(page).getByRole('button', { name: t.box.shortcuts.clear })).toHaveCount(0);
     await section(page).locator('.box__toolshead').getByRole('button', { name: t.box.undo }).click();
-    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(12);
+    await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(MIDDLE_BOX);
     await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
     await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
 
@@ -535,13 +539,13 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
     await section(page).locator('.box__clear').click();
     await add(page, 'en', ...Array<FlavourId>(6).fill(fillable('blueberry')));
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(12, ...Array<FlavourId>(6).fill(fillable('blueberry'))), second)));
+    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(MIDDLE_BOX, ...Array<FlavourId>(6).fill(fillable('blueberry'))), second)));
     await section(page).locator('.box__clear').click();
     await section(page).locator('.box__toolshead').getByRole('button', { name: t.box.undo }).click();
-    for (let i = 0; i < 6; i++) await section(page).locator(`.box__stage .boxpic__pop[data-pop-shape="${second}"]`).first().click();
+    for (let i = 6; i < MIDDLE_BOX; i++) await section(page).locator(`.box__stage .boxpic__pop[data-pop-shape="${second}"]`).first().click();
     await shapes.getByRole('radio', { name: t.box.popShapes.cakepop.label }).check();
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    const mixed = mixRest(boxOf(12, ...Array<FlavourId>(6).fill(fillable('blueberry'))), 'cakepop');
+    const mixed = mixRest(boxOf(MIDDLE_BOX, ...Array<FlavourId>(6).fill(fillable('blueberry'))), 'cakepop');
     expect(await drawnPops(page)).toEqual(popsOf(mixed));
 
     // a change after a Clear ends its Undo: the bin is back, and its line gone
@@ -559,7 +563,7 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
   }) => {
     const t = words('en');
     await openBox(page, 'en');
-    const [smallest, next, , start] = boxSizes;
+    const [smallest, next, , start = LARGEST_BOX] = boxSizes;
     const some = ['raspberry', 'raspberry', 'lemon', disc('lemon'), 'lemon', 'vanilla', cakesicle('blueberry'), 'caramel'] as const;
     // two more than the smallest box holds
     const pops = Array.from({ length: next }, (_, i) => some[i % some.length]);
@@ -878,7 +882,7 @@ test.describe('"Your box"', () => {
 
       await stepButton(page, 1).click();
       await expect(heading(page)).toHaveText(fillHeading(locale));
-      await expect(slider(page)).toHaveValue('12');
+      await expect(slider(page)).toHaveValue(String(MIDDLE_BOX));
     });
   }
 
@@ -918,7 +922,7 @@ test.describe('sending', { tag: '@desktop' }, () => {
       await expect(section(page).locator('.box__said')).toHaveText(onViber ? t.box.finish.copiedSend : t.box.finish.copied);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(boxSummary(box, t, locale));
       expect(await page.evaluate(() => localStorage.getItem('pops-box'))).toBe(record);
-      await expect(section(page).locator('.box__done .boxpic__pop')).toHaveCount(12);
+      await expect(section(page).locator('.box__done .boxpic__pop')).toHaveCount(MIDDLE_BOX);
 
       await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
       await expect(section(page).locator('.box__said')).toHaveText(t.box.finish.copied);
@@ -995,9 +999,9 @@ test.describe('the picture', { tag: '@desktop' }, () => {
   }
 });
 
-/* A hole's lip hides the edge of its pop. At phone size the picture's percentages land on fractions of a device pixel and a
-   resampled pop's edge spreads, so nothing but a clip on the pop itself can keep its colour inside the lip: look for raspberry red
-   in a ring just outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes. */
+/* A hole's lip hides the edge of its pop. Where the box lands between two pixels of the screen, a browser can draw a pop up to half a
+   pixel off its hole, so nothing but a clip on the pop itself can keep its colour inside the lip: look for raspberry red in a ring just
+   outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes, wherever the box lands. */
 test.describe('the picture on a phone', { tag: '@desktop' }, () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   for (const size of boxSizes.filter((each) => each === 22 || each === 24)) {
@@ -1008,27 +1012,32 @@ test.describe('the picture on a phone', { tag: '@desktop' }, () => {
       await setSize(page, size);
       await fillWith(page, 'en', 'raspberry');
       await page.mouse.move(0, 0);
-      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       const pic = bigBox(page);
-      // the box whole on the screen, so the phone's pinned strip (its own little raspberry pops) has slid away and covers none of it
-      await pic.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await expect(section(page).locator('.box__strip')).not.toHaveAttribute('data-shown', '');
-      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
-      const { data, info } = await sharp(await pic.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      const scale = info.width / (x1 - x0); // device px of the screenshot per px of the picture
-      const red: string[] = [];
-      art.balls.forEach(([bx, by], slot) => {
-        const cx = (bx - x0) * scale, cy = (by - y0) * scale;
-        // from just outside the lip to past where any pop could reach
-        const r0 = art.ballR * 1.0 * scale, r1 = art.ballR * 1.12 * scale;
-        for (let y = Math.floor(cy - r1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1); x <= cx + r1; x++) {
-          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-          if (d < r0 || d > r1 || x < 0 || y < 0 || x >= info.width || y >= info.height) continue;
-          const i = (y * info.width + x) * 3, [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-          if (r - Math.max(g, b) > 28) red.push(`slot ${slot} (${x}, ${y}): ${r},${g},${b}`);
-        }
-      });
-      expect(red.slice(0, 8), `${red.length} pop-coloured pixels outside the lips`).toEqual([]);
+      for (let eighths = 0; eighths < 8; eighths++) {
+        await section(page).locator('.box__stage').evaluate((el, top) => ((el as HTMLElement).style.marginTop = top), `${eighths / 8}px`);
+        // the box whole on the screen, so the phone's pinned strip (its own little raspberry pops) has slid away and covers none of it
+        await pic.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await expect(section(page).locator('.box__strip')).not.toHaveAttribute('data-shown', '');
+        await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+        const rect = await pic.evaluate((el) => (({ x, y, width }) => ({ x, y, width }))(el.getBoundingClientRect()));
+        const { data, info } = await sharp(await pic.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        const scale = (rect.width * 3) / (x1 - x0); // device px of the screenshot per px of the picture
+        // the screenshot begins at a whole pixel, the box a little after it
+        const [left, top] = [(rect.x % 1) * 3, (rect.y % 1) * 3];
+        const red: string[] = [];
+        art.balls.forEach(([bx, by], slot) => {
+          const cx = (bx - x0) * scale + left, cy = (by - y0) * scale + top;
+          // from just outside the lip to past where any pop could reach
+          const r0 = art.ballR * 1.0 * scale, r1 = art.ballR * 1.12 * scale;
+          for (let y = Math.floor(cy - r1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1); x <= cx + r1; x++) {
+            const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+            if (d < r0 || d > r1 || x < 0 || y < 0 || x >= info.width || y >= info.height) continue;
+            const i = (y * info.width + x) * 3, [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+            if (r - Math.max(g, b) > 28) red.push(`slot ${slot} (${x}, ${y}): ${r},${g},${b}`);
+          }
+        });
+        expect(red.slice(0, 8), `${red.length} pop-coloured pixels outside the lips, ${eighths}/8 px down`).toEqual([]);
+      }
     });
   }
 });
@@ -1057,7 +1066,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     const centre = (sel: string) => section(page).locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2));
     const line = await centre('.box__stage .box__tallyline');
-    for (const size of [SMALLEST_BOX, 14, LARGEST_BOX] as const) {
+    for (const size of [SMALLEST_BOX, MIDDLE_BOX, LARGEST_BOX]) {
       await setSize(page, size);
       expect(await centre('.box__stage .box__tallyline'), String(size)).toBe(line);
       expect(Math.abs((await centre('.box__stage > .boxpic:not(.boxpic--leaving)')) - line), String(size)).toBeLessThanOrEqual(1);
@@ -1086,7 +1095,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
   test('a size-down note comes under the price, left of the flavours: the flavour list doesn’t move', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await fillWith(page, 'en', 'lemon');
     // where the list starts on the page (not on the screen: a key press on the slider may scroll it)
     const listTop = () => section(page).locator('.box__flavours').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
@@ -1160,7 +1169,7 @@ test.describe('images', { tag: '@desktop' }, () => {
     // the section opens on the smallest box
     await expect(bigBox(page).locator('.boxpic__plate')).toHaveJSProperty('complete', true);
     expect(asked.has(boxArt[SMALLEST_BOX].picture)).toBe(true);
-    expect(asked.has(boxArt[12].picture)).toBe(false);
+    expect(asked.has(boxArt[MIDDLE_BOX].picture)).toBe(false);
     expect(asked.has(boxArt[LARGEST_BOX].picture)).toBe(false);
     // focus on the slider (or a pointer down on it): every size's picture and layers, so a fast first drag never waits on a tray
     await slider(page).focus();
@@ -1198,10 +1207,10 @@ test.describe('phone strip', { tag: '@phone' }, () => {
   });
 
   for (const locale of ['en', 'bg'] as const) {
-    test(`${locale}: the strip’s count and price stay on one line and on the screen, for a full 10, 16 and 24`, async ({ page }) => {
+    test(`${locale}: the strip’s count and price stay on one line and on the screen, for a full 10, 16 and biggest box`, async ({ page }) => {
       await openBox(page, locale);
       const strip = section(page).locator('.box__strip');
-      for (const size of [10, 16, LARGEST_BOX] as const) {
+      for (const size of boxSizes.filter((each) => [10, 16, LARGEST_BOX].includes(each))) {
         await setSize(page, size);
         await fillWith(page, locale, 'raspberry');
         await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
@@ -1292,9 +1301,9 @@ test.describe('without scripts', { tag: '@desktop' }, () => {
 test('an add says what changed in #box-live', { tag: '@desktop' }, async ({ page }) => {
   const t = words('bg');
   await openBox(page, 'bg');
-  await setSize(page, 12);
+  await setSize(page, MIDDLE_BOX);
   await add(page, 'bg', disc('raspberry'));
-  await expect(live(page)).toHaveText(popMessage(boxOf(12, disc('raspberry')), disc('raspberry'), t, 'bg'));
+  await expect(live(page)).toHaveText(popMessage(boxOf(MIDDLE_BOX, disc('raspberry')), disc('raspberry'), t, 'bg'));
 });
 
 /* -- helpers -- */

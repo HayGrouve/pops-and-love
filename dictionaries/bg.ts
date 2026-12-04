@@ -1,10 +1,11 @@
-import { boxLimitsText, leadDaysText, mixText } from '@/lib/rules';
+import { boxLimitsText, flavourCountText, leadDaysText, mixText } from '@/lib/rules';
 import type { Dictionary } from './types';
 
 const days = leadDaysText('bg');
 /** The smallest and the biggest box */
 const sizes = boxLimitsText('bg');
 const mix = mixText('bg');
+const flavours = flavourCountText('bg');
 /** True whatever delivery costs, so it names no price */
 const delivery = 'При поръчка ти казваме колко струва доставката.';
 
@@ -16,7 +17,7 @@ export const bg: Dictionary = {
   meta: {
     title: 'Pops and Love | Ръчно правени кейк попс по поръчка в България',
     description:
-      `Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от ${sizes} броя и виж цената, докато избираш.`,
+      `Кейк попс в ${flavours} – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от ${sizes} броя и виж цената, докато избираш.`,
   },
   skip: 'Към съдържанието',
   nav: {
@@ -29,9 +30,9 @@ export const bg: Dictionary = {
   hero: {
     line1: 'Кейк попс',
     line2: 'по поръчка.',
-    sub: 'Изпечени специално за деня, който избереш\u00a0– в\u00a06\u00a0вкуса.',
+    sub: `Изпечени специално за деня, който избереш\u00a0– в\u00a0${flavours}.`,
     cta: 'Виж вкусовете',
-    alt: '8 кейк попс в цветовете на шестте вкуса (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), с гладка глазура на ситни точици, някои с шоколадови ивици, други със захарни перли, на клечки в тъмна оребрена ваза',
+    alt: '8 кейк попс (малиново розово, боровинково лилаво, лимонено жълто, ванилово бяло, ягодово розово и карамел), с гладка глазура на ситни точици, някои с шоколадови ивици, други със захарни перли, на клечки в тъмна оребрена ваза',
   },
   flavours: {
     title: 'Нашите вкусове',

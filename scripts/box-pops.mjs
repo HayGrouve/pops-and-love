@@ -115,7 +115,7 @@ function probeSlot(rows) {
 const POP_K = 1;
 const SHADOW_HALF = 2.6;                       // the shadow image reaches 2.6 pop radii each way
 const RIM_HALF = 1.1;                          // the rim image 1.1
-const POP_CLIP = 0.985;                        // a pop is clipped a hair inside its own edge (see BoxArt.clipR)
+const POP_CLIP = 0.97;                         // a pop is clipped under the middle of the lip (see BoxArt.clipR)
 const LIP_BEVEL = 0.12;                        // cm: the rounded lip of each hole (BEV in box-picture.py)
 
 // ---------------------------------------------------------------- COPIED from scripts/hero-bouquet.mjs (PR #19), unchanged
@@ -776,7 +776,7 @@ writeFileSync(
      empty slots get none, and show the empty hole:
      1. ALL the shadows (\`shadow\`: a pop's shadow into and round its hole; the file is half size, being soft),
      2. ALL the pops (2 * ballR * POP_SIDE_PER_BALL wide; CSS \`scale\` from slotScale, never \`transform\`), each clipped to
-        a circle of \`clipR\` round its centre, which scales with it (CSS clip-path, in the pop's own frame),
+        a circle of \`clipR\` round its centre, the same whatever its scale (CSS clip-path, in the pop's own frame, so divided by it),
      3. ALL the rims (\`rim\`: the hole's lip over its pop's edge).
      Layer by layer, not slot by slot: a pop's shadow reaches its neighbours, so it goes under every pop. The shadows and rims
      keep their size whatever the slot's scale: they belong to the hole.
@@ -808,10 +808,8 @@ export interface BoxArt {
       the picture */
   ballR: number;
   holeR: number;
-  /** A pop is clipped to a circle of this radius round its centre (px of the picture, taking the slot's scale with the pop): a hair
-      inside its own edge. Without it, at phone size a resampled pop's edge reached past the lip and showed as a hairline of its
-      colour. The clip is part of the ball, so it never trims what shows of it, even mid-drop: it only stops the resampled edge,
-      inside the lip's opaque band. */
+  /** Every pop is clipped to a circle of this radius round its centre (px of the picture), whatever the slot's scale: under the middle
+      of the lip. A pop can be drawn half a pixel off its hole, so an edge near the lip's own showed as a hairline of its colour. */
   clipR: number;
   /** Slot centres, px of the picture, row by row from the top left: exactly as many as the box holds */
   balls: readonly (readonly [number, number])[];

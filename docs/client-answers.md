@@ -8,11 +8,11 @@ For the person who has the answers. Work down the list. You don't need to read a
    - [lib/facts.ts](../lib/facts.ts): everything else.
 3. Run `pnpm facts`. It shows what is done, what is missing, answers that can't be right (PROBLEM), and words on the site that an answer makes
    untrue (words). It can't see every wrong number: step 6 can.
-4. Run `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm exec playwright test -c playwright.logic.config.ts`. Then the browser tests, on a
-   build with your answers: `pnpm build` and `pnpm exec playwright test --project=chromium --project=phone`. A test fails? See "Tests that fail
-   on purpose" below.
+4. Run `pnpm check`. It runs everything in order: types, lint, logic tests, a build with your answers, browser tests. It takes a while, and goes
+   on after a failure, so the end of it lists all that failed. Something did? See "Tests that fail on purpose" below.
 5. Open a pull request.
-6. **Read it back.** `pnpm facts --readback` prints every answer in plain Bulgarian sentences, with worked-out sums.
+6. **Read it back.** First `git fetch origin main`. Then `pnpm facts --readback` prints every answer in plain Bulgarian sentences, with
+   worked-out sums. Its first part lists what changes on the site: "now → new" for prices, boxes, lead time and contacts.
    - Read it yourself. Then read `pnpm facts --readback --en` too: the English words visitors will see are only there.
    - Send the owners the Bulgarian one and wait for their yes. Something is wrong? Correct it and send it again.
    - Once they say yes, write that down, with the version at the end of the read-back and the day they said it, and commit it:
@@ -35,15 +35,20 @@ For the person who has the answers. Work down the list. You don't need to read a
 
 ## Tests that fail on purpose
 
-- You changed a **value** in `lib/rules.ts`: `tests/logic/live-rules.spec.ts` fails. It holds today's values. Compare each number with the owners'
-  answer once more, then write it there.
-- You changed **words** in a dictionary. Most tests read them from there. These hold a sentence on purpose, so write the new one there:
-  - the privacy notice: `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts`, `tests/logic/seo.spec.ts`;
-  - the builder's buttons, labels and messages (`box`): `tests/logic/box-text.spec.ts`;
-  - the last words that make a claim (question 10) that is still true: `tests/logic/facts.spec.ts`, "a false claim".
-  A page description longer than 155 characters fails too (`tests/logic/seo.spec.ts`): make it shorter.
-- Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm exec tsc --noEmit` nothing. If both are
-  clean, the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
+Some tests hold today's answers or words, so nothing changes by accident. This is all of them. Anything not here should pass.
+
+| What you changed | What fails | What to do |
+| --- | --- | --- |
+| A value in `lib/rules.ts` (questions 1, 2, 3, 5, 6, 7, 12, 18) | `tests/logic/live-rules.spec.ts` | Compare each number with the owners' answer once more, then write it there. |
+| `box.summary` in a dictionary (the message to the owners; "no pickup" and "no delivery" change it) | `tests/logic/box-text.spec.ts`, the two "Box of 12" tests | Write the new line there. |
+| Other `box` words (buttons, labels, messages) | `tests/logic/box-text.spec.ts` | Write the new words there. |
+| The privacy notice's words | `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts` or `tests/logic/seo.spec.ts` | Write the new sentence there. |
+| A page's description, now over 155 characters | `tests/logic/seo.spec.ts` | Make it shorter. |
+
+Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), and every answer in `lib/facts.ts`, fails no test.
+
+Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm check` no wrong types. If both are clean,
+the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
 
 "Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
 
@@ -118,6 +123,8 @@ pairs: known({
 - **Check** Open that flavour in the menu on a phone and on a computer: two shapes side by side, no gap.
 - **Forces a decision** *No discs, or no cakesicles, at all*: leave the shape out of all six. The builder handles it, and drops the shape
   from "Fill and mix with" (with one shape left, that choice goes away, and the words say "flavours" instead of "flavours and shapes").
+  *A flavour with no cake pop*: the number of flavours in the page's description and opening words follows by itself. The pictures don't: the
+  flavours part of the page still shows that flavour as a round pop. Ask the owners if that's all right.
   *No cake pops at all*: not supported. The builder starts from the cake pop. `pnpm facts` says so; it needs new code.
 
 ## 4. Sizes
@@ -435,7 +442,8 @@ delivery: known('none'),
 - **On the site** Next. Today one sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
   true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
 - **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
-- **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it.
+- **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it. Three of them are that one sentence:
+  in both dictionaries take out `const delivery = …` and every `${delivery}`, with the space before it. Then reword the rest on the list.
 
 ## 15. Payment and deposit
 
@@ -468,7 +476,8 @@ payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При взем
 ```
 
 - **On the site** Next.
-- **Check** It agrees with question 16. Never put an IBAN here: the owners send it themselves.
+- **Check** It agrees with question 16. `pnpm facts` finds answers that contradict each other: cash on delivery with no delivery, a way to pay
+  or a deposit in the words that isn't in the answer, a deposit bigger than the cheapest box. Never put an IBAN here: the owners send it themselves.
 
 ## 16. Cancelling, changing the date, complaints
 
@@ -513,8 +522,8 @@ replies: known({
 - **BG** Верни ли са телефонът (с Viber и WhatsApp), имейлът, Instagram и TikTok?
 - **EN** Are the phone (with Viber and WhatsApp), the email, Instagram and TikTok right?
 - **If unclear** Send a message to that number on both apps and see who answers.
-- **Edit** `lib/rules.ts` `contacts` and `channels`: right: `unconfirmed(` → `known(`. Wrong: write theirs. The phone as `+359` and nine digits;
-  Instagram and TikTok without the @.
+- **Edit** `lib/rules.ts` `contacts` and `channels`: right: `unconfirmed(` → `known(`. Wrong: write theirs. The phone as `+359` and nine digits (a
+  mobile: Viber and WhatsApp open on it); Instagram and TikTok without the @.
 
 ```ts
 // lib/rules.ts

@@ -1,19 +1,27 @@
 // `pnpm facts`: which of the 28 questions the owners have answered, and the read-back of their answers (USAGE below).
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Node runs TypeScript, but looks up neither the site's "@/" paths nor paths without an extension, and wants JSON imports marked
 const root = new URL('../', import.meta.url);
+// what the live site is made from: main's lib/rules.ts
+const LIVE = new URL('lib/live-rules.ts?main', root).href;
+const liveRules = () => execFileSync('git', ['show', 'origin/main:lib/rules.ts'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === LIVE) return { url: LIVE, shortCircuit: true };
     const ours = specifier.startsWith('@/') || (specifier.startsWith('.') && !context.parentURL?.includes('/node_modules/'));
     if (!ours || /\.\w+$/.test(specifier)) return next(specifier, context);
     const base = fileURLToPath(specifier.startsWith('@/') ? new URL(specifier.slice(2), root) : new URL(specifier, context.parentURL));
     const path = [base, `${base}.ts`, `${base}/index.ts`].find((file) => existsSync(file) && statSync(file).isFile());
     return next(path ? pathToFileURL(path).href : specifier, context);
   },
-  load: (url, context, next) => next(url, url.endsWith('.json') ? { ...context, importAttributes: { type: 'json' } } : context),
+  load: (url, context, next) =>
+    url === LIVE
+      ? { format: 'module-typescript', source: liveRules(), shortCircuit: true }
+      : next(url, url.endsWith('.json') ? { ...context, importAttributes: { type: 'json' } } : context),
 });
 const USAGE = `pnpm facts                        where every question stands
 pnpm facts --readback             the answers as sentences, to send to the owners (--en: in English)
@@ -48,7 +56,9 @@ const untrue = states.filter((state) => state.words.length > 0).map((state) => s
 if (command === '--readback') {
   if (broken.length) stop(`Nothing to send yet. Questions with a problem: ${broken.join(', ')} (pnpm facts says what).`);
   if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
-  console.log(readBackText(all, args[1] === '--en' ? 'en' : 'bg'));
+  const now = sample ? undefined : await import(LIVE).then(({ siteFacts }) => siteFacts, () => undefined);
+  console.log(readBackText(all, args[1] === '--en' ? 'en' : 'bg', now));
+  if (!now && !sample) console.error('\nNot shown: what changes on the site. It needs lib/rules.ts as it is on main: try git fetch origin main.');
   // apart from the message, so it isn't sent along
   if (untrue.length) console.error(`\nFor us, before launch: words to change (pnpm facts says where). Questions: ${untrue.join(', ')}`);
 } else if (command === '--yes') {

@@ -2,13 +2,13 @@ import { ESLint } from 'eslint';
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
 import { boxOrder, boxPriceParts, boxSummary, emptyBox, fillRest, sizesSold } from './frozen';
-import { known, unknown } from '../../lib/fact';
+import { known, unconfirmed, unknown } from '../../lib/fact';
 import { checkFacts, factProblems, factWarnings, questions } from '../../lib/facts-check';
-import { readBack, readBackText } from '../../lib/facts-readback';
+import { readBack, readBackText, siteChanges, versionOf } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
 import { allergensComplete } from '../../lib/facts-use';
 import { photos } from '../../lib/photos';
-import { owner, rulesFrom } from '../../lib/rules';
+import { asked, owner, rulesFrom, sample } from '../../lib/rules';
 import { examples, files, fill, guide, original, root, run, typeErrors, type AnswerFile } from './guide-examples';
 
 /* The guide is followed here as a person would follow it: its examples in lib/rules.ts and lib/facts.ts, and two whole sets of answers. */
@@ -144,6 +144,42 @@ test.describe('an awkward set of answers', () => {
       'Example order: a box of 18 cake pops (Raspberry) €47.98 + delivery (the centre) €5.00 = €52.98.',
     ])
       expect(en).toContain(line);
+  });
+
+  test('the read-back shows what changes on the site, old and new', () => {
+    const before: AllFacts = {
+      ...awkward,
+      boxes: unconfirmed({ smallest: 6, largest: 24 }),
+      leadDays: unconfirmed(5),
+      contacts: unconfirmed({ phone: '+359878123456', email: 'a@b.bg', instagram: 'a', tiktok: 'b' }),
+      prices: { ...each(cents), raspberry: { cakepop: asked(290), disc: sample(350), cakesicle: sample(420) } },
+    };
+    const after: AllFacts = {
+      ...before,
+      boxes: known({ smallest: 8, largest: 20 }),
+      leadDays: known(1),
+      // a shape that is new has no price on the site to compare with
+      pairs: known(each(all)),
+      contacts: known({ phone: '+359878123465', email: 'b@b.bg', instagram: 'c', tiktok: 'd' }),
+      prices: { ...before.prices, raspberry: { cakepop: owner(2900), disc: owner(350), cakesicle: sample(420) }, lemon: { ...before.prices.lemon, cakesicle: owner(9900) } },
+    };
+    expect(siteChanges(after, before, 'bg').map(euros)).toEqual([
+      'Кейк поп, Малина: 2,90 € → 29,00 €',
+      'Най-малка кутия: 6 → 8',
+      'Най-голяма кутия: 24 → 20',
+      'Поръчва се предварително: 5 дни → 1 ден',
+      'Телефон: +359 878 123 456 → +359 878 123 465',
+      'Имейл: a@b.bg → b@b.bg',
+      'Instagram: @a → @c',
+      'TikTok: @b → @d',
+    ]);
+    expect(siteChanges(after, before, 'en')).toContain('Cake pop, Raspberry: €2.90 → €29.00');
+    expect(euros(readBackText(after, 'bg', before))).toContain('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):\nКейк поп, Малина: 2,90 € → 29,00 €\n');
+    // nothing to show, or nothing to compare with
+    expect(readBackText(before, 'bg', before)).not.toContain('→');
+    expect(readBackText(after, 'bg')).not.toContain('→');
+    // a yes is to the answers, whatever the site shows
+    expect(readBackText(after, 'bg', before)).toContain(`Версия ${versionOf(after)}`);
   });
 
   test('the read-back: a sum for each discount, numbers as Bulgarians write them, every flavour’s allergens', () => {

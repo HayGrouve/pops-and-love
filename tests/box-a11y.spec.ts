@@ -36,7 +36,9 @@ import {
   flavourButton,
   heading,
   cakesicle,
+  GROWING_BOX,
   live,
+  MIDDLE_BOX,
   disc,
   minus,
   openBox,
@@ -91,7 +93,7 @@ test.describe('axe', () => {
       await section(page).scrollIntoViewIfNeeded();
       expect(await axe(page, '#box'), 'opening').toEqual([]);
 
-      await setSize(page, 12);
+      await setSize(page, MIDDLE_BOX);
       await add(page, locale, 'raspberry', cakesicle('lemon'), disc('lemon'));
       expect(await axe(page, '#box'), 'part filled').toEqual([]);
 
@@ -122,7 +124,7 @@ test.describe('axe', () => {
   test('filling on a phone with the strip showing', { tag: '@phone' }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openBox(page, 'bg');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'bg', 'raspberry');
     await page.evaluate(() => scrollBy(0, document.querySelector('.box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
     await expect(section(page).locator('.box__strip')).toHaveAttribute('data-shown', '');
@@ -155,15 +157,15 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
     test(`${locale}: each action's exact words`, async ({ page }) => {
       const t = words(locale);
       await openBox(page, locale);
-      await setSize(page, 12);
+      await setSize(page, GROWING_BOX);
       await add(page, locale, 'raspberry');
-      let box = boxOf(12, 'raspberry');
+      let box = boxOf(GROWING_BOX, 'raspberry');
       await expect(live(page)).toHaveText(popMessage(box, asPop('raspberry'), t, locale));
       await minus(page, locale, 'raspberry').click();
-      await expect(live(page)).toHaveText(popMessage(emptyBox(12), asPop('raspberry'), t, locale));
+      await expect(live(page)).toHaveText(popMessage(emptyBox(GROWING_BOX), asPop('raspberry'), t, locale));
 
       await add(page, locale, cakesicle('lemon'), cakesicle('lemon'));
-      box = boxOf(12, cakesicle('lemon'), cakesicle('lemon'));
+      box = boxOf(GROWING_BOX, cakesicle('lemon'), cakesicle('lemon'));
       await fillWith(page, locale, 'raspberry');
       // the shortcuts fill in cake pops, whatever was added last
       const full = filledWith(box, 'raspberry');
@@ -198,20 +200,20 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
 
   test('down then straight back up, inside the 400 ms: nothing about pops coming out is said, as nothing came out', async ({ page }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await fillWith(page, 'en', 'lemon');
     await expect(live(page)).not.toHaveText('');
     const said = await recordLive(page);
     await slider(page).focus();
-    await page.evaluate(() => {
+    await page.evaluate((sizes) => {
       const range = document.getElementById('box-size') as HTMLInputElement;
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-      for (const v of ['10', '12']) {
+      for (const v of sizes) {
         set.call(range, v);
         range.dispatchEvent(new Event('input', { bubbles: true }));
       }
-    });
-    await expect(slider(page)).toHaveValue('12');
+    }, [boxSizes[boxSizes.indexOf(MIDDLE_BOX) - 1], MIDDLE_BOX].map(String));
+    await expect(slider(page)).toHaveValue(String(MIDDLE_BOX));
     await page.waitForTimeout(700);
     expect(await said()).toEqual([]);
     await expect(live(page)).toHaveText('');
@@ -220,14 +222,14 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
   test('five quick + presses give one message, with the final state', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await openFlavour(page, 'caramel');
     const said = await recordLive(page);
     await page.evaluate((label) => {
       const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
       for (let i = 0; i < 5; i++) button.click();
     }, addLabel('caramel', disc('caramel').shape, t));
-    const box = boxOf(12, ...Array(5).fill(disc('caramel')));
+    const box = boxOf(MIDDLE_BOX, ...Array(5).fill(disc('caramel')));
     await expect(live(page)).toHaveText(popMessage(box, disc('caramel'), t, 'en'));
     expect(await said()).toEqual([popMessage(box, disc('caramel'), t, 'en')]);
   });
@@ -237,7 +239,7 @@ test.describe('#box-live', { tag: '@desktop' }, () => {
     await add(page, 'en', 'raspberry');
     await expect(live(page)).not.toHaveText('');
     const said = await recordLive(page);
-    await setSize(page, 14);
+    await setSize(page, boxSizes[1]);
     await page.waitForTimeout(600);
     expect(await said()).toEqual([]);
   });
@@ -259,8 +261,8 @@ test.describe('semantics', { tag: '@desktop' }, () => {
       // the large value beside the label is the same words, hidden: the slider says them
       await expect(section(page).locator('.box__sizervalue')).toHaveAttribute('aria-hidden', 'true');
       await expect(section(page).locator('.box__ticks')).toHaveAttribute('aria-hidden', 'true');
-      await setSize(page, 18);
-      await expect(range).toHaveAttribute('aria-valuetext', sizeName(18, t));
+      await setSize(page, LARGEST_BOX);
+      await expect(range).toHaveAttribute('aria-valuetext', sizeName(LARGEST_BOX, t));
     }
   });
 
@@ -268,9 +270,9 @@ test.describe('semantics', { tag: '@desktop' }, () => {
     for (const locale of ['en', 'bg'] as Locale[]) {
       const t = words(locale);
       await openBox(page, locale);
-      await setSize(page, 12);
+      await setSize(page, MIDDLE_BOX);
       await add(page, locale, 'raspberry', cakesicle('raspberry'), 'lemon');
-      const box = boxOf(12, 'raspberry', cakesicle('raspberry'), 'lemon');
+      const box = boxOf(MIDDLE_BOX, 'raspberry', cakesicle('raspberry'), 'lemon');
       for (const flavour of flavourIds) {
         const button = flavourButton(page, flavour);
         await expect(button).toHaveAccessibleName(flavourButtonName(flavour, popCounts(box)[flavour], t));
@@ -447,7 +449,7 @@ test.describe('phone, 360×740', { tag: '@phone' }, () => {
 
   test('a focused control, note or note button is never under the strip or the pinned button', async ({ page }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await fillWith(page, 'en', 'lemon');
     await plus(page, 'en', 'raspberry').click({ force: true });
     await heading(page).focus();
@@ -619,7 +621,7 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(slider(page)).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(slider(page)).toHaveValue(String(boxSizes[2]));
+    await expect(slider(page)).toHaveValue(String(boxSizes[2] ?? LARGEST_BOX));
   });
 
   test('a flavour opens with Enter and Space; focus stays on its button', async ({ page }) => {
@@ -704,14 +706,14 @@ test.describe('focus', { tag: ['@focus', '@desktop'] }, () => {
   test('Undo of a size change puts focus back on the slider', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await fillWith(page, 'en', 'lemon');
     await setSize(page, SMALLEST_BOX);
     await expect(slider(page)).toBeFocused();
     await section(page).getByRole('button', { name: t.box.undo }).focus();
     await page.keyboard.press('Enter');
     await expect(slider(page)).toBeFocused();
-    await expect(slider(page)).toHaveValue('12');
+    await expect(slider(page)).toHaveValue(String(MIDDLE_BOX));
   });
 
   test('"Start over": an empty box of the smallest size with its undo note under the slider; Undo brings the box back to its step', async ({ page }) => {

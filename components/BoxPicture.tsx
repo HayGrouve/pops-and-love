@@ -123,10 +123,9 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
         draggable={false}
       />
     ));
-  // its clip circle, a hair inside its own edge, in the pop's own frame (so it scales with the pop): no resampled pop pixel shows
-  // past its lip at any size or pixel ratio (the lip's layer alone left a hairline of the pop's colour on a phone). Set as --clip,
-  // which the stylesheet applies to the pop (box.css); a lifting copy has none and rises whole.
-  const clip: Vars = { '--clip': `circle(${pct(art.clipR / side)} at 50% 50%)` };
+  // its clip circle, whatever the pop's own scale: under the middle of the lip, which hides it even when a browser draws the pop half a
+  // pixel off its hole. Set as --clip, which the stylesheet applies to the pop (box.css); a lifting copy has none and rises whole.
+  const clip = (scale: number): Vars => ({ '--clip': `circle(${pct(art.clipR / side / scale)} at 50% 50%)` });
 
   return (
     <div
@@ -155,8 +154,8 @@ export function BoxPicture({ size, slots, label, onSlot, flat, drops, className 
             src={popSrc[flavour][popVariant(size, slot)]}
             style={
               flat
-                ? { ...square(size, slot, side), ...clip }
-                : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...clip, ...drop(slot).delay }
+                ? { ...square(size, slot, side), ...clip(1) }
+                : { ...square(size, slot, side), scale: String(slotScale[size][slot]), ...clip(slotScale[size][slot]), ...drop(slot).delay }
             }
             alt=""
             decoding="async"
