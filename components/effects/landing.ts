@@ -36,9 +36,6 @@ export function startLanding(over: AbortSignal) {
   over.addEventListener('abort', end, { signal });
   signal.addEventListener('abort', () => delete document.documentElement.dataset.landing);
   document.documentElement.dataset.landing = ''; // no scroll anchoring: it would look like the visitor's scroll
-  const y = scrollY;
-  scrollNow(y > 0 ? y - 1 : 1); // WebKit forgets its anchor only as the page really scrolls
-  scrollNow(y);
   return run;
 }
 

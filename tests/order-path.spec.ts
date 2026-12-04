@@ -254,7 +254,12 @@ test('the guide’s link, reached by Tab from under a bubble, shows whole with i
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/bg');
   await hydrated(page);
-  await page.locator('.pops__btn').last().focus();
+  const ball = page.locator('.pops__btn').last();
+  await ball.focus();
+  await expect(ball).toBeInViewport(); // WebKit brings it into view a frame later: a bubble opened before has no room
+  // the card has risen into view (WebKit's scroll anchoring follows it, and can undo the scroll that shows the link)
+  const card = page.locator('.card:has(.card__more)');
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).transform === 'none' && !el.getAnimations().length)).toBe(true);
   await page.keyboard.press('Enter');
   await expect(page.locator('.say:popover-open')).toHaveCount(1);
   // Safari's Tab skips links unless it is set to stop at them
@@ -468,14 +473,19 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
   });
 
   test('the craft pin let go in the middle of the glide', async ({ page }) => {
-    // its pictures fail as the glide goes by, which takes the pin away and the page a stretch shorter
+    // its pictures fail as the glide goes through it, which takes the pin away and the page a stretch shorter
+    let fail = () => {};
+    const failing = new Promise<void>((resolve) => (fail = resolve));
     await page.route('**/pop-09-craft-**', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await failing;
       await route.abort();
     });
     await page.goto('/en', { waitUntil: 'commit' });
     await hydrated(page);
+    await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
     await nav(page).click();
+    await page.waitForFunction(() => document.querySelector('.craft')!.getBoundingClientRect().top < 0, null, { polling: 'raf' });
+    fail();
     await onTheBox(page);
     await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/);
   });
@@ -542,16 +552,25 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
   });
 
   for (const locale of locales)
-    test(`/${locale}: fonts arriving after the landing`, async ({ page }) => {
-      await page.route('**/*.woff2', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        await route.continue();
-      });
-      await page.goto(`/${locale}#box`, { waitUntil: 'commit' });
-      await hydrated(page);
-      await page.evaluate(() => document.fonts.ready);
-      await onTheBox(page);
-    });
+    for (const how of ['opened', 'clicked'] as const)
+      for (const width of [1280, 390])
+        test(`/${locale}: ${how} at ${width}px and landed, then the fonts arrive`, async ({ page }) => {
+          // Firefox's own scroll anchoring would move the page as the words above change size
+          await page.setViewportSize({ width, height: width > 600 ? 720 : 844 });
+          let arrive = () => {};
+          const arrived = new Promise<void>((resolve) => (arrive = resolve));
+          await page.route('**/*.woff2', async (route) => {
+            await arrived;
+            await route.continue();
+          });
+          await page.goto(how === 'opened' ? `/${locale}#box` : `/${locale}`, { waitUntil: 'commit' });
+          await hydrated(page);
+          if (how === 'clicked') await nav(page).click();
+          expect((await landed(page)).off).toBeLessThanOrEqual(2);
+          arrive();
+          await page.evaluate(() => document.fonts.ready);
+          await onTheBox(page);
+        });
 
   for (const by of [40, -40, 400])
     test(`landed, then scrolled ${by}px with no input event: it stays`, async ({ page }) => {
@@ -603,7 +622,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
   });
 
   test('from the flavour guide on a phone, its pops still rising', async ({ page }) => {
-    // WebKit's scroll anchoring goes along with them, and for a moment after it is off
+    // WebKit's scroll anchoring goes along with them
     await page.setViewportSize({ width: 390, height: 844 });
     for (const locale of ['en', 'bg', 'en'] as const) {
       await page.goto(`/${locale}`);
