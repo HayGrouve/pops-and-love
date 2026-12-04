@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getDictionary } from '../dictionaries';
 import { boxOf, heading, savedBeforeLoad, section } from './box-helpers';
+import { craftAt, craftIsClosed } from './craft-helpers';
 import { hydrated } from './page-helpers';
 
 /*
@@ -746,7 +747,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     });
 
   for (const by of [80, -80])
-    test(`opened at #craft and moved ${by}px before the scripts ran (Firefox does so by itself): it pins and opens with the scroll`, async ({ page }) => {
+    test(`opened at #craft and moved ${by}px before the scripts ran (Firefox does so by itself): it pins, and slices later`, async ({ page }) => {
       const release = await holdScripts(page);
       await page.goto('/en#craft', { waitUntil: 'commit' });
       await expect(page.locator('.footer__mark')).toBeAttached();
@@ -756,7 +757,9 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       release();
       await hydrated(page);
       await expect(page.locator('.craft')).toHaveClass(/craft--pin/);
-      await expect.poll(() => page.locator('.craft__fig').evaluate((fig) => fig.style.getPropertyValue('--p')), { timeout: 15_000 }).toMatch(/^\d\.\d{4}$/);
+      await page.evaluate(() => scrollTo(0, 0));
+      await craftAt(page, 1); // back up to the fold: closed, the slicing still to see
+      await craftIsClosed(page);
     });
 
   test('a reload stays where it was left, away from the box, and takes no focus', async ({ page }) => {
