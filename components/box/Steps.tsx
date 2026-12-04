@@ -378,19 +378,21 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
         {big ? t.box.finish.sendWhatsapp : t.box.finish.whatsapp}
       </a>
     );
+  // the pages to read before sending: above Send side by side; stacked, under the send buttons, so Send stays on a phone's first screen
+  const info = t.info && (
+    <p className="box__info">
+      <span>{t.info.lead}</span>
+      {t.info.links.map(({ href, text }) => (
+        <a key={href} href={href}>
+          {text}
+        </a>
+      ))}
+    </p>
+  );
   const sending = (
     <>
       <HandoverFields handover={s.handover} rules={handoverRules} t={t} locale={locale} onDate={on.date} onWay={on.way} />
-      {t.info && (
-        <p className="box__info">
-          <span>{t.info.lead}</span>
-          {t.info.links.map(({ href, text }) => (
-            <a key={href} href={href}>
-              {text}
-            </a>
-          ))}
-        </p>
-      )}
+      {!stacked && info}
       <div className="box__lead">{sendOn(lead.id, 'btn', true)}</div>
       <p className="box__alt">
         {others.map(({ id }) => sendOn(id, 'box__ghost'))}
@@ -406,6 +408,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
         </a>
       </p>
       {s.said && <p className="box__said">{s.said}</p>}
+      {stacked && info}
     </>
   );
   const receipt = <OrderCard s={s} t={t} locale={locale} priceNote={priceNote} />;

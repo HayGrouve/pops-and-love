@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { factPageWords } from '../dictionaries/fact-pages';
 import { factPagePaths, htmlLang, locales } from '../lib/i18n';
-import { openBox, section, toDone } from './box-helpers';
+import { add, atRest, cakesicle, disc, fillWith, MIDDLE_BOX, openBox, section, seeYourBox, setSize, toDone } from './box-helpers';
 
 /*
  * The pages that show the owners' answers (lib/fact-pages.ts). Built with today's answers, none exists and nothing points to one.
@@ -234,14 +234,52 @@ test.describe('with every answer in @sample', () => {
     await expect(page.locator('.legal section', { has: page.locator('.legal__quote') }).locator('p').first()).toHaveText(factPageWords.bg.about.reviewsNote);
   });
 
-  test('the box’s last step links the allergens, the ordering information and the terms, above the send buttons', async ({ page }) => {
+  test('the box’s last step links the allergens, the ordering information and the terms, by the send buttons', async ({ page }) => {
     await openBox(page, 'en');
     await toDone(page, 'en');
     const info = section(page).locator('.box__info');
     await expect(info).toHaveText(/^Before you send:/);
     await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.beforeSend.terms]);
     await expect(info.locator('a').nth(2)).toHaveAttribute('href', '/en/terms');
-    // it comes before the buttons that send
-    expect(await info.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('.box__lead')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    // side by side it comes before the buttons that send; stacked, on a phone, after them and before the order, so Send stays on screen
+    const stacked = await page.evaluate(() => document.querySelector('.box__send')!.getAttribute('data-first') === 'send');
+    const after = await info.evaluate((el, stacked) => {
+      const other = document.querySelector(stacked ? '.box__alt' : '.box__lead')!;
+      return !!(el.compareDocumentPosition(other) & (stacked ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING));
+    }, stacked);
+    expect(after).toBe(true);
+    if (stacked) expect(await info.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('.box__order')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  });
+
+  for (const locale of locales) {
+    for (const width of [390, 430]) {
+      test(`${locale} ${width}px: the line by the send buttons keeps to one row @chromium @desktop`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openBox(page, locale);
+        await toDone(page, locale);
+        const info = section(page).locator('.box__info');
+        await expect(info).toBeVisible();
+        // one row: every part centred on the same line (the lead is shorter than the 44px links)
+        const middles = await info.evaluate((el) => [...el.children].map((child) => {
+          const { top, bottom } = child.getBoundingClientRect();
+          return Math.round((top + bottom) / 2);
+        }));
+        expect(new Set(middles).size).toBe(1);
+      });
+    }
+  }
+
+  // the line costs a row: Send must still be on the first screen of "Your box" in the tightest case, in every engine
+  test('bg 390×664, a disc and a cakesicle: with the line, the send button still on the first screen @engines @desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await openBox(page, 'bg');
+    await setSize(page, MIDDLE_BOX);
+    await add(page, 'bg', disc('raspberry'), cakesicle('lemon'));
+    await fillWith(page, 'bg', 'vanilla');
+    await seeYourBox(page, 'bg').click();
+    await expect(section(page).locator('.box__info')).toBeVisible();
+    const { top, bottom } = await atRest(section(page).locator('.box__lead .btn'));
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(664);
   });
 });
