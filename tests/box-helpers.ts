@@ -28,14 +28,14 @@ export const bigBox = (page: Page) => page.locator('#box .box__stage > .boxpic:n
 
 /** Saves `box` as the builder saves one (lib/box-storage), into the page's storage before it loads: the page opens on it, with
     the restored line */
-export async function savedBeforeLoad(page: Page, box: Box) {
+export async function savedBeforeLoad(page: Page, box: Box, furthest: 'fill' | 'done' = 'fill') {
   const saved = new Map<string, string>();
   const storage = {
     getItem: (k: string) => saved.get(k) ?? null,
     setItem: (k: string, v: string) => void saved.set(k, v),
     removeItem: (k: string) => void saved.delete(k),
   };
-  saveBox(storage, { box, furthest: 'fill' }, { now: Date.now(), changed: true });
+  saveBox(storage, { box, furthest }, { now: Date.now(), changed: true });
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SAVED_BOX_KEY, saved.get(SAVED_BOX_KEY)!] as const);
 }
 

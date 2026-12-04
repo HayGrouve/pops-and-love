@@ -268,7 +268,7 @@ export const bg: Dictionary = {
     },
     handover: {
       date: 'Дата',
-      way: 'Вземане или доставка',
+      way: 'Получаване',
       optional: '(по желание)',
       choose: 'Избери ден',
       ways: { pickup: 'Вземане', delivery: 'Доставка' },

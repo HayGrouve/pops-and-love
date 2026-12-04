@@ -1,13 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/*
- * Browser tests of the production build (tests/; the browserless ones in tests/logic/ have their own config,
- * playwright.logic.config.ts). Run `pnpm build` first; Playwright then starts `pnpm start` on PORT (default 3100), or reuses a server
- * already listening there.
- */
 const port = Number(process.env.PORT ?? 3100);
-/* A build with the made-up answers (FACTS=sample, lib/facts-load.ts) runs only the @sample tests, which need every answer in; any
-   other build runs everything else */
+/* FACTS=sample builds run only the @sample tests */
 const sample = process.env.FACTS === 'sample';
 const only = (project: { grep?: RegExp; grepInvert?: RegExp }) =>
   sample
@@ -16,16 +10,9 @@ const only = (project: { grep?: RegExp; grepInvert?: RegExp }) =>
 const baseURL = `http://localhost:${port}`;
 
 /*
- * Which project runs which test is decided here, by tag, never with test.skip inside a test (a skipped test still costs its
- * fixtures, and unbalances CI's shards):
- *   @chromium  the same script in every engine, so Chromium is enough (desktop and phone)
- *   @desktop   not on the phone
- *   @phone     only on the phone
- * Firefox and WebKit run every smoke test that isn't @chromium. Of the other specs they run only what differs by engine:
- *   @engines   the happy paths
- *   @focus     keyboard and focus
- *   @webkit    two-tab sync, WebKit only
- * The phone leaves out the saved box's spec.
+ * Tags choose the projects, not test.skip (which still costs fixtures and unbalances CI's shards): @chromium (the same in every
+ * engine), @desktop (not on the phone), @phone (only there). Firefox and WebKit run the smoke tests and what differs by engine:
+ * @engines (happy paths), @focus, @webkit (WebKit only).
  */
 export default defineConfig({
   testDir: './tests',
@@ -45,7 +32,7 @@ export default defineConfig({
       grepInvert: /@phone/,
       use: { ...devices['Desktop Chrome'] },
     },
-    // grep is matched against a test's file, title and tags together
+    // grep matches a test's file, title and tags
     {
       name: 'firefox',
       grep: /smoke-[\w-]+\.spec\.ts|@engines|@focus/,
@@ -58,7 +45,7 @@ export default defineConfig({
       grepInvert: /@chromium|@phone/,
       use: { ...devices['Desktop Safari'] },
     },
-    // 412px wide, touch, no hover, so the hover-only touches and the parallax stay off
+    // touch, no hover: the hover touches and the parallax stay off
     {
       name: 'phone',
       testIgnore: ['logic/**', /box-storage/],

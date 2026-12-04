@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small decorative flavour balls from lib/box-art.ts; see components/BoxPicture.tsx */
-import { useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import {
   activeControls,
@@ -35,15 +35,13 @@ import { Icon } from '../Icon';
 import type { HandoverRules, Way } from '@/lib/handover';
 import { FullNote, HandoverFields, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
-import type { Drops, Entry } from './motion';
+import { reducedMotion, type Drops, type Entry } from './motion';
 import { summaryOf, type State } from './state';
 
-/* The section reveal's class suffix (Rise, hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
-    (the heading; the box and what's beside it); the step bar and the price line go with their neighbours. */
-/** The reveal's place in the stagger (--i × --stagger), counted from 0 as in How to order */
+/** A block's place in the reveal's stagger (--i) */
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 
-/* The builder's two steps (components/BoxBuilder.tsx), as markup. The actions come in as callbacks. */
+/* The builder's two steps as markup; the actions come in as callbacks */
 
 function PriceNote({ text, rise = '', i }: { text: string; rise?: Rise; i?: number }) {
   return (
@@ -63,7 +61,6 @@ export interface StepFillProps {
       comes, nothing moves (the box and the slider above it, the flavours beside it on wide screens) */
   note: ReactNode;
   rise: Rise;
-  /** The pops dropping in, and their delays (motion.ts) */
   drops: Drops;
   stageRef: RefObject<HTMLDivElement | null>;
   panelRef: RefObject<HTMLDivElement | null>;
@@ -71,11 +68,11 @@ export interface StepFillProps {
   fillRef: RefObject<HTMLButtonElement | null>;
   clearRef: RefObject<HTMLButtonElement | null>;
   sizeRef: RefObject<HTMLDivElement | null>;
-  /** Called with each pop shape's + as it mounts, for "Make it a box of 14" to put focus back on it */
+  /** Each +, for "Make it a box of 14" to put focus back on */
   plusRef: (flavour: FlavourId, shape: PopShape, button: HTMLButtonElement | null) => void;
   on: {
     size: (size: BoxSize) => void;
-    /** The slider is about to be used (focus, pointer down): fetch every size's pictures */
+    /** The slider is about to be used: fetch every size's pictures */
     warm: () => void;
     toggleFlavour: (flavour: FlavourId) => void;
     shortcutShape: (shape: PopShape) => void;
@@ -84,7 +81,6 @@ export interface StepFillProps {
     tapSlot: (slot: number) => void;
     sizeUp: () => void;
     toggleChooser: () => void;
-    /** "Fill and mix with" opened or closed */
     toggleTools: () => void;
     closeChooser: () => void;
     fill: (flavour: FlavourId) => void;
@@ -96,11 +92,8 @@ export interface StepFillProps {
   };
 }
 
-/**
- * The height the fill step keeps for its box: the tallest any box size can be drawn in this column (each size's own width cap, its
- * columns × --slot, and the column's width, over its ratio; and --hmax), so as the slider runs the box changes inside a frame
- * that holds still and the price line under it never moves. In container units of the stage (box.css).
- */
+/** The fill step's frame for its box: as tall as any size can be drawn in this column (container units), so the price line under
+    it never moves as the slider runs */
 const FRAME = `min(var(--hmax), max(${boxSizes
   .map((size) => {
     const [x0, y0, x1, y1] = boxArt[size].box;
@@ -109,26 +102,21 @@ const FRAME = `min(var(--hmax), max(${boxSizes
   })
   .join(', ')}))`;
 
-/**
- * 1. Fill: the box size slider, the box (with its tally) and the flavours. Wide screens: the box on the left, staying put while the
- * page scrolls, the slider then the flavours on the right. Stacked (phones): the slider, the box, the flavours, so a box that changes
- * shape as the slider moves never moves the slider under the finger; the strip and the pinned button as before. In the reading order
- * the slider comes first either way.
- */
+/** 1. Fill. Wide: the box on the left, staying put as the page scrolls, the slider and the flavours on the right. Stacked: the
+    slider above the box, so a box changing shape never moves the slider under the finger. */
 export function StepFill(props: StepFillProps) {
   const { s, t, locale, priceNote, strip, note, rise, drops, on } = props;
   const { stageRef, panelRef, stripRef, fillRef, clearRef, sizeRef, plusRef } = props;
   const box = s.box;
   const full = isFull(box);
   const fullNote = s.note?.kind === 'full' ? s.note : null;
-  // worked out once per render, for every flavour and the tools
   const counts = popCounts(box);
   const active = activeControls(box);
   /* The reading and Tab order follow what the eye reads: stacked, the slider, then the box (with its price and any note), then the
      flavours; side by side, the left column (the box, its price, its note) before the right (the slider, the flavours). The grid
      places them the same either way (box.css). */
   const stacked = useStacked();
-  // the slider moves in the page when the layout switches (a rotation, a zoom): if it had focus, it gets it back, where it is now
+  // the slider moves when the layout switches (a rotation, a zoom): it gets its focus back
   useLayoutEffect(() => {
     const id = takeFocusToRestore();
     if (id) document.getElementById(id)?.focus({ preventScroll: true });
@@ -153,7 +141,6 @@ export function StepFill(props: StepFillProps) {
         {note}
       </div>
       {!stacked && sizing}
-      {/* --tallest: the room the lineups and the shape choice keep over their baselines (ShapePic) */}
       <div className={`box__panel${rise}`} ref={panelRef} style={{ ...order(1), '--tallest': TALLEST_SHAPE_CM } as CSSProperties} data-rise="">
         <ul className="box__flavours" role="list">
           {flavourIds.map((flavour) => (
@@ -192,7 +179,7 @@ export function StepFill(props: StepFillProps) {
           fillRef={fillRef}
           clearRef={clearRef}
         />
-        {/* stacked, under the flavours: the first screen keeps its room for the open flavour's steppers */}
+        {/* stacked, under the flavours: the first screen keeps room for the steppers */}
         {stacked && <PriceNote text={priceNote} />}
         {/* only for a full box (the owner: a greyed "5 more pops to go" just took room); until then the step bar's "Your box" says
             how many are to go */}
@@ -222,7 +209,7 @@ export function StepFill(props: StepFillProps) {
 
 interface FlavourProps {
   flavour: FlavourId;
-  /** This flavour's pops in the box, by pop shape, and what is active (StepFill works both out once) */
+  /** Worked out once by StepFill */
   counts: PopCounts[FlavourId];
   active: ActiveControls;
   t: BoxWords;
@@ -230,18 +217,13 @@ interface FlavourProps {
   open: boolean;
   plusRef: StepFillProps['plusRef'];
   on: Pick<StepFillProps['on'], 'toggleFlavour' | 'add' | 'takeOut'>;
-  /** The box-full note, when it is this flavour's */
   children?: ReactNode;
 }
 
 /**
- * One flavour (the owner's flow: tap a flavour, then add the pop shapes you want). Its button shows and hides its pop shapes, one
- * flavour open at a time (a disclosure: aria-expanded and aria-controls; the shapes follow it in the Tab order). Closed, it shows its
- * round ball, its name, how many of it are in the box, and by pop shape on the line under the name; the button's name says the
- * same. Open, it is marked with the rose edge and its three pop shapes stand side by side under it, the lineup to scale (#51
- * variant C): each column the shape's picture in the flavour's coating, all three drawn to one scale on one baseline, then its
- * name, its price (and "sample price" under a stand-in), and a − count + stepper, the three steppers on one line whatever wraps
- * above them.
+ * One flavour: tap it, then add the pop shapes you want. Its button discloses its shapes, one flavour open at a time. Closed, it
+ * shows how many of it are in the box, by shape; open, its shapes stand side by side to one scale, each over its name, price and
+ * a stepper, the steppers on one line whatever wraps above them.
  */
 function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
@@ -266,7 +248,7 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
         {/* aria-hidden on each, not on .box__name: on a phone .box__name is display: contents (box.css) */}
         <span className="box__name">
           <span aria-hidden="true">{t.flavours.items[flavour].name}</span>
-          {/* each "count shape" whole, the dots drawn between them (box.css): a line never starts or ends with one */}
+          {/* each part whole, the dots between them drawn by box.css, so no line starts or ends with one */}
           {parts.length > 0 && !open && (
             <small className="box__shapeline" aria-hidden="true">
               <span>
@@ -346,20 +328,16 @@ interface StepDoneProps {
   summaryRef: RefObject<HTMLParagraphElement | null>;
   note: ReactNode;
   rise: Rise;
-  /** How this view came in: through the step morph or an instant swap, the box then presents itself (#30 item 7); null: as it is */
+  /** After a morph or swap the box presents itself; null: as it is */
   present: Entry;
   handoverRules: HandoverRules;
   on: { send: () => void; copy: () => void; date: (date: string | null) => void; way: (way: Way) => void };
 }
 
 /**
- * 2. Your box (#25, #24, #27): the box with each pop drawn as its shape and its price, then the day and the way to get it (both
- * optional), the ways to send it and the order: the first order channel, then the other, Copy and Call as one row of framed
- * buttons, each with its icon (on a phone the call, the longest, takes the second line). Going back is the step bar's job.
- * The order is laid out like a receipt (OrderCard); the message itself, word for word, is folded under it ("See the message"),
- * and opens with all its text selected when copying fails (BoxBuilder copyFailed).
- * Stacked, the send button comes before the receipt, so a phone reaches it in a short scroll and the total shows once on the way;
- * side by side, the receipt heads its column. The reading order follows what the eye reads either way.
+ * 2. Your box: the box and its price, the day and the way, the send buttons (the first channel, then the others, Copy and Call) and
+ * the order as a receipt, with the message itself folded under it (opened and selected when copying fails). Stacked, Send comes
+ * before the receipt, so a phone reaches it soon and sees the total once on the way; side by side, the receipt heads its column.
  */
 export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, present, handoverRules, on }: StepDoneProps) {
   const box = s.box;
@@ -407,8 +385,9 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </span>
         </a>
       </p>
-      {s.said && <p className="box__said">{s.said}</p>}
+      {s.said && <Said text={s.said} />}
       {stacked && info}
+      {stacked && note}
     </>
   );
   const receipt = <OrderCard s={s} t={t} locale={locale} priceNote={priceNote} />;
@@ -427,14 +406,14 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
     <div className="box__step box__done" data-step-view="done" data-present={present ?? undefined}>
       <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} shapes className="box__pic" />
-        {/* the sample mark beside the price, so a box of discs or cakesicles keeps Send as near as one of cake pops */}
+        {/* the sample mark beside the price keeps Send as near as without it */}
         <div className="box__sum">
           <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
           {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
         </div>
       </div>
       <div className={`box__send${rise}`} style={order(1)} data-rise="" data-first={stacked ? 'send' : 'order'}>
-        {note}
+        {!stacked && note}
         {stacked ? sending : receipt}
         {stacked ? receipt : sending}
         {message}
@@ -443,7 +422,24 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
   );
 }
 
-/** The order as a receipt: the box size, one row per flavour (its ball, name, pop shapes, its own sum), then the total and what it
+/** What Send or Copy did, under the buttons: scrolled into view if it comes off screen (Send can sit at a phone's bottom edge), unless
+    a failed copy has put focus on the message */
+function Said({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || document.activeElement?.classList.contains('box__summary')) return;
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) el.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
+  }, [text]);
+  return (
+    <p className="box__said" ref={ref}>
+      {text}
+    </p>
+  );
+}
+
+/** The order as a receipt: the size, a row per flavour (its ball, name, shapes and sum), then the total and what it
     includes, and what the message leaves to fill in. Each row's pop shapes are drawn with dots between them for the eyes and
     read as a list. */
 function OrderCard({ s, t, locale, priceNote }: { s: State; t: BoxWords; locale: Locale; priceNote: string }) {
