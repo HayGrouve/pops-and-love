@@ -244,6 +244,7 @@ export const bg: Dictionary = {
     finish: {
       send: 'Изпрати във Viber',
       whatsapp: 'WhatsApp',
+      sendWhatsapp: 'Изпрати в WhatsApp',
       call: 'Обади се',
       copy: 'Копирай',
       orderAhead: `Поръчай поне ${days} предварително.`,

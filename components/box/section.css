@@ -33,15 +33,17 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__roomsteps b{font:900 20px/1 var(--display);font-synthesis:none}
 .box__roomsteps small{min-width:7.5ch;font:500 14px/1 var(--body);font-variant-numeric:tabular-nums}
 .box__roomsteps > :first-child small{min-width:5ch}
-.box__roomsize{display:flex;align-items:baseline;gap:4px 16px;justify-content:space-between;padding-inline:14px}
+.box__roomsize{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;justify-content:space-between;padding-inline:14px}
 .box__roomsize span{font:700 19px/1 var(--label);letter-spacing:.02em}
 .box__roomsize b{font:900 clamp(28px,2.4 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
 html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
 .box__roomfill p{height:752px;font-size:0}
 .box__roommark{display:block;width:fit-content;margin:4px auto 0;padding:2px 5px 1px;font:700 13px/1.2 var(--label);letter-spacing:.03em;white-space:nowrap}
-@media (min-width:900px){.box__head .box__roomsteps{grid-area:1/2}}
+@media (min-width:900px){
+  .box__head .box__roomsteps{grid-area:1/2}
+  .box__roomsize{width:420px} /* the width of the builder's column (box.css .box__fill), where a two-digit size wraps under its label */
+}
 @media (max-width:899px){
-  .box__roomsize{flex-wrap:wrap}
   .box__roomfill p{height:auto;padding-bottom:calc(822px + 20vh);font-size:14px;line-height:1.35}
 }
 @media (max-width:640px){

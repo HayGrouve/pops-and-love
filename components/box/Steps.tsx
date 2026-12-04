@@ -360,7 +360,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
   const box = s.box;
   const summary = boxSummary(box, t, locale) ?? '';
   const [lead, ...others] = ORDER_CHANNELS;
-  const sendOn = (id: OrderChannelId, className: string) =>
+  const sendOn = (id: OrderChannelId, className: string, big = false) =>
     id === 'viber' ? (
       <button key={id} type="button" className={className} onClick={on.send}>
         <Icon name="viber" />
@@ -369,7 +369,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
     ) : (
       <a key={id} className={className} href={whatsappUrl(summary)} target="_blank" rel="noopener noreferrer">
         <Icon name="whatsapp" />
-        {t.box.finish.whatsapp}
+        {big ? t.box.finish.sendWhatsapp : t.box.finish.whatsapp}
       </a>
     );
   return (
@@ -393,7 +393,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </p>
         </details>
         <div className="box__lead">
-          {sendOn(lead.id, 'btn')}
+          {sendOn(lead.id, 'btn', true)}
           <p className="box__ahead">{t.box.finish.orderAhead}</p>
         </div>
         <p className="box__alt">

@@ -302,6 +302,8 @@ export interface BoxCopy {
   finish: {
     send: string;
     whatsapp: string;
+    /** The big button when WhatsApp leads */
+    sendWhatsapp: string;
     call: string;
     copy: string;
     orderAhead: string;

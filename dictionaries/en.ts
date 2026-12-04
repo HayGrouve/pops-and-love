@@ -237,6 +237,7 @@ export const en: Dictionary = {
     finish: {
       send: 'Send on Viber',
       whatsapp: 'WhatsApp',
+      sendWhatsapp: 'Send on WhatsApp',
       call: 'Call',
       copy: 'Copy',
       orderAhead: `Order at least ${days} ahead.`,
