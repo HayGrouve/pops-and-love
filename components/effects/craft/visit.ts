@@ -41,5 +41,8 @@ export function keptPlace(): number | null {
   return !openedAfresh() && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
 }
 
-/** The page is being put back where it was left, in a window of any width */
-export const leftBefore = () => !openedAfresh() && typeof (history.state as { craftY?: number } | null)?.craftY === 'number';
+/** A reload, back or forward, which the browser puts back where it was left: no link has moved it since */
+export function leftBefore() {
+  const entry = performance.getEntriesByType('navigation')[0];
+  return !openedAfresh() && !!entry && new URL(entry.name).hash === location.hash;
+}

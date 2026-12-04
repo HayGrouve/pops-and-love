@@ -232,7 +232,11 @@ test('the guide’s link fades from 4px', { tag: '@desktop' }, async ({ page }) 
     [3, true],
     [5, false],
   ] as const) {
-    await page.evaluate((gap) => {
+    await page.evaluate(async (gap) => {
+      const frame = () => new Promise(requestAnimationFrame);
+      dispatchEvent(new Event('scroll')); // the bubble placed where its ball has risen to
+      await frame();
+      await frame();
       const link = document.querySelector<HTMLElement>('.card__more a')!;
       const bubble = document.querySelector('.say:popover-open')!.getBoundingClientRect();
       link.style.translate = '';
@@ -573,7 +577,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       }
     });
 
-  test('the link glides there, forwards only, in under a second and a half', async ({ page }) => {
+  test('the link glides there, forwards only, in under a second', async ({ page }) => {
     await page.goto('/en');
     await hydrated(page);
     const seen = await nav(page).evaluate(
@@ -584,9 +588,10 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
           const tick = (now: number) => {
             began ||= now;
             if (scrollY !== places.at(-1)) places.push(scrollY);
-            if (now - began < 1500) return void requestAnimationFrame(tick);
             const box = document.getElementById('box')!;
-            resolve({ places, end: box.getBoundingClientRect().top - parseFloat(getComputedStyle(box).scrollMarginTop) });
+            const end = box.getBoundingClientRect().top - parseFloat(getComputedStyle(box).scrollMarginTop);
+            if (Math.abs(end) > 2 && now - began < 1000) return void requestAnimationFrame(tick);
+            resolve({ places, end }); // later the craft pin may let go, which scrolls the page back by its stretch
           };
           a.click();
           requestAnimationFrame(tick);

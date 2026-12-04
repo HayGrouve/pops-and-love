@@ -89,12 +89,12 @@ test('how far through the stretch the page is, if it is in it', () => {
   expect(throughStretch(1501, 1000, 500)).toBeNaN();
 });
 
-test('a section that gets taller or shorter moves the page so that the screen stands still', () => {
+test('a section that gets taller or shorter moves the page only by what is above the screen', () => {
   expect(pinShift(1000, 100, 400)).toBe(0); // still below where it stands
-  expect(pinShift(1000, 100, -300)).toBe(1000); // past it: at the stretch's end
-  expect(pinShift(1000, 100, -5000)).toBe(1000);
-  expect(pinShift(-1000, 100, -300)).toBe(-400); // part of the way through
-  expect(pinShift(-1000, 100, -5000)).toBe(-1000);
+  expect(pinShift(1000, 100, -300)).toBe(400); // part of the way through
+  expect(pinShift(1000, 100, -5000)).toBe(1000); // all of it past
+  expect(pinShift(1000, 100, -300, true)).toBe(1000); // the figure gone up off the screen: past the whole stretch
+  expect(pinShift(-1000, 100, -300)).toBe(-400); // and back
 });
 
 test.describe('the spring', () => {

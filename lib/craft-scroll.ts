@@ -69,9 +69,9 @@ export function throughStretch(y: number, pinned: number, stretch: number) {
   return share >= 0 && share <= 1 ? share : NaN;
 }
 
-/** The scroll that keeps the screen still as the section gets `grown` taller */
-export const pinShift = (grown: number, stand: number, top: number) =>
-  grown > 0 ? (top < stand ? grown : 0) : -Math.min(Math.max(stand - top, 0), -grown);
+/** The scroll that keeps the screen still as the section gets `grown` taller. `gone`: what stands still is above the screen. */
+export const pinShift = (grown: number, stand: number, top: number, gone = false) =>
+  gone && grown > 0 ? grown : Math.sign(grown) * Math.min(Math.max(stand - top, 0), Math.abs(grown));
 
 export interface Spring {
   p: number;

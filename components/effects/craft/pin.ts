@@ -48,17 +48,17 @@ export class Pin {
     this.width = innerWidth;
     this.screen = sizes.screen;
     this.stale = false;
-    const { section, runway, fig, grid } = this.parts;
-    const holder = whole ? section : runway; // the box it is pinned in, the stretch after it
-    const held = whole ? grid : fig;
-    const inside = whole ? pageTop(fig) - pageTop(grid) : 0;
-    this.hold(how, keep, place - inside);
+    this.hold(how, keep, place);
     if (!how) {
       this.span = null;
       this.progress = NaN;
       this.range = this.free(sizes);
       return;
     }
+    const { section, runway, fig, grid } = this.parts;
+    const holder = whole ? section : runway; // the box it is pinned in, the stretch after it
+    const held = whole ? grid : fig;
+    const inside = whole ? fig.offsetTop : 0;
     const stretch = holder.offsetHeight - held.offsetHeight;
     section.style.setProperty('--craft-top', `${(place - inside).toFixed(2)}px`);
     const { pinned, ...range } = pinnedRange(sizes, { rest: pageTop(holder), inside, place, stretch });
@@ -99,14 +99,16 @@ export class Pin {
 
   /** Pins, or lets go (null). Pinned, the section is the stretch taller; `keep` scrolls the page so that nothing moves on screen */
   private hold(how: PinHow | null, keep: boolean, stand: number) {
-    const { section, runway } = this.parts;
+    const { section, runway, fig, grid } = this.parts;
     const was = section.classList.contains('craft--pin');
-    const holder = (how ?? section.dataset.pin) === 'figure' ? runway : section;
+    const alone = (how ?? section.dataset.pin) === 'figure';
+    const holder = alone ? runway : section;
     if (how) section.dataset.pin = how;
     if (was === !!how) return;
     const root = document.documentElement;
     const before = section.offsetHeight;
     const top = holder.getBoundingClientRect().top;
+    const gone = (alone ? fig : grid).getBoundingClientRect().bottom <= 0;
     root.style.overflowAnchor = 'none'; // or the browser's own anchoring would move the page as well
     const change = () => {
       section.classList.toggle('craft--pin', !!how);
@@ -114,7 +116,7 @@ export class Pin {
         section.style.removeProperty('--craft-top');
         delete section.dataset.pin;
       }
-      return pinShift(section.offsetHeight - before, stand, top);
+      return pinShift(section.offsetHeight - before, stand, top, gone);
     };
     if (keep) keepScreen(change);
     else change();
