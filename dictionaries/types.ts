@@ -175,6 +175,8 @@ export interface BoxCopy {
   sizesLine: string;
   /** Without scripts, under that sentence */
   noScript: string;
+  /** Under that sentence when the builder can't be fetched; {phone} the phone number */
+  notLoaded: string;
   /** The small marker beside a price that is a stand-in (lib/prices.ts popPrices), and beside a sum that includes one */
   sampleMark: { price: string; total: string };
   /** The price note: with VAT, or "Final prices" when the bakery isn't VAT-registered (prices.vatIncluded) */

@@ -53,27 +53,17 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
 };
 
-/* The faces the first screen needs, fetched before the stylesheet asks for them: Fraunces (headline, both styles) and Sofia Sans
-   (body) in Latin, and on the Bulgarian page their Cyrillic: Vollkorn for the headings' letters, Sofia's Cyrillic for the body.
-   All six render on /bg's first screen too: the brand is Fraunces, and spaces, digits and "EN" fall in the Latin subsets. Leaving
-   the Latin ones out of /bg's preloads was tried (November 2026): the later swap moved the brand (CLS above 0), so they stay. */
-const preloads = {
-  en: ['fraunces-normal-latin', 'fraunces-italic-latin', 'sofia-sans-normal-latin'],
-  bg: [
-    'fraunces-normal-latin',
-    'fraunces-italic-latin',
-    'sofia-sans-normal-latin',
-    'vollkorn-normal-cyrillic',
-    'vollkorn-italic-cyrillic',
-    'sofia-sans-normal-cyrillic',
-  ],
-};
+/* The faces the first screen draws with, fetched early so they swap in soon, but at low priority: the hero's photograph, the largest
+   paint, goes first. On /bg the Latin ones too: spaces, digits, punctuation and "EN" are theirs. */
+const LATIN = ['fraunces-normal-latin-core', 'fraunces-italic-latin-core', 'sofia-sans-400-700-latin-core'];
+const CYRILLIC = ['vollkorn-normal-cyrillic-core', 'vollkorn-italic-cyrillic-core', 'sofia-sans-400-700-cyrillic-core'];
+const preloads = { en: LATIN, bg: [...LATIN, ...CYRILLIC] };
 
 export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   for (const font of preloads[locale]) {
-    preload(`/fonts/${font}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: '' });
+    preload(`/fonts/${font}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: '', fetchPriority: 'low' });
   }
   return (
     <html lang={htmlLang[locale]}>

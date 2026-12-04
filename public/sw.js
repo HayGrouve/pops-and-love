@@ -26,17 +26,17 @@ const CURRENT = [OFFLINE, PAGES, FILES];
 
 const LOCALES = ['bg', 'en'];
 const offlinePage = (locale) => `/${locale}/offline`;
-/** The offline page's label face, which only its stylesheet names (the HTML preloads the rest) */
-const OFFLINE_FONTS = {
-  en: ['/fonts/sofia-sans-extra-condensed-normal-latin.woff2'],
-  bg: ['/fonts/sofia-sans-extra-condensed-normal-latin.woff2', '/fonts/sofia-sans-extra-condensed-normal-cyrillic.woff2'],
-};
+/** The fonts the offline pages draw with, which only their styles name */
+const LATIN_FONTS = ['fraunces-normal-latin', 'fraunces-italic-latin', 'sofia-sans-400-700-latin', 'sofia-sans-extra-condensed-400-700-latin'];
+const CYRILLIC_FONTS = ['vollkorn-normal-cyrillic', 'vollkorn-italic-cyrillic', 'sofia-sans-400-700-cyrillic', 'sofia-sans-extra-condensed-400-700-cyrillic'];
+const fontFiles = (names) => names.map((name) => `/fonts/${name}-core.woff2`);
+const OFFLINE_FONTS = { en: fontFiles(LATIN_FONTS), bg: fontFiles([...LATIN_FONTS, ...CYRILLIC_FONTS]) };
 /** How long a page may take before a saved copy is shown instead */
 const PATIENCE = 4000;
 
 const isFile = (path) => /^\/(?:_next\/static|fonts|img)\//.test(path) || /^\/(?:apple-)?icon$/.test(path);
 
-/** The same-origin files a page's HTML points at (stylesheets, scripts, preloaded fonts, icons, images and their srcset) */
+/** The same-origin files a page's HTML points at (stylesheets, scripts, icons, images and their srcset) */
 function filesIn(html) {
   const found = new Set();
   const attr = /\s(?:href|src|srcset)="([^"]+)"/g;
