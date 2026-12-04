@@ -325,7 +325,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 .steps h3{margin-top:clamp(14px,1.5 * var(--u),24px);font-size:clamp(28px,2.4 * var(--u),40px)}
 .steps__link{position:relative;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:.28em}
 .steps__link:hover{text-decoration-color:currentColor}
-.steps__link::before{content:"";position:absolute;inset:-9px 0 -9px -1.22em;border-radius:var(--radius)} /* 44px tall or more for a finger, and over the icon too */
+.steps__link::before{content:"";position:absolute;inset:-9px -6px -9px calc(-1.22em - 6px);border-radius:var(--radius)} /* 44px tall or more for a finger, over the icon too, and room round both ends */
 .steps__link:focus-visible{outline:none}
 .steps__link:focus-visible::before{outline:2px solid var(--accent)}
 .steps p{max-width:36ch;margin-top:10px;color:var(--muted)}
@@ -341,8 +341,8 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 
 /* Footer: the surface runs to both screen edges; the logo sits large and centred below the links. */
 .footer{container-type:inline-size;padding:clamp(16px,2 * var(--u),32px) var(--gutter) env(safe-area-inset-bottom);background:var(--surface-1);box-shadow:0 0 0 100vmax var(--surface-1);-webkit-clip-path:inset(0 -100vmax);clip-path:inset(0 -100vmax)}
-.footer__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px}
-.footer__row nav{display:flex;gap:28px}
+.footer__row{display:flex;align-items:center;justify-content:space-between;gap:0 32px;color:var(--muted);font-size:15px} /* never wraps: short of room, the copyright takes two lines */
+.footer__row nav{display:flex;flex:none;gap:28px}
 .footer__row a{display:inline-flex;align-items:center;min-height:44px;margin-inline:-8px;padding-inline:8px;text-decoration:none}
 .footer__row a:hover{color:var(--text)}
 .footer__mark{display:flex;justify-content:center;padding-block:clamp(32px,5 * var(--u),80px) clamp(40px,6 * var(--u),96px)}
@@ -601,6 +601,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .nav__link--flavours{display:none} /* the hero's button, right below the bar, goes there */
   .nav__brand img{max-width:none}
   .lang{gap:6px;margin-left:-4px}
+  .nav .lang{justify-self:start} /* a bar too full runs into the gutter, not the order link */
   .btn{min-height:52px;padding-inline:28px}
   .card::before{inset:8px}
   .steps{grid-template-columns:1fr;row-gap:36px}
@@ -660,12 +661,16 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
   .legal h2{grid-row:1/span 9;padding-top:.12em}
   .legal h2 + p{margin-top:0}
 }
-/* The footer's four links: on one row with the copyright from 700px, closer together on tablets; two columns on phones */
-@media (max-width:899px){.footer__row nav{gap:20px}}
-@media (min-width:700px) and (max-width:767px){
-  .footer__row{column-gap:16px;font-size:14px}
+/* The footer's four links: on one row with the copyright from 700px, closer together on tablets; two columns on phones.
+   The row's gap less a link's 8px of tap area leaves 20px after the copyright; the room is for WebKit's wider Bulgarian. */
+@media (max-width:899px){
+  .footer__row{column-gap:28px}
   .footer__row nav{gap:16px}
-  .footer__row nav a{gap:5px}
+}
+@media (min-width:700px) and (max-width:767px){
+  .footer__row{font-size:14px}
+  .footer__row nav{gap:12px}
+  .footer__row nav a{gap:4px}
 }
 @media (max-width:699px){
   .footer__row{flex-direction:column-reverse;gap:16px} /* centred, like the wordmark below */

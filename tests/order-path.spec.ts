@@ -56,6 +56,17 @@ async function landed(page: Page) {
   );
 }
 
+/** The load event has passed, and two frames since: the page has had its say about focus */
+const loadedAndPainted = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const painted = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        if (document.readyState === 'complete') painted();
+        else addEventListener('load', painted, { once: true });
+      }),
+  );
+
 /** Landed within 2px, the heading in the top quarter of the screen (on a phone the step bar stands over it), and focused */
 async function onTheBox(page: Page) {
   const at = await landed(page);
@@ -305,7 +316,7 @@ for (const locale of locales)
 /* -- The footer and the nav's edges -- */
 
 for (const locale of locales) {
-  test(`/${locale}: the footer is one row from 700px, two columns on phones`, { tag: '@desktop' }, async ({ page }) => {
+  test(`/${locale}: the footer is one row from 700px, two columns on phones`, { tag: ['@desktop', '@engines'] }, async ({ page }) => {
     await page.goto(`/${locale}`);
     await page.evaluate(() => document.fonts.ready);
     const links = () =>
@@ -346,7 +357,7 @@ for (const locale of locales) {
     }
   });
 
-  test(`/${locale}: on phones the nav's focus rings stay inside their links, clear of the flag`, { tag: '@phone' }, async ({ page }) => {
+  test(`/${locale}: on phones the nav's focus rings stay inside their links, clear of the flag`, { tag: '@engines' }, async ({ page }) => {
     for (const width of [320, 390, 599]) {
       await page.setViewportSize({ width, height: 740 });
       await page.goto(`/${locale}`);
@@ -366,7 +377,7 @@ for (const locale of locales) {
   });
 }
 
-test('step 1: its icon is part of the link, and inside its focus ring; the guide’s link holds still under the mouse', { tag: '@desktop' }, async ({ page }) => {
+test('step 1: its icon is part of the link, and inside its focus ring; the guide’s link holds still under the mouse', { tag: ['@desktop', '@engines'] }, async ({ page }) => {
   await page.goto('/en');
   const hit = await page.locator('#how h3 a').evaluate((a) => {
     a.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -379,10 +390,14 @@ test('step 1: its icon is part of the link, and inside its focus ring; the guide
   const ring = await page.locator('#how h3 a').evaluate((a) => {
     const at = getComputedStyle(a, '::before');
     const icon = a.parentElement!.querySelector('svg')!.getBoundingClientRect();
-    return { drawn: at.outlineStyle, icon: icon.left - (a.getBoundingClientRect().left + parseFloat(at.left)) };
+    const words = document.createRange();
+    words.selectNodeContents(a);
+    const box = a.getBoundingClientRect();
+    return { drawn: at.outlineStyle, icon: icon.left - (box.left + parseFloat(at.left)), last: box.right - parseFloat(at.right) - words.getBoundingClientRect().right };
   });
   expect(ring.drawn).toBe('solid');
-  expect(ring.icon).toBeGreaterThanOrEqual(0);
+  expect(ring.icon).toBeGreaterThanOrEqual(4); // room inside the ring before the icon, and after the last letter
+  expect(ring.last).toBeGreaterThanOrEqual(4);
   await page.locator('.card__more a').hover();
   await page.waitForTimeout(500); // longer than any hover's transition
   expect(await page.locator('.card__more svg').evaluate((el) => getComputedStyle(el).translate)).toBe('none');
@@ -774,6 +789,59 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       await craftAt(page, 1); // back up to the fold: closed, the slicing still to see
       await craftIsClosed(page);
     });
+
+  test('the box moving 1500px further down in the middle of the glide: followed all the way, no jump at the end', async ({ page }) => {
+    await page.goto('/en');
+    await hydrated(page);
+    await nav(page).evaluate((a: HTMLElement) => {
+      const box = document.getElementById('box')!;
+      const tops: number[] = ((window as unknown as { tops: number[] }).tops = []);
+      const tick = () => {
+        // after the glide's own step in the same frame
+        if (!tops.length && scrollY >= 1) box.insertAdjacentHTML('beforebegin', '<div style="height:1500px"></div>');
+        if (scrollY >= 1) tops.push(box.getBoundingClientRect().top);
+        if (tops.length < 400) requestAnimationFrame(tick);
+      };
+      a.click();
+      requestAnimationFrame(tick);
+    });
+    await onTheBox(page);
+    const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+    const steps = tops.slice(1).map((top, i) => top - tops[i]).filter((step) => Math.abs(step) > 0.5);
+    // a glide that kept the first target would reach it, and then land with a jump of the whole 1500px
+    expect(Math.abs(steps.at(-1)!)).toBeLessThan(750);
+  });
+
+  test('a reload while on the box neither lands it again nor takes focus', async ({ page }) => {
+    await page.goto('/en#box');
+    await hydrated(page);
+    await onTheBox(page);
+    await page.addInitScript(() =>
+      new MutationObserver(() => {
+        if (document.documentElement.hasAttribute('data-landing')) document.documentElement.dataset.landedAgain = '';
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-landing'] }),
+    );
+    await page.reload();
+    await hydrated(page);
+    await loadedAndPainted(page);
+    expect(Math.abs((await landed(page)).off)).toBeLessThanOrEqual(2); // where the browser put it back
+    await expect(page.locator('html')).not.toHaveAttribute('data-landed-again');
+    await expect(page.locator('body')).toBeFocused();
+  });
+
+  test('opened at #box with focus already somewhere before the scripts ran: focus stays there', async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto('/en#box', { waitUntil: 'commit' });
+    await expect(page.locator('.footer__mark')).toBeAttached();
+    await landed(page);
+    await page.locator('.nav__brand').evaluate((a: HTMLElement) => a.focus({ preventScroll: true }));
+    await notStarted(page);
+    release();
+    await hydrated(page);
+    await loadedAndPainted(page);
+    expect((await landed(page)).off).toBeLessThanOrEqual(2);
+    await expect(page.locator('.nav__brand')).toBeFocused();
+  });
 
   test('a reload stays where it was left, away from the box, and takes no focus', async ({ page }) => {
     await page.goto('/en#box');

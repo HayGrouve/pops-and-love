@@ -1,12 +1,13 @@
 import { landedAt } from '../landing';
 import type { Cleanup } from '../media';
+import { leftBefore } from '../navigation';
 import { Rest } from '../rest';
 import { landPinned, landUnpinned } from './landings';
 import { findCraft, type CraftParts } from './parts';
 import { Pictures } from './pictures';
 import { Pin } from './pin';
 import { Scrub } from './scrub';
-import { keepPlace, leftBefore, openedBefore, rememberOpened } from './visit';
+import { keepPlace, openedBefore, rememberOpened } from './visit';
 
 /** Opened, the scroll has rested this long (ms): the pin lets go */
 const REST = 200;

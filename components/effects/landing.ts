@@ -1,4 +1,4 @@
-import { leftBefore } from './craft/visit';
+import { leftBefore } from './navigation';
 import type { Cleanup } from './media';
 import { asLeft, onVisitor, scrollNow } from './scroll';
 

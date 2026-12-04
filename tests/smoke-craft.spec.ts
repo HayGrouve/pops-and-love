@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { craft, craftAt, craftHasOpened, craftIsClosed, craftIsOpen, craftIsServed, craftP, craftRest, craftUntil, toCraft } from './craft-helpers';
+import { craft, craftAt, craftHasOpened, craftIsClosed, craftIsOpen, craftIsServed, craftRest, craftUntil, toCraft } from './craft-helpers';
 import { hydrated, pages } from './page-helpers';
 
 /* -- The craft section: the pop that opens with the scroll (components/effects/craft/, "3. Craft" in app/globals.css) -- */
@@ -111,7 +111,7 @@ test('the craft pop, once opened, stays open for the rest of the visit', async (
 test('a pop only ever seen open (a page opened at #craft) still slices for the visitor later', async ({ page }) => {
   await page.goto('/en#craft');
   await hydrated(page);
-  await expect.poll(() => craftP(page), { timeout: 15_000 }).toBe('1.0000');
+  await craftHasOpened(page); // written open, or as served where Firefox moved it first
   await page.evaluate(() => scrollTo(0, 0));
   await craftAt(page, 1); // scrolled back up to the fold: closed, the slicing still to see
   await craftIsClosed(page);

@@ -1,3 +1,5 @@
+import { openedAfresh } from '../navigation';
+
 /* What this visit (this tab) remembers: that the pop has been opened, and where the page was left */
 
 const OPENED_KEY = 'pops-craft-opened';
@@ -13,12 +15,6 @@ export function rememberOpened() {
   try {
     sessionStorage.setItem(OPENED_KEY, '1');
   } catch {}
-}
-
-/** Not a reload, back or forward */
-export function openedAfresh() {
-  const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  return !entry || entry.type === 'navigate' || (entry.type as string) === 'prerender';
 }
 
 /** Keeps where the page is, in its history entry, as it is left */
@@ -41,8 +37,3 @@ export function keptPlace(): number | null {
   return !openedAfresh() && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
 }
 
-/** A reload, back or forward that no link has moved since: the browser puts it back where it was left */
-export function leftBefore() {
-  const entry = performance.getEntriesByType('navigation')[0];
-  return !openedAfresh() && !!entry && new URL(entry.name).hash === location.hash;
-}

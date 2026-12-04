@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { craft, craftAt, craftIsClosed, craftIsOpen, craftP, craftRest, toCraftMiddle } from './craft-helpers';
+import { craft, craftAt, craftHasOpened, craftIsClosed, craftIsOpen, craftP, craftRest, toCraftMiddle } from './craft-helpers';
 import { hydrated, stillFor } from './page-helpers';
 
 /* -- The craft section's pin: where links and reloads land, and windows that change (components/effects/craft/pin.ts, landings.ts) -- */
@@ -19,7 +19,7 @@ test('a page opened at #craft shows the open pop at once', async ({ page }) => {
   await page.goto('/en#craft');
   await hydrated(page);
   await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
-  await expect.poll(() => craftP(page), { timeout: 15_000 }).toBe('1.0000'); // taken over where it is: open
+  await craftHasOpened(page); // taken over open, or left as served where Firefox moved it first
   await craftIsOpen(page);
   await expect(page.locator('html')).toHaveAttribute('data-craft-seen', /^(?: ?(?:1\.0000)?)+$/); // never closed, never hidden
 });
