@@ -31,7 +31,7 @@ export function startLanding(over: AbortSignal) {
   const { signal } = run;
   const end = () => run.abort();
   onVisitor(end, signal);
-  for (const type of ['popstate', 'hashchange']) addEventListener(type, end, { signal });
+  addEventListener('popstate', end, { signal }); // Back, Forward, a new #section in the address
   addEventListener('scroll', () => asLeft() || end(), { signal });
   over.addEventListener('abort', end, { signal });
   signal.addEventListener('abort', () => delete document.documentElement.dataset.landing);

@@ -45,7 +45,8 @@ app/
 components/
   Home.tsx                the page's markup (server component)
   PageEffects.tsx         the list of the page's effects, wired up once it has hydrated
-  effects/                one module per effect: scroll reveal, gliding in-page links, where they land, the language switcher's cookie, parallax,
+  effects/                one module per effect: scroll reveal, gliding in-page links, where they land, the language switcher's
+                          cookie, parallax,
                           flavours/ (pops that come forward, speech bubbles, the greeting, hints) and craft/ (the pop that opens
                           with the scroll, once per visit: its pin, its scrub, its pictures, where reloads land)
   BoxSection.tsx, BoxLoader.tsx, BoxBuilder.tsx, BoxPicture.tsx, box/   Create your box: the section, what fetches the builder after
