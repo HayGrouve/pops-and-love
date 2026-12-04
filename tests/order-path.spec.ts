@@ -640,10 +640,19 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     await page.goto('/en');
     await hydrated(page);
     await page.mouse.move(400, 400);
+    await page.evaluate(() => {
+      const w = window as unknown as { offAtWheel?: number };
+      addEventListener('wheel', () => (w.offAtWheel = document.getElementById('box')!.getBoundingClientRect().top), { once: true, capture: true });
+    });
     await nav(page).evaluate((a: HTMLElement) => a.click());
-    await page.waitForFunction(() => scrollY > 300);
     await page.mouse.wheel(0, -100);
-    expect((await landed(page)).off).toBeGreaterThan(200);
+    await landed(page);
+    // from the wheel on (however late a slow machine delivers it), the page goes only where the wheel takes it, never on to the box
+    const at = await page.evaluate(() => ({
+      wheel: (window as unknown as { offAtWheel: number }).offAtWheel,
+      now: document.getElementById('box')!.getBoundingClientRect().top,
+    }));
+    expect(at.now).toBeGreaterThanOrEqual(at.wheel - 2);
   });
 
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click'])
@@ -671,21 +680,25 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     test(`a scroll of ${by}px mid-glide, with no input event, ends it`, async ({ page }) => {
       await page.goto('/en');
       await hydrated(page);
-      await nav(page).click();
-      const at = await page.evaluate(
-        (by) =>
-          new Promise<number>((resolve) => {
+      const before = await nav(page).evaluate(
+        (a: HTMLElement, by) =>
+          new Promise<{ y: number; box: number }>((resolve) => {
             const tick = () => {
-              if (scrollY < 150) return void requestAnimationFrame(tick);
+              if (scrollY < 1) return void requestAnimationFrame(tick);
               scrollTo({ top: scrollY + by, behavior: 'instant' });
-              resolve(scrollY);
+              resolve({ y: scrollY, box: document.getElementById('box')!.getBoundingClientRect().top });
             };
+            a.click();
             requestAnimationFrame(tick);
           }),
         by,
       );
       await landed(page);
-      expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThanOrEqual(1);
+      await expect(page.locator('html')).not.toHaveAttribute('data-landing');
+      // nothing moves on screen: the page stays where it was put or, if a slow frame took it past the craft pop and the pin then lets
+      // go above the screen (pin.ts keeps the screen still), what is below stays where it was
+      const after = await page.evaluate(() => ({ y: scrollY, box: document.getElementById('box')!.getBoundingClientRect().top }));
+      expect(Math.min(Math.abs(after.y - before.y), Math.abs(after.box - before.box))).toBeLessThanOrEqual(1);
     });
 
   for (const when of [60, 300, 600, 900, 'landed'] as const)
