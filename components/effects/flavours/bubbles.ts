@@ -1,4 +1,4 @@
-import { coversWords, placeBubble, reaches, type BubblePlace, type Side } from '@/lib/guide-layout';
+import { placeBubble, reaches, type BubblePlace, type Side } from '@/lib/guide-layout';
 import { ballOf, bubbleOf, columnAt, columns, type Guide } from './guide';
 import type { Lift } from './lift';
 
@@ -178,7 +178,8 @@ export class Bubbles {
     for (const li of columns(this.guide)) {
       const covered = Array.from(li.querySelectorAll('h3, p')).some((label) => {
         ink.selectNodeContents(label);
-        return coversWords(at, bubble, ink.getBoundingClientRect(), label.getBoundingClientRect().top);
+        const { left, right, bottom } = ink.getBoundingClientRect();
+        return reaches(at, bubble, { box: { left, right, bottom, top: label.getBoundingClientRect().top }, gap: 0 });
       });
       li.classList.toggle('hush', covered);
     }

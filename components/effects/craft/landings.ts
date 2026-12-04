@@ -1,4 +1,5 @@
 import type { Cleanup } from '../media';
+import { onVisitor } from '../scroll';
 import { keepPlace, keptPlace } from './visit';
 
 /* A page that was left part of the way down is put back there. The browser tries too, but too early, and not knowing of the
@@ -9,8 +10,7 @@ const scrollToNow = (top: number) => scrollTo({ top, behavior: 'instant' });
 
 function watchVisitor(signal: AbortSignal) {
   const seen = { moved: false };
-  const on = { passive: true, once: true, signal };
-  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) addEventListener(type, () => (seen.moved = true), on);
+  onVisitor(() => (seen.moved = true), signal);
   return seen;
 }
 

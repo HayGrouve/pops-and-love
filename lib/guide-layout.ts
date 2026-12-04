@@ -85,16 +85,9 @@ export function placeBubble(at: {
   return { x, y, side, tail, reach, lean: tail < w / 2 ? 'r' : 'l' };
 }
 
-/** Does the bubble lie over these words? (`top`: of their label) */
-export const coversWords = (place: BubblePlace, bubble: Size, words: Box, top: number) =>
-  words.left < place.x + bubble.width && words.right > place.x && top < place.y + bubble.height && words.bottom > place.y;
-
 /** Does the bubble come within `gap` of it? */
-export const reaches = (place: BubblePlace, bubble: Size, { box, gap }: Keep) =>
-  box.left - gap < place.x + bubble.width &&
-  box.right + gap > place.x &&
-  box.top - gap < place.y + bubble.height &&
-  box.bottom + gap > place.y;
+export const reaches = ({ x, y }: BubblePlace, { width, height }: Size, keep: Keep) =>
+  !clear({ left: x, top: y, right: x + width, bottom: y + height }, keep);
 
 /** A bubble and its tail (30px wide) as boxes */
 export function bubbleShapes(place: BubblePlace, bubble: Size): Box[] {

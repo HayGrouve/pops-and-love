@@ -40,3 +40,6 @@ export function keptPlace(): number | null {
   const state = (history.state ?? {}) as { craftY?: number; craftW?: number };
   return !openedAfresh() && typeof state.craftY === 'number' && state.craftW === innerWidth ? state.craftY : null;
 }
+
+/** The page is being put back where it was left, in a window of any width */
+export const leftBefore = () => !openedAfresh() && typeof (history.state as { craftY?: number } | null)?.craftY === 'number';

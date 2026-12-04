@@ -71,7 +71,7 @@ export function throughStretch(y: number, pinned: number, stretch: number) {
 
 /** The scroll that keeps the screen still as the section gets `grown` taller */
 export const pinShift = (grown: number, stand: number, top: number) =>
-  Math.sign(grown) * Math.min(Math.max(stand - top, 0), Math.abs(grown));
+  grown > 0 ? (top < stand ? grown : 0) : -Math.min(Math.max(stand - top, 0), -grown);
 
 export interface Spring {
   p: number;

@@ -1,5 +1,4 @@
-import { actedEarly } from '@/lib/early';
-import { cameByLink } from '../landing';
+import { landedAt } from '../landing';
 import type { Cleanup } from '../media';
 import { Rest } from '../rest';
 import { landPinned, landUnpinned } from './landings';
@@ -7,7 +6,7 @@ import { findCraft, type CraftParts } from './parts';
 import { Pictures } from './pictures';
 import { Pin } from './pin';
 import { Scrub } from './scrub';
-import { keepPlace, openedBefore, rememberOpened } from './visit';
+import { keepPlace, leftBefore, openedBefore, rememberOpened } from './visit';
 
 /** Opened, the scroll has rested this long (ms): the pin lets go */
 const REST = 200;
@@ -52,8 +51,7 @@ class Craft {
       rememberOpened();
       this.letGoAtRest();
     });
-    // a page the visitor may have moved already stands still; a reloaded one's position was taken with the section pinned
-    this.pin.measure(cameByLink());
+    this.pin.measure(!leftBefore()); // a reloaded page's position was taken with the section pinned
     landPinned(parts.section, this.run.signal);
     this.listen(still);
     this.observe();
@@ -174,9 +172,11 @@ class Craft {
   }
 }
 
-/** The visitor has come to it, or past it, before this ran: pinned now, the page would move under them */
-const seenOpen = (section: HTMLElement) =>
-  cameByLink() && actedEarly() && section.getBoundingClientRect().top < innerHeight;
+/** The visitor has scrolled to it before this ran: it stays as they see it */
+function seenOpen(section: HTMLElement) {
+  const { top, bottom } = section.getBoundingClientRect();
+  return top < innerHeight && bottom > 0 && !leftBefore() && !landedAt();
+}
 
 export function craft(): Cleanup | void {
   const parts = findCraft();

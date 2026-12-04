@@ -156,6 +156,7 @@ for (const locale of locales) {
 
 /** Opens each bubble in turn; says whether it came within 4px of the link's words or icon, and what became of the link */
 async function bubblesAndLink(page: Page) {
+  await page.locator('.pops').dispatchEvent('pointerdown'); // used already: the greeting doesn't open by itself
   const seen: { near: boolean; faded: boolean; taps: string }[] = [];
   for (let i = 0; i < 6; i++) {
     await page
@@ -202,6 +203,32 @@ for (const [width, height] of [
     await expect(link).toHaveCSS('opacity', '1'); // and given back
     await expect(link).toHaveCSS('pointer-events', 'auto');
   });
+
+test('the guide’s link fades from 4px', { tag: '@desktop' }, async ({ page }) => {
+  await page.goto('/en');
+  await hydrated(page);
+  await page.locator('.pops').evaluate((pops) => scrollTo({ top: pops.getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
+  await page.locator('.pops').dispatchEvent('pointerdown');
+  await page.locator('.pops__btn').nth(2).evaluate((b: HTMLElement) => b.click());
+  const say = page.locator('.say:popover-open');
+  await say.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  for (const [gap, faded] of [
+    [3, true],
+    [5, false],
+  ] as const) {
+    await page.evaluate((gap) => {
+      const link = document.querySelector<HTMLElement>('.card__more a')!;
+      const bubble = document.querySelector('.say:popover-open')!.getBoundingClientRect();
+      link.style.translate = '';
+      const at = link.getBoundingClientRect();
+      const top = Math.min(...[...link.children].map((el) => el.getBoundingClientRect().top));
+      link.style.translate = `${bubble.left + bubble.width / 2 - at.left - at.width / 2}px ${bubble.bottom + gap - top}px`;
+      dispatchEvent(new Event('scroll'));
+    }, gap);
+    if (faded) await expect(page.locator('.card__more a')).toHaveClass(/hush/);
+    else await expect(page.locator('.card__more a')).not.toHaveClass(/hush/);
+  }
+});
 
 test('the guide’s link, reached by Tab from under a bubble, shows whole with its ring', { tag: '@focus' }, async ({ page, browserName, isMobile }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -259,8 +286,13 @@ for (const locale of locales) {
       page.evaluate(() => {
         const middle = (el: Element) => (el.getBoundingClientRect().top + el.getBoundingClientRect().bottom) / 2;
         const as = [...document.querySelectorAll('.footer nav a')];
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector('.footer__row p')!);
         return {
           left: as.map((a) => a.getBoundingClientRect().left),
+          right: as.map((a) => a.getBoundingClientRect().right),
+          words: words.getBoundingClientRect().toJSON() as DOMRect,
+          under: document.querySelector('.footer__row p')!.getBoundingClientRect().top - Math.max(...as.map((a) => a.getBoundingClientRect().bottom)),
           middle: as.map(middle),
           copyright: middle(document.querySelector('.footer__row p')!),
           page: document.documentElement.scrollWidth,
@@ -270,11 +302,15 @@ for (const locale of locales) {
       await page.setViewportSize({ width, height: 900 });
       const at = await links();
       for (const y of at.middle) expect(Math.abs(y - at.copyright), `${width}`).toBeLessThanOrEqual(1);
+      expect(at.left[0] - at.words.right, `${width}`).toBeGreaterThanOrEqual(20);
       expect(at.page).toBeLessThanOrEqual(width);
     }
     for (const width of [320, 360, 390, 412, 480, 599]) {
       await page.setViewportSize({ width, height: 900 });
-      const { left, middle, page: wide } = await links();
+      const { left, right, middle, words, under, page: wide } = await links();
+      const centre = (Math.min(...left) + Math.max(...right)) / 2;
+      expect(Math.abs(centre - (words.left + words.right) / 2), `${width}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(under - 16), `${width}`).toBeLessThanOrEqual(1);
       expect(Math.abs(left[0] - left[2]), `${width}`).toBeLessThanOrEqual(1);
       expect(Math.abs(left[1] - left[3]), `${width}`).toBeLessThanOrEqual(1);
       expect(left[1] - left[0], `${width}`).toBeGreaterThan(80);
@@ -297,15 +333,14 @@ for (const locale of locales) {
       const at = await page.evaluate(() => {
         const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const link = rect('.nav__actions a[href="#box"]');
-        return { overlap: link.right - rect('.lang').left, flag: rect('.lang__flag').left - link.right };
+        return { gap: rect('.lang').left - link.right };
       });
-      expect(at.overlap, `${width}`).toBeLessThanOrEqual(0.01);
-      expect(at.flag, `${width}`).toBeGreaterThanOrEqual(4);
+      expect(at.gap, `${width}`).toBeGreaterThanOrEqual(3.99);
     }
   });
 }
 
-test('step 1: its icon is part of the link; the guide’s link holds still under the mouse', { tag: '@desktop' }, async ({ page }) => {
+test('step 1: its icon is part of the link, and inside its focus ring; the guide’s link holds still under the mouse', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/en');
   const hit = await page.locator('#how h3 a').evaluate((a) => {
     a.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -313,12 +348,35 @@ test('step 1: its icon is part of the link; the guide’s link holds still under
     return document.elementFromPoint(icon.left + 1, icon.top + icon.height / 2) === a;
   });
   expect(hit).toBe(true);
+  await page.keyboard.press('Tab'); // the keyboard is in use: focus shows
+  await page.locator('#how h3 a').focus();
+  const ring = await page.locator('#how h3 a').evaluate((a) => {
+    const at = getComputedStyle(a, '::before');
+    const icon = a.parentElement!.querySelector('svg')!.getBoundingClientRect();
+    return { drawn: at.outlineStyle, icon: icon.left - (a.getBoundingClientRect().left + parseFloat(at.left)) };
+  });
+  expect(ring.drawn).toBe('solid');
+  expect(ring.icon).toBeGreaterThanOrEqual(0);
   await page.locator('.card__more a').hover();
   await page.waitForTimeout(500); // longer than any hover's transition
   expect(await page.locator('.card__more svg').evaluate((el) => getComputedStyle(el).translate)).toBe('none');
 });
 
 /* -- Landing -- */
+
+for (const locale of locales)
+  test(`/${locale}: the box as served is as tall as the builder`, async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto(`/${locale}#box`, { waitUntil: 'commit' });
+    await landed(page);
+    const height = () => section(page).evaluate((box) => box.getBoundingClientRect().height);
+    const served = await height();
+    await notStarted(page);
+    release();
+    await expect(section(page).locator('.box__steps')).toBeVisible();
+    await landed(page);
+    expect(Math.abs((await height()) - served)).toBeLessThanOrEqual(4);
+  });
 
 test.describe('landing on the box', { tag: '@engines' }, () => {
   for (const locale of locales)
@@ -437,6 +495,24 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
         await expect(heading(page)).not.toBeFocused();
       });
 
+  test('the page getting taller above in the middle of the glide', async ({ page }) => {
+    await page.goto('/en');
+    await hydrated(page);
+    await nav(page).click();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const tick = () => {
+            if (scrollY < 600) return void requestAnimationFrame(tick);
+            document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<div style="height:60px"></div>');
+            resolve();
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    await onTheBox(page);
+  });
+
   test('fonts arriving after the landing', async ({ page }) => {
     await page.route('**/*.woff2', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -459,44 +535,113 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
       expect(Math.abs((await boxOff(page)) + by)).toBeLessThanOrEqual(2);
     });
 
-  test('a visitor who turns the wheel is not pulled back', { tag: '@desktop' }, async ({ page }) => {
+  test('a visitor who turns the wheel mid-glide ends it', { tag: '@desktop' }, async ({ page }) => {
     await page.goto('/en');
     await hydrated(page);
-    await nav(page).click();
-    await expect.poll(async () => Math.abs(await boxOff(page)), { intervals: [20] }).toBeLessThanOrEqual(1);
     await page.mouse.move(400, 400);
-    await page.mouse.wheel(0, -900);
+    await nav(page).evaluate((a: HTMLElement) => a.click());
+    await page.waitForFunction(() => scrollY > 300);
+    await page.mouse.wheel(0, -100);
     expect((await landed(page)).off).toBeGreaterThan(200);
   });
 
-  for (const how of ['the wheel', 'no input event'] as const)
-    test(`a visitor who scrolls mid-glide, with ${how}, keeps the page`, { tag: '@desktop' }, async ({ page }) => {
+  for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+    test(`${event} alone ends the glide`, { tag: '@desktop' }, async ({ page }) => {
+      await page.goto('/en');
+      await hydrated(page);
+      const at = await page.evaluate(
+        ([selector, event]) =>
+          new Promise<number>((resolve) => {
+            document.querySelector<HTMLElement>(selector)!.click();
+            const tick = () => {
+              if (scrollY < 100) return void requestAnimationFrame(tick);
+              dispatchEvent(new Event(event));
+              resolve(scrollY);
+            };
+            requestAnimationFrame(tick);
+          }),
+        ['.nav__actions a[href="#box"]', event],
+      );
+      await landed(page);
+      expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThanOrEqual(1);
+    });
+
+  for (const by of [-100, -3, 3])
+    test(`a scroll of ${by}px mid-glide, with no input event, ends it`, async ({ page }) => {
       await page.goto('/en');
       await hydrated(page);
       await nav(page).click();
-      await page.waitForFunction(() => scrollY > 300);
-      // the page's own scrolls from here on (an engine's wheel need not end a glide that is under way)
-      const own = () => page.evaluate(() => (window as unknown as { ownScrolls: number }).ownScrolls);
-      await page.evaluate(() => {
-        const real = window.scrollTo.bind(window) as (...args: unknown[]) => void;
-        const count = window as unknown as { ownScrolls: number };
-        count.ownScrolls = 0;
-        window.scrollTo = ((...args: unknown[]) => {
-          count.ownScrolls++;
-          real(...args);
-        }) as typeof window.scrollTo;
-      });
-      if (how === 'the wheel') {
-        await page.mouse.move(400, 400);
-        await page.mouse.wheel(0, -100);
-        await landed(page);
-      } else {
-        // not scrollBy: Firefox's goes by the glide's end
-        await page.evaluate(() => scrollTo({ top: scrollY - 100, behavior: 'instant' }));
-        const off = await boxOff(page); // the glide may have been near its end
-        expect(Math.abs((await landed(page)).off - off)).toBeLessThanOrEqual(2);
-      }
-      expect(await own()).toBeLessThanOrEqual(how === 'the wheel' ? 1 : 2); // the test's own, and the craft pin's as it lets go: none of ours
+      const at = await page.evaluate(
+        (by) =>
+          new Promise<number>((resolve) => {
+            const tick = () => {
+              if (scrollY < 150) return void requestAnimationFrame(tick);
+              scrollTo({ top: scrollY + by, behavior: 'instant' });
+              resolve(scrollY);
+            };
+            requestAnimationFrame(tick);
+          }),
+        by,
+      );
+      await landed(page);
+      expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThanOrEqual(1);
+    });
+
+  for (const when of [60, 300, 600, 900, 'landed'] as const)
+    test(`Back ${typeof when === 'number' ? `${when}ms after the click` : 'once landed'} returns to the top of the page`, async ({ page }) => {
+      await page.goto('/en');
+      await hydrated(page);
+      await nav(page).click();
+      if (when === 'landed') await onTheBox(page);
+      else await page.waitForTimeout(when);
+      await page.evaluate(() => history.back());
+      await expect(page).toHaveURL(/\/en$/);
+      await landed(page);
+      expect(await page.evaluate(() => scrollY)).toBeLessThanOrEqual(2);
+      expect(Math.abs(await boxOff(page))).toBeGreaterThan(400);
+    });
+
+  test('Back at once: the glide never starts', async ({ page }) => {
+    await page.goto('/en');
+    await hydrated(page);
+    await nav(page).evaluate((a: HTMLElement) => {
+      a.click();
+      history.back();
+    });
+    await expect(page).toHaveURL(/\/en$/);
+    await landed(page);
+    expect(await page.evaluate(() => scrollY)).toBeLessThanOrEqual(2);
+  });
+
+  test('before the scripts ran: to the box and Back', async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto('/en', { waitUntil: 'commit' });
+    await nav(page).click();
+    await expect.poll(async () => Math.abs(await boxOff(page)), { timeout: 10_000 }).toBeLessThanOrEqual(2);
+    await page.evaluate(() => history.back());
+    await notStarted(page);
+    release();
+    await hydrated(page);
+    await landed(page);
+    expect(await page.evaluate(() => scrollY)).toBeLessThanOrEqual(2);
+    await expect(heading(page)).not.toBeFocused();
+  });
+
+  for (const below of [0.2, 0.7])
+    test(`scrolled to the craft pop before the scripts ran, ${below} screens down: it stays open, where it is`, async ({ page }) => {
+      const release = await holdScripts(page);
+      await page.goto('/en', { waitUntil: 'commit' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator('.craft__fig').evaluate((fig, below) => scrollBy({ top: fig.getBoundingClientRect().top - below * innerHeight, behavior: 'instant' }), below);
+      const top = () => page.locator('.craft__fig').evaluate((el) => el.getBoundingClientRect().top);
+      await landed(page);
+      const before = await top();
+      await notStarted(page);
+      release();
+      await hydrated(page);
+      await landed(page);
+      expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+      await expect(page.locator('.craft')).not.toHaveClass(/craft--pin/);
     });
 
   test('a reload stays where it was left, away from the box, and takes no focus', async ({ page }) => {

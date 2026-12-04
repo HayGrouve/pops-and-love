@@ -1,5 +1,28 @@
-import { focusLanding, holdLanding, landing } from './landing';
+import { focusLanding, land, landing, startLanding } from './landing';
 import { reducedMotion } from './media';
+import { asLeft, scrollNow } from './scroll';
+
+/** As long as Chromium's own smooth scroll: longer for a longer way, to a limit (ms) */
+const duration = (way: number) => Math.min(720, (Math.sqrt(Math.abs(way)) * 1000) / 60);
+const ease = (time: number) => (1 - Math.cos(Math.PI * time)) / 2;
+
+/** Scrolls to where `t` lands, a share of what is left each frame: whatever the page does on the way, it ends there */
+function glideTo(t: HTMLElement, run: AbortController) {
+  const lasts = duration(landing(t) - scrollY);
+  let began = 0;
+  let done = 0;
+  const frame = (now: number) => {
+    if (run.signal.aborted) return;
+    if (!asLeft()) return run.abort();
+    began ||= now;
+    const next = ease(Math.min(1, (now - began) / lasts));
+    if (!(next < 1)) return land(t, run); // there, or nowhere to go
+    scrollNow(scrollY + ((landing(t) - scrollY) * (next - done)) / (1 - done));
+    done = next;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 
 /** In-page links glide to their section. Focus goes along, so a keyboard or screen reader user carries on from there. */
 export function glide(signal: AbortSignal) {
@@ -11,10 +34,11 @@ export function glide(signal: AbortSignal) {
       const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
       if (!t) return;
       e.preventDefault();
-      scrollTo({ top: landing(t), behavior: reducedMotion() ? 'instant' : 'smooth' });
       if (location.hash !== a.hash) history.pushState(history.state, '', a.hash);
       focusLanding(t);
-      holdLanding(t, signal);
+      const run = startLanding(signal);
+      if (reducedMotion()) land(t, run);
+      else glideTo(t, run);
     },
     { signal },
   );

@@ -309,7 +309,9 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 .steps h3{margin-top:clamp(14px,1.5 * var(--u),24px);font-size:clamp(28px,2.4 * var(--u),40px)}
 .steps__link{position:relative;text-decoration:underline;text-decoration-color:var(--control-border);text-decoration-thickness:1px;text-underline-offset:.28em}
 .steps__link:hover{text-decoration-color:currentColor}
-.steps__link::before{content:"";position:absolute;inset:-9px 0 -9px -1.22em} /* 44px tall or more for a finger, and over the icon too */
+.steps__link::before{content:"";position:absolute;inset:-9px 0 -9px -1.22em;border-radius:var(--radius)} /* 44px tall or more for a finger, and over the icon too */
+.steps__link:focus-visible{outline:none}
+.steps__link:focus-visible::before{outline:2px solid var(--accent)}
 .steps p{max-width:36ch;margin-top:10px;color:var(--muted)}
 .how__row{width:100%;margin-top:clamp(40px,4.45 * var(--u),76px)} /* the sticks have faded out 64px under the steps at 1440 */
 
@@ -582,7 +584,7 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .nav__actions{justify-content:flex-end}
   .nav__link--flavours{display:none} /* the hero's button, right below the bar, goes there */
   .nav__brand img{max-width:none}
-  .lang{gap:6px}
+  .lang{gap:6px;margin-left:-4px}
   .btn{min-height:52px;padding-inline:28px}
   .card::before{inset:8px}
   .steps{grid-template-columns:1fr;row-gap:36px}
@@ -601,7 +603,8 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
 @media (max-width:359px){
   .nav__link{font-size:14px}
   .nav__link .icon{display:none}
-  .lang{gap:3px}
+  .nav{column-gap:12px}
+  .lang{gap:3px;margin-left:0}
 }
 @media (max-width:599px){
   .pops{--w:124%;--row-gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -646,12 +649,14 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
 @media (min-width:700px) and (max-width:767px){
   .footer__row{column-gap:16px;font-size:14px}
   .footer__row nav{gap:16px}
+  .footer__row nav a{gap:5px}
 }
 @media (max-width:699px){
-  .footer__row{flex-direction:column-reverse;align-items:flex-start}
-  .footer__row p{align-self:center} /* centred under the links, above the centred-looking wordmark */
+  .footer__row{flex-direction:column-reverse;gap:16px} /* centred, like the wordmark below */
   .footer__row nav{display:grid;grid-template-columns:auto auto;gap:0 24px}
 }
+
+html[data-landing],html[data-landing] *{overflow-anchor:none} /* while a page lands at a section (components/effects/landing.ts); Firefox heeds it only on each element */
 
 /* ===== Edge pages: 404, error, offline (components/StatusPage.tsx) and the connection banner (components/ConnectionStatus.tsx) =====
    Not part of the prototype. They borrow the page's nav, buttons, footer and speech bubble; nothing above depends on this block.
