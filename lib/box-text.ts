@@ -398,11 +398,14 @@ export function stepBarDetail(step: Step, box: Box, locale: Locale, r: Rules = r
 
 /* -- Sending (#24) -- */
 
-/** A day in words: "Saturday 12 December 2026", „събота, 12 декември 2026 г.“; without the year for the notes beside the picker */
+/** A day in words: "Saturday 12 December 2026", „събота, 12 декември 2026 г.“; without the year for the notes beside the picker.
+    Put together from its parts, as engines punctuate the whole date differently (WebKit's has no comma in English). */
 export function dayText(date: string, locale: Locale, year = true): string {
-  const format = new Intl.DateTimeFormat(htmlLang[locale], { weekday: 'long', day: 'numeric', month: 'long', year: year ? 'numeric' : undefined, timeZone: 'UTC' });
-  // plain spaces, whatever the engine's data: the message is plain text, as are its other lines
-  return format.format(new Date(`${date}T00:00:00Z`)).replace(/[\u00a0\u202f]/g, ' ');
+  const format = new Intl.DateTimeFormat(htmlLang[locale], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const part = Object.fromEntries(format.formatToParts(new Date(`${date}T00:00:00Z`)).map(({ type, value }) => [type, value]));
+  const day = `${part.day} ${part.month}`;
+  if (locale === 'bg') return `${part.weekday}, ${day}${year ? ` ${part.year} г.` : ''}`;
+  return `${part.weekday} ${day}${year ? ` ${part.year}` : ''}`;
 }
 
 /** What the visitor picked on "Your box", what the owners allow, and today in Bulgaria (lib/handover.ts) */

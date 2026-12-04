@@ -85,7 +85,7 @@ test.describe('the message', () => {
 
   test('the day and the way picked, in a sentence each, in both languages', () => {
     const input = { handover: { date: '2026-12-12', way: 'pickup' as const }, rules: openHandover, today: TODAY };
-    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual([expect.stringMatching(/^Date: Saturday,? 12 December 2026$/), 'I’ll collect it.']);
+    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['Date: Saturday 12 December 2026', 'I’ll collect it.']);
     expect(tail(boxSummaryWith(box, bg, 'bg', input))).toEqual(['Дата: събота, 12 декември 2026 г.', 'Ще я взема на място.']);
     const delivered = { ...input, handover: { date: null, way: 'delivery' as const } };
     expect(tail(boxSummaryWith(box, en, 'en', delivered))).toEqual(['Date: ', 'I’d like it delivered.']);
