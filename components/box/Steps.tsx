@@ -53,20 +53,6 @@ function PriceNote({ text, rise = '', i }: { text: string; rise?: Rise; i?: numb
   );
 }
 
-/** Without scripts (and until hydration): what a box holds in a sentence, the price line and "Turn on JavaScript…" (#27 item 19) */
-export function NoScriptBox({ t, priceNote }: { t: BoxWords; priceNote: string }) {
-  return (
-    /* with scripts on, as tall as the builder about to replace it (box.css .box__waiting), so a landing on #box doesn't move */
-    <div className="box__waiting">
-      <p className="box__sizesline">{t.box.sizesLine}</p>
-      <PriceNote text={priceNote} />
-      <noscript>
-        <p className="box__noscript">{t.box.noScript}</p>
-      </noscript>
-    </div>
-  );
-}
-
 export interface StepFillProps {
   s: State;
   t: BoxWords;

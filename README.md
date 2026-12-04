@@ -51,8 +51,9 @@ components/
   effects/                one module per effect: scroll reveal, gliding in-page links, the language switcher's cookie, parallax,
                           flavours/ (pops that come forward, speech bubbles, the greeting, hints) and craft/ (the pop that opens
                           with the scroll, once per visit: its pin, its scrub, its pictures, where reloads land)
-  BoxSection.tsx, BoxBuilder.tsx, BoxPicture.tsx, box/   Create your box: the section, the builder, the box's picture, and the
-                          builder's parts, state, motion and styles (box/box.css)
+  BoxSection.tsx, BoxLoader.tsx, BoxBuilder.tsx, BoxPicture.tsx, box/   Create your box: the section, what fetches the builder after
+                          the first screen, the builder, the box's picture, and the builder's parts, state, motion and styles
+                          (box/box.css; box/section.css and BoxFallback.tsx are what the server sends)
   JsonLd.tsx              structured data (Bakery with its flavours as a Menu, WebSite, WebPage)
   ServiceWorker.tsx, ConnectionStatus.tsx, StatusPage.tsx …   offline support and the edge pages
   Icon.tsx, Flag.tsx      the line icons and the switcher's flags
@@ -158,6 +159,25 @@ a few pixels of any picture: a file within 2 levels of the committed one for its
 only real changes get new files. Every file name carries a hash of the file, so `/img`'s one-year cache never serves an old
 picture; the script removes the files it replaced at the end. `design/prototypes/box-final.html` (serve the repo root over http)
 shows boxes layered as the section layers them, beside the hero and a guide pop.
+
+## The first screen's speed
+
+On a phone's slow network the hero's photograph, the largest paint, shares the line with everything the page asks for early, so as
+little as possible is asked for before it:
+
+- The styles are in the page (`experimental.inlineCss`), so nothing waits for a stylesheet. The cost: about 12 KB more on each repeat
+  view, which no longer finds them in the cache.
+- The fonts are preloaded at low priority, behind the photograph. `scripts/font-split.py` cut each file
+  into the characters the pages use (`-core`) and the rest (`-more`, fetched only if a page uses one), and Sofia Sans to
+  the weights the stylesheet uses. Text shows at once in the measured stand-in faces (top of `app/globals.css`), as wide as the real
+  ones, so the swap moves nothing.
+- Create your box is fetched after the first screen (`components/BoxLoader.tsx` says when). Until then its place is kept by
+  `components/box/BoxFallback.tsx`, with unseen copies of the builder's lines that wrap: change one of those and change its copy
+  (`tests/box-page.spec.ts` compares the heights).
+- The flavour guide's photographs are AVIF first (`scripts/flavour-avif.mjs`).
+
+Measure over HTTP/2 and Brotli, as Vercel serves the site: plain `pnpm start` is HTTP/1.1, where everything on localhost arrives
+before the first frame and Lighthouse's simulation charges all of it to the photograph.
 
 ## Search engines and link previews
 
