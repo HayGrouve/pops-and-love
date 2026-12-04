@@ -64,6 +64,19 @@ test('the key is pops-box', () => {
 });
 
 test.describe('write then read', () => {
+  test('the day and the way go with the box; text typed for a day, or a bad stored one, is left out, the rest kept', () => {
+    const storage = new FakeStorage();
+    const box = boxOf(6, R);
+    saveBox(storage, { box, furthest: 'done', handover: { date: '2026-12-20', way: 'pickup' } }, { now: T, changed: false });
+    expect(record(storage)).toMatchObject({ date: '2026-12-20', way: 'pickup' });
+    expect(loadBox(storage, T)?.handover).toEqual({ date: '2026-12-20', way: 'pickup' });
+    saveBox(storage, { box, furthest: 'done', handover: { date: '13/12/2026', way: 'delivery' } }, { now: T, changed: false });
+    expect(record(storage)).not.toHaveProperty('date');
+    expect(loadBox(storage, T)?.handover).toEqual({ date: null, way: 'delivery' });
+    storage.setItem(SAVED_BOX_KEY, JSON.stringify({ ...record(storage), date: '2026-02-30', way: 'by drone' }));
+    expect(loadBox(storage, T)).toMatchObject({ box, handover: none });
+  });
+
   test('gives back the same box: version, size, slots with gaps and pop shapes, add order, furthest step, last change', () => {
     const storage = new FakeStorage();
     // R 0, a Lemon cakesicle 1, a caramel disc 2, then slot 1 out: a gap, add order R C

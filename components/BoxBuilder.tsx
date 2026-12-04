@@ -44,7 +44,6 @@ import { boxFiles } from '@/lib/box-art';
 import { clearSavedBox, saveBox, storedChange, type RestoredBox } from '@/lib/box-storage';
 import {
   boxFullMessage,
-  boxSummary,
   clearNote,
   dateNote,
   didntOpenNote,
@@ -61,13 +60,13 @@ import {
   undoMessage,
   type BoxWords,
 } from '@/lib/box-text';
-import type { Handover, HandoverRules, Way } from '@/lib/handover';
+import { noHandover, type Handover, type HandoverRules, type Way } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import type { PopShape } from '@/lib/pop-shape';
 import { storage, useAnnouncer, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
-import { slotChange, start, type State } from './box/state';
+import { slotChange, start, summaryOf, type State } from './box/state';
 import { StepDone, StepFill } from './box/Steps';
 import './box/box.css';
 
@@ -207,7 +206,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
       const s = ref.current;
       const box = saved ? saved.box : emptyBox(s.box.size);
       const furthest = saved ? saved.furthest : s.furthest;
-      const handover = saved ? saved.handover : s.handover;
+      const handover = saved ? saved.handover : noHandover;
       const step = stepForBox(box, furthest, s.step);
       commit(
         { ...s, box, furthest, handover, step, note: null, resizedFrom: null, chooser: false, said: null, restored: null },
@@ -446,7 +445,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
     say(t.box.finish.copyFailed);
   }
 
-  const summaryNow = () => boxSummary(ref.current.box, t, locale, undefined, { handover: ref.current.handover, rules: handoverRules });
+  const summaryNow = () => summaryOf(ref.current, handoverRules, t, locale);
 
   async function send() {
     const text = summaryNow();

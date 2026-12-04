@@ -18,7 +18,6 @@ import {
   boxFullNote,
   boxLabel,
   boxOrder,
-  boxSummary,
   flavourButtonName,
   popPriceText,
   popShapeName,
@@ -37,7 +36,7 @@ import type { HandoverRules, Way } from '@/lib/handover';
 import { FullNote, HandoverFields, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import type { Drops, Entry } from './motion';
-import type { State } from './state';
+import { summaryOf, type State } from './state';
 
 /* The section reveal's class suffix (Rise, hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
     (the heading; the box and what's beside it); the step bar and the price line go with their neighbours. */
@@ -364,7 +363,7 @@ interface StepDoneProps {
  */
 export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, present, handoverRules, on }: StepDoneProps) {
   const box = s.box;
-  const summary = boxSummary(box, t, locale, undefined, { handover: s.handover, rules: handoverRules }) ?? '';
+  const summary = summaryOf(s, handoverRules, t, locale) ?? '';
   const stacked = useStacked();
   const [lead, ...others] = ORDER_CHANNELS;
   const sendOn = (id: OrderChannelId, className: string, big = false) =>
@@ -415,8 +414,11 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
     <div className="box__step box__done" data-step-view="done" data-present={present ?? undefined}>
       <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} shapes className="box__pic" />
-        <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
-        {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
+        {/* the sample mark beside the price, so a box of discs or cakesicles keeps Send as near as one of cake pops */}
+        <div className="box__sum">
+          <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
+          {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
+        </div>
       </div>
       <div className={`box__send${rise}`} style={order(1)} data-rise="" data-first={stacked ? 'send' : 'order'}>
         {note}

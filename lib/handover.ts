@@ -81,7 +81,7 @@ export function earliestDay(today: string, h: HandoverRules, way: Way | null, r:
   return first;
 }
 
-export type DateProblem = { kind: 'early'; earliest: string } | { kind: 'closed' } | { kind: 'late' };
+export type DateProblem = { kind: 'early'; earliest: string } | { kind: 'closed' } | { kind: 'late' } | { kind: 'format'; example: string };
 
 /** Why a picked date can't be the day, or null when it can (or none is picked) */
 export function dateProblem(handover: Handover, h: HandoverRules, today: string, r: Rules = rules): DateProblem | null {
@@ -89,6 +89,8 @@ export function dateProblem(handover: Handover, h: HandoverRules, today: string,
   if (!date) return null;
   const way = wayFor(handover, h);
   const earliest = earliestDay(today, h, way, r);
+  // typed, where the browser has no date picker and the field is plain text: anything but a real day
+  if (!isDay(date)) return { kind: 'format', example: earliest };
   if (date < addDays(today, r.leadDays)) return { kind: 'early', earliest };
   if (date > addDays(today, LATEST_DAYS)) return { kind: 'late' };
   return isClosed(date, h, way) ? { kind: 'closed' } : null;

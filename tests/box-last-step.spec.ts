@@ -1,11 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dayText, priceNoteText } from '../lib/box-text';
+import { SMALLEST_BOX } from '../lib/box';
+import { boxSummary, dayText, priceNoteText } from '../lib/box-text';
 import { factsInUse } from '../lib/facts-use';
-import { addDays, earliestDay, handoverRules, todayIn, ways } from '../lib/handover';
+import { addDays, earliestDay, handoverRules, isClosed, todayIn, ways, type Handover } from '../lib/handover';
 import { rules } from '../lib/rules';
 import { shapeSrc } from '../lib/shape-art';
-import { whatsappUrl } from '../lib/site';
-import { add, boxOf, cakesicle, disc, heading, openBox, section, seeYourBox, stepButton, toDone, words } from './box-helpers';
+import { viberChatUrl, whatsappUrl } from '../lib/site';
+import {
+  add,
+  boxOf,
+  cakesicle,
+  copyingButton,
+  disc,
+  filledWith,
+  fillWith,
+  heading,
+  MIDDLE_BOX,
+  onViber,
+  openBox,
+  section,
+  seeYourBox,
+  setSize,
+  stepButton,
+  toDone,
+  words,
+} from './box-helpers';
 
 /*
  * "Your box", the last step: the day and the way to get it (lib/handover.ts), the send button within reach on a phone, each pop
@@ -17,6 +36,17 @@ const locales = ['en', 'bg'] as const;
 const allowed = handoverRules(factsInUse());
 const summary = (page: Page) => section(page).locator('.box__summary');
 const message = async (page: Page) => (await summary(page).textContent()) ?? '';
+/** The way to pick in a test: Collect, while there is a choice */
+const choice = allowed.ways.length > 1 ? ways[0] : null;
+
+/** A MIDDLE_BOX with a disc and a cakesicle on "Your box" (sample-priced shapes, while they are: the mark beside the price) */
+async function toDoneWithShapes(page: Page, locale: 'en' | 'bg') {
+  await setSize(page, MIDDLE_BOX);
+  await add(page, locale, disc('raspberry'), cakesicle('lemon'));
+  await fillWith(page, locale, 'vanilla');
+  await seeYourBox(page, locale).click();
+  await expect(section(page).locator('.box__done')).toBeVisible();
+}
 
 for (const locale of locales) {
   const t = words(locale);
@@ -47,6 +77,23 @@ for (const locale of locales) {
       await expect(summary(page)).toContainText(t.box.summary.way);
     });
 
+    test('the empty field says "Choose a day" and shows none of its own text; a picked day shows instead', async ({ page }) => {
+      await openBox(page, locale);
+      await toDone(page, locale);
+      const date = section(page).locator('#box-date');
+      const empty = section(page).locator('.box__dateempty');
+      await expect(empty).toBeVisible();
+      await expect(empty).toHaveText(t.box.handover.choose);
+      await expect(date).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      // being typed in, the field's own parts show and the words go
+      await date.focus();
+      await expect(empty).toBeHidden();
+      await date.fill(earliestDay(todayIn(), allowed, null));
+      await date.blur();
+      await expect(empty).toBeHidden();
+      await expect(date).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    });
+
     test('a day too soon says the earliest, and the message leaves the date blank', async ({ page }) => {
       await openBox(page, locale);
       await toDone(page, locale);
@@ -56,6 +103,41 @@ for (const locale of locales) {
       await expect(hint).toHaveText(t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed, null), locale, false)));
       await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
       expect((await message(page)).split('\n')).toContain(t.box.summary.date);
+    });
+  });
+
+  test(`${locale}: typed where the browser has no date picker, anything but a day is a format note, and never sent or saved`, { tag: '@chromium' }, async ({ page }) => {
+    await openBox(page, locale);
+    await toDone(page, locale);
+    // the field as such a browser has it: plain text
+    await section(page).locator('#box-date').evaluate((el) => ((el as HTMLInputElement).type = 'text'));
+    await section(page).locator('#box-date').fill('13/12/2026');
+    const today = todayIn();
+    await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.format.replace('{example}', earliestDay(today, allowed, null)));
+    await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
+    expect((await message(page)).split('\n')).toContain(t.box.summary.date);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pops-box')!).date)).toBeUndefined();
+  });
+
+  test.describe(`${locale}: Copy and Send`, { tag: '@desktop' }, () => {
+    test('send the day and the way picked, the same text as on the screen', async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await openBox(page, locale);
+      const box = await toDone(page, locale);
+      const handover: Handover = { date: earliestDay(todayIn(), allowed, choice), way: choice };
+      await section(page).locator('#box-date').fill(handover.date!);
+      if (choice) await section(page).getByRole('button', { name: t.box.handover.ways[choice], exact: true }).click();
+      const text = boxSummary(box, t, locale, undefined, { handover: { handover, rules: allowed } })!;
+      expect(text).toContain(t.box.summary.dateIs.replace('{date}', dayText(handover.date!, locale)));
+      if (choice) expect(text).toContain(t.box.summary.ways[choice]);
+      await expect(summary(page)).toHaveText(text);
+      const viber = onViber && page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
+      await copyingButton(page, locale).click();
+      if (viber) expect((await viber).url()).toBe(viberChatUrl(text));
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+      await page.evaluate(() => navigator.clipboard.writeText(''));
+      await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text);
     });
   });
 
@@ -71,16 +153,50 @@ for (const locale of locales) {
       await expect(section(page).locator('#box-date')).toHaveValue(day);
       if (way) await expect(section(page).getByRole('button', { name: t.box.handover.ways[way], exact: true })).toHaveAttribute('aria-pressed', 'true');
     });
+
+    test('"Start over" in another tab takes the day and the way with the box', async ({ page, context }) => {
+      await openBox(page, locale);
+      await toDone(page, locale);
+      await section(page).locator('#box-date').fill(earliestDay(todayIn(), allowed, null));
+      if (choice) await section(page).getByRole('button', { name: t.box.handover.ways[choice], exact: true }).click();
+      const other = await context.newPage();
+      await openBox(other, locale);
+      await expect(section(other).locator('#box-date')).toHaveValue(earliestDay(todayIn(), allowed, null));
+      await section(other).getByRole('button', { name: t.box.startOver, exact: true }).click();
+      // this tab follows: an empty box to fill, and nothing picked when it is full again
+      await expect(section(page).locator('.box__fill')).toBeVisible();
+      await fillWith(page, locale, 'lemon');
+      await seeYourBox(page, locale).click();
+      await expect(section(page).locator('#box-date')).toHaveValue('');
+      expect((await message(page)).split('\n')).toContain(t.box.summary.date);
+    });
+  });
+
+  // with every answer in (@sample, a build with the made-up answers): a lead day that falls on a closed day moves the earliest on
+  test(`${locale}: the earliest day skips the days the bakery is closed`, { tag: ['@sample', '@chromium'] }, async ({ page }) => {
+    let today = todayIn();
+    for (let i = 0; i < 7 && allowed.closedWeekdays.length > 0 && !isClosed(addDays(today, rules.leadDays), allowed, null); i++) today = addDays(today, 1);
+    await page.clock.install({ time: new Date(`${today}T09:00:00Z`) });
+    await openBox(page, locale);
+    await toDone(page, locale);
+    const earliest = earliestDay(today, allowed, null);
+    await expect(section(page).locator('#box-date')).toHaveAttribute('min', earliest);
+    const lead = addDays(today, rules.leadDays);
+    if (isClosed(lead, allowed, null)) {
+      expect(earliest > lead).toBe(true);
+      await section(page).locator('#box-date').fill(lead);
+      await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.closed);
+    } else expect(earliest).toBe(lead);
   });
 
   test.describe(`${locale}: each pop drawn as its shape`, { tag: '@chromium' }, () => {
     test('a disc and a cakesicle lie over their holes on "Your box"; while filling every pop is the round one', async ({ page }) => {
       await openBox(page, locale);
-      const pops = [disc('raspberry'), cakesicle('lemon'), 'vanilla', 'vanilla', 'vanilla', 'vanilla'] as const;
-      await add(page, locale, ...pops);
+      await add(page, locale, disc('raspberry'), cakesicle('lemon'));
+      await fillWith(page, locale, 'vanilla');
       await expect(section(page).locator('.box__stage .boxpic__pop--flat')).toHaveCount(0);
       await seeYourBox(page, locale).click();
-      const box = boxOf(6, ...pops);
+      const box = filledWith(boxOf(SMALLEST_BOX, disc('raspberry'), cakesicle('lemon')), 'vanilla');
       for (const [slot, pop] of box.slots.entries()) {
         const drawn = section(page).locator(`.box__done .boxpic__pop[data-slot="${slot}"]`);
         await expect(drawn).toHaveAttribute('data-pop-shape', pop!.shape);
@@ -96,19 +212,23 @@ for (const locale of locales) {
     for (const [width, height] of [
       [390, 844],
       [390, 664],
+      [320, 640],
     ]) {
-      test(`${width}×${height}: the send button shows after "See your box", the total once before it`, async ({ page }) => {
-        await page.setViewportSize({ width, height });
-        await openBox(page, locale);
-        await toDone(page, locale);
-        await expect(heading(page)).toBeFocused();
-        await expect(section(page).locator('.box__lead .btn')).toBeInViewport({ ratio: 1 });
-        const before = await section(page).evaluate((el) => {
-          const send = el.querySelector('.box__lead .btn')!.getBoundingClientRect().top;
-          return [...el.querySelectorAll('.box__bigprice, .box__ordertotal')].filter((total) => total.getBoundingClientRect().top < send).length;
+      for (const shapes of [false, true]) {
+        test(`${width}×${height}, ${shapes ? 'a disc and a cakesicle' : 'cake pops'}: the send button shows after "See your box", the total once before it`, async ({ page }) => {
+          await page.setViewportSize({ width, height });
+          await openBox(page, locale);
+          if (shapes) await toDoneWithShapes(page, locale);
+          else await toDone(page, locale);
+          await expect(heading(page)).toBeFocused();
+          await expect(section(page).locator('.box__lead .btn')).toBeInViewport({ ratio: 1 });
+          const before = await section(page).evaluate((el) => {
+            const send = el.querySelector('.box__lead .btn')!.getBoundingClientRect().top;
+            return [...el.querySelectorAll('.box__bigprice, .box__ordertotal')].filter((total) => total.getBoundingClientRect().top < send).length;
+          });
+          expect(before).toBe(1);
         });
-        expect(before).toBe(1);
-      });
+      }
     }
 
     test('390×664: landing on #box shows the open flavour’s steppers', async ({ page }) => {
@@ -149,6 +269,14 @@ for (const locale of locales) {
         expect(tops[0]).toBe(tops[1]);
       });
     }
+  });
+
+  // the tightest of them in every engine, which lay the page out a little differently
+  test(`${locale}: 390×664, a disc and a cakesicle: the send button on the first screen of "Your box"`, { tag: '@engines' }, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await openBox(page, locale);
+    await toDoneWithShapes(page, locale);
+    await expect(section(page).locator('.box__lead .btn')).toBeInViewport({ ratio: 1 });
   });
 
   test.describe(`${locale}: the step bar's hint`, { tag: ['@chromium', '@desktop'] }, () => {

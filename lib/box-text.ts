@@ -420,6 +420,7 @@ export function dateNote({ handover, rules: h, today = todayIn() }: HandoverInpu
   const problem = dateProblem(handover, h, today, r);
   if (!problem) return null;
   if (problem.kind === 'early') return fill(t.box.handover.early, { date: dayText(problem.earliest, locale, false) });
+  if (problem.kind === 'format') return fill(t.box.handover.format, { example: problem.example });
   return problem.kind === 'closed' ? t.box.handover.closed : t.box.handover.late;
 }
 
@@ -445,7 +446,7 @@ export function boxSummary(
   t: BoxWords,
   locale: Locale,
   r: Rules = rules,
-  handover: HandoverInput = { handover: noHandover, rules: openHandover },
+  { handover = { handover: noHandover, rules: openHandover } }: { handover?: HandoverInput } = {},
 ): string | null {
   const sum = boxPriceParts(box, r);
   if (!sum) return null;

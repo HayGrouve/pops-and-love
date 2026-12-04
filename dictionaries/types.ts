@@ -326,16 +326,19 @@ export interface BoxCopy {
     /** The disclosure that shows the message itself, word for word */
     message: string;
   };
-  /** "Your box": the day and the way to get it (lib/handover.ts), both optional. `optional` follows each label; `early` and
-      `closed` say why a date picked can't be the day ({date}: the earliest that can, in words) */
+  /** "Your box": the day and the way to get it (lib/handover.ts), both optional. `optional` follows each label; `choose` shows in
+      the empty date field; `early`, `closed`, `late` and `format` say why a date can't be the day ({date}: the earliest that can, in
+      words; {example}: that day as the field takes it, where the browser has no date picker) */
   handover: {
     date: string;
     way: string;
     optional: string;
+    choose: string;
     ways: { pickup: string; delivery: string };
     early: string;
     closed: string;
     late: string;
+    format: string;
   };
   /** The box summary (#24), line by line. `date` and `way` end with a space, left blank to fill in when nothing is picked; `dateIs`
       with a date picked ({date} in words), `ways` with a way picked. No way line when there is only one way. */

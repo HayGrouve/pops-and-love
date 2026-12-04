@@ -1,6 +1,8 @@
 import { flavourIds, type FlavourId } from '@/dictionaries';
 import { DEFAULT_SHORTCUT_SHAPE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
-import { noHandover, type Handover } from '@/lib/handover';
+import type { Locale } from '@/lib/i18n';
+import { boxSummary, type BoxWords } from '@/lib/box-text';
+import { noHandover, type Handover, type HandoverRules } from '@/lib/handover';
 import type { PopShape } from '@/lib/pop-shape';
 import type { Drops, Entry } from './motion';
 
@@ -95,4 +97,9 @@ export function slotChange(before: Box, after: Box, key: number): SlotChange | n
     if (pop) added.push(slot);
   });
   return { key, added, removed };
+}
+
+/** The message: what "Your box" shows and what Send, Copy and WhatsApp send, from one place so they never differ */
+export function summaryOf(s: Pick<State, 'box' | 'handover'>, handoverRules: HandoverRules, t: BoxWords, locale: Locale): string | null {
+  return boxSummary(s.box, t, locale, undefined, { handover: { handover: s.handover, rules: handoverRules } });
 }

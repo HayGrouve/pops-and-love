@@ -535,24 +535,33 @@ export function HandoverFields(props: {
         <label htmlFor="box-date">
           {words.date} <small>{words.optional}</small>
         </label>
-        <input
-          id="box-date"
-          className="box__date"
-          type="date"
-          min={earliestDay(today, h, wayFor(handover, h))}
-          max={addDays(today, LATEST_DAYS)}
-          value={handover.date ?? ''}
-          aria-describedby="box-date-hint"
-          aria-invalid={problem ? true : undefined}
-          onChange={(e) => onDate(e.currentTarget.value || null)}
-        />
+        {/* a date field has no placeholder of its own, and an empty one shows mm/dd/yyyy, or (WebKit) today as if it were picked:
+            that is hidden while the field is empty and not being typed in, and "Choose a day" shows instead (box.css) */}
+        <span className="box__dateframe">
+          <input
+            id="box-date"
+            className="box__date"
+            type="date"
+            min={earliestDay(today, h, wayFor(handover, h))}
+            max={addDays(today, LATEST_DAYS)}
+            value={handover.date ?? ''}
+            data-empty={handover.date ? undefined : ''}
+            aria-describedby="box-date-hint"
+            aria-invalid={problem ? true : undefined}
+            onChange={(e) => onDate(e.currentTarget.value || null)}
+          />
+          <span className="box__dateempty" aria-hidden="true">
+            {words.choose}
+          </span>
+        </span>
         <p className={`box__fieldhint${problem ? ' box__fieldhint--problem' : ''}`} id="box-date-hint">
           {problem ?? t.box.finish.orderAhead}
         </p>
       </div>
       {h.ways.length > 1 && (
         <div className="box__field" role="group" aria-labelledby="box-way-label">
-          <p className="box__fieldlabel" id="box-way-label">
+          {/* the group's name (aria-labelledby), so not read again as a paragraph inside it */}
+          <p className="box__fieldlabel" id="box-way-label" aria-hidden="true">
             {words.way} <small>{words.optional}</small>
           </p>
           <div className="box__ways">

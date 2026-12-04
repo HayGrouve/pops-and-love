@@ -3,7 +3,8 @@ import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './bo
 import { shapeWord } from './box-text';
 import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
-import type { AllergenSet, AllFacts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
+import type { AllergenSet, AllFacts, Facts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
+import { handoverRules } from './handover';
 import { htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
@@ -341,11 +342,31 @@ export function readBack(all: AllFacts, locale: Locale): ReadBack {
 }
 
 /** What visitors see now that the answers change, old and new side by side: a slip like €29 for €2.90 is easiest to see there */
-export function siteChanges(all: AllFacts, now: SiteFacts, locale: Locale): string[] {
-  const [before, after] = [whatShows(now, locale), whatShows(all, locale)];
+export function siteChanges(all: AllFacts, now: LiveFacts, locale: Locale): string[] {
+  const [before, after] = [{ ...whatShows(now, locale), ...boxChoices(now, locale) }, { ...whatShows(all, locale), ...boxChoices(all, locale) }];
   return Object.keys(after)
-    .filter((name) => before[name] !== after[name])
+    .filter((name) => name in before && before[name] !== after[name])
     .map((name) => `${name}: ${before[name]} → ${after[name]}`);
+}
+
+/** What the live site is made from (main's lib/rules.ts, and lib/facts.ts for what "Your box" offers, when it could be read) */
+export type LiveFacts = SiteFacts & Partial<Pick<Facts, HandoverFact>>;
+type HandoverFact = 'closedWeekdays' | 'closedDates' | 'pickup' | 'delivery';
+
+/** What "Your box" lets a visitor pick (lib/handover.ts), from questions 12 to 14: the days that can't be the day, and the ways */
+function boxChoices(facts: Partial<Pick<Facts, HandoverFact>>, locale: Locale): Record<string, string> {
+  if (!facts.closedWeekdays || !facts.closedDates || !facts.pickup || !facts.delivery) return {};
+  const h = handoverRules(facts as Pick<Facts, HandoverFact>);
+  const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
+  const box = say('„Твоята кутия“', '"Your box"');
+  const offered = (way: 'pickup' | 'delivery') => (h.ways.includes(way) ? say('предлага се', 'offered') : say('не се предлага', 'not offered'));
+  const closed = [...h.closedWeekdays.map((id) => DAYS[id][locale]), ...h.closedDates.map(({ from, to }) => (from === to ? from : `${from} – ${to}`))];
+  return {
+    [`${box}, ${say('дати, които не могат да се изберат', 'days that can’t be picked')}`]: closed.join(', ') || say('няма', 'none'),
+    [`${box}, ${say('вземане на място', 'collect')}`]:
+      h.ways.includes('pickup') && h.pickupDays ? `${offered('pickup')}: ${h.pickupDays.map((id) => DAYS[id][locale]).join(', ')}` : offered('pickup'),
+    [`${box}, ${say('доставка', 'delivery')}`]: offered('delivery'),
+  };
 }
 
 /** Every fact the site shows, by its name. One entry for each of them, so a new fact can't be left out. */
@@ -406,7 +427,7 @@ function whatShows(facts: SiteFacts, locale: Locale): Record<string, string> {
 const spaced = (phone: string) => phone.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
 
 /** The whole message, ready to paste into a chat. `now`: what the site shows today, for the list of what changes on it. */
-export function readBackText(all: AllFacts, locale: Locale, now?: SiteFacts): string {
+export function readBackText(all: AllFacts, locale: Locale, now?: LiveFacts): string {
   const { answers, open } = readBack(all, locale);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const changes = now ? siteChanges(all, now, locale) : [];

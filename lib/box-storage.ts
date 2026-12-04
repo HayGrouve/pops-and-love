@@ -142,7 +142,8 @@ function toRecord({ box, furthest, handover = noHandover }: SavedBox, changed: n
     order: [...box.order],
     step: furthest,
     changed,
-    ...(handover.date && { date: handover.date }),
+    // a real day only: text typed where the browser has no date picker stays on the screen, unsaved
+    ...(isDay(handover.date) && { date: handover.date }),
     ...(handover.way && { way: handover.way }),
   };
 }

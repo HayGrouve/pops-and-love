@@ -61,6 +61,10 @@ test.describe('dates', () => {
     expect(dateProblem({ date: '2026-12-13', way: null }, h, TODAY, frozen)).toEqual({ kind: 'closed' });
     expect(dateProblem({ date: '2028-01-01', way: null }, h, TODAY, frozen)).toEqual({ kind: 'late' });
     expect(dateProblem({ date: '2026-12-09', way: null }, h, TODAY, frozen)).toBeNull();
+    // typed where there is no date picker: anything but a real day, with the earliest as the example
+    for (const typed of ['13/12/2026', '2026-12-9', '2026-02-30', 'tomorrow'])
+      expect(dateProblem({ date: typed, way: null }, h, TODAY, frozen)).toEqual({ kind: 'format', example: '2026-12-09' });
+    expect(handoverSent({ date: '13/12/2026', way: null }, h, TODAY, frozen)).toEqual(none);
     expect(handoverSent({ date: '2026-12-13', way: 'pickup' }, h, TODAY, frozen)).toEqual({ date: null, way: 'pickup' });
     // only one way left: a way saved before it went isn't sent, and the only one sets the days
     const pickupOnly: HandoverRules = { ...openHandover, ways: ['pickup'], pickupDays: ['sat'] };
@@ -71,11 +75,15 @@ test.describe('dates', () => {
   test('the notes, in words', () => {
     const h: HandoverRules = { ...openHandover, closedWeekdays: ['sun'] };
     const at = (date: string) => ({ handover: { date, way: null }, rules: h, today: TODAY });
-    expect(dateNote(at('2026-12-05'), en, 'en')).toBe('The earliest we can have it ready is Wednesday 9 December.');
-    expect(dateNote(at('2026-12-05'), bg, 'bg')).toBe('Най-рано можем да я приготвим за сряда, 9 декември.');
+    expect(dateNote(at('2026-12-05'), en, 'en')).toBe('The earliest is Wednesday 9 December.');
+    expect(dateNote(at('2026-12-05'), bg, 'bg')).toBe('Готова най-рано за сряда, 9 декември.');
     expect(dateNote(at('2026-12-13'), en, 'en')).toBe(en.box.handover.closed);
     expect(dateNote(at('2026-12-13'), bg, 'bg')).toBe('Тогава не работим: избери друг ден.');
     expect(dateNote(at('2026-12-14'), en, 'en')).toBeNull();
+    expect(dateNote(at('2028-01-01'), en, 'en')).toBe('Too far ahead: choose a day within a year.');
+    expect(dateNote(at('2028-01-01'), bg, 'bg')).toBe('Твърде далече е: избери ден до година.');
+    expect(dateNote(at('13/12/2026'), en, 'en')).toBe('Write it as 2026-12-09.');
+    expect(dateNote(at('13/12/2026'), bg, 'bg')).toBe('Напиши я така: 2026-12-09.');
   });
 });
 

@@ -183,6 +183,25 @@ test.describe('an awkward set of answers', () => {
     expect(readBackText(after, 'bg')).not.toContain('→');
     // a yes is to the answers, whatever the site shows
     expect(readBackText(after, 'bg', before)).toContain(`Версия ${versionOf(after)}`);
+
+    // questions 12 to 14 change what "Your box" lets a visitor pick: the days that can't be picked, and the ways
+    const answered: AllFacts = {
+      ...before,
+      closedWeekdays: known(['mon', 'sun'] as const),
+      closedDates: known([{ from: '2027-01-01', to: '2027-01-03' }]),
+      pickup: known({ city: { bg: 'Град', en: 'Town' }, hours: { tue: [{ from: '10:00', to: '18:00' }], sat: [{ from: '10:00', to: '14:00' }] } }),
+      delivery: known('none' as const),
+    };
+    expect(siteChanges(answered, before, 'en')).toEqual([
+      '"Your box", days that can’t be picked: Monday, 2027-01-01 – 2027-01-03 → Monday, Sunday, 2027-01-01 – 2027-01-03',
+      '"Your box", collect: offered → offered: Tuesday, Saturday',
+      '"Your box", delivery: offered → not offered',
+    ]);
+    expect(siteChanges(answered, before, 'bg')).toContain('„Твоята кутия“, доставка: предлага се → не се предлага');
+    // main's facts not read: nothing said about "Your box"
+    const { closedWeekdays, closedDates, pickup, delivery, ...rulesOnly } = before;
+    void [closedWeekdays, closedDates, pickup, delivery];
+    expect(siteChanges(answered, rulesOnly as typeof before, 'en')).toEqual([]);
   });
 
   test('every fact visitors see, changed alone, is in that list', () => {

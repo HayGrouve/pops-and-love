@@ -6,12 +6,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Node runs TypeScript, but looks up neither the site's "@/" paths nor paths without an extension, and wants JSON imports marked
 const root = new URL('../', import.meta.url);
-// what the live site is made from: main's lib/rules.ts
+// what the live site is made from: main's lib/rules.ts, and its lib/facts.ts for what "Your box" offers
 const LIVE = new URL('lib/live-rules.ts?main', root).href;
-const liveRules = () => execFileSync('git', ['show', 'origin/main:lib/rules.ts'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const LIVE_FACTS = new URL('lib/live-facts.ts?main', root).href;
+const onMain = (file) => execFileSync('git', ['show', `origin/main:${file}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const live = { [LIVE]: 'lib/rules.ts', [LIVE_FACTS]: 'lib/facts.ts' };
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === LIVE) return { url: LIVE, shortCircuit: true };
+    if (live[specifier]) return { url: specifier, shortCircuit: true };
     const ours = specifier.startsWith('@/') || (specifier.startsWith('.') && !context.parentURL?.includes('/node_modules/'));
     if (!ours || /\.\w+$/.test(specifier)) return next(specifier, context);
     const base = fileURLToPath(specifier.startsWith('@/') ? new URL(specifier.slice(2), root) : new URL(specifier, context.parentURL));
@@ -19,8 +21,8 @@ registerHooks({
     return next(path ? pathToFileURL(path).href : specifier, context);
   },
   load: (url, context, next) =>
-    url === LIVE
-      ? { format: 'module-typescript', source: liveRules(), shortCircuit: true }
+    live[url]
+      ? { format: 'module-typescript', source: onMain(live[url]), shortCircuit: true }
       : next(url, url.endsWith('.json') ? { ...context, importAttributes: { type: 'json' } } : context),
 });
 const USAGE = `pnpm facts                        where every question stands
@@ -57,7 +59,9 @@ if (command === '--readback') {
   if (broken.length) stop(`Nothing to send yet. Questions with a problem: ${broken.join(', ')} (pnpm facts says what).`);
   if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
   const now = sample ? undefined : await import(LIVE).then(({ siteFacts }) => siteFacts, () => undefined);
-  console.log(readBackText(all, args[1] === '--en' ? 'en' : 'bg', now));
+  // what "Your box" offers today: left out of the list when main's facts can't be read
+  const liveFacts = now && (await import(LIVE_FACTS).then(({ facts }) => facts, () => ({})));
+  console.log(readBackText(all, args[1] === '--en' ? 'en' : 'bg', now && { ...now, ...liveFacts }));
   if (!now && !sample) console.error('\nNot shown: what changes on the site. It needs lib/rules.ts as it is on main: try git fetch origin main.');
   // apart from the message, so it isn't sent along
   if (untrue.length) console.error(`\nFor us, before launch: words to change (pnpm facts says where). Questions: ${untrue.join(', ')}`);

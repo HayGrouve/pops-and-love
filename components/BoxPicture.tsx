@@ -48,8 +48,15 @@ function square(size: BoxSize, slot: number, side: number): CSSProperties {
   };
 }
 
-/** The flat shapes' size against the closest two slots' distance: a disc never meets its neighbour, nor two cakesicles in a honeycomb */
+/** The flat shapes' height against the closest two slots' distance: a disc never meets its neighbour, nor two cakesicles in a honeycomb */
 const SHAPE_FIT: Partial<Record<PopShape, number>> = { disc: 0.94, cakesicle: 0.86 };
+
+/** What of a flat shape's picture shows, px of the picture (lib/shape-art.ts, the same in every flavour): the disc's round head without
+    the collar it meets its stick in, and the cakesicle down to just above where its stick shows */
+const FLAT_HEAD: Partial<Record<PopShape, { left: number; top: number; right: number; bottom: number; round?: boolean }>> = {
+  disc: { left: 6, top: 6, right: 240, bottom: 240, round: true },
+  cakesicle: { left: 6, top: 5, right: 174, bottom: 294.5 },
+};
 
 /** The distance between the closest two slot centres, px of the picture */
 function pitch(size: BoxSize): number {
@@ -59,18 +66,22 @@ function pitch(size: BoxSize): number {
   return best;
 }
 
-/** A disc's or a cakesicle's head, cut from its picture in the menu (lib/shape-art.ts), centred on its slot: the frame and the
-    picture inside it, in percentages */
-function flatShape(size: BoxSize, slot: number, shape: PopShape, fit: number): { frame: CSSProperties; pic: CSSProperties } {
-  const m = shapeMetrics[shape];
-  const [w, h] = [m.headRight - m.headLeft, m.headBottom - m.headTop];
-  const tall = fit * pitch(size);
+/** A disc's or a cakesicle's picture from the menu, its head centred on its slot and `fit` of the pitch tall: where the whole picture
+    goes, in percentages, and the clip that leaves only the head */
+function flatShape(size: BoxSize, slot: number, shape: PopShape, fit: number): { frame: CSSProperties; clipPath: string } {
+  const { width, height } = shapeMetrics[shape];
+  const head = FLAT_HEAD[shape]!;
+  const k = (fit * pitch(size)) / (head.bottom - head.top);
   const art = boxArt[size];
   const [cx, cy] = art.balls[slot];
-  const wide = (tall * w) / h;
+  const [hx, hy] = [(head.left + head.right) / 2, (head.top + head.bottom) / 2];
+  const r = (head.right - head.left) / 2 + 0.5; // its anti-aliased rim inside
   return {
-    frame: { left: pct((cx - wide / 2) / art.width), top: pct((cy - tall / 2) / art.height), width: pct(wide / art.width), height: pct(tall / art.height) },
-    pic: { left: pct(-m.headLeft / w), top: pct(-m.headTop / h), width: pct(m.widthCm / w), height: pct(m.heightCm / h) },
+    frame: { left: pct((cx - hx * k) / art.width), top: pct((cy - hy * k) / art.height), width: pct((width * k) / art.width), height: pct((height * k) / art.height) },
+    // a circle's radius in percentages is of the picture's diagonal over √2
+    clipPath: head.round
+      ? `circle(${pct(r / Math.sqrt((width ** 2 + height ** 2) / 2))} at ${pct(hx / width)} ${pct(hy / height)})`
+      : `inset(0 0 ${pct((height - head.bottom) / height)} 0)`,
   };
 }
 
@@ -179,10 +190,11 @@ export function BoxPicture({ size, slots, label, onSlot, flat, shapes, drops, cl
         {filled.map(({ slot, flavour, shape, key }) => {
           const fit = shapes ? SHAPE_FIT[shape] : undefined;
           if (fit) {
-            const { frame, pic } = flatShape(size, slot, shape, fit);
+            const { frame, clipPath } = flatShape(size, slot, shape, fit);
+            // the shadow on the wrapper: on the picture itself, the clip would cut it off
             return (
               <span key={`pop-${key}`} className="boxpic__pop boxpic__pop--flat" data-slot={slot} data-flavour={flavour} data-pop-shape={shape} style={frame}>
-                <img src={shapeSrc[shape][flavour]} style={pic} alt="" decoding="async" draggable={false} />
+                <img src={shapeSrc[shape][flavour]} style={{ clipPath }} alt="" decoding="async" draggable={false} />
               </span>
             );
           }

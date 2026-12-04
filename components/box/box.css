@@ -75,6 +75,7 @@ html[data-box-hint]{overflow-anchor:none}
 .box__sizervalue::after{content:attr(data-widest);height:0;overflow:hidden;visibility:hidden}
 @media (min-width:900px){html[lang=bg] .box__sizervalue{font-size:clamp(26px,2.1 * var(--u),32px)}} /* „Кутия с 24 броя“ beside its label in the 420px column */
 html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
+@media (max-width:389px){html[lang=bg] .box__sizervalue{align-items:flex-start}} /* under its label on a narrow phone: flush left, as the label */
 .box__sizer{--inset:calc(var(--thumb) / 2)} /* the track starts half a thumb in, so the thumb (and its ring) at 6 and 24 stays inside the column */
 .box__range{-webkit-appearance:none;appearance:none;display:block;width:calc(100% - 2 * var(--inset));height:44px;margin:8px var(--inset) 0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .box__range:focus-visible{outline:none}
@@ -97,7 +98,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .boxpic__plate{inset:0;width:100%;height:100%!important}
 .boxpic__pic .boxpic__shadow,.boxpic__pic .boxpic__pop,.boxpic__pic .boxpic__rim{height:auto}
 .boxpic__pic .boxpic__pop{clip-path:var(--clip,none)} /* under the middle of the lip (BoxPicture --clip), so its edge never shows past it; a lifting copy (.boxpic__ghost) has none */
-.boxpic__pic .boxpic__pop--flat{position:absolute;overflow:hidden;filter:drop-shadow(0 4px 5px rgba(5,1,3,.55))} /* "Your box": a disc's or cakesicle's head, lying over its hole */
+.boxpic__pic .boxpic__pop--flat{position:absolute;filter:drop-shadow(0 4px 5px rgba(5,1,3,.55))} /* "Your box": a disc's or cakesicle's head, lying over its hole */
+.boxpic__pop--flat img{inset:0;width:100%;height:100%!important} /* the whole picture, clipped to the head (BoxPicture) */
 .boxpic--live .boxpic__pop{pointer-events:auto;cursor:pointer} /* a tap on a pop takes it out: the wrapper works out which slot */
 
 /* 1. Fill: the box on the left, staying put while the page scrolls; on the right the slider, then the flavours. The stage is exactly
@@ -126,7 +128,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 /* "sample price" beside a stand-in price (lib/rules.ts), "includes sample prices" under a sum with one in it: a small rose
    tag, real text, so screen readers say it after the price */
 .box__samplemark{display:inline-block;margin-left:7px;padding:2px 5px 1px;color:var(--accent);font:700 13px/1.2 var(--label);letter-spacing:.03em;white-space:nowrap;vertical-align:1px;box-shadow:inset 0 0 0 1px rgba(225,147,156,.6);border-radius:var(--radius)}
-.box__tally .box__samplemark,.box__done .box__stage > .box__samplemark{display:block;width:fit-content;margin:8px auto 0}
+.box__tally .box__samplemark{display:block;width:fit-content;margin:8px auto 0}
 .box__tallyafter{white-space:nowrap}
 /* The price flash: just above and to the right of the tally's end, clear of the box, gone after 1.8s; rose for more, muted for less */
 .box__flash{position:absolute;left:calc(100% + 8px);bottom:55%;color:var(--accent);font:700 20px/1 var(--label);white-space:nowrap;pointer-events:none;animation:box-flash 1.8s linear forwards}
@@ -242,7 +244,9 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 
 /* 3. Your box: the box and its price in the wide column, as large as while filling (the brief's big moment); the summary and the
    ways to send it in the narrow one. Both columns start at the top, so a note appearing on the right moves nothing on the left. */
-.box__bigprice{margin-top:clamp(14px,1.6 * var(--u),24px);text-align:center;font:900 clamp(56px,6 * var(--u),100px)/1 var(--display);font-synthesis:none;letter-spacing:-.02em;word-spacing:.08em}
+.box__sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:10px;row-gap:8px;margin-top:clamp(14px,1.6 * var(--u),24px)}
+.box__sum .box__samplemark{max-width:7em;margin:0;white-space:normal;text-align:center} /* "includes / sample prices": two short lines beside the price */
+.box__bigprice{text-align:center;font:900 clamp(56px,6 * var(--u),100px)/1 var(--display);font-synthesis:none;letter-spacing:-.02em;word-spacing:.08em}
 /* the order as a receipt (Steps.tsx OrderCard): the size over a hairline, a row per flavour (ball, name and its sum on one line, its
    pop shapes muted under the name), then the total over a hairline, what it includes, and what the message leaves to fill in */
 .box__order{padding:16px 20px 18px;background:var(--surface-1);font-size:16px;line-height:1.4;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)}
@@ -278,16 +282,20 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__field small{font:500 13px/1.2 var(--body);letter-spacing:0}
 .box__date{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;background:var(--surface-1);color:var(--text);font:500 16px/1.2 var(--body);text-align:left;color-scheme:dark;border:0;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__date::-webkit-date-and-time-value{text-align:left}
+.box__dateframe{position:relative;display:block;min-width:0}
+.box__dateempty{position:absolute;top:50%;left:12px;right:40px;overflow:hidden;color:var(--muted);font:500 16px/1.2 var(--body);white-space:nowrap;text-overflow:ellipsis;translate:0 -50%;pointer-events:none}
+.box__date[data-empty]:not(:focus){color:transparent}
+.box__date:not([data-empty]) + .box__dateempty,.box__date:focus + .box__dateempty{display:none}
 .box__date:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .box__date[aria-invalid=true]{box-shadow:inset 0 0 0 1px var(--accent)}
-.box__fieldhint{margin:6px 0 12px;color:var(--muted);font-size:14px;line-height:1.35}
+.box__fieldhint{margin:6px 0 12px;color:var(--muted);font-size:14px;line-height:1.35;text-wrap:pretty}
 .box__fieldhint--problem{color:var(--accent)}
 .box__ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .box__way{min-height:48px;padding:6px 8px;color:var(--muted);font-size:15px;font-weight:600;line-height:1.15;text-align:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__way[aria-pressed=true]{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
 .box__way:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover){.box__way:not([aria-pressed=true]):hover{color:var(--text)}}
-.box__lead{display:flex;margin-top:16px}
+.box__lead{display:flex;margin-top:8px} /* 20px under the date's hint, with its own margin */
 .box__lead .btn{flex:1 1 auto;border:0;cursor:pointer}
 .box__send[data-first=send] .box__order{margin-top:24px}
 .box__alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -338,6 +346,8 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__count,.box__ghost,.box__segface,.box__notebtn,.box .btn{border:1px solid ButtonText}
   .box__samplemark{border:1px solid CanvasText}
   .box__steps button::after,.box__note,.box__summary,.box__order,.box__chooser,.box__hint,.box__date,.box__way{border:1px solid CanvasText}
+  .box__date[data-empty]:not(:focus){forced-color-adjust:none;color:transparent} /* the empty field's own text stays hidden under "Choose a day" */
+  .box__dateempty{color:GrayText}
   .box__way[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
   .box__range{forced-color-adjust:none}
   .box__range::-webkit-slider-runnable-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
@@ -404,6 +414,9 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
   .box__fill .box__stage .box__tally{margin-top:26px}
   .box__fill .box__stage .box__tallyline{position:relative}
   .box__fill .box__stage .box__flash{top:auto;bottom:calc(100% + 2px);translate:none}
+  /* "Your box" on a narrow phone: the box and its price a little smaller, so Send is on the first screen at 320×640 */
+  .box__done .box__stage{--hmax:24vh}
+  .box__bigprice{font-size:44px}
   .box__steps small{display:none} /* the details stay in each button's name */
   /* the "Fill and mix with" pictures a little smaller and 7px clear of their names, so nothing crowds a frame (#51 item 2) */
   .box__fillshape{--k:3.65px}
