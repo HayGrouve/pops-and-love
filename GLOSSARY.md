@@ -15,7 +15,7 @@ One of the six flavours in the flavour guide; every pop has exactly one.
 _Avoid_: variant, type, colour
 
 **Pop shape**:
-Cake pop, Disc or Cakesicle, small to large (bg „Кейк поп“, „Близалка“, „Ескимо“: a noun of each gender, m, f, n; in a sentence lower case and agreeing with the number: "1 disc", "2 discs", „1 ескимо“, „2 ескимота“, „2 кейк попс“). A pop's shape also sets its size (small, medium, large). Every pop has exactly one, and takes one slot whatever its shape. The cake pop is the round pop the site always showed, and what Fill and Mix use unless the visitor picks another shape. The box picture draws every pop the same; the menu and the words carry the shape (docs/adr/0001).
+Cake pop, Disc or Cakesicle, small to large (bg „Кейк поп“, „Близалка“, „Ескимо“: a noun of each gender, m, f, n; in a sentence lower case and agreeing with the number: "1 disc", "2 discs", „1 ескимо“, „2 ескимота“, „2 кейк попс“). A pop's shape also sets its size (small, medium, large). Every pop has exactly one, and takes one slot whatever its shape. The cake pop is the round pop the site always showed, and what Fill and Mix use unless the visitor picks another shape. While filling, the box picture draws every pop the same and the menu and the words carry the shape; on "Your box" each pop is drawn as its shape (docs/adr/0002).
 _Avoid_: Mini / Classic / Large (the pop sizes before the shapes, until 2026-11-30), "size" for the shape choice, variant, pop type; „кейксикъл“, „диск“, „попсикъл“ in copy
 
 ### Boxes
@@ -33,11 +33,11 @@ One place for a pop in a box.
 _Avoid_: cell, well, position
 
 **Box summary**:
-The plain-text description of a full box (box size, count per flavour and pop shape, box price, blank date and collect-or-delivery prompts) that the visitor sends to the owners.
+The plain-text description of a full box (box size, count per flavour and pop shape, box price, and the handover: the day and the way picked, or blank prompts to fill in) that the visitor sends to the owners.
 _Avoid_: order, receipt, message
 
 **Saved box**:
-The box a device remembers between visits, kept for 24 hours after its last change.
+The box a device remembers between visits, with its handover, kept for 24 hours after the box's last change.
 _Avoid_: draft, saved cart
 
 ### Prices
@@ -89,6 +89,10 @@ The note shown when a pop is added to a full box. It says to take a pop out, or 
 _Avoid_: error, warning
 
 ### Sending
+
+**Handover**:
+The day the visitor wants their box and whether they collect it or have it delivered, both optional, picked on "Your box" and sent in the box summary. The earliest day is the lead time from today; days the bakery is closed (and, for collection, days without pickup hours) can't be picked; a way the owners don't offer isn't shown, and with only one way there is no choice.
+_Avoid_: checkout, delivery details, booking
 
 **Order channel**:
 A messaging app the owners take box summaries on (Viber, WhatsApp), listed once for the whole site.

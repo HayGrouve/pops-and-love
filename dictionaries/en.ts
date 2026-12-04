@@ -8,6 +8,8 @@ const mix = mixText('en');
 const flavours = flavourCountText('en');
 /** True whatever delivery costs, so it names no price */
 const delivery = 'When you order, we’ll tell you what delivery costs.';
+/** With VAT, the note says nothing final, so it is the same while any price is a sample */
+const withVat = `Prices include VAT. ${delivery}`;
 
 /** English (British). The source copy: the Bulgarian in bg.ts follows it. */
 export const en: Dictionary = {
@@ -136,8 +138,9 @@ export const en: Dictionary = {
     notLoaded: 'The box didn’t load. Reload the page, or call us on {phone} and we’ll put it together.',
     sampleMark: { price: 'sample price', total: 'includes sample prices' },
     priceNote: {
-      vat: `Prices include VAT. ${delivery}`,
+      vat: withVat,
       noVat: `Final prices. ${delivery}`,
+      whileSamples: { vat: withVat, noVat: delivery },
     },
     popShapes: {
       cakepop: { label: 'Cake pop', one: 'cake pop', many: 'cake pops' },
@@ -241,7 +244,7 @@ export const en: Dictionary = {
       call: 'Call',
       copy: 'Copy',
       orderAhead: `Order at least ${days} ahead.`,
-      copiedSend: 'Your order is in the message. It’s copied too, if the chat opens empty',
+      copiedSend: 'Your order is in the message. It’s copied too, in case the chat opens empty or cuts it short.',
       copied: 'Copied',
       copyFailed: 'We couldn’t copy it: the text is selected, copy it from there',
       didntOpen: {
@@ -255,9 +258,18 @@ export const en: Dictionary = {
       box: 'The box',
       discount: 'Discount',
       total: 'Total',
-      vatIncluded: 'VAT included',
-      blanks: 'In the message, add the date and whether you’ll collect it or want it delivered.',
       message: 'See the message',
+    },
+    handover: {
+      date: 'Date',
+      way: 'Collect or delivery',
+      optional: '(optional)',
+      choose: 'Choose a day',
+      ways: { pickup: 'Collect', delivery: 'Delivery' },
+      early: 'The earliest is {date}.',
+      closed: 'We’re closed that day: choose another.',
+      late: 'Too far ahead: choose a day within a year.',
+      format: 'Write it as {example}.',
     },
     summary: {
       greeting: 'Hello Pops and Love! I’d like this box:',
@@ -268,7 +280,9 @@ export const en: Dictionary = {
       priceNoVat: 'Price: {price}',
       sampleNote: 'Some of these prices are samples for now: we’ll confirm the price.',
       date: 'Date: ',
-      delivery: 'Collect or delivery: ',
+      dateIs: 'Date: {date}',
+      way: 'Collect or delivery: ',
+      ways: { pickup: 'I’ll collect it.', delivery: 'I’d like it delivered.' },
     },
     channels: {
       on: { viber: 'on Viber', whatsapp: 'on WhatsApp' },
@@ -342,7 +356,7 @@ export const en: Dictionary = {
             },
             {
               name: 'pops-box',
-              body: 'Your box while you put it together: its size and the flavour and shape of each pop in it. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
+              body: 'Your box while you put it together: its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
             },
             {
               name: 'pops-craft-opened',
@@ -390,8 +404,8 @@ export const en: Dictionary = {
       },
     ],
     messages: {
-      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
-      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price, your date and how you’d like to get your order. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
+      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
+      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
     },
   },
 };

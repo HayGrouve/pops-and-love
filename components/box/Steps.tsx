@@ -18,7 +18,6 @@ import {
   boxFullNote,
   boxLabel,
   boxOrder,
-  boxSummary,
   flavourButtonName,
   popPriceText,
   popShapeName,
@@ -33,10 +32,11 @@ import { formatPrice, shapesSold } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl, type OrderChannelId } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
-import { FullNote, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
+import type { HandoverRules, Way } from '@/lib/handover';
+import { FullNote, HandoverFields, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import type { Drops, Entry } from './motion';
-import type { State } from './state';
+import { summaryOf, type State } from './state';
 
 /* The section reveal's class suffix (Rise, hooks.ts useRise): '' for none. The blocks #30 names carry data-rise, like the page's own
     (the heading; the box and what's beside it); the step bar and the price line go with their neighbours. */
@@ -149,7 +149,7 @@ export function StepFill(props: StepFillProps) {
       >
         <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} onSlot={on.tapSlot} drops={drops} className="box__pic" />
         <Tally box={box} t={t} locale={locale} flash={s.flash} full={full} />
-        <PriceNote text={priceNote} />
+        {!stacked && <PriceNote text={priceNote} />}
         {note}
       </div>
       {!stacked && sizing}
@@ -192,6 +192,8 @@ export function StepFill(props: StepFillProps) {
           fillRef={fillRef}
           clearRef={clearRef}
         />
+        {/* stacked, under the flavours: the first screen keeps its room for the open flavour's steppers */}
+        {stacked && <PriceNote text={priceNote} />}
         {/* only for a full box (the owner: a greyed "5 more pops to go" just took room); until then the step bar's "Your box" says
             how many are to go */}
         {full && (
@@ -346,19 +348,23 @@ interface StepDoneProps {
   rise: Rise;
   /** How this view came in: through the step morph or an instant swap, the box then presents itself (#30 item 7); null: as it is */
   present: Entry;
-  on: { send: () => void; copy: () => void };
+  handoverRules: HandoverRules;
+  on: { send: () => void; copy: () => void; date: (date: string | null) => void; way: (way: Way) => void };
 }
 
 /**
- * 2. Your box (#25, #24, #27): the box and its price as large as while filling, then the order and the ways to send it: the first
- * order channel, then the other, Copy and Call as one row of framed buttons, each with its icon (on a phone the call, the longest,
- * takes the second line). Going back is the step bar's job.
+ * 2. Your box (#25, #24, #27): the box with each pop drawn as its shape and its price, then the day and the way to get it (both
+ * optional), the ways to send it and the order: the first order channel, then the other, Copy and Call as one row of framed
+ * buttons, each with its icon (on a phone the call, the longest, takes the second line). Going back is the step bar's job.
  * The order is laid out like a receipt (OrderCard); the message itself, word for word, is folded under it ("See the message"),
  * and opens with all its text selected when copying fails (BoxBuilder copyFailed).
+ * Stacked, the send button comes before the receipt, so a phone reaches it in a short scroll and the total shows once on the way;
+ * side by side, the receipt heads its column. The reading order follows what the eye reads either way.
  */
-export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, present, on }: StepDoneProps) {
+export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, present, handoverRules, on }: StepDoneProps) {
   const box = s.box;
-  const summary = boxSummary(box, t, locale) ?? '';
+  const summary = summaryOf(s, handoverRules, t, locale) ?? '';
+  const stacked = useStacked();
   const [lead, ...others] = ORDER_CHANNELS;
   const sendOn = (id: OrderChannelId, className: string, big = false) =>
     id === 'viber' ? (
@@ -372,54 +378,63 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
         {big ? t.box.finish.sendWhatsapp : t.box.finish.whatsapp}
       </a>
     );
+  const sending = (
+    <>
+      <HandoverFields handover={s.handover} rules={handoverRules} t={t} locale={locale} onDate={on.date} onWay={on.way} />
+      {t.info && (
+        <p className="box__info">
+          <span>{t.info.lead}</span>
+          {t.info.links.map(({ href, text }) => (
+            <a key={href} href={href}>
+              {text}
+            </a>
+          ))}
+        </p>
+      )}
+      <div className="box__lead">{sendOn(lead.id, 'btn', true)}</div>
+      <p className="box__alt">
+        {others.map(({ id }) => sendOn(id, 'box__ghost'))}
+        <button type="button" className="box__ghost" onClick={on.copy}>
+          <Icon name="copy" />
+          {t.box.finish.copy}
+        </button>
+        <a className="box__ghost" href={telUrl()}>
+          <Icon name="phone" />
+          <span>
+            {t.box.finish.call} <span className="box__tel">{CONTACT.telephoneLocal}</span>
+          </span>
+        </a>
+      </p>
+      {s.said && <p className="box__said">{s.said}</p>}
+    </>
+  );
+  const receipt = <OrderCard s={s} t={t} locale={locale} priceNote={priceNote} />;
+  const message = (
+    <details className="box__message">
+      <summary>
+        <Icon name="chevron-down" className="box__messagechev" />
+        {t.box.order.message}
+      </summary>
+      <p className="box__summary" tabIndex={-1} ref={summaryRef}>
+        {summary}
+      </p>
+    </details>
+  );
   return (
     <div className="box__step box__done" data-step-view="done" data-present={present ?? undefined}>
       <div className={`box__stage${rise}`} style={{ ...boxVars(box.size), ...order(0) }} data-rise="">
-        <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} className="box__pic" />
-        <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
-        {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
-        <PriceNote text={priceNote} />
-      </div>
-      <div className={`box__send${rise}`} style={order(1)} data-rise="">
-        {note}
-        <OrderCard s={s} t={t} locale={locale} />
-        <details className="box__message">
-          <summary>
-            <Icon name="chevron-down" className="box__messagechev" />
-            {t.box.order.message}
-          </summary>
-          <p className="box__summary" tabIndex={-1} ref={summaryRef}>
-            {summary}
-          </p>
-        </details>
-        {t.info && (
-          <p className="box__info">
-            <span>{t.info.lead}</span>
-            {t.info.links.map(({ href, text }) => (
-              <a key={href} href={href}>
-                {text}
-              </a>
-            ))}
-          </p>
-        )}
-        <div className="box__lead">
-          {sendOn(lead.id, 'btn', true)}
-          <p className="box__ahead">{t.box.finish.orderAhead}</p>
+        <BoxPicture size={box.size} slots={box.slots} label={boxLabel(box, t)} shapes className="box__pic" />
+        {/* the sample mark beside the price, so a box of discs or cakesicles keeps Send as near as one of cake pops */}
+        <div className="box__sum">
+          <p className="box__bigprice">{formatPrice(priceNow(box), locale)}</p>
+          {hasSamplePrice(box) && <SampleMark kind="total" t={t} />}
         </div>
-        <p className="box__alt">
-          {others.map(({ id }) => sendOn(id, 'box__ghost'))}
-          <button type="button" className="box__ghost" onClick={on.copy}>
-            <Icon name="copy" />
-            {t.box.finish.copy}
-          </button>
-          <a className="box__ghost" href={telUrl()}>
-            <Icon name="phone" />
-            <span>
-              {t.box.finish.call} <span className="box__tel">{CONTACT.telephoneLocal}</span>
-            </span>
-          </a>
-        </p>
-        {s.said && <p className="box__said">{s.said}</p>}
+      </div>
+      <div className={`box__send${rise}`} style={order(1)} data-rise="" data-first={stacked ? 'send' : 'order'}>
+        {note}
+        {stacked ? sending : receipt}
+        {stacked ? receipt : sending}
+        {message}
       </div>
     </div>
   );
@@ -428,7 +443,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
 /** The order as a receipt: the box size, one row per flavour (its ball, name, pop shapes, its own sum), then the total and what it
     includes, and what the message leaves to fill in. Each row's pop shapes are drawn with dots between them for the eyes and
     read as a list. */
-function OrderCard({ s, t, locale }: { s: State; t: BoxWords; locale: Locale }) {
+function OrderCard({ s, t, locale, priceNote }: { s: State; t: BoxWords; locale: Locale; priceNote: string }) {
   const order = boxOrder(s.box, t, locale);
   if (!order) return null;
   return (
@@ -464,9 +479,8 @@ function OrderCard({ s, t, locale }: { s: State; t: BoxWords; locale: Locale }) 
         <span>{t.box.order.total}</span>
         <b>{order.total}</b>
       </p>
-      {order.vat && <p className="box__ordernote">{order.vat}</p>}
+      <p className="box__ordernote">{priceNote}</p>
       {order.sample && <p className="box__ordernote">{t.box.summary.sampleNote}</p>}
-      <p className="box__orderblanks">{t.box.order.blanks}</p>
     </div>
   );
 }

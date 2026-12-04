@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
 import { addPop, boxSizes, emptyBox, fillRest, LARGEST_BOX, SMALLEST_BOX, type Box, type BoxSize, type Pop } from '../lib/box';
 import { addLabel, takeOutLabel } from '../lib/box-text';
@@ -184,4 +184,25 @@ export async function recordLive(page: Page) {
     }).observe(region, { childList: true, characterData: true, subtree: true });
   });
   return () => page.evaluate(() => (window as unknown as { boxSaid: string[] }).boxSaid.slice());
+}
+
+/** Where an element sits once it has not moved for 20 frames running (a smooth scroll, a step's swap over), or after five seconds
+    if it never stops. A toBeInViewport() check can pass while the element is only scrolling past. */
+export function atRest(locator: Locator) {
+  return locator.evaluate(
+    (el) =>
+      new Promise<{ top: number; bottom: number }>((resolve) => {
+        let last = NaN;
+        let same = 0;
+        const began = performance.now();
+        const tick = () => {
+          const { top, bottom } = el.getBoundingClientRect();
+          same = top === last ? same + 1 : 0;
+          last = top;
+          if (same >= 20 || performance.now() - began > 5000) resolve({ top, bottom });
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
 }

@@ -142,6 +142,8 @@ export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
 };
 export const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
 export const DELIVERY = /deliver|courier|(?<!пре)достав(к|я)|куриер/i; // not „предоставяне“, "providing"
+/** The handover's way words, which the builder shows only while both ways are offered (lib/handover.ts) */
+const WAY_CHOICE = /^\w+ box\.(handover|summary)\.ways?(\.|$)/;
 export const MACARONS = /macaron|макарон/i;
 export const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 
@@ -195,8 +197,8 @@ function strings(value: unknown): string[] {
 
 /** Words on the site that an answer makes untrue. Not a wrong answer, so the owners can be sent their read-back first. */
 export function wordsToChange(all: AllFacts, words: readonly SiteWord[] = siteWords()): Finding[] {
-  const gone = (question: number, why: string, pattern: RegExp): Finding[] => {
-    const left = words.filter(({ text }) => pattern.test(text)).map(({ at }) => at);
+  const gone = (question: number, why: string, pattern: RegExp, hidden?: RegExp): Finding[] => {
+    const left = words.filter(({ at, text }) => pattern.test(text) && !hidden?.test(at)).map(({ at }) => at);
     return left.length === 0 ? [] : [{ question, text: `${why}, but the site’s words say otherwise. Change: ${left.join(', ')}` }];
   };
   const other = answer(all.otherBakes);
@@ -204,8 +206,8 @@ export function wordsToChange(all: AllFacts, words: readonly SiteWord[] = siteWo
     ...(Object.keys(CLAIMS) as (keyof typeof CLAIMS)[]).flatMap((claim) =>
       answer(all.claims[claim]) === false ? gone(10, `${claim} is not true`, CLAIMS[claim]) : [],
     ),
-    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP) : []),
-    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY) : []),
+    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP, WAY_CHOICE) : []),
+    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY, WAY_CHOICE) : []),
     ...(other?.macarons === false ? gone(25, 'no macarons', MACARONS) : []),
     ...(other?.celebrationCakes === false ? gone(25, 'no celebration cakes', CAKES) : []),
   ];
