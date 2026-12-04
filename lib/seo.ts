@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
+import { getDictionary, type FlavourId } from '@/dictionaries';
 import { locales, ogLocale, otherLocale, type Locale, type PagePath } from './i18n';
-import { cakePopPrices } from './prices';
+import { flavoursSold, popPrice } from './prices';
+import { rules, type Rules } from '@/lib/rules';
 import { SITE_NAME } from './site';
 
 /** The link preview drawn by app/[locale]/og-image.jpg/route.tsx */
@@ -78,8 +79,12 @@ export function decimalPrice(cents: number): string {
  * Each flavour MenuItem's Offer: its cake pop price from the one price table (the disc and the cakesicle stay out of the JSON-LD).
  * No box offers, AggregateOffer or priceRange: a box's price is a sum the builder works out, and nothing reads them.
  */
-export function flavourOffers(table: Record<FlavourId, { cents: number }> = cakePopPrices): Record<FlavourId, FlavourOffer> {
+export function flavourOffers(r: Rules = rules): Partial<Record<FlavourId, FlavourOffer>> {
+  // a flavour not sold as a cake pop has no offer
   return Object.fromEntries(
-    flavourIds.map((id) => [id, { '@type': 'Offer', price: decimalPrice(table[id].cents), priceCurrency: 'EUR' }]),
-  ) as Record<FlavourId, FlavourOffer>;
+    flavoursSold('cakepop', r).map((id) => [
+      id,
+      { '@type': 'Offer', price: decimalPrice(popPrice(id, 'cakepop', r).cents), priceCurrency: 'EUR' },
+    ]),
+  );
 }

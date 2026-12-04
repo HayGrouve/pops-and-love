@@ -1,0 +1,731 @@
+# Putting in the owners' answers
+
+For the person who has the answers. Work down the list. You don't need to read any other code.
+
+1. Make a branch.
+2. Go question by question. Each answer goes into one of two files, usually on one line:
+   - [lib/rules.ts](../lib/rules.ts): what the site works with. Prices, shapes, boxes, charges, VAT, lead time, contacts.
+   - [lib/facts.ts](../lib/facts.ts): everything else.
+3. Run `pnpm facts`. It shows what is done, what is missing, answers that can't be right (PROBLEM), and words on the site that an answer makes
+   untrue (words). It can't see every wrong number: step 6 can.
+4. Run `pnpm check`. It runs everything in order: types, lint, logic tests, a build with your answers, browser tests. It takes a while, and goes
+   on after a failure, so the end of it lists all that failed. Something did? See "Tests that fail on purpose" below.
+5. Open a pull request.
+6. **Read it back.** First `git fetch origin main`. Then `pnpm facts --readback` prints every answer in plain Bulgarian sentences, with
+   worked-out sums. Its first part lists everything visitors will see change: "now → new".
+   - Read it yourself. Then read `pnpm facts --readback --en` too: the English words visitors will see are only there.
+   - Send the owners the Bulgarian one and wait for their yes. Something is wrong? Correct it and send it again.
+   - Once they say yes, write that down, with the version at the end of the read-back and the day they said it, and commit it:
+     `pnpm facts --yes 1a2b3c4d 2027-01-31`. A later change to any answer needs a new read-back and a new yes.
+   - A PROBLEM stops the read-back. Words to change don't: they can wait until after it.
+7. `pnpm facts --launch` must pass before launch: questions 1–22 done, nothing wrong, no words left to change, nothing left to be sure of,
+   and the owners' yes.
+
+## How to fill a field
+
+- `unknown` → `known(the answer)`. The examples below show the form. They are made up: never leave one in as an answer. Every one is tested,
+  so it works as it stands. A block that says "or" is another possible answer.
+- `unconfirmed(x)` → `known(x)`. The site already shows `x`. If the owners gave something else, write theirs instead of `x`. That is all:
+  every page, total and test reads it from there.
+- Words for visitors: `{ bg: '…', en: '…' }`. Write both. Bulgarian uses „ти“.
+- Money is whole cents: €3.50 is `350`. Dates: `2027-01-31`. Times: `09:00`.
+- They answered for some flavours only? Fill those. The rest stay `unknown`.
+- Not sure what they meant? Leave it `unknown` and ask. Never guess, above all for allergens.
+- Changed words on the home page or the privacy page? Change its date in `lib/site.ts` `CONTENT_UPDATED`.
+
+## Tests that fail on purpose
+
+Some tests hold today's answers or words, so nothing changes by accident. This is all of them. Anything not here should pass.
+
+| What you changed | What fails | What to do |
+| --- | --- | --- |
+| A value in `lib/rules.ts` (questions 1, 2, 3, 5, 6, 7, 12, 18) | `tests/logic/live-rules.spec.ts` | Compare each number with the owners' answer once more, then write it there. |
+| `box.summary` in a dictionary (the message to the owners; "no pickup" and "no delivery" change it) | `tests/logic/box-text.spec.ts`, the two "Box of 12" tests | Write the new line there. |
+| Other `box` words (buttons, labels, messages) | `tests/logic/box-text.spec.ts` | Write the new words there. |
+| The privacy notice's words | `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts` or `tests/logic/seo.spec.ts` | Write the new sentence there. |
+| A page's description, now over 155 characters | `tests/logic/seo.spec.ts` | Make it shorter. |
+
+Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), and every answer in `lib/facts.ts`, fails no test.
+
+Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm check` no wrong types. If both are clean,
+the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
+
+"Next" below means the pages that will show these facts. They aren't built yet: until then, a new fact changes nothing visitors see.
+
+## 1. Cake pop prices
+
+- **BG** Остават ли цените на кейк попс – 2,90 € за малина и солен карамел и 2,50 € за останалите?
+- **EN** Do the cake pop prices stay: €2.90 for Raspberry and Salted caramel, €2.50 for the rest?
+- **If unclear** Is this the round cake pop, and is it the price of one?
+- **Edit** `lib/rules.ts` `prices`: each cake pop's `asked(…)` becomes `owner(…)`, with their number if it is different.
+
+```ts
+// lib/rules.ts
+prices: {
+  lemon: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
+},
+```
+
+- **On the site** The menu, every total, the message to the owners, the search data.
+- **Check** The menu's prices; a full box's total by hand.
+
+## 2. Disc and cakesicle prices
+
+- **BG** Колко струват близалката и ескимото за всеки вкус?
+- **EN** What do the disc and the cakesicle cost, for each flavour?
+- **If unclear** Get 12 numbers (6 flavours × 2 shapes), or "the same for all flavours".
+- **Edit** `lib/rules.ts` `prices`: each `sample(…)` becomes `owner(…)`, with the real cents.
+
+```ts
+// lib/rules.ts
+prices: {
+  lemon: { cakepop: owner(250), disc: owner(310), cakesicle: owner(370) },
+},
+```
+
+- **On the site** The real prices. Every "sample price" mark goes away by itself.
+- **Check** No "sample price" left on the site.
+- **Forces a decision** A shape that isn't made at all is question 3, not a price of 0.
+
+## 3. All flavours in all shapes
+
+- **BG** Правите ли и шестте вкуса и в трите форми?
+- **EN** Do you make all six flavours in all three shapes?
+- **If unclear** Go through a table of 6 × 3: yes or no in each place.
+- **Edit** `lib/rules.ts` `pairs`: all made: `unconfirmed(` → `known(`. One isn't: list what is. Its price can stay in the table; nothing uses it.
+
+```ts
+// lib/rules.ts
+pairs: known({
+  raspberry: everyShape,
+  blueberry: everyShape,
+  caramel: everyShape,
+  strawberry: everyShape,
+  vanilla: everyShape,
+  lemon: everyShape,
+}),
+```
+
+```ts
+// lib/rules.ts, or
+pairs: known({
+  raspberry: everyShape,
+  blueberry: everyShape,
+  caramel: everyShape,
+  strawberry: everyShape,
+  vanilla: everyShape,
+  lemon: ['cakepop', 'disc'],
+}),
+```
+
+- **On the site** The menu leaves that shape out. Fill and Mix don't use it. A box someone saved earlier loses those pops, with a
+  short note saying so. Search data leaves out a flavour with no cake pop.
+- **Check** Open that flavour in the menu on a phone and on a computer: two shapes side by side, no gap.
+- **Forces a decision** *No discs, or no cakesicles, at all*: leave the shape out of all six. The builder handles it, and drops the shape
+  from "Fill and mix with" (with one shape left, that choice goes away, and the words say "flavours" instead of "flavours and shapes").
+  *A flavour with no cake pop*: the number of flavours in the page's description and opening words follows by itself. The pictures don't: the
+  flavours part of the page still shows that flavour as a round pop. Ask the owners if that's all right.
+  *No cake pops at all*: not supported. The builder starts from the cake pop. `pnpm facts` says so; it needs new code.
+
+## 4. Sizes
+
+- **BG** Верни ли са размерите: кейк поп 3,8 см, близалка 6,5 см, ескимо 5 × 8 см (без клечката)?
+- **EN** Are the sizes right: cake pop 3.8 cm, disc 6.5 cm, cakesicle 5 × 8 cm (without the stick)?
+- **If unclear** Ask for width and height of the coated part, measured with a ruler.
+- **Edit** `shapeSizes`.
+
+```ts
+// lib/facts.ts
+shapeSizes: known({ cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } }),
+```
+
+- **On the site** Next. Today only the menu's pictures, which are drawn to scale.
+- **Check** If the disc is more than 0.5 cm wider or narrower than its drawing, `pnpm facts` says so. Then change the numbers in
+  `scripts/shape-thumbs.mjs` and run it. The other two: compare by eye.
+
+## 5. Box sizes and mixing
+
+- **BG** Предлагате ли кутии с четен брой от 6 до 24? Може ли в една кутия да има различни форми и колко се събират?
+- **EN** Do you offer boxes with any even number from 6 to 24? Can one box hold different shapes, and how many fit?
+- **If unclear** Which is the biggest box? Do 24 cakesicles fit in it?
+- **Edit** `lib/rules.ts` `boxes`, then `shapesMixInOneBox`.
+
+```ts
+// lib/rules.ts
+boxes: known({ smallest: 6, largest: 24 }),
+```
+
+```ts
+// lib/facts.ts
+shapesMixInOneBox: known(true),
+```
+
+```ts
+// lib/rules.ts, or
+boxes: known({ smallest: 6, largest: 18 }),
+```
+
+- **On the site** The size slider, the box pictures, "6 to 24" in the words: all follow.
+- **Check** Both ends of the slider.
+- **Forces a decision** *A smaller biggest box* (say 18): one number, as above. A bigger box someone saved in the last 24 hours becomes a box
+  of 18, its newest pops come out, and a note says so. *Bigger than 24*, or *only some sizes* (6, 12, 24): new pictures and new code.
+  *Shapes can't be mixed*, or *each shape has its own limit*: new code in `lib/box.ts` `addPop`. `pnpm facts` stays red after
+  `known(false)` until that is written.
+
+## 6. Box price and discounts
+
+- **BG** Влиза ли кутията в цената? Има ли отстъпки?
+- **EN** Is the box included in the price? Are there discounts?
+- **If unclear** How much is the box, and does it depend on its size? A discount from how many pops, on what, how big?
+- **Edit** `lib/rules.ts` `charges`. The box: 0 when it is included, one amount, or an amount for **every** size. Discounts: a percentage
+  or an amount, from how many pops.
+
+```ts
+// lib/rules.ts
+charges: known({ box: 0, discounts: [] }),
+```
+
+```ts
+// lib/rules.ts, or
+charges: known({ box: 150, discounts: [{ from: 12, percent: 5 }] }),
+```
+
+```ts
+// lib/rules.ts, or
+charges: known({
+  box: { 6: 100, 8: 100, 10: 100, 12: 150, 14: 150, 16: 150, 18: 200, 20: 200, 22: 200, 24: 200 },
+  discounts: [{ from: 12, cents: 200 }],
+}),
+```
+
+- **On the site** Nothing, when the box is included. Otherwise lines for the pops, the box and the discount over the total and in the
+  message, and every full box's price.
+- **Check** A full box: the lines add up to the total. While a box isn't full it shows only its pops.
+- **Forces a decision** *The discount is for several boxes, or for a first order*: the site prices one box. Put it in words in the order
+  information, or it needs new code. *Free delivery from some price up* is question 14.
+
+## 7. VAT
+
+- **BG** Регистрирани ли сте по ДДС? С ДДС ли са цените?
+- **EN** Are you VAT-registered? Do the prices include VAT?
+- **If unclear** Is there a VAT number (BG…)? Are these the prices the customer pays in the end?
+- **Edit** `lib/rules.ts` `vat`.
+
+```ts
+// lib/rules.ts
+vat: known('included'),
+```
+
+```ts
+// lib/rules.ts, or
+vat: known('not registered'),
+```
+
+- **On the site** "Prices include VAT", "VAT included" on the order and in the message.
+- **Check** The price line, the order and the message, in both languages.
+- **Forces a decision** *Not VAT-registered*: the words become "Final prices" and VAT is named nowhere. Question 19's VAT number is then `'none'`.
+  *Registered, but prices are without VAT*: don't publish those. Prices to consumers must be final: add VAT to every price.
+
+## 8. Ingredients
+
+- **BG** Прегледайте съставките на всеки вкус и ги поправете.
+- **EN** Check the ingredients of each flavour and correct them.
+- **If unclear** Ask for the full list as it is on the label, most first, for sponge, cream, coating and decoration.
+- **Edit** `ingredients`, one per flavour. If the short list in the flavour's bubble is wrong too: `flavours.items.<flavour>.made`
+  and `.body` in both dictionaries.
+
+```ts
+// lib/facts.ts
+ingredients: {
+  lemon: known({
+    bg: 'захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, лимонов сок',
+    en: 'sugar, wheat flour, white chocolate (with soya lecithin), butter, eggs, lemon juice',
+  }),
+},
+```
+
+- **On the site** Next: the full list. Today: the bubbles.
+- **Check** Read every bubble in both languages. Does anything in the full list bring an allergen that question 9 doesn't name?
+
+## 9. Allergens
+
+- **BG** Кои алергени има във всеки вкус и форма? Какви следи може да има?
+- **EN** Which allergens are in each flavour and shape? What traces may there be?
+- **If unclear** Always ask. Which flour (wheat?), which nuts, what is in the chocolate (soya lecithin, milk), what else is made in the
+  kitchen? "The usual" is not an answer. No answer about traces is not "no traces".
+- **Edit** `allergens`, one per flavour. `contains` is what every shape has. `traces` is required: `[]` only if they said there are none. `extraIn` is what
+  a shape has on top, `{}` for nothing. It only adds, so one that only some shapes have is written on those shapes. Name the grain and the nut: `gluten:wheat`,
+  `nuts:almonds`. All the words are in the comment in `lib/facts.ts`. The ingredients name something this list doesn't (soya lecithin, no soya)?
+  `pnpm facts` says "be sure", and the launch stops until it is added, or `why` says why it isn't there.
+
+```ts
+// lib/facts.ts
+allergens: {
+  lemon: known({
+    contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'],
+    traces: ['nuts'],
+    extraIn: { cakesicle: { contains: ['nuts:almonds'], traces: [] } },
+  }),
+},
+```
+
+```ts
+// lib/facts.ts, or
+allergens: {
+  lemon: known({
+    contains: ['gluten:wheat', 'eggs', 'milk'],
+    traces: [],
+    extraIn: {},
+    why: { soybeans: 'the bakery uses sunflower lecithin (photo of the packet)' },
+  }),
+},
+```
+
+- **On the site** Next. The list shows only when all six flavours are known.
+- **Check** Read it back to the owners, flavour by flavour, before publishing. This one can hurt someone.
+
+## 10. Claims
+
+- **BG** Вярно ли е: ванилия от Мадагаскар, истински шоколад, ръчна изработка, приготвени за деня на поръчката?
+- **EN** Is it true: Madagascan vanilla, real chocolate, handmade, baked for the day of the order?
+- **If unclear** Real chocolate means cocoa butter, not a cocoa-flavoured coating. Ask for a photo of the packet.
+- **Edit** `claims`, each `known(true)` or `known(false)`.
+
+```ts
+// lib/facts.ts
+claims: {
+  madagascanVanilla: known(true),
+  realChocolate: known(true),
+  handmade: known(true),
+  bakedForTheDay: known(true),
+},
+```
+
+- **On the site** In both dictionaries. `pnpm facts` finds the words.
+- **Check** For a false claim, `pnpm facts` lists every place that still says it, in both languages, and the launch waits until they are gone. The
+  answer stays `known(false)`.
+- **Forces a decision** *Not real chocolate*: it isn't chocolate anywhere, so "white chocolate" goes too. "Chocolate-flavoured" („с вкус на
+  шоколад“) is fine. The short lists in the bubbles (question 8) change with it. Tests that hold a sentence you rewrote need the new one.
+
+## 11. Storage and shelf life
+
+- **BG** Как се съхраняват и колко дни са годни?
+- **EN** How should they be kept, and for how many days?
+- **If unclear** Fridge or room? How many degrees? Counted from baking or from pickup? The same for all shapes?
+- **Edit** `storage` (words), `shelfLifeDays` (a number; the shortest, if shapes differ).
+
+```ts
+// lib/facts.ts
+storage: known({ bg: 'В хладилник, между 2 и 6 °C.', en: 'In the fridge, between 2 and 6 °C.' }),
+```
+
+```ts
+// lib/facts.ts
+shelfLifeDays: known(3),
+```
+
+- **On the site** Next.
+- **Check** The words and the number agree.
+
+## 12. Lead time, urgent orders, days off
+
+- **BG** Колко дни предварително се поръчва? Приемате ли спешни поръчки? Кога не работите?
+- **EN** How many days ahead should people order? Do you take urgent orders? When are you closed?
+- **If unclear** Working days or all days? Which weekdays, which dates this year?
+- **Edit** `lib/rules.ts` `leadDays`. Then `urgentOrders`, `closedWeekdays`, `closedDates` in `lib/facts.ts`: `known([])` for none.
+
+```ts
+// lib/rules.ts
+leadDays: known(5),
+```
+
+```ts
+// lib/facts.ts
+urgentOrders: known({ possible: true, note: { bg: 'Обади се, преди да поръчаш.', en: 'Call before you order.' } }),
+```
+
+```ts
+// lib/facts.ts
+closedWeekdays: known(['sun']),
+```
+
+```ts
+// lib/facts.ts
+closedDates: known([{ from: '2027-01-01', to: '2027-01-03' }]),
+```
+
+```ts
+// lib/facts.ts, or
+urgentOrders: known({ possible: false }),
+```
+
+```ts
+// lib/facts.ts, or
+closedWeekdays: known([]),
+```
+
+```ts
+// lib/facts.ts, or
+closedDates: known([]),
+```
+
+- **On the site** "Order at least 5 days ahead", everywhere, in both languages. The rest: next.
+- **Check** How to order, and the line by the Send button.
+- **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the
+  dictionaries: `how.steps[1].body`, `box.finish.orderAhead`.
+
+## 13. Pickup
+
+- **BG** Откъде се взимат поръчките, в кои дни и часове? Да се вижда ли адресът на сайта?
+- **EN** Where are orders picked up, on which days and at what times? Should the site show the address?
+- **If unclear** The city at least. If the address is a home, ask again whether they want it public.
+- **Edit** `pickup`. No address on the site: leave `address` out. Don't write it here at all. No fixed hours: `'by appointment'`.
+
+```ts
+// lib/facts.ts
+pickup: known({
+  city: { bg: 'София', en: 'Sofia' },
+  hours: { mon: [{ from: '10:00', to: '13:00' }, { from: '14:00', to: '18:00' }], sat: [{ from: '10:00', to: '14:00' }] },
+}),
+```
+
+```ts
+// lib/facts.ts, or
+pickup: known({
+  city: { bg: 'София', en: 'Sofia' },
+  address: { bg: 'ул. „Роза“ 1', en: '1 Roza Street' },
+  hours: 'by appointment',
+  note: { bg: 'Пиши ни един ден по-рано.', en: 'Message us the day before.' },
+}),
+```
+
+```ts
+// lib/facts.ts, or
+pickup: known('none'),
+```
+
+- **On the site** Next.
+- **Check** `pnpm facts` says if there are hours on one of question 12's days off.
+- **Forces a decision** *No pickup*: `known('none')`. `pnpm facts` lists the words that still offer it.
+
+## 14. Delivery
+
+- **BG** Докъде доставяте, как и колко струва?
+- **EN** Where do you deliver, how, and what does it cost?
+- **If unclear** Own car or courier? One price per city? Do they survive a courier in summer?
+- **Edit** `delivery`: one zone per price. No charge: `cents: 'free'`. Agreed each time: `cents: 'agreed'`.
+
+```ts
+// lib/facts.ts
+delivery: known({
+  how: { bg: 'С куриер на следващия ден.', en: 'By courier, the next day.' },
+  zones: [{ id: 'bulgaria', name: { bg: 'цялата страна', en: 'the whole country' }, cents: 'agreed' }],
+}),
+```
+
+```ts
+// lib/facts.ts, or
+delivery: known({
+  how: { bg: 'С наша кола.', en: 'By our own car.' },
+  zones: [
+    { id: 'centre', name: { bg: 'център', en: 'the centre' }, cents: 500, freeFromCents: 4000 },
+    { id: 'rest', name: { bg: 'останалите квартали', en: 'the other districts' }, cents: 800 },
+  ],
+}),
+```
+
+```ts
+// lib/facts.ts, or
+delivery: known('none'),
+```
+
+- **On the site** Next. Today one sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
+  true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
+- **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
+- **Forces a decision** *No delivery*: `known('none')`. `pnpm facts` lists the words that still offer it. Three of them are that one sentence:
+  in both dictionaries take out `const delivery = …` and every `${delivery}`, with the space before it. Then reword the rest on the list.
+
+## 15. Payment and deposit
+
+- **BG** Как се плаща и искате ли предплащане (капаро)?
+- **EN** How do people pay, and do you ask for a deposit?
+- **If unclear** How much, when, and is it given back if the order is cancelled?
+- **Edit** `payment`. The ways to pay are the words in the examples.
+
+```ts
+// lib/facts.ts
+payment: known({
+  methods: ['cash', 'bank-transfer'],
+  deposit: { percent: 50 },
+  how: { bg: 'Капарото – по банков път, останалото – при вземане.', en: 'The deposit by bank transfer, the rest on collection.' },
+}),
+```
+
+```ts
+// lib/facts.ts, or
+payment: known({
+  methods: ['cash', 'card', 'revolut', 'cash-on-delivery'],
+  deposit: { cents: 1000 },
+  how: { bg: 'Капарото – с Revolut, останалото – при получаване.', en: 'The deposit by Revolut, the rest on delivery.' },
+}),
+```
+
+```ts
+// lib/facts.ts, or
+payment: known({ methods: ['cash'], deposit: 'none', how: { bg: 'При вземане.', en: 'On collection.' } }),
+```
+
+- **On the site** Next.
+- **Check** It agrees with question 16. `pnpm facts` finds cash on delivery with no delivery. A deposit bigger than the cheapest box gets a
+  note in the read-back. Never put an IBAN here: the owners send it themselves.
+
+## 16. Cancelling, changing the date, complaints
+
+- **BG** До кога може да се откаже поръчка или да се смени датата? Какво се прави при оплакване?
+- **EN** Until when can an order be cancelled or moved? What happens with a complaint?
+- **If unclear** How many days before, and what happens to the deposit? Who do people write to?
+- **Edit** `afterOrdering`.
+
+```ts
+// lib/facts.ts
+afterOrdering: known({
+  cancel: { bg: 'До 3 дни преди датата.', en: 'Up to 3 days before the date.' },
+  changeDate: { bg: 'До 3 дни преди датата, ако има място.', en: 'Up to 3 days before the date, if there is room.' },
+  complaints: { bg: 'Пиши ни на имейла до края на деня.', en: 'Email us by the end of the day.' },
+}),
+```
+
+- **On the site** Next.
+- **Check** It doesn't take away what the law gives people. If unsure, ask someone who knows.
+
+## 17. Replies and confirming
+
+- **BG** Кой отговаря, колко бързо и кога една поръчка е потвърдена?
+- **EN** Who replies, how fast, and when is an order confirmed?
+- **If unclear** Is it confirmed after a reply, or after the deposit? Do they reply at weekends?
+- **Edit** `replies`.
+
+```ts
+// lib/facts.ts
+replies: known({
+  who: { bg: 'Мария', en: 'Maria' },
+  howFast: { bg: 'До края на работния ден.', en: 'By the end of the working day.' },
+  confirmedWhen: { bg: 'Когато получим капарото.', en: 'When we have the deposit.' },
+}),
+```
+
+- **On the site** Next.
+- **Check** It is a promise they can keep in a busy week.
+
+## 18. Contacts
+
+- **BG** Верни ли са телефонът (с Viber и WhatsApp), имейлът, Instagram и TikTok?
+- **EN** Are the phone (with Viber and WhatsApp), the email, Instagram and TikTok right?
+- **If unclear** Send a message to that number on both apps and see who answers.
+- **Edit** `lib/rules.ts` `contacts` and `channels`: right: `unconfirmed(` → `known(`. Wrong: write theirs. The phone as `+359` and nine digits (a
+  mobile: Viber and WhatsApp open on it); Instagram and TikTok without the @.
+
+```ts
+// lib/rules.ts
+contacts: known({ phone: '+359888123456', email: 'hello@popsandlove.com', instagram: 'popsandlovee', tiktok: 'popsandlovee' }),
+```
+
+```ts
+// lib/rules.ts
+channels: known(['viber', 'whatsapp']),
+```
+
+```ts
+// lib/rules.ts, or
+channels: known(['viber']),
+```
+
+- **On the site** The call section, the footer, the Send buttons, the privacy notice, the search data.
+- **Check** Tap every one of them on a phone.
+- **Forces a decision** *Not on Viber*, or *not on WhatsApp*: take it out of `channels`. Its button, link and privacy words go by themselves.
+
+## 19. Company details
+
+- **BG** Име на фирмата, ЕИК, адрес на регистрация, ДДС номер?
+- **EN** Company name, EIK, registered address, VAT number?
+- **If unclear** Look it up in the Trade Register by its EIK and send them what you found.
+- **Edit** `company`. The English name is the Bulgarian one in Latin letters. No VAT number: `'none'`.
+
+```ts
+// lib/facts.ts
+company: known({
+  name: { bg: '„Сладка роза“ ЕООД', en: 'Sladka Roza EOOD' },
+  eik: '123456786',
+  address: { bg: 'София, ул. „Роза“ 1', en: '1 Roza Street, Sofia' },
+  vatNumber: 'BG123456786',
+}),
+```
+
+- **On the site** Next.
+- **Check** `pnpm facts` checks the EIK's last digit, and that the VAT number is BG and the EIK and agrees with question 7.
+- **Forces a decision** *No company yet* (a private person): stop. They may not sell food without one. Leave it `unknown`.
+
+## 20. BFSA registration
+
+- **BG** Имате ли регистрация в БАБХ? Какъв е номерът?
+- **EN** Do you have a BFSA (food safety agency) registration? What is its number?
+- **If unclear** Ask for a photo of the certificate.
+- **Edit** `bfsaRegistration`.
+
+```ts
+// lib/facts.ts
+bfsaRegistration: known('2210123'),
+```
+
+- **On the site** Next.
+- **Check** The number against the photo.
+- **Forces a decision** *Not registered*: stop the launch. Leave it `unknown`.
+
+## 21. Data controller
+
+- **BG** Кой отговаря за личните данни и колко време пазите съобщенията?
+- **EN** Who is responsible for personal data, and how long do you keep messages?
+- **If unclear** Usually the company from question 19. Do they ever delete old chats?
+- **Edit** `dataController`.
+
+```ts
+// lib/facts.ts
+dataController: known({
+  name: { bg: '„Сладка роза“ ЕООД', en: 'Sladka Roza EOOD' },
+  messagesKeptFor: { bg: '6 месеца', en: '6 months' },
+}),
+```
+
+- **On the site** Next: the privacy notice ("Who we are", "Orders and messages").
+- **Check** The privacy notice says the same, in both languages. Change `CONTENT_UPDATED.privacy`.
+
+## 22. SuperHosting access
+
+- **BG** Можете ли да ни дадете достъп до профила в SuperHosting?
+- **EN** Can you give us access to the SuperHosting account?
+- **If unclear** Ask them to add us as a user there. Don't take the password in a chat.
+- **Edit** `superHostingAccess`, once you have signed in. Never write a password in the repository.
+
+```ts
+// lib/facts.ts
+superHostingAccess: known('received'),
+```
+
+- **On the site** Nothing.
+- **Check** You can see the domain's DNS records.
+
+## 23. Real photos
+
+- **BG** Можете ли да ни пратите истински снимки?
+- **EN** Can you send us real photos?
+- **If unclear** Send them [photo-guide.md](photo-guide.md). Ask for the original files, not through Viber.
+- **Edit** Take them in: [scripts/photos/README.md](../scripts/photos/README.md). Then `photos`.
+
+```ts
+// lib/facts.ts
+photos: known('none'),
+```
+
+```ts
+// lib/facts.ts, or
+photos: known('received'),
+```
+
+- **On the site** Next. Until a page uses them, nothing: today's pictures stay.
+- **Check** Look at every picture that was written. Use only what question 24 allows. `pnpm facts` is red if none was taken in.
+
+## 24. Photo rights
+
+- **BG** Кой е снимал и може ли да ги публикуваме?
+- **EN** Who took the photos, and may we publish them?
+- **If unclear** A hired photographer has to agree, in writing. People in a photo have to agree too.
+- **Edit** `photoRights`.
+
+```ts
+// lib/facts.ts
+photoRights: known({ mayPublish: true, credit: { bg: 'Снимки: Иван Петров', en: 'Photos: Ivan Petrov' } }),
+```
+
+```ts
+// lib/facts.ts, or
+photoRights: known({ mayPublish: true }),
+```
+
+- **On the site** Next: the photographer's name, if they want it.
+- **Check** `pnpm facts` is red if we have photos we may not publish. Then take them off: `pnpm photos --remove NAME`.
+
+## 25. Macarons and celebration cakes
+
+- **BG** Правите ли макарони и торти за празници?
+- **EN** Do you make macarons and celebration cakes?
+- **If unclear** To order only? Should the site say so at all?
+- **Edit** `otherBakes`.
+
+```ts
+// lib/facts.ts
+otherBakes: known({ macarons: true, celebrationCakes: true }),
+```
+
+- **On the site** Today: `craft.note` and `close.body` in both dictionaries.
+- **Check** Those two sentences.
+- **Forces a decision** *One or neither*: say so in `known(…)`. `pnpm facts` then lists the words to change.
+
+## 26. Reviews
+
+- **BG** Имате ли отзиви, които клиентите са разрешили да покажем?
+- **EN** Do you have reviews that customers allowed you to show?
+- **If unclear** Who said it, when, and how did they agree?
+- **Edit** `reviews`, in the customer's own words and language.
+
+```ts
+// lib/facts.ts
+reviews: known([
+  { text: 'Децата ги изядоха за минута!', locale: 'bg', name: 'Елена', permission: 'Viber, 2026-12-10' },
+]),
+```
+
+```ts
+// lib/facts.ts, or
+reviews: known([]),
+```
+
+- **On the site** Next. The permission is never shown.
+- **Check** Never shorten one so that it means something else.
+
+## 27. About us
+
+- **BG** Разкажете ни за себе си: кои сте, как започнахте?
+- **EN** Tell us about yourselves: who are you, how did you start?
+- **If unclear** Names, the town, since when, why cake pops. Three sentences are enough.
+- **Edit** `about`, one `{ bg, en }` per paragraph.
+
+```ts
+// lib/facts.ts
+about: known([
+  { bg: 'Печем заедно от 2020 г.', en: 'We have baked together since 2020.' },
+  { bg: 'Всичко започна с един рожден ден.', en: 'It all began with a birthday.' },
+]),
+```
+
+- **On the site** Next.
+- **Check** Let them read it before publishing.
+
+## 28. Google Business profile
+
+- **BG** Имате ли профил в Google Business? Линк?
+- **EN** Do you have a Google Business profile? The link?
+- **If unclear** Search for the bakery in Google Maps together with them.
+- **Edit** `googleProfile`.
+
+```ts
+// lib/facts.ts
+googleProfile: known('https://maps.app.goo.gl/AbCdEf123'),
+```
+
+```ts
+// lib/facts.ts, or
+googleProfile: known('none'),
+```
+
+- **On the site** Next.
+- **Check** The link opens their profile. Its phone and hours agree with questions 13 and 18.

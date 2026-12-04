@@ -1,6 +1,8 @@
-import { priceNoteText, sizeName, stepBarDetail, stepHeading, type BoxWords } from '@/lib/box-text';
+import { flavourIds } from '@/dictionaries';
+import { priceNoteText, sampleMark, sizeName, stepBarDetail, stepHeading, type BoxWords } from '@/lib/box-text';
 import { startBox } from '@/lib/box';
 import type { Locale } from '@/lib/i18n';
+import { popPrice, shapesSold } from '@/lib/prices';
 import { CONTACT } from '@/lib/site';
 import './section.css';
 
@@ -12,6 +14,8 @@ import './section.css';
  */
 export function BoxFallback({ t, locale }: { t: BoxWords; locale: Locale }) {
   const [before, after] = t.box.notLoaded.split('{phone}');
+  // the flavour that opens first shows "sample price" under a price that is one
+  const sample = shapesSold(flavourIds[0]).some((shape) => popPrice(flavourIds[0], shape).placeholder);
   return (
     <div className="box__in">
       <div className="box__head">
@@ -50,6 +54,7 @@ export function BoxFallback({ t, locale }: { t: BoxWords; locale: Locale }) {
             <span data-text={t.box.sizeLabel} />
             <b data-text={sizeName(startBox.size, t)} />
           </div>
+          {sample && <small className="box__roommark" data-text={sampleMark('price', t)} />}
           <p data-text={priceNoteText(t)} />
         </div>
       </div>

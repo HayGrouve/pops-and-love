@@ -32,7 +32,6 @@ import {
   isFull,
   mixRest,
   popCounts,
-  popsCents,
   sizeUpAndAdd,
   stepForBox,
   takeOutPop,
@@ -50,10 +49,10 @@ import {
   didntOpenNote,
   fillRestMessage,
   mixRestMessage,
-  offMenuLine,
   popMessage,
   priceFlash,
   priceNoteText,
+  restoredLine,
   sizeDownMessage,
   sizeDownNote,
   sizeUpMessage,
@@ -134,13 +133,10 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
-      const delta = popsCents(next.box) - popsCents(options.flashFrom ?? before.box);
       if (next.box !== before.box) {
         // the flash says what a change cost; none from another tab, and none as the box empties (it shows the cake pop range then)
-        const flash =
-          !options.remote && delta !== 0 && !isEmpty(next.box)
-            ? { text: priceFlash(delta, locale) ?? '', up: delta > 0, key: (before.flash?.key ?? 0) + 1 }
-            : null;
+        const price = options.remote || isEmpty(next.box) ? null : priceFlash(options.flashFrom ?? before.box, next.box, t, locale);
+        const flash = price && { ...price, key: (before.flash?.key ?? 0) + 1 };
         next = { ...next, flash, change: slotChange(before.box, next.box, (changes.current += 1)) };
       } else if (next.step !== before.step) next = { ...next, flash: null };
 
@@ -189,15 +185,13 @@ export function BoxBuilder({ locale, t }: BoxBuilderProps) {
       // about to be said, so a quick ArrowLeft then ArrowRight never speaks the note the first press would have
       if ('say' in options && !options.remote) announce(options.say ?? '');
     },
-    [announce, locale],
+    [announce, locale, t],
   );
 
   /* -- The saved box: restored as it mounts, quietly, on its step (#29); other tabs followed, silently -- */
   useSavedBox(
     (saved: RestoredBox) => {
-      const line =
-        (saved.removed.length > 0 && offMenuLine(saved.removed, t, locale)) ||
-        (saved.droppedSizes ? t.box.offMenu.sizes : t.box.restored);
+      const line = restoredLine(saved, t, locale);
       const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, restored: line };
       // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;

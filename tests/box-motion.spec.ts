@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { staggerDelays } from '../lib/box';
+import { boxSizes, LARGEST_BOX, SMALLEST_BOX, staggerDelays } from '../lib/box';
 import { flavourIds } from '../dictionaries';
 import { takeOutLabel, tally } from '../lib/box-text';
-import { popShapes } from '../lib/pop-shape';
+import { shapesSold } from '../lib/prices';
 import {
   add,
   boxOf,
@@ -20,6 +20,8 @@ import {
   slider,
   stepButton,
   words,
+  GROWING_BOX,
+  MIDDLE_BOX,
 } from './box-helpers';
 
 /*
@@ -64,7 +66,7 @@ const pops = `${stage} .boxpic__pop`;
 test.describe('taps', { tag: '@desktop' }, () => {
   test('a + drops exactly that slot’s pop, shadow and lip, which come to rest at transform none and opacity 1', async ({ page }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'en', 'raspberry');
     await openFlavour(page, 'lemon');
     await finishAll(page);
@@ -83,11 +85,11 @@ test.describe('taps', { tag: '@desktop' }, () => {
     page,
   }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await finishAll(page);
     // what lifts with each pop shape: the box shows one look (#52), the same round pop, so every shape lifts with its shadow and lip
     const layers = ['box-fade-out', 'box-lift', 'box-rim-lift', 'box-shadow-lift'];
-    for (const [i, shape] of popShapes.entries()) {
+    for (const [i, shape] of shapesSold(flavourIds[0]).entries()) {
       // + and − in one task (the open flavour's): the pop is still dropping when it's taken out
       await page.evaluate((i) => {
         const buttons = document.querySelectorAll<HTMLButtonElement>('#box .box__flavour:first-child .box__count button');
@@ -104,15 +106,18 @@ test.describe('taps', { tag: '@desktop' }, () => {
     }
   });
 
-  test('ten quick + presses: ten pops and the tally at once, nothing queued, no control aria-disabled while moving', async ({ page }) => {
+  test('many quick + presses: as many pops, and the tally, at once, nothing queued, no control aria-disabled while moving', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
+    // the first shape Blueberry is made in
+    const pop = { flavour: 'blueberry', shape: shapesSold('blueberry')[0] } as const;
+    const many = MIDDLE_BOX - 2;
     await openFlavour(page, 'blueberry');
     await finishAll(page);
-    const seen = await page.evaluate(() => {
+    const seen = await page.evaluate((count) => {
       const add = document.querySelectorAll<HTMLButtonElement>('#box-shapes-blueberry .box__count button:last-child')[0];
-      for (let i = 0; i < 10; i++) add.click();
+      for (let i = 0; i < count; i++) add.click();
       return {
         pops: document.querySelectorAll('#box .box__stage .boxpic__pop').length,
         dropping: document.querySelectorAll('#box .box__stage .boxpic__pop[data-drop]').length,
@@ -121,36 +126,36 @@ test.describe('taps', { tag: '@desktop' }, () => {
           .filter((b) => b.getAttribute('aria-disabled') === 'true')
           .map((b) => b.getAttribute('aria-label') ?? b.textContent),
       };
-    });
-    expect(seen.pops).toBe(10);
-    expect(seen.dropping).toBe(10);
-    expect(seen.tally).toBe(tally(boxOf(12, ...Array(10).fill('blueberry')), t, 'en'));
+    }, many);
+    expect(seen.pops).toBe(many);
+    expect(seen.dropping).toBe(many);
+    expect(seen.tally).toBe(tally(boxOf(MIDDLE_BOX, ...Array(many).fill(pop)), t, 'en'));
     // only the − of the pops not in the box, as before the taps: nothing turned off because something moves
-    const empty = flavourIds.flatMap((id) => popShapes.filter((shape) => id !== 'blueberry' || shape !== 'cakepop').map((shape) => takeOutLabel(id, shape, t)));
+    const empty = flavourIds.flatMap((id) => shapesSold(id).filter((shape) => id !== pop.flavour || shape !== pop.shape).map((shape) => takeOutLabel(id, shape, t)));
     expect(seen.disabled.sort()).toEqual(empty.sort());
-    expect((await animations(page, pops)).filter((a) => a.name === 'box-drop')).toHaveLength(10);
+    expect((await animations(page, pops)).filter((a) => a.name === 'box-drop')).toHaveLength(many);
   });
 
-  test('Fill on an empty 24: delays rise in slot order, the last at most 360 ms; Clear: they fall in reverse, the last at most 200 ms', async ({
+  test('Fill on the biggest box, empty: delays rise in slot order, the last at most 360 ms; Clear: they fall in reverse, the last at most 200 ms', async ({
     page,
   }) => {
     await openBox(page, 'en');
-    await setSize(page, 24);
+    await setSize(page, LARGEST_BOX);
     await finishAll(page);
     await fillWith(page, 'en', 'vanilla');
     const drops = (await animations(page, pops)).filter((a) => a.name === 'box-drop');
-    expect(drops).toHaveLength(24);
+    expect(drops).toHaveLength(LARGEST_BOX);
     const bySlot = drops.sort((a, b) => Number(a.slot) - Number(b.slot)).map((a) => a.delay);
-    staggerDelays(24, 'drop').forEach((delay, i) => expect(bySlot[i]).toBeCloseTo(delay, 3));
+    staggerDelays(LARGEST_BOX, 'drop').forEach((delay, i) => expect(bySlot[i]).toBeCloseTo(delay, 3));
     for (let i = 1; i < bySlot.length; i++) expect(bySlot[i]).toBeGreaterThan(bySlot[i - 1]);
     expect(bySlot.at(-1)).toBeLessThanOrEqual(360);
     await finishAll(page);
 
     await section(page).locator('.box__clear').click();
     const lifts = (await animations(page, `${stage} .boxpic__ghost--pop`)).filter((a) => a.name === 'box-lift');
-    expect(lifts).toHaveLength(24);
+    expect(lifts).toHaveLength(LARGEST_BOX);
     const liftBySlot = lifts.sort((a, b) => Number(a.slot) - Number(b.slot)).map((a) => a.delay);
-    staggerDelays(24, 'lift').forEach((delay, i) => expect(liftBySlot[i]).toBeCloseTo(delay, 3));
+    staggerDelays(LARGEST_BOX, 'lift').forEach((delay, i) => expect(liftBySlot[i]).toBeCloseTo(delay, 3));
     for (let i = 1; i < liftBySlot.length; i++) expect(liftBySlot[i]).toBeLessThan(liftBySlot[i - 1]);
     expect(liftBySlot[0]).toBeLessThanOrEqual(200);
 
@@ -159,12 +164,12 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await section(page).locator('.box__clear').click(); // Undo, in the bin's place
     const back = (await animations(page, pops)).filter((a) => a.name === 'box-drop').map((a) => a.delay);
     back.sort((a, b) => a - b);
-    staggerDelays(24, 'drop').forEach((delay, i) => expect(back[i]).toBeCloseTo(delay, 3));
+    staggerDelays(LARGEST_BOX, 'drop').forEach((delay, i) => expect(back[i]).toBeCloseTo(delay, 3));
   });
 
   test('a restored box renders with no drop on any slot', async ({ page }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'en', 'raspberry', 'lemon', 'lemon');
     await page.reload();
     await expect(page.locator(pops)).toHaveCount(3);
@@ -172,40 +177,43 @@ test.describe('taps', { tag: '@desktop' }, () => {
     expect((await animations(page, `#box .boxpic [data-slot]`)).filter((a) => a.name.startsWith('box-'))).toEqual([]);
   });
 
-  test('a slider step runs one crossfade; after "Make it a box of 14" the added pop drops after it', async ({ page }) => {
+  test('a slider step runs one crossfade; after "Make it a box of…" the added pop drops after it', async ({ page }) => {
     await openBox(page, 'en');
     await fillWith(page, 'en', 'lemon');
     await finishAll(page);
     // the step and the reading in one task: the copy lives only 240 ms, so a second round trip could miss it on a busy machine
-    const step = await page.evaluate(() => {
+    const step = await page.evaluate((next) => {
       const range = document.getElementById('box-size') as HTMLInputElement;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, '8');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, next);
       range.dispatchEvent(new Event('input', { bubbles: true }));
       const copies = [...document.querySelectorAll('#box .box__stage > .boxpic--leaving')];
       return { count: copies.length, fades: copies.flatMap((el) => el.getAnimations().map((a) => [(a as CSSAnimation).animationName, Number(a.effect!.getTiming().duration)])) };
-    });
+    }, String(boxSizes[1]));
     expect(step).toEqual({ count: 1, fades: [['box-fade-out', 240]] });
     await finishAll(page);
     // a fast drag, every step in one go: one fading copy at a time, never a stack of them
-    const copies = await page.evaluate(() => {
+    const copies = await page.evaluate((sizes) => {
       const range = document.getElementById('box-size') as HTMLInputElement;
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       const seen: number[] = [];
-      for (const v of ['10', '12', '14', '16', '18', '20', '22', '24']) {
+      for (const v of sizes) {
         set.call(range, v);
         range.dispatchEvent(new Event('input', { bubbles: true }));
         seen.push(document.querySelectorAll('#box .box__stage > .boxpic--leaving').length);
       }
       return seen;
-    });
+    }, boxSizes.slice(2).map(String));
     expect(Math.max(...copies)).toBeLessThanOrEqual(1);
     await finishAll(page);
     await slider(page).focus();
     await page.keyboard.press('Home');
     await finishAll(page);
-    await setSize(page, 12);
-    await fillWith(page, 'en', 'lemon');
-    await finishAll(page);
+    // the smallest box is full already
+    if (GROWING_BOX > SMALLEST_BOX) {
+      await setSize(page, GROWING_BOX);
+      await fillWith(page, 'en', 'lemon');
+      await finishAll(page);
+    }
     await openFlavour(page, 'caramel');
     await plus(page, 'en', 'caramel').click({ force: true }); // aria-disabled on a full box, and still pressable: the box-full note
     // the press and the readings in one task, as above
@@ -241,8 +249,10 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await add(page, 'en', 'raspberry', 'lemon');
     await look();
-    await setSize(page, 8);
+    await setSize(page, boxSizes[1]);
     await look();
+    // "Make it a box of…" further down needs a bigger one
+    await setSize(page, boxSizes.length > 2 ? boxSizes[1] : SMALLEST_BOX);
     await section(page).locator('.box__stage .boxpic__pop[data-slot="0"]').hover();
     await look();
     await minus(page, 'en', 'lemon').click();
@@ -364,7 +374,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await expect.poll(async () => (await vt()).ready).toBe('resolved'); // the morph really ran, not skipped
     await expect.poll(async () => (await vt()).finished).toBe(true);
     expect((await vt()).started).toBe(1);
-    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
     await expect(heading(page)).toBeFocused();
     // the names go with the transition
     expect(await page.evaluate(() => document.querySelectorAll('[data-vt], [data-vt-box]').length)).toBe(0);
@@ -402,7 +412,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await page.clock.runFor(240);
     await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
     await page.clock.runFor(20);
-    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
     await expect(heading(page)).toBeFocused();
     await expect(section(page).locator('.box__done')).toBeVisible();
   });
@@ -417,7 +427,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await fillWith(page, 'en', 'lemon');
     const at = await focusAtSwap(page, '#box .box__go');
     expect(at).toEqual({ focused: true, running: false, sync: true });
-    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', '6'));
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
     await expect(section(page).locator('.box__done')).toBeVisible();
   });
 
@@ -524,7 +534,7 @@ test.describe('the section’s reveal', { tag: '@desktop' }, () => {
   // the opening reveal is box-page.spec.ts's; a saved box reopened rises the same way
   test('a box reopened on the fill step rises the same way when the section scrolls in, with no step morph and no drop', async ({ page }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'en', 'raspberry', 'lemon');
     await page.clock.install(); // today's time: the saved box isn't from the future
     await page.goto('/en');
@@ -562,7 +572,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     page,
   }) => {
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'en', 'raspberry', 'lemon');
     // the whole box on screen first (the taps may have scrolled the page)
     await page.evaluate(() => document.querySelector('#box .box__stage')!.scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -638,7 +648,7 @@ test.describe('reduced motion', () => {
     await openBox(page, 'en');
     await expect(section(page).locator('.wait')).toHaveCount(0);
     const moving = async () => (await animations(page, '#box, #box *')).filter((a) => !a.cls.includes('box__flash'));
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     expect(await moving()).toEqual([]);
     await expect(section(page).locator('.boxpic--leaving')).toHaveCount(0);
     await add(page, 'en', 'raspberry');
@@ -659,7 +669,7 @@ test.describe('reduced motion', () => {
     await expect(section(page).locator('.box__done')).toBeVisible();
     expect(await moving()).toEqual([]);
     await stepButton(page, 1).click();
-    await expect(slider(page)).toHaveValue('12');
+    await expect(slider(page)).toHaveValue(String(MIDDLE_BOX));
     expect(await page.evaluate(() => (window as unknown as { vtCalls: number }).vtCalls)).toBe(0);
     await expect(heading(page)).toBeFocused();
   });
@@ -692,7 +702,7 @@ test.describe('reduced motion', () => {
   test('the strip appears without sliding and its scroll back up is instant', { tag: '@phone' }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openBox(page, 'en');
-    await setSize(page, 12);
+    await setSize(page, MIDDLE_BOX);
     await add(page, 'en', 'raspberry');
     await page.evaluate(() => scrollBy(0, document.querySelector('#box .box__stage .boxpic')!.getBoundingClientRect().bottom - 40));
     await expect(section(page).locator('.box__strip')).toHaveAttribute('data-shown', '');

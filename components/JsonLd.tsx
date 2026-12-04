@@ -19,7 +19,7 @@ const plain = (text: string) => text.replace(/\u00a0/g, ' ');
  * and the short note shown under its pop. MenuItem is an Intangible, not a Product: Google reads only Products for its product
  * snippets and merchant listings, so a MenuItem's offers are not validated against what those ask for (shipping, returns, reviews),
  * which a bakery without a checkout can't give. Each MenuItem carries
- * one plain Offer, its cake pop price from lib/prices.ts as the builder shows it, and nothing else: no box offers, no AggregateOffer,
+ * one plain Offer, its cake pop price from lib/rules.ts as the builder shows it, and nothing else: no box offers, no AggregateOffer,
  * no priceRange, no VAT properties. Menus have no Google rich result, so they stay plain, truthful data.
  */
 export function JsonLd({ locale }: { locale: Locale }) {

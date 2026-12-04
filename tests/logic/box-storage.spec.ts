@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, type FlavourId } from '../../dictionaries';
-import { addPop, clearBox, emptyBox, openingStep as restoredStep, takeOutSlot, type Box, type BoxSize, type Pop } from '../../lib/box';
-import { clearSavedBox, loadBox, SAVED_BOX_KEY, saveBox, type StorageLike } from '../../lib/box-storage';
+import { addPop, clearBox, emptyBox, openingStep as restoredStep, takeOutSlot, type Box, type BoxSize, type Pop } from './frozen';
+import { clearSavedBox, loadBox, SAVED_BOX_KEY, saveBox, type StorageLike } from './frozen';
 import type { PopShape } from '../../lib/pop-shape';
 
 /*

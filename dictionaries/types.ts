@@ -296,10 +296,16 @@ export interface BoxCopy {
     /** When a saved box's Mini or Large pops came out (the pop sizes before the pop shapes, #55), and no flavour did. It names the
         old sizes in the words the visitor saw. */
     sizes: string;
+    /** When pops came out because their flavour isn't made in that shape any more */
+    pairs: string;
+    /** When the saved box's size isn't sold any more: every pop still fits, or some came out */
+    size: { kept: string; out: string };
   };
   finish: {
     send: string;
     whatsapp: string;
+    /** The big button when WhatsApp leads */
+    sendWhatsapp: string;
     call: string;
     copy: string;
     orderAhead: string;
@@ -312,6 +318,11 @@ export interface BoxCopy {
   /** "Your box": the order laid out like a receipt (box-text boxOrder), and the message under it */
   order: {
     title: string;
+    /** What the pops cost together, the box's own price and a discount, over the total and in the message; none of them shows while
+        the pops are all there is to pay */
+    pops: string;
+    box: string;
+    discount: string;
     total: string;
     vatIncluded: string;
     /** Under the total: what the message leaves for the visitor to fill in */
@@ -325,6 +336,8 @@ export interface BoxCopy {
     size: string;
     /** One flavour's line: "{flavour}: {shapes}" (flavourShapes' shapes) */
     line: string;
+    /** The box's own price or a discount: "{label}: {price}" */
+    charge: string;
     price: string;
     priceNoVat: string;
     /** After the price line while any price in the box is a stand-in */

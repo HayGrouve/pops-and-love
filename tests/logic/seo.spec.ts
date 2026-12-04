@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { flavourIds, getDictionary } from '../../dictionaries';
-import { cakePopPrices } from '../../lib/prices';
-import { decimalPrice, flavourOffers } from '../../lib/seo';
+import { owner } from '../../lib/rules';
+import { decimalPrice, flavourOffers, frozen } from './frozen';
 
 /*
  * Search and link previews: the menu's Offers in the JSON-LD and the meta descriptions. What the pages emit is checked in
@@ -19,7 +19,7 @@ test.describe('the offers builder', () => {
     expect(() => decimalPrice(-1)).toThrow();
   });
 
-  test('one plain Offer per flavour, its price from the price data, in EUR', () => {
+  test('one plain Offer per flavour made as a cake pop, at its price, in EUR', () => {
     const offers = flavourOffers();
     expect(Object.keys(offers)).toEqual([...flavourIds]);
     expect(offers.raspberry).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
@@ -29,18 +29,15 @@ test.describe('the offers builder', () => {
     }
     for (const id of flavourIds) {
       // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
-      expect(Object.keys(offers[id]).sort()).toEqual(['@type', 'price', 'priceCurrency']);
-      expect(offers[id].price).toBe(decimalPrice(cakePopPrices[id].cents));
-      expect(offers[id].price).not.toMatch(/[€,\s]/);
+      expect(Object.keys(offers[id]!).sort()).toEqual(['@type', 'price', 'priceCurrency']);
+      expect(offers[id]!.price).not.toMatch(/[€,\s]/);
     }
   });
 
   test('any price table: the price follows it', () => {
-    const table = Object.fromEntries(flavourIds.map((id, i) => [id, { cents: 300 + i * 5 }])) as Record<
-      (typeof flavourIds)[number],
-      { cents: number }
-    >;
-    expect(Object.values(flavourOffers(table)).map((offer) => offer.price)).toEqual([
+    const prices = { ...frozen.prices };
+    flavourIds.forEach((id, i) => (prices[id] = { ...prices[id], cakepop: owner(300 + i * 5) }));
+    expect(Object.values(flavourOffers({ ...frozen, prices })).map((offer) => offer.price)).toEqual([
       '3.00',
       '3.05',
       '3.10',
@@ -60,13 +57,7 @@ test.describe('the meta descriptions', () => {
     });
   }
 
-  test('the exact strings', () => {
-    expect(getDictionary('en').meta.description).toBe(
-      'Cake pops in 6 flavours, rolled and dipped by hand and baked fresh for the day you choose. Fill a box of 6 to 24 and see the price as you go.',
-    );
-    expect(getDictionary('bg').meta.description).toBe(
-      'Кейк попс в 6 вкуса – оформени и глазирани на ръка, приготвени специално за твоя празник. Напълни кутия от 6 до 24 броя и виж цената, докато избираш.',
-    );
+  test('the privacy notice’s exact strings', () => {
     expect(getDictionary('en').privacy.meta.description).toBe(
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
     );

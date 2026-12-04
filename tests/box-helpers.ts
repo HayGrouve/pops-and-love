@@ -1,15 +1,17 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
-import { addPop, emptyBox, fillRest, type Box, type BoxSize, type Pop } from '../lib/box';
+import { addPop, boxSizes, emptyBox, fillRest, LARGEST_BOX, SMALLEST_BOX, type Box, type BoxSize, type Pop } from '../lib/box';
 import { addLabel, takeOutLabel } from '../lib/box-text';
 import { SAVED_BOX_KEY, saveBox } from '../lib/box-storage';
 import type { Locale } from '../lib/i18n';
 import type { PopShape } from '../lib/pop-shape';
+import { flavoursSold, isSold, shapesOnSale, shapesSold } from '../lib/prices';
+import { ORDER_CHANNELS } from '../lib/site';
 
 /*
  * Shared by the Create your box browser specs (box-flow, box-a11y, box-motion, box-storage, box-page). Every visible or spoken string
  * the specs check is taken from the dictionaries through lib/box-text, never typed out again here; the expected boxes are built with
- * lib/box, the same way the visitor's taps build them. A flavour on its own means a cake pop.
+ * lib/box, the same way the visitor's taps build them. A flavour on its own means a cake pop, as far as it is made as one.
  */
 
 export const words = (locale: Locale) => getDictionary(locale);
@@ -57,6 +59,14 @@ export async function setSize(page: Page, size: BoxSize) {
   await expect(range).toHaveValue(String(size));
 }
 
+/* The owners choose the smallest and the biggest box (lib/rules.ts), so the tests choose theirs from what there is */
+
+/** A size with a smaller one below it */
+export const MIDDLE_BOX: BoxSize = boxSizes.find((size) => size === 12 && size > SMALLEST_BOX && size < LARGEST_BOX) ?? boxSizes[boxSizes.length >> 1];
+/** A size with a bigger one above it, and that bigger one */
+export const GROWING_BOX: BoxSize = MIDDLE_BOX < LARGEST_BOX ? MIDDLE_BOX : SMALLEST_BOX;
+export const GROWN_BOX: BoxSize = boxSizes[boxSizes.indexOf(GROWING_BOX) + 1];
+
 /** A flavour's button (it shows and hides its pop shapes) */
 export const flavourButton = (page: Page, flavour: FlavourId) =>
   section(page).locator('.box__flavour').nth(flavourIds.indexOf(flavour)).locator('.box__flavourbtn');
@@ -68,15 +78,25 @@ export async function openFlavour(page: Page, flavour: FlavourId) {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** The shape a test wants, or the biggest one the flavour is made in: the owners may stop making some (lib/rules.ts) */
+export const shapeOf = (flavour: FlavourId, wanted: PopShape): PopShape =>
+  isSold(flavour, wanted) ? wanted : shapesSold(flavour).at(-1)!;
+
+/** The flavour a test wants to fill with, or the first one Fill offers: it fills with cake pops until another shape is picked */
+export const fillable = (flavour: FlavourId): FlavourId => (isSold(flavour, 'cakepop') ? flavour : flavoursSold('cakepop')[0]);
+
+/** For what there is only with more than one shape, such as the shape choice on the tools */
+export const shapesTest = shapesOnSale().length > 1 ? test : test.skip;
+
 export const plus = (page: Page, locale: Locale, flavour: FlavourId, shape: PopShape = 'cakepop') =>
-  section(page).getByRole('button', { name: addLabel(flavour, shape, words(locale)), exact: true });
+  section(page).getByRole('button', { name: addLabel(flavour, shapeOf(flavour, shape), words(locale)), exact: true });
 export const minus = (page: Page, locale: Locale, flavour: FlavourId, shape: PopShape = 'cakepop') =>
-  section(page).getByRole('button', { name: takeOutLabel(flavour, shape, words(locale)), exact: true });
+  section(page).getByRole('button', { name: takeOutLabel(flavour, shapeOf(flavour, shape), words(locale)), exact: true });
 
 type PopLike = FlavourId | Pop;
-const asPop = (pop: PopLike): Pop => (typeof pop === 'string' ? { flavour: pop, shape: 'cakepop' } : pop);
-export const disc = (flavour: FlavourId): Pop => ({ flavour, shape: 'disc' });
-export const cakesicle = (flavour: FlavourId): Pop => ({ flavour, shape: 'cakesicle' });
+export const asPop = (pop: PopLike): Pop => (typeof pop === 'string' ? { flavour: pop, shape: shapeOf(pop, 'cakepop') } : pop);
+export const disc = (flavour: FlavourId): Pop => ({ flavour, shape: shapeOf(flavour, 'disc') });
+export const cakesicle = (flavour: FlavourId): Pop => ({ flavour, shape: shapeOf(flavour, 'cakesicle') });
 
 /** + for each pop, opening its flavour first */
 export async function add(page: Page, locale: Locale, ...pops: PopLike[]) {
@@ -93,12 +113,12 @@ export async function openTools(page: Page) {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
-/** "Fill the rest with…" and a flavour, opening "Fill and mix with" first */
+/** "Fill the rest with…" and a flavour (see fillable), opening "Fill and mix with" first */
 export async function fillWith(page: Page, locale: Locale, flavour: FlavourId) {
   const t = words(locale);
   await openTools(page);
   await section(page).getByRole('button', { name: t.box.shortcuts.fillRest }).click();
-  await section(page).locator('#box-chooser').getByRole('button', { name: t.flavours.items[flavour].name, exact: true }).click();
+  await section(page).locator('#box-chooser').getByRole('button', { name: t.flavours.items[fillable(flavour)].name, exact: true }).click();
 }
 
 export const seeYourBox = (page: Page, locale: Locale) =>
@@ -108,16 +128,27 @@ export const seeYourBox = (page: Page, locale: Locale) =>
 export function boxOf(size: BoxSize, ...pops: PopLike[]): Box {
   return pops.map(asPop).reduce((box, pop) => addPop(box, pop.flavour, pop.shape).box, emptyBox(size));
 }
-export const filledWith = (box: Box, flavour: FlavourId, shape: PopShape = 'cakepop') => fillRest(box, flavour, shape);
+/** The box after fillWith */
+export const filledWith = (box: Box, flavour: FlavourId) => fillRest(box, fillable(flavour), 'cakepop');
 
-/** A full 12 on "Your box": 2 Raspberry, then Lemon to the end, all cake pops (€2.90 × 2 + €2.50 × 10 = €30.80) */
+/** Whether the owners take orders on Viber: "Your box" then has its Send button, which copies the message and opens viber:, a failed
+    request in Chromium. With WhatsApp alone there is only a link to another site, which tests don't follow. */
+export const onViber = ORDER_CHANNELS.some(({ id }) => id === 'viber');
+/** The button on "Your box" that copies the message: Send, or Copy without Viber */
+export const copyingButton = (page: Page, locale: Locale) => {
+  const { send, copy } = words(locale).box.finish;
+  return section(page).getByRole('button', { name: onViber ? send : copy, exact: true });
+};
+
+/** A full MIDDLE_BOX on "Your box": 2 Raspberry, then Lemon to the end, all cake pops */
 export async function toDone(page: Page, locale: Locale) {
-  await setSize(page, 12);
-  await add(page, locale, 'raspberry', 'raspberry');
+  await setSize(page, MIDDLE_BOX);
+  const first = fillable('raspberry');
+  await add(page, locale, first, first);
   await fillWith(page, locale, 'lemon');
   await seeYourBox(page, locale).click();
   await expect(section(page).locator('.box__done')).toBeVisible();
-  return filledWith(boxOf(12, 'raspberry', 'raspberry'), 'lemon');
+  return filledWith(boxOf(MIDDLE_BOX, first, first), 'lemon');
 }
 
 export function escape(text: string) {

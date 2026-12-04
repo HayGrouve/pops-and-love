@@ -1,0 +1,92 @@
+// `pnpm facts`: which of the 28 questions the owners have answered, and the read-back of their answers (USAGE below).
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Node runs TypeScript, but looks up neither the site's "@/" paths nor paths without an extension, and wants JSON imports marked
+const root = new URL('../', import.meta.url);
+// what the live site is made from: main's lib/rules.ts
+const LIVE = new URL('lib/live-rules.ts?main', root).href;
+const liveRules = () => execFileSync('git', ['show', 'origin/main:lib/rules.ts'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === LIVE) return { url: LIVE, shortCircuit: true };
+    const ours = specifier.startsWith('@/') || (specifier.startsWith('.') && !context.parentURL?.includes('/node_modules/'));
+    if (!ours || /\.\w+$/.test(specifier)) return next(specifier, context);
+    const base = fileURLToPath(specifier.startsWith('@/') ? new URL(specifier.slice(2), root) : new URL(specifier, context.parentURL));
+    const path = [base, `${base}.ts`, `${base}/index.ts`].find((file) => existsSync(file) && statSync(file).isFile());
+    return next(path ? pathToFileURL(path).href : specifier, context);
+  },
+  load: (url, context, next) =>
+    url === LIVE
+      ? { format: 'module-typescript', source: liveRules(), shortCircuit: true }
+      : next(url, url.endsWith('.json') ? { ...context, importAttributes: { type: 'json' } } : context),
+});
+const USAGE = `pnpm facts                        where every question stands
+pnpm facts --readback             the answers as sentences, to send to the owners (--en: in English)
+pnpm facts --yes VERSION DATE     the owners said yes to that read-back, e.g. --yes 1a2b3c4d 2027-01-31
+pnpm facts --launch               fails while something stops the launch`;
+const YES = fileURLToPath(new URL('docs/client-yes.json', root));
+const stop = (message) => {
+  console.error(message);
+  process.exit(1);
+};
+const args = process.argv.slice(2);
+const [command = ''] = args;
+const understood =
+  args.length === 0 ||
+  (command === '--launch' && args.length === 1) ||
+  (command === '--readback' && (args.length === 1 || (args.length === 2 && args[1] === '--en'))) ||
+  (command === '--yes' && args.length === 3);
+if (!understood) stop(`Not understood: ${args.join(' ')}\n\n${USAGE}`);
+
+const { checkFacts, LAST_BLOCKER } = await import('../lib/facts-check.ts');
+const { allFacts } = await import('../lib/facts-load.ts');
+const { readBackText, yesProblem, yesTo } = await import('../lib/facts-readback.ts');
+
+// a launch, and the owners' yes, are only ever about the owners' own answers
+const real = command === '--launch' || command === '--yes';
+const sample = !real && !!process.env.FACTS;
+const all = allFacts(real ? {} : process.env);
+const states = checkFacts(all, { sample });
+const broken = states.filter((state) => state.problems.length > 0).map((state) => state.number);
+const untrue = states.filter((state) => state.words.length > 0).map((state) => state.number);
+
+if (command === '--readback') {
+  if (broken.length) stop(`Nothing to send yet. Questions with a problem: ${broken.join(', ')} (pnpm facts says what).`);
+  if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
+  const now = sample ? undefined : await import(LIVE).then(({ siteFacts }) => siteFacts, () => undefined);
+  console.log(readBackText(all, args[1] === '--en' ? 'en' : 'bg', now));
+  if (!now && !sample) console.error('\nNot shown: what changes on the site. It needs lib/rules.ts as it is on main: try git fetch origin main.');
+  // apart from the message, so it isn't sent along
+  if (untrue.length) console.error(`\nFor us, before launch: words to change (pnpm facts says where). Questions: ${untrue.join(', ')}`);
+} else if (command === '--yes') {
+  try {
+    const yes = yesTo(args[1], args[2], all);
+    writeFileSync(YES, `${JSON.stringify(yes, null, 2)}\n`);
+    console.log(`Written: the owners said yes on ${yes.date} to version ${yes.version}.`);
+  } catch (error) {
+    stop(error.message);
+  }
+} else {
+  if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
+  for (const { number, title, blocker, missing, problems, words, warnings, done } of states) {
+    const mark = done ? 'done   ' : problems.length > 0 ? 'PROBLEM' : missing.length > 0 ? 'missing' : 'words  ';
+    console.log(`${String(number).padStart(2)}  ${mark}  ${blocker ? 'blocker' : '       '}  ${title}`);
+    if (missing.length > 0) console.log(`      to fill: ${missing.join(', ')}`);
+    for (const problem of problems) console.log(`      problem: ${problem}`);
+    for (const word of words) console.log(`      words: ${word}`);
+    for (const warning of warnings) console.log(`      be sure: ${warning}`);
+  }
+  const open = states.filter((state) => state.blocker && !state.done).map((state) => state.number);
+  const unsure = states.filter((state) => state.warnings.length > 0).map((state) => state.number);
+  const yes = yesProblem(existsSync(YES) ? JSON.parse(readFileSync(YES, 'utf8')) : undefined, all);
+  console.log(`\n${states.filter((state) => state.done).length} of ${states.length} done.`);
+  console.log(open.length ? `Launch blockers open (of 1–${LAST_BLOCKER}): ${open.join(', ')}` : 'No launch blocker is open.');
+  if (broken.length) console.log(`Questions with a problem: ${broken.join(', ')}`);
+  if (untrue.length) console.log(`Questions whose answer makes words on the site untrue: ${untrue.join(', ')}`);
+  if (unsure.length) console.log(`Questions to be sure of before launch: ${unsure.join(', ')}`);
+  if (yes) console.log(`Before launch: ${yes}.`);
+  if (command === '--launch' && (open.length > 0 || broken.length > 0 || untrue.length > 0 || unsure.length > 0 || yes)) process.exitCode = 1;
+}

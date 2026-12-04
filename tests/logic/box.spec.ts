@@ -27,7 +27,7 @@ import {
   type Box,
   type BoxSize,
   type Pop,
-} from '../../lib/box';
+} from './frozen';
 import type { PopShape } from '../../lib/pop-shape';
 
 /*
@@ -57,12 +57,12 @@ const times = (code: string, n: number): string[] => Array<string>(n).fill(code)
 test.describe('box sizes', () => {
   test('every even number from 6 to 24; the section opens on an empty 6', () => {
     expect(boxSizes).toEqual([6, 8, 10, 12, 14, 16, 18, 20, 22, 24]);
-    expect([5, 7, 25, 26, 0, '12', null].map(isBoxSize)).toEqual([false, false, false, false, false, false, false]);
+    expect([5, 7, 25, 26, 0, '12', null].map((size) => isBoxSize(size))).toEqual([false, false, false, false, false, false, false]);
     expect(startBox).toEqual(emptyBox(6));
   });
 
   test('the next size up is two more, and a 24 has none', () => {
-    expect(boxSizes.map(nextSize)).toEqual([8, 10, 12, 14, 16, 18, 20, 22, 24, null]);
+    expect(boxSizes.map((size) => nextSize(size))).toEqual([8, 10, 12, 14, 16, 18, 20, 22, 24, null]);
   });
 });
 
