@@ -8,7 +8,7 @@ export function landing(t: HTMLElement) {
   return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
 }
 
-const ours = new WeakSet<Element>(); // whatever focusLanding has focused, which the browser may focus again by itself
+const ours = new WeakSet<Element>(); // focused by focusLanding, or by the browser again
 
 /** A section's heading where that takes focus (the box's), else the section itself */
 export function focusLanding(t: HTMLElement) {
@@ -37,7 +37,7 @@ export function focusNamed() {
 
 let current: AbortController | null = null;
 
-/** Over at anything the visitor does, any scroll not the page's own (nor one `browsers` says is the browser's) */
+/** Over at anything the visitor does, any scroll not the page's own nor, by `browsers`, the browser's */
 export function startLanding(over: AbortSignal, browsers?: () => boolean) {
   current?.abort();
   const run = (current = new AbortController());
@@ -55,7 +55,6 @@ export function startLanding(over: AbortSignal, browsers?: () => boolean) {
   return run;
 }
 
-/** Scrolls to `where`, and stays there */
 export function follow(where: () => number, { signal }: AbortController) {
   scrollNow(where());
   const resizes = new ResizeObserver(() => {
