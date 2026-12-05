@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { SAVED_BOX_KEY } from '@/lib/saved-box-key';
 import type { BoxBuilderProps } from './BoxBuilder';
+import { keepScreen } from './effects/scroll';
 
 /*
  * Fetches the builder (its script, styles and pictures) after the first screen, which it would only slow down: the section is
@@ -32,15 +33,28 @@ function mustNotWait() {
 }
 
 /** Over the swap the section keeps its height, as the builder's first layout can be shorter for a moment (a page scrolled near its
-    end would be pulled up), and the browser's scroll anchoring is off: Safari's moves a page by what the fonts had shifted before */
+    end would be pulled up), and the browser's scroll anchoring is off: Safari's moves a page by what the fonts had shifted before.
+    So a visitor below it is kept in place here. */
+let below: ResizeObserver | null = null;
 function hold() {
   const section = document.getElementById('box');
-  if (section) section.style.minHeight = `${section.offsetHeight}px`;
+  if (section) {
+    section.style.minHeight = `${section.offsetHeight}px`;
+    let height = section.offsetHeight;
+    below = new ResizeObserver(() => {
+      const grown = section.offsetHeight - height;
+      height = section.offsetHeight;
+      if (grown && !document.documentElement.hasAttribute('data-landing') && section.getBoundingClientRect().bottom - grown <= 0) keepScreen(() => grown);
+    });
+    below.observe(section);
+  }
   document.documentElement.dataset.boxSwap = '';
 }
 function letGo() {
   document.getElementById('box')?.style.removeProperty('min-height');
   delete document.documentElement.dataset.boxSwap;
+  below?.disconnect();
+  below = null;
 }
 
 const whenIdle = (then: () => void) => {

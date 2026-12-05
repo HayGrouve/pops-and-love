@@ -9,12 +9,14 @@ import { glide } from './effects/glide';
 import { opened } from './effects/landing';
 import { languageSwitch } from './effects/language';
 import { parallax } from './effects/parallax';
+import { restore } from './effects/restore';
 import { reveal } from './effects/reveal';
 
 export function PageEffects() {
   useEffect(() => {
     const ac = new AbortController();
     const cleanups = [reveal(), flavours(ac.signal), opened(craft, ac.signal), parallax(ac.signal)];
+    restore(ac.signal); // after the craft pin, which the page's places are measured with
     glide(ac.signal);
     languageSwitch(ac.signal);
     return () => {

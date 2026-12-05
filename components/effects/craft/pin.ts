@@ -1,16 +1,10 @@
 import { freeRange, pinnedRange, pinPlan, pinShift, throughStretch, type CraftRange, type CraftSizes, type PinHow } from '@/lib/craft-scroll';
+import { pageTop } from '../place';
 import { keepScreen, scrollNow } from '../scroll';
 import type { CraftParts } from './parts';
 
 /** The stylesheet's own query for the stacked craft section */
 const STACKED = '(max-width: 699px), (max-width: 899px) and (orientation: portrait)';
-
-/** An element's top edge on the page, whatever the scroll reveal is doing to its box */
-function pageTop(el: HTMLElement) {
-  let y = 0;
-  for (let box: HTMLElement | null = el; box; box = box.offsetParent as HTMLElement | null) y += box.offsetTop;
-  return y;
-}
 
 /** The pin: while the pop opens, the figure stands still mid-screen and the page scrolls on under it for a stretch ("Craft,
     pinned" in app/globals.css; its pace is lib/craft.ts craftPin). Also says between which scroll positions the pop opens. */
