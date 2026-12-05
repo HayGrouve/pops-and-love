@@ -8,7 +8,7 @@ export function landing(t: HTMLElement) {
   return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
 }
 
-const ours = new WeakSet<Element>(); // focused by focusLanding, or by the browser again
+const ours = new WeakSet<Element>(); // focused by focusLanding (the browser may focus them again)
 
 /** A section's heading where that takes focus (the box's), else the section itself */
 export function focusLanding(t: HTMLElement) {
