@@ -21,7 +21,8 @@ test('a page opened at #craft shows the open pop at once', async ({ page }) => {
   await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
   await craftHasOpened(page); // taken over open, or left as served where Firefox moved it first
   await craftIsOpen(page);
-  await expect(page.locator('html')).toHaveAttribute('data-craft-seen', /^(?: ?(?:1\.0000)?)+$/); // never closed, never hidden
+  // never closed, never hidden; never written at all where Firefox moved it first and the figure was left as served
+  expect(await page.evaluate(() => document.documentElement.dataset.craftSeen ?? '')).toMatch(/^(?: ?(?:1\.0000)?)+$/);
 });
 
 test('a reload part of the way through the pinned stretch stays where it was', async ({ page }) => {
@@ -141,11 +142,12 @@ test('a new window height part of the way through the pinned stretch keeps the v
   }
 });
 
-test('a new window part of the way through the pinned stretch keeps the visitor as far through it', async ({ page }) => {
-  for (const [from, to] of [
-    [{ width: 390, height: 844 }, { width: 844, height: 390 }],
-    [{ width: 844, height: 390 }, { width: 390, height: 844 }],
-  ] as const) {
+// a fresh page for each: a second goto of the same URL in one tab can reuse its history entry, and the scroll kept in it
+for (const [from, to] of [
+  [{ width: 390, height: 844 }, { width: 844, height: 390 }],
+  [{ width: 844, height: 390 }, { width: 390, height: 844 }],
+] as const) {
+  test(`a new window part of the way through the pinned stretch keeps the visitor as far through it: ${from.width}x${from.height} to ${to.width}x${to.height}`, async ({ page }) => {
     await page.setViewportSize(from);
     await page.goto('/en');
     await hydrated(page);
@@ -154,7 +156,7 @@ test('a new window part of the way through the pinned stretch keeps the visitor 
     const before = await toCraftMiddle(page);
     await page.setViewportSize(to);
     const after = await craftRest(page);
-    expect(Math.abs(after - before), `${from.width}x${from.height} to ${to.width}x${to.height}`).toBeLessThan(0.15);
+    expect(Math.abs(after - before)).toBeLessThan(0.15);
     await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.6 });
-  }
-});
+  });
+}

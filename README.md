@@ -1,8 +1,9 @@
 # Pops and Love
 
 The website of Pops and Love, a handmade cake-pop bakery in Bulgaria, live at <https://popsandlove.com>: one long page (hero,
-flavour guide, craft, how to order, Create your box, the call section) in Bulgarian and English, at `/bg` and `/en`, and a privacy
-notice at `/bg/privacy` and `/en/privacy`.
+flavour guide, craft, how to order, Create your box, the call section) in Bulgarian and English, at `/bg` and `/en`, a privacy
+notice at `/bg/privacy` and `/en/privacy`, and the pages that show the owners' answers (allergens, ordering, terms, about) once
+those answers are in.
 
 Next.js (App Router, TypeScript), statically rendered. No CSS framework: the stylesheet is the hand-calibrated one from the
 design prototype.
@@ -13,6 +14,7 @@ Node 24 and pnpm (the version is pinned in `package.json`).
 
 ```sh
 pnpm install
+pnpm check    # every check in order: types, lint, logic tests, build, Chromium and phone tests (PORT=3170 pnpm check if 3100 is taken)
 pnpm dev      # http://localhost:3000 (redirects to /bg or /en)
 pnpm build    # production build; type-checks too
 pnpm start    # serve the build (pnpm start -p 3100 for another port)
@@ -22,6 +24,7 @@ pnpm exec playwright test -c playwright.logic.config.ts   # logic tests: no brow
 pnpm exec playwright test        # browser tests of the build (see Tests and CI)
 pnpm facts                       # which of the owners' answers are in, and which can't be right (--launch: fails while something stops it)
 pnpm facts --readback            # the answers as sentences, to send to the owners for their yes (docs/client-answers.md)
+pnpm facts --yes VERSION DATE    # the owners said yes to that read-back
 FACTS=sample pnpm build && FACTS=sample pnpm start   # the site with made-up answers: the pages they bring (never in production)
 FACTS=sample pnpm exec playwright test --project=chromium   # on that build: only the @sample tests
 FACTS=terms-draft pnpm build && FACTS=terms-draft pnpm start   # the owners' answers, with the terms shown as a draft before their check
@@ -37,6 +40,7 @@ app/
                           search-console verification, format detection), Vercel Web Analytics and Speed Insights
     page.tsx              the page and its metadata (lib/seo.ts)
     privacy/page.tsx      the privacy notice, with the home page's nav and footer
+    [page]/               the pages that show the owners' answers (lib/fact-pages.ts says which exist)
     offline/, error.tsx, not-found.tsx   the edge pages
     og-image.jpg/route.tsx   1200×630 JPEG link preview per language, drawn at build (Open Graph and Twitter)
     dev-box/, dev-error/  pages for `next dev` only (*.dev.tsx): every box picture, and an error to look at
@@ -87,11 +91,13 @@ next.config.ts            security headers (CSP and friends), cache headers
 assets/og/                TrueType fonts, the baked bouquet, the logo and its mascot for the generated images (Satori cannot read WOFF2)
 public/                   webfonts, photographs and the logo (served with a one-year immutable cache), and the service worker (sw.js)
 scripts/                  make the pictures: logo.mjs (every logo and icon file, from the owner's SVG), hero-bouquet.mjs,
-                          order-row-flavours.mjs, craft-cutaway.mjs, shape-thumbs.mjs, and box-pops.mjs with box-picture.py; facts.mjs, and
-                          photos/ (names and checks in its README)
+                          order-row-flavours.mjs, craft-cutaway.mjs, shape-thumbs.mjs, flavour-avif.mjs, and box-pops.mjs with
+                          box-picture.py; font-split.py (the webfonts' subsets); check.mjs, facts.mjs, and photos/ (names and checks
+                          in its README)
 design/                   the design prototypes, the business card and their assets; the reference, not used by the build
 docs/                     domain-day.md (what is left of the domain's checklist) and adr/ (decisions); client-answers.md (how to put in the
-                          owners' answers, question by question) and photo-guide.md (what to photograph, for the owners)
+                          owners' answers, question by question), lawyer-checklist.md (the questions for the lawyer, sent with the
+                          read-back, before the terms go up) and photo-guide.md (what to photograph, for the owners)
 GLOSSARY.md               the project's words
 tests/, playwright.config.ts   browser tests (Chromium, Firefox, WebKit, a phone) and axe accessibility checks
 tests/logic/, playwright.logic.config.ts   logic tests: plain functions, no browser
@@ -303,12 +309,14 @@ The browser tests cover (`smoke-*.spec.ts` by area: routing, page, flavours, hin
   reduced motion leaves nothing hidden or moving;
 - Create your box: filling, sizes, shortcuts, sending, the saved box, its motion, keyboard and screen-reader words;
 - every link to the box (`order-path.spec.ts`): where it lands, focus, and a visitor's own scroll left alone;
+- the pages that show the owners' answers (`fact-pages.spec.ts`), and with `FACTS=sample` the `@sample` tests of what they bring;
 - no console errors or CSP violations on `/bg`, `/en`, the privacy and offline pages and the 404; the service worker registers
   under the CSP; the link previews, icons (`/favicon.ico` too), manifest and security headers are served; an unknown path is a
   404 with `noindex`;
 - zero axe violations (WCAG 2.2 A/AA and best practices) on every page, the 404 included, in an open bubble and through the builder.
 
 `.github/workflows/ci.yml` runs lint, the type-check, the logic tests and the browser tests on every pull request and on pushes to
-`main`. The browser tests are one job per project (Chromium's in two halves), each building the site itself; the `ci` check passes
+`main`. The browser tests are one job per project (Chromium's in two halves, and one more on a `FACTS=sample` build), each building
+the site itself; the `ci` check passes
 only when every job has. The pnpm store, the Next build cache and Playwright's browsers are cached. A failed run keeps the traces as
 an artifact (`pnpm exec playwright show-trace <trace.zip>`).

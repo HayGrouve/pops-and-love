@@ -1,5 +1,4 @@
 import type { MetadataRoute } from 'next';
-import { en } from '@/dictionaries/en';
 import { getDictionary } from '@/dictionaries';
 import { iconUrl, MANIFEST_ICONS } from '@/lib/manifest-icons';
 import { BRAND_BG, SITE_NAME } from '@/lib/site';
@@ -15,11 +14,12 @@ import { BRAND_BG, SITE_NAME } from '@/lib/site';
  * ever grows into something people return to, such as order tracking.
  */
 export default function manifest(): MetadataRoute.Manifest {
+  const en = getDictionary('en');
   return {
     id: '/',
     name: `${SITE_NAME}: ${en.hero.line1.replace(/,$/, '')} ${en.hero.line2.replace(/\.$/, '')}`,
     short_name: SITE_NAME,
-    description: getDictionary('en').meta.description,
+    description: en.meta.description,
     lang: 'en-GB',
     dir: 'ltr',
     start_url: '/',
