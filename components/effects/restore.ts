@@ -2,7 +2,7 @@ import { focusNamed, follow, landing, named, startLanding } from './landing';
 import { openedAfresh } from './navigation';
 import { asPlace, pageTop, placeNow, placeTop, type Place } from './place';
 import { Rest } from './rest';
-import { scrollNow } from './scroll';
+import { asLeft, scrollNow } from './scroll';
 
 /*
  * The browser puts a reloaded page, or one gone back or forward to, back by its scroll position alone: where the page has changed
@@ -61,14 +61,16 @@ const settled = () => Promise.all([loaded().then(() => new Promise((resolve) => 
 
 function putBack(place: Place, over: AbortSignal) {
   const done = settled();
-  const run = startLanding(over, done);
+  let browsing = true;
+  done.then(() => (browsing = false));
+  // the browser putting the page back by the scroll position it was left at (or as far as the page reaches yet) is answered; any
+  // other scroll, a scrollbar's or a screen reader's, is the visitor's and ends it
+  const browsers = () => browsing && Math.abs(scrollY - Math.min(place.y, document.documentElement.scrollHeight - innerHeight)) <= 1;
+  const run = startLanding(over, browsers);
   const where = () => placeTop(place) ?? scrollY;
   follow(where, run);
-  const again = () => run.signal.aborted || scrollNow(where());
-  frame().then(again);
-  loaded().then(again);
-  fontsIn().then(again);
-  return done.then(again);
+  addEventListener('scroll', () => asLeft() || scrollNow(where()), { signal: run.signal });
+  return done;
 }
 
 /** At rest: the #section the page stands at, else what is at the top of the screen */

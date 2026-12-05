@@ -59,6 +59,44 @@ test.describe('put back', { tag: '@engines' }, () => {
         expect(Math.abs((await atRest(order)).top - before.top)).toBeLessThanOrEqual(2);
       });
 
+  /** A reload with a saved box, below the box, returned the moment the page has loaded: the put back is still going on */
+  async function reloadBelowSavedBox(page: Page) {
+    await savedBoxClosed(page, 'en');
+    await page.locator('#order').evaluate((el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
+    const before = await atRest(page.locator('#order'));
+    await page.reload();
+    return before;
+  }
+
+  test('the visitor turns the wheel just after a reload: the page stays where the wheel takes it', { tag: '@desktop' }, async ({ page }) => {
+    const before = await reloadBelowSavedBox(page);
+    await page.mouse.move(300, 300);
+    await page.mouse.wheel(0, -600);
+    const wheeled = await stillFor(page, 10);
+    await settled(page);
+    expect(await stillFor(page, 30)).toBe(wheeled);
+    expect((await atRest(page.locator('#order'))).top - before.top).toBeGreaterThan(300); // not pulled back to where it was
+  });
+
+  test('a tap and a swipe just after a reload: the page stays where the swipe takes it', { tag: '@phone' }, async ({ page }) => {
+    const before = await reloadBelowSavedBox(page);
+    await page.evaluate(() => {
+      dispatchEvent(new Event('touchstart'));
+      scrollBy({ top: -600, behavior: 'instant' });
+    });
+    const swiped = await stillFor(page, 10);
+    await settled(page);
+    expect(await stillFor(page, 30)).toBe(swiped);
+    expect((await atRest(page.locator('#order'))).top - before.top).toBeGreaterThan(300);
+  });
+
+  test('a scroll with no input event (a scrollbar, a screen reader) just after a reload: it stays', async ({ page }) => {
+    await reloadBelowSavedBox(page);
+    await page.evaluate(() => new Promise((resolve) => setTimeout(() => resolve(scrollTo({ top: 500, behavior: 'instant' })), 150)));
+    await settled(page);
+    expect(await stillFor(page, 30)).toBe(500);
+  });
+
   test('a saved box growing as it arrives, below it on a phone: nothing moves', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await savedBoxClosed(page, 'en');
@@ -131,6 +169,24 @@ test.describe('focus, put back at the box', { tag: '@focus' }, () => {
     await expect(page).toHaveURL(/\/en$/);
     await settled(page);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // a tap on the page leaves focus nowhere
+    await page.evaluate(() => history.forward());
+    await expect(page).toHaveURL(/#box$/);
+    await settled(page);
+    expect(await boxOff(page)).toBeLessThanOrEqual(2);
+    await expect(heading(page)).toBeFocused();
+  });
+
+  test('to the flavours, to the box, Back, Forward: focus on the box heading, not where the first landing put it', async ({ page }) => {
+    // on Back, Chromium focuses the flavours section by itself (a landing made it focusable)
+    await page.goto('/en');
+    await hydrated(page);
+    for (const link of ['.footer a[href="#flavours"]', '.nav__actions a[href="#box"]']) {
+      await page.locator(link).evaluate((a: HTMLElement) => a.click());
+      await settled(page);
+    }
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/#flavours$/);
+    await settled(page);
     await page.evaluate(() => history.forward());
     await expect(page).toHaveURL(/#box$/);
     await settled(page);

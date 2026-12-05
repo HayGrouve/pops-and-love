@@ -15,6 +15,7 @@ export interface Place {
   into: number;
   height: number;
   width: number;
+  y: number; // the scroll position, where the browser puts it back
 }
 
 export function placeNow(): Place | null {
@@ -25,7 +26,7 @@ export function placeNow(): Place | null {
     const shown = Math.min(innerHeight, top + section.offsetHeight) - Math.max(0, top);
     if (shown <= most) return;
     most = shown;
-    best = { at, into: Math.round(scrollY - landing(section)), height: section.offsetHeight, width: innerWidth };
+    best = { at, into: Math.round(scrollY - landing(section)), height: section.offsetHeight, width: innerWidth, y: Math.round(scrollY) };
   });
   return best;
 }
@@ -40,5 +41,5 @@ export function placeTop({ at, into, height }: Place): number | null {
 
 export function asPlace(value: unknown): Place | null {
   const p = value as Partial<Place> | null;
-  return p && [p.at, p.into, p.height, p.width].every((n) => typeof n === 'number') ? (p as Place) : null;
+  return p && [p.at, p.into, p.height, p.width, p.y].every((n) => typeof n === 'number') ? (p as Place) : null;
 }

@@ -8,7 +8,7 @@ export function landing(t: HTMLElement) {
   return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
 }
 
-let focused: HTMLElement | null = null; // by focusLanding
+const ours = new WeakSet<Element>(); // whatever focusLanding has focused, which the browser may focus again by itself
 
 /** A section's heading where that takes focus (the box's), else the section itself */
 export function focusLanding(t: HTMLElement) {
@@ -16,7 +16,7 @@ export function focusLanding(t: HTMLElement) {
   const to = heading?.hasAttribute('tabindex') ? heading : t;
   if (to === t && !t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
   to.focus({ preventScroll: true });
-  focused = to;
+  ours.add(to);
 }
 
 export const named = () => document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -32,22 +32,20 @@ export function landedAt() {
 export function focusNamed() {
   const t = named();
   const now = document.activeElement;
-  if (t && standsAt(t) && (!now || now === document.body || (now === focused && !t.contains(now)))) focusLanding(t);
+  if (t && standsAt(t) && (!now || now === document.body || (ours.has(now) && !t.contains(now)))) focusLanding(t);
 }
 
 let current: AbortController | null = null;
 
-/** Over at anything the visitor does, any scroll not the page's own (until `browser` settles, the browser's own don't count) */
-export function startLanding(over: AbortSignal, browser?: Promise<unknown>) {
+/** Over at anything the visitor does, any scroll not the page's own (nor one `browsers` says is the browser's) */
+export function startLanding(over: AbortSignal, browsers?: () => boolean) {
   current?.abort();
   const run = (current = new AbortController());
   const { signal } = run;
   const end = () => run.abort();
   onVisitor(end, signal);
   addEventListener('popstate', end, { signal }); // Back, Forward, a new #section in the address
-  let browsing = !!browser;
-  browser?.then(() => (browsing = false));
-  addEventListener('scroll', () => asLeft() || browsing || end(), { signal });
+  addEventListener('scroll', () => asLeft() || browsers?.() || end(), { signal });
   over.addEventListener('abort', end, { signal });
   signal.addEventListener('abort', () => delete document.documentElement.dataset.landing);
   document.documentElement.dataset.landing = ''; // no scroll anchoring: it would look like the visitor's scroll
