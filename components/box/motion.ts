@@ -267,7 +267,7 @@ export class StepSwap {
     };
     const vt = document.startViewTransition(run);
     this.running = vt;
-    // not started in time (a busy or throttled page): skipped and updated here, as WebKit can leave a skipped one's callback uncalled
+    // not started in time (a busy page): skipped and updated here, as WebKit can leave a skipped one's callback uncalled
     watchdog = window.setTimeout(() => {
       if (started) return;
       vt.skipTransition();
@@ -278,7 +278,11 @@ export class StepSwap {
         started = true;
         clearTimeout(watchdog);
       },
-      () => clearTimeout(watchdog),
+      // skipped: the same, at once
+      () => {
+        clearTimeout(watchdog);
+        run();
+      },
     );
     vt.finished.finally(() => {
       if (this.running === vt) this.running = null;
