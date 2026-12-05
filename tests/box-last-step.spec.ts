@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SMALLEST_BOX } from '../lib/box';
-import { boxSummary, dayText, priceNoteText } from '../lib/box-text';
+import { boxSummary, dayText, didntOpenNote, priceNoteText } from '../lib/box-text';
 import { factsInUse } from '../lib/facts-use';
 import { addDays, earliestDay, handoverRules, isClosed, todayIn, ways, type Handover } from '../lib/handover';
+import { formatPrice } from '../lib/prices';
 import { rules } from '../lib/rules';
 import { shapeSrc } from '../lib/shape-art';
 import { viberChatUrl, whatsappUrl } from '../lib/site';
@@ -19,6 +20,7 @@ import {
   MIDDLE_BOX,
   onViber,
   openBox,
+  savedBeforeLoad,
   section,
   seeYourBox,
   setSize,
@@ -26,6 +28,7 @@ import {
   toDone,
   words,
 } from './box-helpers';
+import { hydrated, stillFor } from './page-helpers';
 
 /*
  * "Your box", the last step: the day and the way to get it (lib/handover.ts), the send button within reach on a phone, each pop
@@ -85,21 +88,23 @@ for (const locale of locales) {
       await expect(summary(page)).toContainText(t.box.summary.way);
     });
 
-    test('the empty field says "Choose a day" and shows none of its own text; a picked day shows instead', async ({ page }) => {
+    test('the empty field says "Choose a day" and shows none of its own text, but its calendar icon; a picked day shows instead', async ({ page, browserName }) => {
       await openBox(page, locale);
       await toDone(page, locale);
       const date = section(page).locator('#box-date');
       const empty = section(page).locator('.box__dateempty');
       await expect(empty).toBeVisible();
       await expect(empty).toHaveText(t.box.handover.choose);
-      await expect(date).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      await expect(date).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+      // Firefox draws the calendar icon in the field's colour
+      if (browserName === 'firefox') await expect(date).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
       // being typed in, the field's own parts show and the words go
       await date.focus();
       await expect(empty).toBeHidden();
       await date.fill(earliestDay(todayIn(), allowed, null));
       await date.blur();
       await expect(empty).toBeHidden();
-      await expect(date).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      await expect(date).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
     });
 
     test('a day too soon says the earliest, and the message leaves the date blank', async ({ page }) => {
@@ -243,6 +248,66 @@ for (const locale of locales) {
       }
     }
 
+    test('390px: the day’s and the way’s labels keep to one line each', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openBox(page, locale);
+      await toDone(page, locale);
+      const labels = await section(page)
+        .locator('.box__field > label, .box__fieldlabel')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+      expect(labels).toHaveLength(allowed.ways.length > 1 ? 2 : 1);
+      for (const lines of labels) expect(lines).toBeLessThan(1.5);
+    });
+
+    for (const height of [664, 844]) {
+      test(`390×${height}: what Send did comes into view under the buttons`, async ({ page }) => {
+        await page.clock.install();
+        await page.setViewportSize({ width: 390, height });
+        await openBox(page, locale);
+        await toDone(page, locale);
+        await copyingButton(page, locale).click();
+        await page.clock.runFor(2500);
+        const said = section(page).locator('.box__said');
+        await expect(said).toHaveText(onViber ? (didntOpenNote(t, locale) ?? t.box.finish.copiedSend) : t.box.finish.copied);
+        await page.clock.resume();
+        const { top, bottom } = await atRest(said);
+        expect(top).toBeGreaterThanOrEqual(0);
+        expect(bottom).toBeLessThanOrEqual(height);
+      });
+    }
+
+    // Viber's "didn't open" comes 2 s after the press: by then the visitor may have scrolled on, and stays there
+    if (onViber && didntOpenNote(t, locale))
+      test('390×664: after Send, a visitor who scrolls away is left there when "didn’t open" comes', async ({ page }) => {
+        await page.clock.install();
+        await page.setViewportSize({ width: 390, height: 664 });
+        await openBox(page, locale);
+        await toDone(page, locale);
+        await page.clock.pauseAt(Date.now() + 1000);
+        const y = () => page.evaluate(() => scrollY);
+        const settled = () =>
+          expect
+            .poll(async () => {
+              const was = await y();
+              await page.waitForTimeout(200);
+              return (await y()) === was;
+            })
+            .toBe(true);
+        await copyingButton(page, locale).click();
+        const said = section(page).locator('.box__said');
+        await expect(said).toHaveText(t.box.finish.copiedSend);
+        await settled();
+        await page.mouse.move(195, 300);
+        await page.mouse.wheel(0, -400);
+        await settled();
+        const left = await y();
+        expect(await said.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(664);
+        await page.clock.runFor(2500);
+        await expect(said).toHaveText(didntOpenNote(t, locale)!);
+        await page.waitForTimeout(800);
+        expect(await y()).toBe(left);
+      });
+
     test('390×664: landing on #box shows the open flavour’s steppers', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto(`/${locale}#box`);
@@ -294,7 +359,51 @@ for (const locale of locales) {
       await toDoneWithShapes(page, locale);
       await sendAtRestOnScreen(page, height);
     });
+
+    test(`${locale}: ${width}×${height}, coming back to such a box on "Your box": the send button on the first screen, with the restored line`, { tag: '@engines' }, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await savedBeforeLoad(page, filledWith(boxOf(MIDDLE_BOX, disc('raspberry'), cakesicle('lemon')), 'vanilla'), 'done');
+      await page.goto(`/${locale}#box`);
+      await expect(section(page).locator('.box__done [data-note="restored"]')).toBeVisible();
+      await sendAtRestOnScreen(page, height);
+    });
   }
+
+  /* The builder's prices are lib/rules.ts's whatever FACTS says, so the price is written into the tab: one over €100, and a stand-in
+     wider than half the row, which only a tab that takes what it needs keeps on one line */
+  test(`${locale}: 381 to 400px, with a price over €100 each step tab keeps its one line, on one row`, { tag: ['@engines', '@desktop'] }, async ({ page }) => {
+    await page.setViewportSize({ width: 381, height: 800 });
+    await openBox(page, locale);
+    for (const [width, price] of [381, 390, 400].flatMap((w) => [10560, 111110560].map((p) => [w, formatPrice(p, locale)] as const))) {
+      await page.setViewportSize({ width, height: 800 });
+      const tabs = await section(page)
+        .locator('.box__steps')
+        .evaluate((nav, price) => {
+          const [first, last] = nav.querySelectorAll('li');
+          first.querySelector('small')!.textContent = '24/24';
+          last.querySelector('small')!.textContent = price;
+          const row = nav.querySelector('ol')!.getBoundingClientRect();
+          return [first, last].map((li) => {
+            const style = getComputedStyle(li);
+            // each part's own box, or its words where a squeezed part lets them run out of it
+            const parts = [...li.children].map((child) => {
+              const words = document.createRange();
+              words.selectNodeContents(child);
+              return Math.max(child.getBoundingClientRect().width, words.getBoundingClientRect().width);
+            });
+            const need = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parts.reduce((a, b) => a + b) + parseFloat(style.columnGap) * (parts.length - 1);
+            const { top, right, width, height } = li.getBoundingClientRect();
+            return { need, width, top, height, out: right - row.right };
+          });
+        }, price);
+      for (const tab of tabs) {
+        expect(tab.need, `${width}px, ${price}`).toBeLessThanOrEqual(tab.width + 0.05);
+        expect(tab.height, `${width}px`).toBeLessThanOrEqual(44.5);
+        expect(tab.out, `${width}px`).toBeLessThanOrEqual(0.5);
+      }
+      expect(tabs[0].top).toBe(tabs[1].top);
+    }
+  });
 
   test.describe(`${locale}: the step bar's hint`, { tag: ['@chromium', '@desktop'] }, () => {
     for (const width of [390, 1024, 1440]) {
@@ -309,6 +418,31 @@ for (const locale of locales) {
         expect(Math.abs((await top()) - was)).toBeLessThan(0.5);
       });
     }
+  });
+
+  // the glide carries the pill under a mouse resting on the nav link: no hint, so nothing moves when the visitor scrolls on
+  test(`${locale}: 480px, the step bar landed under a mouse that clicked the nav: no hint, and a scroll moves nothing but the page`, { tag: ['@engines', '@desktop'] }, async ({ page }) => {
+    await page.setViewportSize({ width: 480, height: 800 });
+    await page.goto(`/${locale}`);
+    await hydrated(page);
+    // every picture in: the craft section above measures itself again as they arrive
+    await page.waitForLoadState('networkidle');
+    const link = (await page.locator('.nav__actions a[href$="#box"]').boundingBox())!;
+    await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+    await expect(heading(page)).toBeFocused();
+    await stillFor(page, 30);
+    const under = await stepButton(page, 2).evaluate((button, [x, y]) => button.closest('li')!.contains(document.elementFromPoint(x, y)), [link.x + link.width / 2, link.y + link.height / 2]);
+    expect(under, 'the pill under the mouse').toBe(true);
+    await expect(section(page).locator('.box__hint')).toBeHidden();
+    const where = () => section(page).evaluate((el) => ['.box__steps', '#box-title', '.box__fill'].map((sel) => el.querySelector(sel)!.getBoundingClientRect().top + scrollY));
+    const was = await where();
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.wheel(0, 40);
+      await page.mouse.move(link.x + link.width / 2 + (i % 2), link.y + link.height / 2);
+    }
+    await stillFor(page, 30);
+    await page.waitForTimeout(400);
+    expect(await where()).toEqual(was);
   });
 
   test(`${locale}: the price note never calls a sample price final`, { tag: '@chromium' }, async ({ page }) => {

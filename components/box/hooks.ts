@@ -7,25 +7,24 @@ import { copyText } from '@/lib/copy-text';
 import { viberChatUrl } from '@/lib/site';
 import { reducedMotion } from './motion';
 
-/* The builder's effects (components/BoxBuilder.tsx): each hook owns its listeners, observers and timers and tears them down. */
+/* The builder's effects: each hook owns its listeners, observers and timers, and tears them down */
 
-/** #box-live: only the last message within this window is spoken; the region is emptied at once, so a repeat is heard again */
+/** #box-live speaks only the last message within this window */
 export const ANNOUNCE_MS = 400;
-/** Send on Viber: nothing took focus or hid the page this long after the tap, so Viber didn't open */
+/** Send: nothing took focus or hid the page this long, so Viber didn't open */
 export const DIDNT_OPEN_MS = 2000;
-/** Send on Viber: focus that comes back within this long, the page never hidden, was a prompt dismissed (Viber didn't open): that's
-    quick. Later, Viber had the visitor's attention (opened, a message pasted), and nothing is said. To check on real devices (slice 7). */
+/** Send: focus back this soon, the page never hidden, was a dismissed prompt (Viber didn't open); later, Viber had the visitor.
+    To check on real devices. */
 export const FOCUS_BACK_MS = 3000;
-/** The layout that stacks the fill step (phones and portrait tablets): the pinned strip and bottom button belong to it */
+/** The stacked layout (phones, portrait tablets), with the pinned strip and button */
 export const STACKED = '(max-width: 899px)';
 
-/** The stacked layout's media query list: one for the page, made on first use (on the client) */
 let stackedQuery: MediaQueryList | null = null;
 const stackedList = () => (stackedQuery ??= matchMedia(STACKED));
 
-/** The id of the control that had focus when the layout last switched, if it is one the switch moves in the page (the slider) */
+/** The slider's id, if it had focus when the layout switched (the switch moves it in the page) */
 let focusToRestore: string | null = null;
-/** Takes (and forgets) that id: components/box/Steps.tsx puts focus back on it once the moved control is in its new place */
+/** Steps.tsx takes it, to focus the slider again in its new place */
 export function takeFocusToRestore(): string | null {
   const id = focusToRestore;
   focusToRestore = null;
@@ -35,7 +34,7 @@ export function takeFocusToRestore(): string | null {
 const subscribeStacked = (change: () => void) => {
   const query = stackedList();
   const switched = () => {
-    // read before React moves the slider (useSyncExternalStore re-renders at once): a moved element loses focus
+    // before React moves the slider, which loses focus
     const id = document.activeElement?.id;
     focusToRestore = id === 'box-size' ? id : null;
     change();
@@ -44,8 +43,7 @@ const subscribeStacked = (change: () => void) => {
   return () => query.removeEventListener('change', switched);
 };
 
-/** Whether the stacked layout (STACKED) applies now, following the window as it changes; false on the server (where the
-    builder never renders) */
+/** Whether STACKED applies, following the window */
 export function useStacked() {
   return useSyncExternalStore(
     subscribeStacked,
@@ -54,7 +52,7 @@ export function useStacked() {
   );
 }
 
-/** localStorage, or null where touching it throws (blocked site data) */
+/** null where localStorage throws (blocked site data) */
 export function storage(): StorageLike | null {
   try {
     return window.localStorage;
@@ -63,8 +61,8 @@ export function storage(): StorageLike | null {
   }
 }
 
-/** One polite live region (#27 item 10): emptied at once, set once the presses stop for ANNOUNCE_MS, so a burst says only its last
-    message, and every message carries the whole state. An empty text only empties it, cancelling a message about to be said. */
+/** The polite live region: emptied at once and set once presses stop for ANNOUNCE_MS, so a burst says only its last message (a
+    repeat is heard again). An empty text cancels one about to be said. */
 export function useAnnouncer() {
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -80,10 +78,7 @@ export function useAnnouncer() {
   }, []);
 }
 
-/**
- * The saved box (#29): read once (`onRestore`), and again whenever another tab changes it (`onRemote`, with the
- * record as it now is, or null once it's gone). Both callbacks may change between renders.
- */
+/** The saved box: read once (`onRestore`), and again when another tab changes it (`onRemote`, null once it's gone) */
 export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (saved: RestoredBox | null) => void) {
   const restore = useRef(onRestore);
   const remote = useRef(onRemote);
@@ -105,9 +100,7 @@ export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (
   }, []);
 }
 
-/** The pop pictures, fetched while the section is near the screen, so the first tap never shows an empty hole (#26); and the
-    menu's shape pictures with them (lazy in the page, as most of them sit in closed flavours), so a flavour opens on its lineup
-    already drawn */
+/** The pop and shape pictures, fetched as the section nears, so no tap shows an empty hole and a flavour opens on its lineup */
 export function usePreloadPops(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const section = root.current?.closest('section');
@@ -137,13 +130,9 @@ export function usePreloadPops(root: RefObject<HTMLElement | null>) {
 }
 
 /**
- * The section's first appearance (#30 item 8): the site's timed `data-rise` reveal (app/globals.css .wait/.in, the rule
- * components/effects/reveal.ts applies to [data-rise]), here for the builder's own blocks, which mounting and the restored box
- * render afresh: the heading, then the slider and the box, then the flavours (or, reopening on "Your box", the box and the summary)
- * with the 70 ms stagger (the blocks carry data-rise; PageEffects leaves the section's to this hook). As on the rest of the page, a
- * block is hidden only while the section is still below the fold and about to scroll in, rises once it is inside, and a timer shows
- * it anyway; nothing on screen is touched, and with reduced motion nothing waits.
- * Returns the class suffix for each block: '' (no reveal), ' wait', ' wait in'.
+ * The page's `data-rise` reveal (globals.css .wait/.in) for the builder's blocks, which mounting renders afresh. As elsewhere, a
+ * block waits only while the section is below the fold and about to come in, rises once inside, and a timer shows it anyway;
+ * nothing on screen is touched, and with reduced motion nothing waits. Returns each block's class suffix.
  */
 export type Rise = '' | ' wait' | ' wait in';
 export function useRise(root: RefObject<HTMLElement | null>) {
@@ -178,7 +167,7 @@ export function useRise(root: RefObject<HTMLElement | null>) {
       near.disconnect();
       inside.disconnect();
       clearTimeout(timer);
-      // never left hidden by an effect that was torn down mid-way
+      // never left hidden
       setRise((now) => (now === ' wait' ? ' wait in' : now));
     };
   }, [root]);
@@ -192,16 +181,10 @@ interface StripRefs {
 }
 
 /**
- * The phone's pinned strip (#25, #27 items 12, 15, 16), on the fill step of the stacked layout:
- * - shown once less than a third of the big box is on screen (its top above the screen's), hidden again once more than half is
- *   back or the flavours have left the screen; the gap between keeps it from flickering;
- * - `noteAway`: the box-full note's copy belongs in the strip only while the note itself is out of sight (under the strip, under the
- *   pinned button or off screen), never both at once;
- * - the strip's height, measured as it changes, is `--box-strip-h` on the root, which the stylesheet's scroll padding uses, so a
- *   focused control never hides under it (WCAG 2.4.11). The padding holds only while the builder is on screen (`data-box-near`
- *   on the root): the whole page's in-page links (the nav, the hero's button, a #section opened from outside) land where they should
- *   everywhere else, not a strip's height short of it.
- * `active` is the fill step; `note` changes whenever the box-full note comes or goes.
+ * The phone's pinned strip, filling, stacked: shown once less than a third of the big box is on screen (its top above the
+ * screen's), hidden once more than half is back or the flavours have gone; the gap stops flicker. `noteAway`: the box-full note
+ * is copied into the strip only while it is out of sight. The strip's height is `--box-strip-h`, for the scroll padding that keeps
+ * focus clear of it (WCAG 2.4.11), only while the builder is on screen (`data-box-near`), so in-page links land true elsewhere.
  */
 export function useStrip(active: boolean, note: unknown, { stage, panel, strip }: StripRefs) {
   const [shown, setShown] = useState(false);
@@ -228,12 +211,12 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
       const flavoursOn = list.getBoundingClientRect().bottom > 180;
       if (!on && r.top < 0 && seen < 1 / 3 && flavoursOn) setShown((on = true));
       else if (on && (seen > 1 / 2 || !flavoursOn)) setShown((on = false));
-      // the in-flow note: in sight when half of it is clear of the strip (if shown) and the pinned button
+      // in sight: half of it clear of the strip and the pinned button
       const inFlow = list.querySelector('.box__note--full');
       let gone = false;
       if (inFlow && on) {
         const n = inFlow.getBoundingClientRect();
-        // the strip's height, not its drawn edge: sliding in, it is drawn higher than where it comes to rest (it's pinned at the top)
+        // its height, not its edge, which is higher while it slides in
         const top = strip.current?.offsetHeight ?? 0;
         const bottom = list.querySelector('.box__next')?.getBoundingClientRect().top ?? innerHeight;
         gone = Math.max(0, Math.min(n.bottom, bottom) - Math.max(n.top, top)) < n.height / 2;
@@ -266,16 +249,10 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
 }
 
 /**
- * Send on Viber and Copy (#24, #27). Send copies inside the tap, then opens Viber's chat with the summary as its draft (an app
- * that ignores the draft opens it empty, and the summary is on the clipboard), and watches:
- * - the page hidden (or left) at any point: Viber opened, nothing more;
- * - focus lost and given back within FOCUS_BACK_MS (3 s), the page never hidden: a prompt ("Open Viber?") was dismissed, or Viber
- *   isn't there; `didntOpen` as focus returns;
- * - focus lost and not back within that time: Viber had the visitor's attention, nothing more;
- * - neither for DIDNT_OPEN_MS (2 s): `didntOpen`.
- * A failed copy never leads to `didntOpen` (its line, with the summary selected, is the way on). Every listener and timer goes with
- * `cancel`, which a new Send, a Copy, a step change and unmounting call. Each call is numbered: one that a later call (or a cancel)
- * overtook while it was copying stops there, so it never reports, opens Viber or leaves listeners behind.
+ * Send and Copy. Send copies inside the tap, opens Viber with the summary as its draft (on the clipboard too, for an app that
+ * drops it), and watches: the page hidden or left means Viber opened; focus lost and back within FOCUS_BACK_MS, or neither within
+ * DIDNT_OPEN_MS, means it didn't (`didntOpen`, never after a failed copy). `cancel` (a new Send, Copy, step change, unmount) ends
+ * it all; a call overtaken while copying stops there.
  */
 export function useSend(didntOpen: () => void) {
   const missed = useRef(didntOpen);
@@ -291,7 +268,7 @@ export function useSend(didntOpen: () => void) {
   }, []);
   useEffect(() => cancel, [cancel]);
 
-  /** Copies, then reports whether it worked; null when overtaken while copying (nothing reported) */
+  /** Whether it copied; null when overtaken */
   const copy = useCallback(
     async (text: string, report: (ok: boolean) => void): Promise<boolean | null> => {
       cancel();

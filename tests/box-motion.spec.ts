@@ -417,6 +417,68 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await expect(section(page).locator('.box__done')).toBeVisible();
   });
 
+  test('a given-up morph whose callback the browser never calls still shows the new step, rendered once', async ({ page }) => {
+    const t = words('en');
+    // as WebKit can do: skipping settles the transition without ever calling its update; a late call is kept for later
+    await page.addInitScript(() => {
+      const w = window as unknown as { late: (() => void)[] };
+      w.late = [];
+      document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+        let done = () => {};
+        let skip: (reason: unknown) => void = () => {};
+        const finished = new Promise<void>((resolve) => (done = resolve));
+        const ready = new Promise<void>((_, reject) => (skip = reject));
+        w.late.push(() => void update());
+        return {
+          ready,
+          finished,
+          updateCallbackDone: finished,
+          types: new Set<string>(),
+          skipTransition() {
+            skip(new DOMException('Skipped', 'AbortError'));
+            done();
+          },
+        } as unknown as ViewTransition;
+      }) as typeof document.startViewTransition;
+    });
+    await stopClock(page);
+    await openBox(page, 'en');
+    await fillWith(page, 'en', 'lemon');
+    await page.evaluate(() => document.querySelector<HTMLElement>('#box .box__go')!.click());
+    await page.clock.runFor(240);
+    await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
+    await page.clock.runFor(20);
+    const done = t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX));
+    await expect(heading(page)).toHaveText(done);
+    await expect(heading(page)).toBeFocused();
+    await expect(section(page).locator('.box__done')).toBeVisible();
+    // the browser's call after all changes nothing
+    await page.evaluate(() => (window as unknown as { late: (() => void)[] }).late.forEach((call) => call()));
+    await expect(heading(page)).toHaveText(done);
+    await expect(heading(page)).toBeFocused();
+    expect(await page.evaluate(() => document.querySelectorAll('[data-vt], [data-vt-box]').length)).toBe(0);
+  });
+
+  test('a morph the browser skips at once, never calling its update, still shows the new step at once', async ({ page }) => {
+    const t = words('en');
+    await page.addInitScript(() => {
+      document.startViewTransition = (() => {
+        const ready = Promise.reject(new DOMException('Skipped', 'InvalidStateError'));
+        ready.catch(() => {});
+        return { ready, finished: Promise.resolve(), updateCallbackDone: Promise.resolve(), types: new Set<string>(), skipTransition() {} } as unknown as ViewTransition;
+      }) as typeof document.startViewTransition;
+    });
+    await stopClock(page);
+    await openBox(page, 'en');
+    await fillWith(page, 'en', 'lemon');
+    await page.evaluate(() => document.querySelector<HTMLElement>('#box .box__go')!.click());
+    // well before the 250 ms watchdog
+    await page.clock.runFor(10);
+    await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
+    await expect(heading(page)).toBeFocused();
+    await expect(section(page).locator('.box__done')).toBeVisible();
+  });
+
   test('without View Transitions: step changes swap at once and focus still lands on the heading @engines', async ({ page }) => {
     const t = words('en');
     await page.addInitScript(() => {

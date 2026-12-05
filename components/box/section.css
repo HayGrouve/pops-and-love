@@ -1,6 +1,6 @@
 /* Create your box: the section itself and what the server sends in it (BoxFallback.tsx), in the page's first stylesheet. The builder's
    own styles come with it (box.css), in no fixed order after these, so neither file may depend on the other's order. */
-.box{max-width:var(--max);margin:var(--space) auto 0;padding-inline:var(--gutter);overflow-x:clip}
+.box{max-width:var(--max);margin:var(--space) auto 0;padding-inline:var(--gutter);overflow-x:clip} /* the box's shadow hangs outside it; overflow-x:hidden would undo the sticky box */
 html[lang=bg] .box *{font-language-override:"RUS"} /* the page's standard Cyrillic letterforms (see Letterforms): every `font` shorthand below resets it */
 .box h2{--ink:-.025em;font-size:clamp(40px,5.6 * var(--u),92px)}
 html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn sets about 17% wider */

@@ -1,3 +1,8 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+# Dev-only fixes for `pnpm audit`. cross-spawn: eslint asks for ^7.0.6. phin: only jimp's URL loading uses it (and with phin 3's
+# promise API it would never answer), which scripts/logo.mjs never calls: it hands potrace bitmaps it builds itself.
+overrides:
+  cross-spawn: ^7.1.2
+  phin: ^3.7.1
