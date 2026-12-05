@@ -287,7 +287,7 @@ export const bg: Dictionary = {
       sampleNote: 'Някои от цените засега са примерни – ще потвърдим цената.',
       date: 'Дата: ',
       dateIs: 'Дата: {date}',
-      way: 'Вземане или доставка: ',
+      way: 'Получаване: ',
       ways: { pickup: 'Ще я взема на място.', delivery: 'Искам доставка.' },
     },
     channels: {

@@ -13,7 +13,8 @@ import { reducedMotion } from './motion';
 export const ANNOUNCE_MS = 400;
 /** Send: nothing took focus or hid the page this long, so Viber didn't open */
 export const DIDNT_OPEN_MS = 2000;
-/** Send: focus back this soon, the page never hidden, was a dismissed prompt (Viber didn't open); later, Viber had the visitor */
+/** Send: focus back this soon, the page never hidden, was a dismissed prompt (Viber didn't open); later, Viber had the visitor.
+    To check on real devices. */
 export const FOCUS_BACK_MS = 3000;
 /** The stacked layout (phones, portrait tablets), with the pinned strip and button */
 export const STACKED = '(max-width: 899px)';

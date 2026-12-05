@@ -378,7 +378,6 @@ test.describe('answers that can’t be right are found', () => {
       'Collect or have it delivered',
       'Prices include VAT. When you order, we’ll tell you what delivery costs.',
       'except what a courier needs',
-      'Вземане или доставка: ',
       'При поръчка ти казваме колко струва доставката.',
       'освен с куриера',
     ]);

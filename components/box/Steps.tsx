@@ -344,6 +344,8 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
   const summary = summaryOf(s, handoverRules, t, locale) ?? '';
   const stacked = useStacked();
   const [lead, ...others] = ORDER_CHANNELS;
+  const movedRef = useScrolledSince();
+  const pressed = () => (movedRef.current = false);
   const sendOn = (id: OrderChannelId, className: string, big = false) =>
     id === 'viber' ? (
       <button key={id} type="button" className={className} onClick={on.send}>
@@ -371,8 +373,10 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
     <>
       <HandoverFields handover={s.handover} rules={handoverRules} t={t} locale={locale} onDate={on.date} onWay={on.way} />
       {!stacked && info}
-      <div className="box__lead">{sendOn(lead.id, 'btn', true)}</div>
-      <p className="box__alt">
+      <div className="box__lead" onClickCapture={pressed}>
+        {sendOn(lead.id, 'btn', true)}
+      </div>
+      <p className="box__alt" onClickCapture={pressed}>
         {others.map(({ id }) => sendOn(id, 'box__ghost'))}
         <button type="button" className="box__ghost" onClick={on.copy}>
           <Icon name="copy" />
@@ -385,7 +389,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </span>
         </a>
       </p>
-      {s.said && <Said text={s.said} />}
+      {s.said && <Said text={s.said} movedRef={movedRef} />}
       {stacked && info}
       {stacked && note}
     </>
@@ -422,16 +426,32 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
   );
 }
 
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+
+/** Whether the visitor has scrolled (wheel, touch, keys) since it was last set to false */
+function useScrolledSince() {
+  const moved = useRef(false);
+  useEffect(() => {
+    const input = (e: Event) => {
+      if (!(e instanceof KeyboardEvent) || SCROLL_KEYS.has(e.key)) moved.current = true;
+    };
+    const kinds = ['wheel', 'touchmove', 'keydown'] as const;
+    kinds.forEach((kind) => addEventListener(kind, input, { capture: true, passive: true }));
+    return () => kinds.forEach((kind) => removeEventListener(kind, input, { capture: true }));
+  }, []);
+  return moved;
+}
+
 /** What Send or Copy did, under the buttons: scrolled into view if it comes off screen (Send can sit at a phone's bottom edge), unless
-    a failed copy has put focus on the message */
-function Said({ text }: { text: string }) {
+    the visitor has scrolled since the press or a failed copy has put focus on the message */
+function Said({ text, movedRef }: { text: string; movedRef: RefObject<boolean> }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || document.activeElement?.classList.contains('box__summary')) return;
+    if (!el || movedRef.current || document.activeElement?.classList.contains('box__summary')) return;
     const { top, bottom } = el.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight) el.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
-  }, [text]);
+  }, [text, movedRef]);
   return (
     <p className="box__said" ref={ref}>
       {text}

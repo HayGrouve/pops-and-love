@@ -276,6 +276,38 @@ for (const locale of locales) {
       });
     }
 
+    // Viber's "didn't open" comes 2 s after the press: by then the visitor may have scrolled on, and stays there
+    if (onViber && didntOpenNote(t, locale))
+      test('390×664: after Send, a visitor who scrolls away is left there when "didn’t open" comes', async ({ page }) => {
+        await page.clock.install();
+        await page.setViewportSize({ width: 390, height: 664 });
+        await openBox(page, locale);
+        await toDone(page, locale);
+        await page.clock.pauseAt(Date.now() + 1000);
+        const y = () => page.evaluate(() => scrollY);
+        const settled = () =>
+          expect
+            .poll(async () => {
+              const was = await y();
+              await page.waitForTimeout(200);
+              return (await y()) === was;
+            })
+            .toBe(true);
+        await copyingButton(page, locale).click();
+        const said = section(page).locator('.box__said');
+        await expect(said).toHaveText(t.box.finish.copiedSend);
+        await settled();
+        await page.mouse.move(195, 300);
+        await page.mouse.wheel(0, -400);
+        await settled();
+        const left = await y();
+        expect(await said.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(664);
+        await page.clock.runFor(2500);
+        await expect(said).toHaveText(didntOpenNote(t, locale)!);
+        await page.waitForTimeout(800);
+        expect(await y()).toBe(left);
+      });
+
     test('390×664: landing on #box shows the open flavour’s steppers', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto(`/${locale}#box`);
@@ -337,11 +369,12 @@ for (const locale of locales) {
     });
   }
 
-  /* The builder's prices are lib/rules.ts's whatever FACTS says, so the widest price a box may come to is written into the tab */
+  /* The builder's prices are lib/rules.ts's whatever FACTS says, so the price is written into the tab: one over €100, and a stand-in
+     wider than half the row, which only a tab that takes what it needs keeps on one line */
   test(`${locale}: 381 to 400px, with a price over €100 each step tab keeps its one line, on one row`, { tag: ['@engines', '@desktop'] }, async ({ page }) => {
     await page.setViewportSize({ width: 381, height: 800 });
     await openBox(page, locale);
-    for (const width of [381, 390, 400]) {
+    for (const [width, price] of [381, 390, 400].flatMap((w) => [10560, 111110560].map((p) => [w, formatPrice(p, locale)] as const))) {
       await page.setViewportSize({ width, height: 800 });
       const tabs = await section(page)
         .locator('.box__steps')
@@ -352,14 +385,19 @@ for (const locale of locales) {
           const row = nav.querySelector('ol')!.getBoundingClientRect();
           return [first, last].map((li) => {
             const style = getComputedStyle(li);
-            const parts = [...li.children].map((child) => child.getBoundingClientRect().width);
+            // each part's own box, or its words where a squeezed part lets them run out of it
+            const parts = [...li.children].map((child) => {
+              const words = document.createRange();
+              words.selectNodeContents(child);
+              return Math.max(child.getBoundingClientRect().width, words.getBoundingClientRect().width);
+            });
             const need = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parts.reduce((a, b) => a + b) + parseFloat(style.columnGap) * (parts.length - 1);
             const { top, right, width, height } = li.getBoundingClientRect();
             return { need, width, top, height, out: right - row.right };
           });
-        }, formatPrice(10560, locale));
+        }, price);
       for (const tab of tabs) {
-        expect(tab.need, `${width}px`).toBeLessThanOrEqual(tab.width + 0.5);
+        expect(tab.need, `${width}px, ${price}`).toBeLessThanOrEqual(tab.width + 0.05);
         expect(tab.height, `${width}px`).toBeLessThanOrEqual(44.5);
         expect(tab.out, `${width}px`).toBeLessThanOrEqual(0.5);
       }

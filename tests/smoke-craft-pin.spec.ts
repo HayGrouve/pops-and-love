@@ -21,7 +21,8 @@ test('a page opened at #craft shows the open pop at once', async ({ page }) => {
   await expect(page.locator(craft.figure)).toBeInViewport({ ratio: 0.9 });
   await craftHasOpened(page); // taken over open, or left as served where Firefox moved it first
   await craftIsOpen(page);
-  await expect(page.locator('html')).toHaveAttribute('data-craft-seen', /^(?: ?(?:1\.0000)?)+$/); // never closed, never hidden
+  // never closed, never hidden; never written at all where Firefox moved it first and the figure was left as served
+  expect(await page.evaluate(() => document.documentElement.dataset.craftSeen ?? '')).toMatch(/^(?: ?(?:1\.0000)?)+$/);
 });
 
 test('a reload part of the way through the pinned stretch stays where it was', async ({ page }) => {
