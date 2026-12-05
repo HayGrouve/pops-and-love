@@ -817,21 +817,14 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     expect(Math.abs(steps.at(-1)!)).toBeLessThan(8000);
   });
 
-  test('a reload while on the box neither lands it again nor takes focus', async ({ page }) => {
+  test('a reload while on the box puts it back there, focus on its heading', async ({ page }) => {
     await page.goto('/en#box');
     await hydrated(page);
     await onTheBox(page);
-    await page.addInitScript(() =>
-      new MutationObserver(() => {
-        if (document.documentElement.hasAttribute('data-landing')) document.documentElement.dataset.landedAgain = '';
-      }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-landing'] }), // <html> doesn't exist yet
-    );
     await page.reload();
     await hydrated(page);
     await loadedAndPainted(page);
-    expect(Math.abs((await landed(page)).off)).toBeLessThanOrEqual(2); // where the browser put it back
-    await expect(page.locator('html')).not.toHaveAttribute('data-landed-again');
-    await expect(page.locator('body')).toBeFocused();
+    await onTheBox(page); // where the browser put it back; a keyboard carries on from the box, as the address says
   });
 
   test('opened at #box with focus already somewhere before the scripts ran: focus stays there', async ({ page }) => {

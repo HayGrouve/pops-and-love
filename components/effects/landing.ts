@@ -8,31 +8,44 @@ export function landing(t: HTMLElement) {
   return Math.min(Math.max(0, Math.round(y)), document.documentElement.scrollHeight - innerHeight);
 }
 
+const ours = new WeakSet<Element>(); // focused by focusLanding (the browser may focus them again)
+
 /** A section's heading where that takes focus (the box's), else the section itself */
 export function focusLanding(t: HTMLElement) {
   const heading = document.getElementById(t.getAttribute('aria-labelledby') ?? '');
   const to = heading?.hasAttribute('tabindex') ? heading : t;
   if (to === t && !t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
   to.focus({ preventScroll: true });
+  ours.add(to);
 }
+
+export const named = () => document.getElementById(decodeURIComponent(location.hash.slice(1)));
+const standsAt = (t: HTMLElement) => Math.abs(landing(t) - scrollY) <= 2;
 
 /** The #section the page stands at; null once moved, or on a page put back where it was left */
 export function landedAt() {
-  const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  return t && !leftBefore() && Math.abs(landing(t) - scrollY) <= 2 ? t : null;
+  const t = named();
+  return t && !leftBefore() && standsAt(t) ? t : null;
+}
+
+/** Standing at the #section the address names, focus goes there too, unless the visitor has put it somewhere */
+export function focusNamed() {
+  const t = named();
+  const now = document.activeElement;
+  if (t && standsAt(t) && (!now || now === document.body || (ours.has(now) && !t.contains(now)))) focusLanding(t);
 }
 
 let current: AbortController | null = null;
 
-/** Over at anything the visitor does, any scroll not the page's own */
-export function startLanding(over: AbortSignal) {
+/** Over at anything the visitor does, any scroll not the page's own nor, by `browsers`, the browser's */
+export function startLanding(over: AbortSignal, browsers?: () => boolean) {
   current?.abort();
   const run = (current = new AbortController());
   const { signal } = run;
   const end = () => run.abort();
   onVisitor(end, signal);
   addEventListener('popstate', end, { signal }); // Back, Forward, a new #section in the address
-  addEventListener('scroll', () => asLeft() || end(), { signal });
+  addEventListener('scroll', () => asLeft() || browsers?.() || end(), { signal });
   over.addEventListener('abort', end, { signal });
   signal.addEventListener('abort', () => delete document.documentElement.dataset.landing);
   document.documentElement.dataset.landing = ''; // no scroll anchoring: it would look like the visitor's scroll
@@ -42,15 +55,16 @@ export function startLanding(over: AbortSignal) {
   return run;
 }
 
-/** Lands, and stays there as the page changes height */
-export function land(t: HTMLElement, { signal }: AbortController) {
-  scrollNow(landing(t));
+export function follow(where: () => number, { signal }: AbortController) {
+  scrollNow(where());
   const resizes = new ResizeObserver(() => {
-    if (asLeft() && Math.abs(landing(t) - scrollY) > 1) scrollNow(landing(t));
+    if (asLeft() && Math.abs(where() - scrollY) > 1) scrollNow(where());
   });
   resizes.observe(document.body);
   signal.addEventListener('abort', () => resizes.disconnect());
 }
+
+export const land = (t: HTMLElement, run: AbortController) => follow(() => landing(t), run);
 
 /** A page the browser landed at a #section before this ran. `change` may move the section: the page and focus go along. */
 export function opened(change: () => Cleanup | void, over: AbortSignal) {

@@ -2,12 +2,12 @@ import { landedAt } from '../landing';
 import type { Cleanup } from '../media';
 import { leftBefore } from '../navigation';
 import { Rest } from '../rest';
-import { landPinned, landUnpinned } from './landings';
 import { findCraft, type CraftParts } from './parts';
 import { Pictures } from './pictures';
 import { Pin } from './pin';
 import { Scrub } from './scrub';
-import { keepPlace, openedBefore, rememberOpened } from './visit';
+import { beforeLeaving } from '../restore';
+import { openedBefore, rememberOpened } from './visit';
 
 /** Opened, the scroll has rested this long (ms): the pin lets go */
 const REST = 200;
@@ -53,7 +53,6 @@ class Craft {
       this.letGoAtRest();
     });
     this.pin.measure(!leftBefore()); // a reloaded page's position was taken with the section pinned
-    landPinned(parts.section, this.run.signal);
     this.listen(still);
     this.observe();
   }
@@ -184,11 +183,11 @@ export function craft(): Cleanup | void {
   const parts = findCraft();
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!parts || still.matches) return;
-  if (openedBefore() || seenOpen(parts.section)) return landUnpinned();
+  if (openedBefore() || seenOpen(parts.section)) return;
   const run = new Craft(parts, still);
   // for the whole page view, even once the section is as served
   const life = new AbortController();
-  keepPlace(life.signal, () => run.leaving());
+  beforeLeaving(() => run.leaving(), life.signal);
   return () => {
     run.stop();
     life.abort();

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { craft, craftAt, craftHasOpened, craftIsClosed, craftIsOpen, craftP, craftRest, toCraftMiddle } from './craft-helpers';
 import { hydrated, stillFor } from './page-helpers';
 
-/* -- The craft section's pin: where links and reloads land, and windows that change (components/effects/craft/pin.ts, landings.ts) -- */
+/* -- The craft section's pin: where links and reloads land, and windows that change (components/effects/craft/pin.ts, restore.ts) -- */
 
 test('a page opened at #craft shows the open pop at once', async ({ page }) => {
   // every value of --p the script writes, and whether the figure was ever made to wait
