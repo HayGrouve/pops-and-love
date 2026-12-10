@@ -12,7 +12,7 @@ test.describe('the craft figure is as served', () => {
     ['its own picture never arrives', 'open', 'stall'],
   ] as const) {
     test(`when ${name}`, async ({ page }) => {
-      await page.route(`**/img/pop-09-craft-${files}-*`, (route) => (how === 'abort' ? route.abort() : new Promise(() => {})));
+      await page.route(`**/img/pop-14-craft-${files}-*`, (route) => (how === 'abort' ? route.abort() : new Promise(() => {})));
       await page.goto('/en');
       await hydrated(page);
       await toCraft(page);
@@ -30,7 +30,7 @@ test.describe('the craft figure is as served', () => {
     // the whole pop held back until the figure has been seen open (when it is asked for depends on the page's load and the
     // screen; held, its arrival is the test's to decide), then let through inside the 3s the pictures are given
     const held: (() => void)[] = [];
-    await page.route('**/img/pop-09-craft-whole-*', (route) => new Promise<void>((resolve) => held.push(() => resolve(route.continue()))));
+    await page.route('**/img/pop-14-craft-whole-*', (route) => new Promise<void>((resolve) => held.push(() => resolve(route.continue()))));
     await page.goto('/en');
     await hydrated(page);
     await toCraft(page);
@@ -46,7 +46,7 @@ test.describe('the craft figure is as served', () => {
 
   test('a pop that is already showing open is never closed by the script: the scroll takes it over where that shows nothing', async ({ page }) => {
     // the whole pop late, as on a slow connection (or after a reload part of the way in, which takes the same path)
-    await page.route('**/img/pop-09-craft-whole-*', async (route) => {
+    await page.route('**/img/pop-14-craft-whole-*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
