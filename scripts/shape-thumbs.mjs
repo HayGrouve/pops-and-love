@@ -47,10 +47,14 @@ const SRC = 'design/assets/img';
 const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 const OUT = process.env.OUT || 'public/img';
 const LIB = 'lib/shape-art.ts';
-const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+// (FLAVOURS=a,b,... overrides it, for a branch where the art runs ahead of the dictionaries)
+const FLAVOURS = process.env.FLAVOURS ? process.env.FLAVOURS.split(',')
+  : JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const MIRROR_BLEND = 0.3;
 const LIGHT = { el: 50, az: 125 };
 const SHEEN = { k: 0.06, p: 10 };
+const SHEEN_K = { brownie: 0.1 }; // per flavour, where it differs (as scripts/box-pops.mjs)
+let sheenK = SHEEN.k;              // the flavour being drawn's
 const PX_PER_CM = Number(process.env.PX_PER_CM) || 36;
 const PAD = 0.15;             // cm clear round every picture (the same for all three, so their bottoms line up as their sticks do)
 const SS = 3;                 // samples per pixel each way
@@ -267,7 +271,8 @@ async function guideShade(id, { cx, cy, R }) {
     const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
     if (Math.hypot(u, v) > 0.97 || (v > 0.7 && Math.abs(u) < 0.4)) continue;
     const i = (y * info.width + x) * 3;
-    px.push({ c: [LUT[data[i]], LUT[data[i + 1]], LUT[data[i + 2]]], f: phi(u, v), w: 1 });
+    if (DARK.has(y * info.width + x)) continue;
+    px.push({ c: [LUT[data[i]], LUT[data[i + 1]], LUT[data[i + 2]]], f: phi(u, v), w: 1, at: y * info.width + x });
   }
   const F = FEATS.length;
   let coef;
@@ -289,6 +294,9 @@ async function guideShade(id, { cx, cy, R }) {
       p.w = r > 0.9 && r < 1.12 ? 1 : 0;
     }
   }
+  // the palest pop's drizzle and speckles (darker than its fit) are where every pop's are, as they are one photo: left out of the
+  // others' fits (as scripts/box-pops.mjs)
+  if (id === 'vanilla') for (const p of px) { const r = lum(p.c) / Math.max(lum(coef.map((k) => k.reduce((t, v, j) => t + v * p.f[j], 0))), 1e-4); if (r < 0.9) DARK.add(p.at); }
   console.log(`${id}: lighting fitted over ${Math.round((100 * px.filter((p) => p.w).length) / px.length)}% of the guide pop's coating`);
   return (u, v) => {
     const f = phi(u, v);
@@ -296,6 +304,44 @@ async function guideShade(id, { cx, cy, R }) {
   };
 }
 // ---------------------------------------------------------------- end of COPIED
+// As scripts/box-pops.mjs: the vanilla's dark marks left out of every fit; the brownie takes the cocoa's light, scaled by the two
+// guide pops' mean coating colours (its own fit wandered); and each flavour's speckles styled (SPECKLE_STYLE, styleStamp).
+const DARK = new Set();
+const BORROW = { brownie: 'cocoa' };
+async function guideMean(id, { cx, cy, R }) {
+  const { data, info } = await sharp(`public/img/pop-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
+  const m = [0, 0, 0];
+  let n = 0;
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+    const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
+    if (Math.hypot(u, v) > 0.8 || DARK.has(y * info.width + x)) continue;
+    const i = (y * info.width + x) * 3;
+    for (let c = 0; c < 3; c++) m[c] += LUT[data[i + c]];
+    n++;
+  }
+  return m.map((v) => v / n);
+}
+const SPRINKLES = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [160, 112, 226]];
+const SPECKLE_STYLE = {
+  funfetti: { grow: 1.35, more: 1.5, sprinkles: true },
+  oreo: { grow: 1.45, more: 1.6, crumb: 0.035 },
+  cocoa: { grey: 0.7 },
+  brownie: { grey: 1 },
+};
+function styleStamp(st, style, rand) {
+  if (!style) return st;
+  const N = st.w * st.h, px = new Float32Array(N * 3);
+  const tint = style.sprinkles ? SPRINKLES[Math.floor(rand() * SPRINKLES.length)].map((v) => Math.min(1.04, LUT[v] / 0.9)) : null;
+  for (let i = 0; i < N; i++) {
+    const c = [st.px[i * 3], st.px[i * 3 + 1], st.px[i * 3 + 2]], d = 1 - lum(c);
+    for (let ch = 0; ch < 3; ch++) {
+      if (tint) px[i * 3 + ch] = 1 + (tint[ch] - 1) * ss(d, 0.03, 0.22);
+      else if (style.crumb) px[i * 3 + ch] = 1 + (style.crumb - 1) * ss(d, 0.04, 0.2);
+      else px[i * 3 + ch] = c[ch] + (1 - d - c[ch]) * style.grey;
+    }
+  }
+  return { w: st.w, h: st.h, px };
+}
 
 const sha = (buf, n = 8) => createHash('sha256').update(buf).digest('hex').slice(0, n);
 const rad = (d) => (d * Math.PI) / 180;
@@ -532,12 +578,12 @@ const STAMP = { area: 420, long: 2.6, redOverBlue: 0.55, grow: 1.35 };
 const SPECKLE_DENSITY = 1.6;
 // ---- Speckles over the visible coating: evenly per area of surface (screen points accepted by nz), each laid on its own
 // tangent plane, turned and flipped at random; a grid in view x-y to find them
-function scatter(SPK, g, seed, keep) {
+function scatter(SPK, g, seed, keep, style) {
   const rand = rng(seed);
   // the source's density, raised for the clusters and large flecks left out, so they cover about what the box pops' do at this
   // scale (1.1 to 1.3% of the surface, measured at 36 px per cm)
-  const perCm2 = (SPECKLE_DENSITY * SPK.density) / (BALL_R * BALL_R);
-  const scale = (STAMP.grow * BALL_R) / SPK.R;   // cm per source pixel: the single flecks drawn a little larger, as the
+  const perCm2 = (SPECKLE_DENSITY * SPK.density * (style?.more ?? 1)) / (BALL_R * BALL_R);
+  const scale = (STAMP.grow * (style?.grow ?? 1) * BALL_R) / SPK.R;   // cm per source pixel: the single flecks drawn a little larger, as the
   // clusters left out were the ones that showed
   const heads = [];
   const n = g.W * g.H * SS * SS;
@@ -548,7 +594,7 @@ function scatter(SPK, g, seed, keep) {
   const list = [];
   for (let k = 0; k < candidates; k++) {
     const i = heads[Math.floor(rand() * heads.length)];
-    const nz = g.Nn[i * 3 + 2], acc = rand(), st = SPK.stamps[Math.floor(rand() * SPK.stamps.length)], ang = rand() * 2 * Math.PI, flip = rand() < 0.5;
+    const nz = g.Nn[i * 3 + 2], acc = rand(), st = styleStamp(SPK.stamps[Math.floor(rand() * SPK.stamps.length)], style, rand), ang = rand() * 2 * Math.PI, flip = rand() < 0.5;
     const clear = rand();
     if (nz < NZMIN || acc > NZMIN / nz) continue;
     const p = [g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]], nn = [g.Nn[i * 3], g.Nn[i * 3 + 1], g.Nn[i * 3 + 2]];
@@ -605,7 +651,7 @@ function coating(shade, guide, turnLight, nx, ny, nz) {
   const gu = nx * k * cl - ny * k * sl, gv = nx * k * sl + ny * k * cl;
   const ax = Math.cos(guide), ay = Math.sin(guide), dot = gu * ax + gv * ay, mu = 2 * dot * ax - gu, mv = 2 * dot * ay - gv;
   const t = ss(gv - mv, -MIRROR_BLEND, MIRROR_BLEND), c0 = shade(gu, gv), c1 = shade(mu, mv);
-  const spec = SHEEN.k * Math.max(0, nx * HL[0] + ny * HL[1] + Math.max(0, nz) * HL[2]) ** SHEEN.p;
+  const spec = sheenK * Math.max(0, nx * HL[0] + ny * HL[1] + Math.max(0, nz) * HL[2]) ** SHEEN.p;
   const f = (1 - 0.25 * ss(rho, 0.96, 1)) * (1 - 0.14 * ss(rho, 0.5, 1));
   return [0, 1, 2].map((ch) => ({ c: (c0[ch] + (c1[ch] - c0[ch]) * t) * f, spec }));
 }
@@ -641,7 +687,7 @@ function discShade(R, p, n, face, speck) {
   const Y = lum(c), t = d / DISC.dark, warm = t * Math.min(1, (3 * (Math.max(...face) - Math.min(...face))) / Math.max(...face)) ** 2;
   c = c.map((v, ch) => Math.max(0, Y + (v - Y) * (1 + 0.25 * t)) * (1 + [0.06, -0.16, -0.06][ch] * warm));
   // the coating's own satin sheen by the normal (as on the ball), the softbox's sheen, the glint
-  const spec = SHEEN.k * Math.max(0, n[0] * HL[0] + n[1] * HL[1] + n[2] * HL[2]) ** SHEEN.p;
+  const spec = sheenK * Math.max(0, n[0] * HL[0] + n[1] * HL[1] + n[2] * HL[2]) ** SHEEN.p;
   const add = spec + DISC.sheen.k * discSheen(R, p) + DISC.glint.k * discGlint(R, p);
   return c.map((v, ch) => v * speck[ch] + add);
 }
@@ -690,15 +736,20 @@ function bleed(out, W, H) {
 // channel on the coating only (the stick is left alone), in a few passes as the stick's pixels in the head's box and the
 // clipping make it not quite linear.
 const MATCH_LIFT = 1.02;
+// Funfetti's sprinkles and oreo's crumbs are dark or coloured and cover a lot of the coating, and they are not as dense on the
+// disc and the bar (none in a highlight) as on the box pop: their means would darken the coating. There the median, per channel,
+// is matched instead (the coating's own colour).
+const byMedian = (f) => Boolean(SPECKLE_STYLE[f]?.sprinkles || SPECKLE_STYLE[f]?.crumb);
+const median = (a) => Float64Array.from(a).sort()[a.length >> 1];
 async function boxPopMean(f) {
   const file = readdirSync('public/img').find((n) => n.startsWith(`box-pop-${f}-0-`));
   const { data } = await sharp(`public/img/${file}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const s = [0, 0, 0];
+  const s = [0, 0, 0], all = [[], [], []];
   let n = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250) { s[0] += data[i]; s[1] += data[i + 1]; s[2] += data[i + 2]; n++; }
-  return s.map((v) => v / n);
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250) { for (let c = 0; c < 3; c++) { s[c] += data[i + c]; all[c].push(data[i + c]); } n++; }
+  return byMedian(f) ? all.map(median) : s.map((v) => v / n);
 }
-function matchBox(out, coat, g, box, label) {
+function matchBox(out, coat, g, box, label, useMedian) {
   const m = g.metrics, P = PX_PER_CM;
   const [t, b, l, r] = [m.headTop, m.headBottom, m.headLeft, m.headRight].map((v) => Math.round(v * P));
   const orig = Buffer.from(out), gain = [1, 1, 1], target = box.map((v) => Math.min(255, v * MATCH_LIFT));
@@ -709,13 +760,13 @@ function matchBox(out, coat, g, box, label) {
     }
   };
   const mean = () => {
-    const s = [0, 0, 0];
+    const s = [0, 0, 0], all = [[], [], []];
     let n = 0;
     for (let y = t; y < b; y++) for (let x = l; x < r; x++) {
       const j = (y * g.W + x) * 4;
-      if (out[j + 3] > 250) { s[0] += out[j]; s[1] += out[j + 1]; s[2] += out[j + 2]; n++; }
+      if (out[j + 3] > 250) { for (let c = 0; c < 3; c++) { s[c] += out[j + c]; all[c].push(out[j + c]); } n++; }
     }
-    return s.map((v) => v / n);
+    return useMedian ? all.map(median) : s.map((v) => v / n);
   };
   const first = mean();
   for (let it = 0; it < 5; it++) {
@@ -733,7 +784,11 @@ async function main() {
   const SPK = cleanStamps(await speckleStamps());
   const outline = await guideOutline();
   const shades = {};
-  for (const f of FLAVOURS) shades[f] = await guideShade(f, outline);
+  for (const f of ['vanilla', ...FLAVOURS.filter((f) => f !== 'vanilla' && !BORROW[f])]) shades[f] = await guideShade(f, outline);
+  for (const f of FLAVOURS.filter((f) => BORROW[f])) {
+    const [a, b] = [await guideMean(f, outline), await guideMean(BORROW[f], outline)], k = a.map((v, c) => v / b[c]), from = shades[BORROW[f]];
+    shades[f] = (u, v) => from(u, v).map((c, ch) => c * k[ch]);
+  }
   const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
   const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
   const turnLight = guide - Math.atan2(SUN[1], SUN[0]);
@@ -763,6 +818,7 @@ async function main() {
     files[name] = {};
     const speck = [0, 0, 0];
     for (const f of FLAVOURS) {
+      sheenK = SHEEN_K[f] ?? SHEEN.k;
       // each flavour its own speckles (six in a row don't repeat), none in a highlight: the ball's, the disc's sheen and glint,
       // the bar's streak
       const keep = (p, n) => {
@@ -771,7 +827,7 @@ async function main() {
         if (shape.bar) hi = Math.max(hi, barStreak(shape.bar.streak, toObj(p)) * 1.4);
         return 1 - clamp01(hi);
       };
-      const sk = scatter(SPK, g, seedOf(`${name}-${f}`), keep);
+      const sk = scatter(SPK, g, seedOf(`${name}-${f}`), keep, SPECKLE_STYLE[f]);
       const face = coating(shades[f], guide, turnLight, 0, 0, 1).map((v) => v.c);
       const out = Buffer.alloc(g.W * g.H * 4), coat = new Float32Array(g.W * g.H);
       for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
@@ -821,7 +877,7 @@ async function main() {
         out[j + 3] = Math.round((255 * hits) / (SS * SS));
         coat[y * g.W + x] = coated / hits;
       }
-      if (shape.matchBox) matchBox(out, coat, g, boxMeans[f], `${name} ${f}`);
+      if (shape.matchBox) matchBox(out, coat, g, boxMeans[f], `${name} ${f}`, byMedian(f));
       if (process.env.PNG_TO) await sharp(Buffer.from(out), { raw: { width: g.W, height: g.H, channels: 4 } }).png().toFile(`${process.env.PNG_TO}/${name}-${f}.png`);
       bleed(out, g.W, g.H);
       const buf = await sharp(out, { raw: { width: g.W, height: g.H, channels: 4 } }).webp({ ...WEBP, exact: true }).toBuffer();

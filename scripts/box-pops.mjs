@@ -3,6 +3,8 @@
 //   node scripts/box-pops.mjs        writes public/img/box-* and lib/box-art.ts
 //   ONLY=12,14 node scripts/box-pops.mjs    just those boxes, for trying things (see the run at the end)
 //   POPS_ONLY=/some/folder node scripts/box-pops.mjs    just the pops, as lossless PNGs in that folder, to look at
+//   KEEP_BOXES=1 node scripts/box-pops.mjs    just the pops, written and put in lib/box-art.ts; the boxes kept as they are (no Blender)
+//   FLAVOURS=a,b,... with any of these: those flavour ids instead of dictionaries/types.ts's
 //
 // What it writes (public/img; every name carries a hash of the file, since /img is cached for a year):
 //   box-<n>-<hash>.webp          the empty box of n (any even number from 6 to 24, BOXES: a grid or a honeycomb) seen straight
@@ -69,7 +71,9 @@ const TEX = join(tmpdir(), 'box-pops-tex');
 const BLENDER = process.env.BLENDER || join(homedir(), '.local/opt/blender-4.2.23-linux-x64/blender');
 const TEX_ZIP = { url: 'https://ambientcg.com/get?file=Paper001_2K-JPG.zip', sha256: '21b3b955d9cd8bd6c83ebac6a71f7dcbaea819d28b6a0f82a1a3805f67793dcb' };
 // the flavours in the guide's order, as dictionaries/types.ts lists them
-const FLAVOURS = JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+// (FLAVOURS=a,b,... overrides it, for a branch where the art runs ahead of the dictionaries)
+const FLAVOURS = process.env.FLAVOURS ? process.env.FLAVOURS.split(',')
+  : JSON.parse(readFileSync('dictionaries/types.ts', 'utf8').match(/flavourIds = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const VARIANTS = 5;                         // see popVariant in lib/box-art.ts: no two pops near each other share a picture
 const SPECKLE_TURN = [0, 72, 144, 216, 288]; // degrees, per variant
 const TONE = [1, 0.97, 1.03, 0.985, 1.015];  // the coating's brightness, per variant
@@ -80,6 +84,7 @@ const POP_WEBP = { quality: 86, alphaQuality: 90, smartSubsample: true, effort: 
 const POP_PAD = 2;                  // transparent margin round the ball
 const LIGHT = { el: 50, az: 125 };  // the sun, degrees: elevation, and azimuth from right towards the top of the picture
 const SHEEN = { k: 0.06, p: 10 };   // the pops' satin sheen: strength (linear) and spread
+const SHEEN_K = { brownie: 0.1 };   // per flavour, where it differs: the dark brownie needs more to read as glossy fudge
 // Every box: its rows' lengths, top first, slots numbered row by row from the top left. A grid where the rows are as long; a
 // honeycomb (stagger) where they alternate, each row centred and the rows closer together, every hole as far from its six
 // neighbours as along a row: 14 and 22 don't make a landscape grid (7x2, 11x2 are too long, a 16 of 4x4 is square), and a
@@ -297,14 +302,41 @@ async function speckleStamps() {
   return { R, density: stamps.length / area, stamps };
 }
 
+// How a flavour's speckles differ from the photo's (as the guide's pops, scripts/flavour-pops.mjs): funfetti's are sprinkles, each
+// stamp tinted as a whole one colour of SPRINKLES (sRGB, by lot), drawn larger and more of them; oreo's are cookie crumbs, near
+// black, larger and more; on the brown coatings (grey) they are only darker coating, as the photo's red-brown reads as rust there.
+// grow: drawn that much larger; more: that many times as many; colour: what a speck's darkest part becomes, as a ratio to the
+// coating (sprinkles: their colour over a white coating; crumbs: near black)
+const SPRINKLES = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [160, 112, 226]];
+const SPECKLE_STYLE = {
+  funfetti: { grow: 1.35, more: 1.5, sprinkles: true },
+  oreo: { grow: 1.45, more: 1.6, crumb: 0.035 },
+  cocoa: { grey: 0.7 },
+  brownie: { grey: 1 },
+};
+function styleStamp(st, style, rand) {
+  if (!style) return st;
+  const N = st.w * st.h, px = new Float32Array(N * 3);
+  const tint = style.sprinkles ? SPRINKLES[Math.floor(rand() * SPRINKLES.length)].map((v) => Math.min(1.04, LUT[v] / 0.9)) : null;
+  for (let i = 0; i < N; i++) {
+    const c = [st.px[i * 3], st.px[i * 3 + 1], st.px[i * 3 + 2]], d = 1 - lum(c);
+    for (let ch = 0; ch < 3; ch++) {
+      if (tint) px[i * 3 + ch] = 1 + (tint[ch] - 1) * ss(d, 0.03, 0.22);
+      else if (style.crumb) px[i * 3 + ch] = 1 + (style.crumb - 1) * ss(d, 0.04, 0.2);
+      else px[i * 3 + ch] = c[ch] + (1 - d - c[ch]) * style.grey;
+    }
+  }
+  return { w: st.w, h: st.h, px };
+}
+
 // A ball's speckles: stamps scattered evenly over its front half, at the source's density, each turned and flipped at random and
-// squeezed where the surface turns away. The layer over the box (x0, y0, w, h); 1 is coating.
-function speckles(SPK, b, n, sc, x0, y0, w, h) {
+// squeezed where the surface turns away. The layer over the box (x0, y0, w, h); 1 is coating. style: SPECKLE_STYLE's, or none.
+function speckles(SPK, b, n, sc, x0, y0, w, h, style) {
   const lay = [0, 1, 2].map(() => new Float32Array(w * h).fill(1));
-  const rand = rng(1000 + n * 7919), r = b.r * sc, cx = b.x * sc, cy = b.y * sc, s = r / SPK.R;
-  const count = Math.round(SPK.density * 2 * Math.PI);
+  const rand = rng(1000 + n * 7919), r = b.r * sc, cx = b.x * sc, cy = b.y * sc, s = (r / SPK.R) * (style?.grow ?? 1);
+  const count = Math.round(SPK.density * 2 * Math.PI * (style?.more ?? 1));
   for (let k = 0; k < count; k++) {
-    const nz = rand(), az = rand() * 2 * Math.PI, st = SPK.stamps[Math.floor(rand() * SPK.stamps.length)];
+    const nz = rand(), az = rand() * 2 * Math.PI, st = styleStamp(SPK.stamps[Math.floor(rand() * SPK.stamps.length)], style, rand);
     const turn = Math.floor(rand() * 4), flip = rand() < 0.5;
     if (nz < 0.08) continue; // too side-on to see
     const rho = Math.sqrt(1 - nz * nz), u = rho * Math.cos(az), v = rho * Math.sin(az);
@@ -337,6 +369,26 @@ function speckles(SPK, b, n, sc, x0, y0, w, h) {
 // normal (nx, ny, nz), fitted over the coating; what is darker than the fit (drizzle, speckles) or much lighter is left out and
 // the fit repeated. All six guide pops are one photo in one place, so the outline is taken once, from the palest.
 const DEG = 4;
+// The brownie's coating is dark and its grain, in linear light, a wider share of it: within the usual +-10% of the fit only a
+// quarter of its coating counted, and the fit wandered (blotches, a black crescent on the shaded side). Its band is wider.
+const DARK = new Set(); // see guideShade
+// The brownie's coating is dark, its grain a wide share of it in linear light, and its guide pop carries a drawn gloss: a fit of
+// its own wandered (blotches, a black crescent on the shaded side). It takes the cocoa's light instead, scaled per channel by the
+// two guide pops' mean coating colours (BORROW_GAIN on top).
+const BORROW = { brownie: 'cocoa' }, BORROW_GAIN = { brownie: 1 };
+async function guideMean(id, { cx, cy, R }) {
+  const { data, info } = await sharp(`public/img/pop-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
+  const m = [0, 0, 0];
+  let n = 0;
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+    const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
+    if (Math.hypot(u, v) > 0.8 || DARK.has(y * info.width + x)) continue;
+    const i = (y * info.width + x) * 3;
+    for (let c = 0; c < 3; c++) m[c] += LUT[data[i + c]];
+    n++;
+  }
+  return m.map((v) => v / n);
+}
 const FEATS = [];
 for (let a = 0; a <= DEG; a++) for (let b = 0; b <= DEG - a; b++) for (let c = 0; c <= DEG - a - b; c++) FEATS.push([a, b, c]);
 const phi = (u, v) => {
@@ -366,7 +418,8 @@ async function guideShade(id, { cx, cy, R }) {
     const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
     if (Math.hypot(u, v) > 0.97 || (v > 0.7 && Math.abs(u) < 0.4)) continue;
     const i = (y * info.width + x) * 3;
-    px.push({ c: [LUT[data[i]], LUT[data[i + 1]], LUT[data[i + 2]]], f: phi(u, v), w: 1 });
+    if (DARK.has(y * info.width + x)) continue;
+    px.push({ c: [LUT[data[i]], LUT[data[i + 1]], LUT[data[i + 2]]], f: phi(u, v), w: 1, at: y * info.width + x });
   }
   const F = FEATS.length;
   let coef;
@@ -388,6 +441,9 @@ async function guideShade(id, { cx, cy, R }) {
       p.w = r > 0.9 && r < 1.12 ? 1 : 0;
     }
   }
+  // the palest pop's drizzle and speckles (darker than its fit) are where every pop's are, as they are one photo: left out of the
+  // others' fits, where they are not always darker than the band (the brownie's drizzle)
+  if (id === 'vanilla') for (const p of px) { const r = lum(p.c) / Math.max(lum(coef.map((k) => k.reduce((t, v, j) => t + v * p.f[j], 0))), 1e-4); if (r < 0.9) DARK.add(p.at); }
   console.log(`${id}: lighting fitted over ${Math.round((100 * px.filter((p) => p.w).length) / px.length)}% of the guide pop's coating`);
   return (u, v) => {
     const f = phi(u, v);
@@ -401,9 +457,10 @@ const rad = (d) => (d * Math.PI) / 180;
 // the sun's direction in the picture's frame: x right, y down, z towards the camera
 const SUN = [Math.cos(rad(LIGHT.el)) * Math.cos(rad(LIGHT.az)), -Math.cos(rad(LIGHT.el)) * Math.sin(rad(LIGHT.az)), Math.sin(rad(LIGHT.el))];
 
-// ---- Writing files. Each role (box-12-rim-, box-pop-lemon-2-, ...) has one file. A new one within 2 levels of the committed one
+// ---- Writing files. Each role (box-12-rim-, box-pop-oreo-2-, ...) has one file. A new one within 2 levels of the committed one
 // keeps the committed file (see Reproducing above); anything of a role not written this run is removed at the end.
-const MINE = new RegExp(`^box-(?:\\d+(?:-shadow|-rim)?|pop-(?:${FLAVOURS.join('|')})-[0-4])-[0-9a-f]{8}\\.webp$`);
+// (any flavour's pops, so a flavour that is gone takes its pictures with it)
+const MINE = /^box-(?:\d+(?:-shadow|-rim)?|pop-[a-z]+-[0-4])-[0-9a-f]{8}\.webp$/;
 const before = readdirSync(OUT).filter((f) => MINE.test(f));
 const keep = new Set();
 let sameAsBefore = 0;
@@ -446,9 +503,9 @@ function lightAngle(shade) {
   return Math.atan2(y, x);
 }
 
-function pop(SPK, shade, guide, turnLight, n, turn, tone) {
+function pop(SPK, shade, guide, turnLight, n, turn, tone, style, sheenK = SHEEN.k) {
   const S = POP_D + 2 * POP_PAD, r = POP_D / 2, c0 = S / 2;
-  const spk = speckles(SPK, { x: c0, y: c0, r }, n, 1, 0, 0, S, S);
+  const spk = speckles(SPK, { x: c0, y: c0, r }, n, 1, 0, 0, S, S, style);
   const cs = Math.cos(rad(turn)), sn = Math.sin(rad(turn)), cl = Math.cos(turnLight), sl = Math.sin(turnLight);
   const hl = Math.hypot(SUN[0], SUN[1], SUN[2] + 1), H = [SUN[0] / hl, SUN[1] / hl, (SUN[2] + 1) / hl]; // halfway to the camera
   // the speckle layer, read turned about the ball's centre (bilinear; 1, no speckle, off the edge)
@@ -471,7 +528,7 @@ function pop(SPK, shade, guide, turnLight, n, turn, tone) {
     const ax = Math.cos(guide), ay = Math.sin(guide), dot = gu * ax + gv * ay, mu = 2 * dot * ax - gu, mv = 2 * dot * ay - gv;
     const t = ss(gv - mv, -MIRROR_BLEND, MIRROR_BLEND), c0s = shade(gu, gv), c1s = shade(mu, mv);
     const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
-    const spec = SHEEN.k * Math.max(0, u * H[0] + v * H[1] + nz * H[2]) ** SHEEN.p;
+    const spec = sheenK * Math.max(0, u * H[0] + v * H[1] + nz * H[2]) ** SHEEN.p;
     const c = c0s.map((a, ch) => a + (c1s[ch] - a) * t), j = y * S + x;
     const f = tone * (1 - 0.25 * ss(rho, 0.96, 1)) * (1 - 0.14 * ss(rho, 0.5, 1));
     for (let ch = 0; ch < 3; ch++) out[j * 4 + ch] = toS(c[ch] * at(ch, sx, sy) * f + spec);
@@ -484,7 +541,13 @@ async function makePops() {
   const SPK = await speckleStamps();
   const outline = await guideOutline();
   const shades = {};
-  for (const f of FLAVOURS) shades[f] = await guideShade(f, outline);
+  for (const f of ['vanilla', ...FLAVOURS.filter((f) => f !== 'vanilla' && !BORROW[f])]) shades[f] = await guideShade(f, outline);
+  for (const f of FLAVOURS.filter((f) => BORROW[f])) {
+    const [a, b] = [await guideMean(f, outline), await guideMean(BORROW[f], outline)], k = a.map((v, c) => (BORROW_GAIN[f] * v) / b[c]);
+    const from = shades[BORROW[f]];
+    shades[f] = (u, v) => from(u, v).map((c, ch) => c * k[ch]);
+    console.log(`${f}: the light of ${BORROW[f]}, times ${k.map((v) => v.toFixed(3))}`);
+  }
   // all six guide pops are one photo under one light: turn them all by the same angle (the mean over the six)
   const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
   const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
@@ -496,7 +559,7 @@ async function makePops() {
   for (const f of FLAVOURS) {
     files[f] = [];
     for (let v = 0; v < VARIANTS; v++) {
-      const img = pop(SPK, shades[f], guide, turnLight, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v]);
+      const img = pop(SPK, shades[f], guide, turnLight, FLAVOURS.indexOf(f) * 10 + v, SPECKLE_TURN[v], TONE[v], SPECKLE_STYLE[f], SHEEN_K[f]);
       if (process.env.POPS_ONLY) {   // POPS_ONLY=<folder>: each pop as a lossless PNG there, to look at; nothing else is made
         await img.png().toFile(`${process.env.POPS_ONLY}/${f}-${v}.png`);
         continue;
@@ -734,15 +797,30 @@ function slotScales(n) {
 
 // ---- run (ONLY=12,14 makes just those boxes, for trying things: it writes their files and $TMPDIR/box-pops-work/data.json, but
 // neither lib/box-art.ts nor any removal)
-if (!existsSync(BLENDER)) throw new Error(`Blender not found at ${BLENDER}: set BLENDER=/path/to/blender (4.2 LTS)`);
-mkdirSync(WORK, { recursive: true });
-await textures();
+// KEEP_BOXES=1: only the pops are made again; the boxes, their shadows and rims, and everything lib/box-art.ts says of them are
+// kept as committed (read back from lib/box-art.ts). No Blender needed: for a change of flavours or of the pops' look.
+const KEEP_BOXES = process.env.KEEP_BOXES === '1';
+if (!KEEP_BOXES && !process.env.POPS_ONLY) {
+  if (!existsSync(BLENDER)) throw new Error(`Blender not found at ${BLENDER}: set BLENDER=/path/to/blender (4.2 LTS), or KEEP_BOXES=1 to make only the pops`);
+  mkdirSync(WORK, { recursive: true });
+  await textures();
+}
 const t00 = Date.now();
 const pops = await makePops();
 if (process.env.POPS_ONLY) process.exit(0);
 const only = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
-const boxes = {};
-for (const n of Object.keys(BOXES).map(Number)) {
+let boxes = {};
+if (KEEP_BOXES) {
+  const old = JSON.parse(readFileSync(LIB, 'utf8').match(/\/\* data \*\/ (.*) \/\* end data \*\//s)[1]);
+  boxes = old.boxes;
+  for (const b of Object.values(boxes)) for (const src of [b.picture, b.shadow.src, b.rim.src]) {
+    const f = src.replace('/img/', '');
+    if (!existsSync(`${OUT}/${f}`)) throw new Error(`KEEP_BOXES: ${f} (in ${LIB}) is missing`);
+    keep.add(f);
+    sameAsBefore++;
+  }
+  console.log(`KEEP_BOXES: the ${Object.keys(boxes).length} boxes kept as in ${LIB}`);
+} else for (const n of Object.keys(BOXES).map(Number)) {
   if (only && !only.includes(n)) continue;
   const { art, bytes } = await makeBox(n);
   boxes[n] = art;

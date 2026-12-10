@@ -1,4 +1,4 @@
-// Makes the hero bouquet (public/img/pop-11-hero-smooth*, assets/og/hero-bouquet.jpg): the vase and sticks of prototype 07's
+// Makes the hero bouquet (public/img/pop-12-hero-flavours*, assets/og/hero-bouquet.jpg): the vase and sticks of prototype 07's
 // chocolate bouquet (design/assets/img/pop-06-hero-vase-cut.webp and its -lit-1200 twin), holding eight pops with the smooth,
 // speckled coating of the flavour guide in place of the photo's rough, swirled ones.
 //
@@ -28,8 +28,8 @@
 //   some nearly black and some faint (each ball takes the photo's speckles in a mix of its own, section 1); the sheen a soft
 //   lobe as wide and as far above the ball's middle brightness as the guide's, in a lighter tone of the coating's own colour,
 //   never white; the grain as strong as the guide's in the light and fading into the shade as it does.
-// - Toppings: five pops carry the guide's chocolate drizzle and the other three the sugar pearls of the How to order
-//   photograph (section 6). The drizzle's lines are drawn (where they lie, their outlines), but their surface is the real
+// - Toppings: five pops carry the guide's chocolate drizzle, two the sugar pearls of the How to order photograph (the oreo
+//   has its crumbs; section 6). The drizzle's lines are drawn (where they lie, their outlines), but their surface is the real
 //   drizzle's, from the guide's source photo: its two lines straightened and laid along ours, dark side away from our light,
 //   in the coating's own light, so it has the real thing's dark band and mottling and no gloss of its own. The pearls are
 //   drawn, modelled on the photograph: small lumps of sugar pressed into the coating, lit almost flat. Each leaves a soft
@@ -42,7 +42,7 @@
 //   which throws a thin shadow on the stick (section 3).
 // - The sticks are the photograph's, below the old coating; above that each is carried on, straight, up into its ball. Each is
 //   darkened and tinted as the new pops shade it, and darker still right under a pop's edge. The vase is untouched,
-//   and so is everything from STICK_END down; the one retouch of the photo itself is the left edge of the front raspberry's
+//   and so is everything from STICK_END down; the one retouch of the photo itself is the left edge of the front-left pop (F)'s
 //   stick, where the cut-out had left a jagged pale fringe (section 8).
 // - On the wide file the far-left pop, where the headline's end lies over it, is lit exactly as on the narrow file and then
 //   printed darker, all of it alike, so it stays round, in its own colour and lit from the same side as the others; its
@@ -72,13 +72,13 @@ const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 // H, far right; G and F, the two big pops in front. Which of them carry drizzle and which pearls is in section 6.
 const BALLS = [
   { id: 'A', flavour: 'vanilla', x: 880, y: 300, r: 230, z: -860, gain: 0.64, soft: 0.7, round: 4, thin: 0.35, pins: 250, grow: 1.08, vary: 1.4 },
-  { id: 'B', flavour: 'caramel', x: 505, y: 425, r: 220, z: -642, gain: 0.54, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.15, vary: 2.3 },
-  { id: 'D', flavour: 'strawberry', x: 1340, y: 405, r: 225, z: -669, gain: 0.71, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.12, vary: 1.6 },
-  { id: 'C', flavour: 'lemon', x: 950, y: 470, r: 225, z: -410, gain: 0.6, soft: 0.45, round: 4, thin: 0.42, pins: 120, grow: 1.22, vary: 2.8 },
-  { id: 'E', flavour: 'blueberry', x: 262, y: 605, r: 250, z: -282, gain: 1.0, soft: 0.4, sleeve: 0.3, fillet: 0.4, thin: 0.3 },
-  { id: 'H', flavour: 'raspberry', x: 1478, y: 628, r: 225, z: -303, gain: 1.4, soft: 0.4, sleeve: 0.8, fillet: 0.85, drip: 1, taper: 1, neck: 0.3, thin: 0.05, pins: 60 },
-  { id: 'G', flavour: 'blueberry', x: 1105, y: 672, r: 258, z: 0, gain: 1.46, soft: 0, thin: 0.5, cut: 0.1, grow: 1.12, lobe: 1.15 },
-  { id: 'F', flavour: 'raspberry', x: 585, y: 628, r: 282, z: 140, gain: 1.17, soft: 0 },
+  { id: 'B', flavour: 'cocoa', x: 505, y: 425, r: 220, z: -642, gain: 0.54, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.15, vary: 2.3 },
+  { id: 'D', flavour: 'funfetti', x: 1340, y: 405, r: 225, z: -669, gain: 0.71, soft: 0.6, round: 4, thin: 0.15, pins: 130, grow: 1.12, vary: 1.6 },
+  { id: 'C', flavour: 'redvelvet', x: 950, y: 470, r: 225, z: -410, gain: 0.6, soft: 0.45, round: 4, thin: 0.42, pins: 120, grow: 1.22, vary: 2.8 },
+  { id: 'E', flavour: 'redvelvet', x: 262, y: 605, r: 250, z: -282, gain: 1.0, soft: 0.4, sleeve: 0.3, fillet: 0.4, thin: 0.3 },
+  { id: 'H', flavour: 'oreo', x: 1478, y: 628, r: 225, z: -303, gain: 1.15, soft: 0.4, sleeve: 0.8, fillet: 0.85, drip: 1, taper: 1, neck: 0.3, thin: 0.05, pins: 60 },
+  { id: 'G', flavour: 'brownie', x: 1105, y: 672, r: 258, z: 0, gain: 0.9, soft: 0, thin: 0.5, cut: 0.1, grow: 1.12, lobe: 1.15 },
+  { id: 'F', flavour: 'funfetti', x: 585, y: 628, r: 282, z: 140, gain: 1.17, soft: 0 },
 ];
 // The six sticks, measured: where each comes out of the old coating into the light (top), the two edges of its lit part
 // (x = k y + c), and the ball it holds.
@@ -304,8 +304,8 @@ function speckleMix(D, valid, W, H, R) {
   large.sort((a, b) => b.alone - a.alone);
   const made = new Map();
   // the photo's detail (three channels) for a ball that wants this mix
-  const mix = (thin, pins, cut, grow, wide) => {
-    const key = [thin, pins, cut, grow, wide].join(' ');
+  const mix = (thin, pins, cut, grow, wide, style = 'plain') => {
+    const key = [thin, pins, cut, grow, wide, style].join(' ');
     if (made.has(key)) return made.get(key);
     const out = D.map((a) => Float32Array.from(a)), gone = new Float32Array(N), from = new Int8Array(N).fill(-1), deep = new Float32Array(N).fill(1);
     const out0 = Math.round(cut * large.length), small = large.slice(out0, out0 + Math.round(thin * large.length)), away = large.slice(0, out0);
@@ -355,11 +355,98 @@ function speckleMix(D, valid, W, H, R) {
         for (let ch = 0; ch < 3; ch++) out[ch][yy * W + xx] *= 1 - g * (1 - PIN[ch]);
       }
     }
+    if (style !== 'plain') restyle(out, style, valid, free, W, H);
     made.set(key, out);
     return out;
   };
   return { mix, specks: specks.length, large: large.length, ghosts: ghosts.length };
 }
+// Two flavours change the speckles, not only their colour (as scripts/flavour-pops.mjs does for the guide): on funfetti every
+// speckle of a ball's mix becomes a sprinkle, tinted as a whole one colour of SPRINKLES (by lot), drawn STYLE.funfetti.grow
+// times as large about its middle, and STYLE.funfetti.more times as many (copies of the mix's own speckles put down afresh where
+// the coating is clear); on oreo each becomes a cookie crumb, near black (CRUMB, as a share of the coating), larger and more of
+// them in the same way. The speckles are taken out first and the coating filled in from round them; the colour of a sprinkle is
+// a share of a white coating's (the funfetti coating is near white), in linear light.
+const SPECK_STYLE = { funfetti: 'funfetti', oreo: 'oreo' };
+const SPRINKLES = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [160, 112, 226]];
+const CRUMB = [0.03, 0.026, 0.028];
+const STYLE = { funfetti: { grow: 1.3, more: 0.8, seed: 61 }, oreo: { grow: 1.8, more: 1.0, seed: 67 } };
+function restyle(out, style, valid, free, W, H) {
+  const N = W * H, st = STYLE[style], rand = rng(st.seed);
+  const dk = Float32Array.from({ length: N }, (_, i) => Math.max(0, 1 - lum([out[0][i], out[1][i], out[2][i]])));
+  // the speckles of this mix
+  const seen = new Uint8Array(N), comps = [];
+  for (let i0 = 0; i0 < N; i0++) {
+    if (seen[i0] || !valid[i0] || dk[i0] < 0.1) continue;
+    const px = [i0];
+    seen[i0] = 1;
+    for (let q = 0; q < px.length; q++) for (const j of [px[q] - 1, px[q] + 1, px[q] - W, px[q] + W]) {
+      if (j < 0 || j >= N || seen[j] || !valid[j] || dk[j] < 0.05) continue;
+      seen[j] = 1;
+      px.push(j);
+    }
+    if (px.length < 3) continue;
+    let x = 0, y = 0, x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (const i of px) { const a = i % W, b = (i / W) | 0; x += a; y += b; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+    comps.push({ px, big: px.length > 900, x: x / px.length, y: y / px.length, x0: x0 - 2, x1: x1 + 2, y0: y0 - 2, y1: y1 + 2 });
+  }
+  // out with them taken out: the coating round them, filled in
+  const sp = new Float32Array(N);
+  for (const c of comps) for (const i of c.px) sp[i] = 1;
+  const grown = gauss(sp, W, H, 1.2), keep = Float32Array.from({ length: N }, (_, i) => (valid[i] && grown[i] < 0.02 ? 1 : 0));
+  for (let ch = 0; ch < 3; ch++) {
+    // (from close by, or from further off where a large speckle leaves nothing close)
+    const fills = [5, 15, 40].map((sg) => ({ v: mgauss(out[ch], keep, W, H, sg), d: gauss(keep, W, H, sg) }));
+    for (let i = 0; i < N; i++) {
+      const w = Math.min(1, grown[i] * 4);
+      if (w <= 0) continue;
+      const f = fills.find((q) => q.d[i] > 0.02) ?? { v: [1] , d: [1] }, v = f.v.length > 1 ? f.v[i] : 1;
+      out[ch][i] = out[ch][i] * (1 - w) + v * w;
+    }
+  }
+  // each speckle's own shape (a soft mask), drawn again at (cx, cy), k times as large, in colour col (a share of the coating)
+  const masks = comps.map((c) => {
+    const w = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1, m = new Float32Array(w * h);
+    for (const i of c.px) m[(((i / W) | 0) - c.y0) * w + (i % W) - c.x0] = ss(dk[i], 0.04, 0.3);
+    return { w, h, m: gauss(m, w, h, 0.6), cx: c.x - c.x0, cy: c.y - c.y0 };
+  });
+  const lay = new Float32Array(N), colOf = new Int16Array(N).fill(-1), cols = [];
+  const put = (mk, cx, cy, k, ci) => {
+    const ext = Math.max(mk.w, mk.h) * k;
+    for (let y = Math.max(0, Math.floor(cy - ext)); y <= Math.min(H - 1, Math.ceil(cy + ext)); y++) for (let x = Math.max(0, Math.floor(cx - ext)); x <= Math.min(W - 1, Math.ceil(cx + ext)); x++) {
+      const i = y * W + x;
+      if (!valid[i]) continue;
+      const sx = mk.cx + (x - cx) / k, sy = mk.cy + (y - cy) / k;
+      if (sx < 0 || sy < 0 || sx > mk.w - 1 || sy > mk.h - 1) continue;
+      const a = bil(mk.m, mk.w, mk.h, sx, sy);
+      if (a > lay[i]) { lay[i] = a; colOf[i] = ci; }
+    }
+  };
+  const colour = () => {
+    if (style === 'oreo') return CRUMB;
+    const c = SPRINKLES[Math.floor(rand() * SPRINKLES.length)];
+    return c.map((v) => Math.min(1, LUT[v] / LUT[250]));
+  };
+  // (the few large ones, a speckle and its neighbours run together, keep their size and are not copied)
+  comps.forEach((c, k) => { cols.push(colour()); put(masks[k], c.x, c.y, c.big ? 1 : st.grow * (0.85 + 0.3 * rand()), cols.length - 1); });
+  const small = comps.map((c, k) => k).filter((k) => !comps[k].big);
+  // more of them, where the coating is clear
+  const more = Math.round(comps.length * st.more);
+  for (let k = 0, tries = 0; k < more && tries < more * 40; tries++) {
+    const x = Math.floor(rand() * W), y = Math.floor(rand() * H);
+    if (!free(x, y) || lay[y * W + x] > 0) continue;
+    const m = small[Math.floor(rand() * small.length)];
+    cols.push(colour());
+    put(masks[m], x, y, st.grow * (0.75 + 0.5 * rand()), cols.length - 1);
+    k++;
+  }
+  for (let i = 0; i < N; i++) {
+    if (lay[i] <= 0) continue;
+    const a = style === 'oreo' ? ss(lay[i], 0.1, 0.45) : ss(lay[i], 0.12, 0.42), c = cols[colOf[i]];
+    for (let ch = 0; ch < 3; ch++) out[ch][i] = out[ch][i] * (1 - a) + c[ch] * Math.min(1.1, out[ch][i]) * a;
+  }
+}
+
 // The photo's drizzle itself, for the drizzle on the bouquet (section 6): its two whole lines, each straightened into a strip
 // RIBBON[0] steps long and RIBBON[1] across (row by row of the photo: from the line's left edge to its right, a little inside
 // both, where the coating shows through; a row is used only where the chocolate is RIBBON_MIN px wide or more). Each is kept
@@ -518,6 +605,7 @@ async function sourcePhoto() {
     levels(...mix) {
       const key = mix.join(' ');
       if (!levels.has(key)) levels.set(key, LEVELS.map((s) => mixes.mix(...mix).map((a) => mgauss(a, valid, W, H, s))));
+      // (style is the last of mix: 'plain', 'funfetti' or 'oreo', see restyle)
       return levels.get(key);
     },
     grain: mgauss(grain, valid, W, H, 0.5),
@@ -559,17 +647,16 @@ async function guideOutline() {
 // deeper and more saturated in the shade, as the photo is. Below the darkest group the colour keeps its saturation (no fog),
 // above the lightest it stays as it is (the highlight, added later, whitens it). lit is the brightness of the guide's lit side.
 const GRHO = 0.955, NB = 24;
-// How much more saturated than its guide pop each flavour is: vanilla and caramel (whose guide pops are paler than the
-// favourite version's) clearly, the berries not at all.
-const SAT = { raspberry: 1, blueberry: 1, lemon: 1.05, strawberry: 1.12, caramel: 1.0, vanilla: 0.8 };
-// The guide's blueberry turns violet in its shade (its cut-out lets the page's cherry through there). Below HOLD of its lit side's
-// brightness it keeps the colour it has there instead, so its shade, and the far-left pop under the headline, stay blueberry.
-// Vanilla's deep shade turns reddish the same way, and is held at the warm grey of its half-shade; held there it is paler than
-// the guide's shade, so below 0.7 of the lit side's brightness its saturation grows to SHADE_SAT times (all of it from 0.3).
-const HOLD = { blueberry: 0.7, vanilla: 0.5 }, SHADE_SAT = { vanilla: 2.2 };
-// The lemon's shade is an orange brown, not the olive its guide pop turns: from half its lit side's brightness down to a quarter
-// its colour is shifted by this much (red, green, blue), at the same brightness. Its lit side and mid-tones are untouched.
-const SHADE_TINT = { lemon: [1.16, 0.87, 1] };
+// How much more saturated than its guide pop each flavour is.
+const SAT = { cocoa: 1, vanilla: 0.8, brownie: 1, redvelvet: 1, funfetti: 1, oreo: 1 };
+// Below HOLD of its lit side's brightness a flavour keeps the colour it has there instead of the guide's (whose deep shade has
+// the page's plum baked into it): vanilla's deep shade turns reddish so, and is held at the warm grey of its half-shade; held
+// there it is paler than the guide's shade, so below 0.7 of the lit side's brightness its saturation grows to SHADE_SAT times
+// (all of it from 0.3).
+const HOLD = { vanilla: 0.5 }, SHADE_SAT = { vanilla: 2.2 };
+// A shade's colour shifted by this much (red, green, blue), from half its lit side's brightness down to a quarter, at the same
+// brightness; its lit side and mid-tones untouched.
+const SHADE_TINT = {};
 async function guideColours(outline) {
   const R = outline.R, pad = 4;
   const left = Math.floor(outline.cx - R - pad), top = Math.floor(outline.cy - R - pad), W = Math.ceil(2 * R + 2 * pad), H = W, N = W * H;
@@ -747,7 +834,7 @@ async function stickHalfWidths() {
 // found along each pixel's line of sight. All in the file's pixels, from the ball's centre. In BALLS a ball's sleeve can be made
 // longer or shorter (sleeve), its hollow tighter (fillet) and its drip smaller (drip): the far-left pop's neck is kept short and
 // tight, or it shows as a flat shelf and a sliver beside the pop in front of it; the far-right pop's, seen side-on next to the
-// front blueberry, is kept slim and its end is a tongue (taper: the sleeve is that much shorter at the stick's sides than down
+// front-right pop (G), is kept slim and its end is a tongue (taper: the sleeve is that much shorter at the stick's sides than down
 // its middle), with a small drip in its middle, or it reads as a hooked flap or a square tab.
 function neckOf(b, S) {
   const st = STICKS.find((t) => t.ball === b.id);
@@ -850,7 +937,7 @@ function detailOf(SPK, b, n) {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[i * 3 + j] = f1[i] * A[j] + f2[i] * B[j] + src[i] * c[j];
     cs.push(c); Ms.push(M); bias.push(nudge);
   }
-  const { W, H, cx, cy, R, grain, ok } = SPK, levels = SPK.levels(b.thin ?? 0, b.pins ?? 0, b.cut ?? 0, b.grow ?? 1, b.vary ?? 1), ns = cs.length, near = [0, 0, 0], dist = [0, 0, 0];
+  const { W, H, cx, cy, R, grain, ok } = SPK, levels = SPK.levels(b.thin ?? 0, b.pins ?? 0, b.cut ?? 0, b.grow ?? 1, b.vary ?? 1, SPECK_STYLE[b.flavour] ?? 'plain'), ns = cs.length, near = [0, 0, 0], dist = [0, 0, 0];
   // The detail at the point p of the ball (a unit vector), into out: the coating's colour as a ratio (three channels) and its
   // grain. foot is how many of the photo's pixels one of the picture's covers there, which picks the blur.
   return (px, py, pz, foot, out) => {
@@ -990,7 +1077,7 @@ function lightRig(balls) {
   return { sample, Lp };
 }
 
-// ---- 6. What lies on the coating: chocolate drizzle on five pops, sugar pearls on the other three.
+// ---- 6. What lies on the coating: chocolate drizzle on five pops, sugar pearls on two (the oreo has none: its crumbs are its topping).
 // The drizzle is the flavour guide's: lines of dark chocolate piped across the top of the pop, each lying where a flat cut
 // through the ball would (the piping bag moves in a straight line), so on the picture they are arcs that leave the top rim
 // along it and swing in over the front, parallel to each other, as the guide's do. A pop's lines share the direction they are
@@ -1067,8 +1154,7 @@ function drizzleOf(b, n) {
 // (about a tenth of its radius in all), and one in three is squashed, 1.2 to 1.3 times as long as wide. All by lot, seeded.
 // The pops' dark speckles are left as they were under them.
 const PEARLS = {
-  C: { n: 26, pole: [0.02, -0.72, 0.69], spread: 1.0, tint: 'lilac' },
-  H: { n: 12, pole: [-0.02, -0.74, 0.67], spread: 0.85, tint: 'white', proud: [0.47, -0.88] },
+  C: { n: 26, pole: [0.02, -0.72, 0.69], spread: 1.0, tint: 'white' },
   G: { n: 17, pole: [0.06, -0.74, 0.67], spread: 0.85, tint: 'white' },
 };
 const PEARL_SIZE = [0.027, 0.0465], PEARL_SINK = 0.3;
@@ -1138,7 +1224,10 @@ const TEX = 0.2, TEX_FINE = 0.5, GRAIN_DIM = 0.6, GRAIN_SHADE = 0.5;
 // not black. Round each core its soft skirt is a little darker than in the photo too (to the power SKIRT): a faint halo, as
 // the guide's speckles have. The coating's soft pitting, the faint lights and darks 3 to 6 px across between the speckles, is
 // the photo's own (to the power PIT).
-const MARK = 1.6, MARK_CAP = [0.9, 0.955, 0.945], MARK_SOFT = 0.65, MARK_OWN = { raspberry: 0.05, strawberry: 0.05 }, MARK_CH = { blueberry: [0.95, 1, 1.3], other: [0.93, 1.05, 1] }, SKIRT = 1.35, PIT = 1.08;
+const MARK = 1.6, MARK_CAP = [0.9, 0.955, 0.945], MARK_SOFT = 0.65, MARK_OWN = { redvelvet: 0.05 }, MARK_CH = { other: [0.93, 1.05, 1] }, SKIRT = 1.35, PIT = 1.08;
+// MARK_F: a flavour's own MARK (funfetti's sprinkles keep their colour, not deepened); GREY_SPECKS: how far a speckle loses its
+// own colour and is only darker coating
+const MARK_F = { funfetti: 1, oreo: 2.4 }, CAP_F = { oreo: [0.985, 0.985, 0.985], funfetti: [0.98, 0.98, 0.98] }, GREY_SPECKS = { cocoa: 0.7, brownie: 1 };
 // The softbox's reflection in the coating, which is satin, not glass: a sheen, one soft lobe (as tangents: SHEEN_W by SHEEN_H
 // across, turned by BOX_ROT; SHEEN_P shapes it, 2 a bell, more a flatter top) with no edge and no hot middle. It is light added
 // to the coating's own (SPEC at its brightest, times SHEEN for the flavour: the same reflection stands out more on a dark
@@ -1153,9 +1242,9 @@ const MARK = 1.6, MARK_CAP = [0.9, 0.955, 0.945], MARK_SOFT = 0.65, MARK_OWN = {
 // raspberry), WHITEN of the sheen's share of the light is taken out of the colour (and a little put in on strawberry, whose
 // sheen went greyer than the guide's).
 const SPEC = 0.1, SHEEN_W = 0.3, SHEEN_H = 0.4, SHEEN_P = 2.6, BOX_ROT = 0.2, SPARK = 4;
-const SHEEN = { raspberry: 1.3, blueberry: 2.9, vanilla: 0.95, lemon: 1.4, strawberry: 0.75, caramel: 0.7 };
-const BROAD = { vanilla: 2.15, lemon: 1.6, strawberry: 1.95, caramel: 1.2 }, WIDE = 2.7;
-const TOP = { raspberry: 1.33, blueberry: 1.64 }, KNEE = 0.78, WHITEN = { lemon: 0.25, raspberry: 0.15, strawberry: -0.3 };
+const SHEEN = { cocoa: 1.2, vanilla: 0.95, brownie: 2.6, redvelvet: 1.3, funfetti: 0.8, oreo: 0.9 };
+const BROAD = { vanilla: 2.15, funfetti: 2.0, oreo: 1.6, cocoa: 0.8 }, WIDE = 2.7;
+const TOP = { redvelvet: 1.33 }, KNEE = 0.78, WHITEN = { redvelvet: 0.15 };
 // The lens: nothing in the photograph is sharper than about LENS px (a blur), and the pops further back are softer (soft).
 const LENS = 0.5;
 // The coating's end on the stick throws a shadow LIP px long, LIP_SHADE dark where it starts.
@@ -1171,7 +1260,7 @@ const OVER = 0.28, OVER_W = 32;
 // Under the headline's end (the wide file only) the far-left pop is lit as the others are and then printed darker, all of it
 // alike (UNDER of its light), so its light still comes from the upper left; its speckles are fainter (UNDER_SPECK of their
 // darkness) where the headline's full stop lands (UNDER_BOX: left, top, right, bottom), so none sits beside it as a second
-// dot; and the shade along the front raspberry's edge is deeper (UNDER_OVER), which sets the two apart at that low light.
+// dot; and the shade along the front-left pop's edge is deeper (UNDER_OVER), which sets the two apart at that low light.
 const UNDER = 0.36, UNDER_SPECK = 0.65, UNDER_BOX = [17, 500, 300, 780], UNDER_OVER = 0.45;
 // what a fleck on a sleeve leaves of the coating's red, green and blue: the photo's speckles' own brown
 const FLECK = [0.59, 0.45, 0.48];
@@ -1250,16 +1339,16 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
   // The photo's detail there: the coating's colour as a ratio (DR, DG, DB: the speckles) and its grain (GG), which fades
   // towards the rim, where it is seen too edge-on to show, and in the hollow between ball and sleeve, where two lookups are mixed.
   const lit = b.gain * colour.lit, tint = colour.at(lit, [0, 0, 0]), tmax = Math.max(...tint), chroma = (tmax - Math.min(...tint)) / tmax;
-  const deep = tint.map((v, ch) => MARK * (1 - ((MARK_OWN[b.flavour] ?? 0) * chroma * v) / tmax) * (MARK_CH[b.flavour] ?? MARK_CH.other)[ch]), blurred = MARK_SOFT * (b.soft || 0);
+  const deep = tint.map((v, ch) => (MARK_F[b.flavour] ?? MARK) * (1 - ((MARK_OWN[b.flavour] ?? 0) * chroma * v) / tmax) * (MARK_CH[b.flavour] ?? MARK_CH.other)[ch]), blurred = MARK_SOFT * (b.soft || 0);
   // A channel's share (d, the photo's) as it is shown: plain coating's faint lights and darks to the power pit (its grain and
   // pitting, stronger or weaker), a speckle's skirt to the power SKIRT, its core darker by the gain deep, up to MARK_CAP;
   // faint: under the headline's full stop.
-  const mark = (d, ch, pit, faint) => {
+  const cap = CAP_F[b.flavour] ?? MARK_CAP, mark = (d, ch, pit, faint) => {
     const dk = 1 - d;
     if (dk < 0.04) return d ** pit;
     // (the gain grows from 1 where a speckle is faint to its full value in the core; what a ball out of focus adds, only in
     // the core: a core is deepened, the speckle no wider)
-    const core = ss(dk, 0.1, 0.4), gain = (1 + (deep[ch] - 1) * core) * (1 + blurred * ss(dk, 0.3, 0.6)), m = d ** (pit + (SKIRT - pit) * ss(dk, 0.04, 0.12)) * (1 - core) + (1 - MARK_CAP[ch] * Math.tanh((gain * dk) / MARK_CAP[ch])) * core;
+    const core = ss(dk, 0.1, 0.4), gain = (1 + (deep[ch] - 1) * core) * (1 + blurred * ss(dk, 0.3, 0.6)), m = d ** (pit + (SKIRT - pit) * ss(dk, 0.04, 0.12)) * (1 - core) + (1 - cap[ch] * Math.tanh((gain * dk) / cap[ch])) * core;
     return faint < 1 ? 1 - (1 - m) * (faint + (1 - faint) * (1 - ss(dk, 0.08, 0.2))) : m;
   };
   const [DR, DG, DB, GG, FT] = Array.from({ length: 5 }, () => new Float32Array(n2)), detail = detailOf(SPK, b, n), dt = [0, 0, 0, 0];
@@ -1273,6 +1362,9 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
       faint = 1 - (1 - UNDER_SPECK) * ss(x, UNDER_BOX[0] - 30, UNDER_BOX[0]) * (1 - ss(x, UNDER_BOX[2], UNDER_BOX[2] + 30)) * ss(y, UNDER_BOX[1] - 30, UNDER_BOX[1]) * (1 - ss(y, UNDER_BOX[3], UNDER_BOX[3] + 30));
     }
     for (let ch = 0; ch < 3; ch++) dt[ch] = Math.min(1.25, dt[ch] * (1 - FK[j] * (1 - FLECK[ch])));
+    // on the brown coatings a speckle is darker coating, not the photo's red-brown (which reads as rust there)
+    const grey = GREY_SPECKS[b.flavour];
+    if (grey) { const dy = lum(dt); for (let ch = 0; ch < 3; ch++) dt[ch] += (dy - dt[ch]) * grey; }
     DR[j] = dt[0]; DG[j] = dt[1]; DB[j] = dt[2]; FT[j] = faint;
     GG[j] = dt[3] * ss(GZ[j], 0.08, 0.45) * (1 - 3.4 * HB[j] * (1 - HB[j]));
   }
@@ -1443,7 +1535,7 @@ const STICK_FACE = norm3(-0.3, -0.2, 0.93); // a stick's lit side faces us and a
 // (pixel by pixel, so the shade follows the edge that throws it).
 // Below SHADE_END, where the vase's dark rim shows between the sticks, only the stick's own light pixels are shaded.
 const CONTACT = 0.68, CONTACT_LEN = 100, CONTACT_TOP = 0.5, CONTACT_TOP_LEN = 40;
-// The stock photo's cut-out left a jagged fringe of grey-white pixels down the left edge of the front raspberry's stick (the
+// The stock photo's cut-out left a jagged fringe of grey-white pixels down the left edge of the front-left pop's stick (the
 // backdrop's light), from FRINGE[0] down to about FRINGE[1], where the stick stands in front of the vase and its edge is its
 // own again. There the edge is redrawn along a straight line fitted to it, in the stick's own colour, shaded towards the edge
 // as its other side is; the retouch fades out over the last FRINGE[2] px.
@@ -1609,7 +1701,7 @@ async function assemble(file, sc, pops, rig) {
   return { png: await sharp(outBuf, { raw: { width: W, height: info.height, channels: 4 } }).png().toBuffer(), cover, W, H: info.height };
 }
 
-// ---- 9. The files. An encoder smooths away the finest of the coating's grain first (measured on the front raspberry, grain
+// ---- 9. The files. An encoder smooths away the finest of the coating's grain first (measured on the front-left pop, grain
 // one pixel fine: WebP at quality 86 kept two thirds of it in the light and under two thirds in the shade, AVIF at 66 a little
 // more), and making the picture smaller takes more of it. So before a file is encoded the pops' grain is strengthened by as much
 // as that file will lose: each pixel of plain coating (not at a speckle or an edge: where the picture blurred slightly is
@@ -1673,11 +1765,11 @@ if (PREVIEW) {
     for (const [ext, opts] of [['webp', webp], ['avif', avif]])
       jobs.push(emphasised(pic, size, ext).then((p) => p[ext](opts).toFile(`${OUT}/${name}.${ext}`)).then((i) => `${name}.${ext}  ${i.width}x${i.height}  ${Math.round(i.size / 1024)} KB`));
   };
-  save(cut, null, 'pop-11-hero-smooth');
-  save(cut, [1200, 1588], 'pop-11-hero-smooth-1200');
-  save(cut, [880, 1164], 'pop-11-hero-smooth-880');
-  save(lit, null, 'pop-11-hero-smooth-lit-1200');
-  save(lit, [800, 1058], 'pop-11-hero-smooth-lit-800');
+  save(cut, null, 'pop-12-hero-flavours');
+  save(cut, [1200, 1588], 'pop-12-hero-flavours-1200');
+  save(cut, [880, 1164], 'pop-12-hero-flavours-880');
+  save(lit, null, 'pop-12-hero-flavours-lit-1200');
+  save(lit, [800, 1058], 'pop-12-hero-flavours-lit-800');
   for (const line of await Promise.all(jobs)) console.log(line);
 
   // The link preview's bouquet (app/[locale]/og-image.jpg): the wide-screen cut at 600 wide, 36 px down a 600x630 page-coloured

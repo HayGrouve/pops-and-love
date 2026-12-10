@@ -1,7 +1,7 @@
-// Makes the "How to order" row (public/img/pop-08-row-flavours*.webp) from the stock row of prototype 07
+// Makes the "How to order" row (public/img/pop-13-row-flavours*.webp) from the stock row of prototype 07
 // (design/assets/img/pop-06-row-rose*.webp): the same photograph, with the three coatings recoloured to three flavours of the
-// guide. The pale pop becomes lemon, the two rose ones raspberry and blueberry. Pearls, paper cases, sticks, background and the
-// alpha channel are left as they were.
+// guide. The pale pop becomes vanilla, the two rose ones red velvet and cocoa. Pearls, paper cases, sticks, background and the
+// alpha channel are left as they were. (Until December 2026: lemon, raspberry and blueberry, as pop-08-row-flavours*.)
 //
 //   node scripts/order-row-flavours.mjs --enhance <model.onnx> --ort <dir>   writes the five WebP files, as committed
 //   node scripts/order-row-flavours.mjs                                      the same without the sharpening pass (softer)
@@ -32,10 +32,13 @@ const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 // t: the coating in plain light (where the photo's coating has luminance ref); sh: its colour deep in shade; g: contrast of the
 // shading (under 1 lifts the shade: violet at the pink's luminance would go black); hl: how far the sheen goes towards white.
 const looks = {
-  lemon: { t: [226, 198, 100], sh: [196, 150, 70], ref: 0.36, g: 0.9, smax: 1.5, hl: 0.5, hlA: 1.2, hlB: 2.4 },
-  raspberry: { t: [198, 52, 100], sh: [150, 26, 70], ref: 0.335, g: 1.0, smax: 1.5, hl: 0.45, hlA: 1.0, hlB: 2.0 },
-  blueberry: { t: [116, 104, 188], sh: [104, 80, 178], ref: 0.335, g: 0.72, smax: 1.5, hl: 0.45, hlA: 1.0, hlB: 2.0 },
+  vanilla: { t: [238, 228, 206], sh: [194, 174, 146], ref: 0.36, g: 0.9, smax: 1.4, hl: 0.5, hlA: 1.2, hlB: 2.4 },
+  redvelvet: { t: [178, 32, 46], sh: [120, 14, 30], ref: 0.335, g: 1.0, smax: 1.5, hl: 0.4, hlA: 1.0, hlB: 2.0 },
+  cocoa: { t: [152, 97, 62], sh: [112, 66, 42], ref: 0.335, g: 0.8, smax: 1.5, hl: 0.35, hlA: 1.0, hlB: 2.0 },
 };
+// What is left of the pink round the cocoa pop (through the rim of its paper case, rimming its pearls) is turned this warm neutral
+// as a share of the pixel's own luminance per channel
+const LEFTOVER = [1.1, 0.98, 0.9];
 
 // Outlines, generous where a pop meets the dark and close where it meets paper or its neighbour.
 const polys = {
@@ -51,8 +54,9 @@ const pearls = [[66, 287, 26], [170, 207, 24], [201, 203, 22], [243, 167, 20], [
 const crack = [[40, 432], [86, 417], [129, 408], [229, 411], [261, 423], [357, 428], [389, 431], [430, 440], [457, 456], [500, 467], [550, 492], [607, 499], [686, 531], [720, 537]];
 // Lone white specks on a coating (not pearls): centre and the radius to fill.
 const specks = [[1508, 596, 10]];
-// A pearl that sits alone, low on the blueberry pop's shaded side: taken out with its glow (centre, radius to fill).
-const strays = [[2977, 835, 38]];
+// A pearl that sits alone, low on the cocoa pop's shaded side, taken out with its glow; and a lit lump at the foot of the red velvet
+// pop, which reads as a pale pink fleck on the red (centre, radius to fill).
+const strays = [[2977, 835, 38], [1292, 841, 23]]; // the second: a lit lump at the foot of the middle pop (a pale pink fleck on red)
 // x of the line between the middle and the right pop
 const divider = (y) => (y < 560 ? 2032 : y < 650 ? 2030 : y < 700 ? 2030 - ((y - 650) / 50) * 38 : 1992);
 
@@ -209,7 +213,7 @@ async function recolour(file, sc, dy, name) {
   for (let i = 0; i < N; i++) pearl8[i] = Math.max(core[i], Math.round((255 * ss((mag[i] - magLow[i]) / 800, 0.012, 0.028) * near[i]) / 255));
   const pearl = await gray(pearl8, Math.max(0.5, 2.2 * sc));
 
-  // 4. The weights: how much of each pixel is lemon (wl), raspberry (wm), blueberry (wr), and where leftover pink turns violet (sw).
+  // 4. The weights: how much of each pixel is vanilla (wl), red velvet (wm), cocoa (wr), and where leftover pink turns brown (sw).
   const wl = new Float32Array(N), wm = new Float32Array(N), wr = new Float32Array(N), sw = new Float32Array(N), nt = new Float32Array(N);
   const stickA = (195 + dy) * sc, stickB = (100 + dy) * sc, stickX0 = 240 * sc, stickX1 = 415 * sc;
   const feather = Math.max(1.5, 4 * sc);
@@ -231,12 +235,12 @@ async function recolour(file, sc, dy, name) {
         wr[i] = pk * (pR[i] / 255) * ss(Y[i], 0.005, 0.011) * (1 - stickR[i] / 255);
       }
       if (zoneM[i] > 12) {
-        // ...and around the raspberry pop: the paper of its case is tinted pink where the pop shows through. Next to a deep
-        // raspberry that reads as colour run onto the paper, so the paper goes back to its own lilac white (red down to blue).
+        // ...and around the red velvet pop: the paper of its case is tinted pink where the pop shows through. Next to a deep
+        // red that reads as colour run onto the paper, so the paper goes back to its own lilac white (red down to blue).
         nt[i] = ss(zoneM[i] / 255, 0.06, 0.45) * ss(divider(y / sc - dy) * sc - x, -2 * sc, 6 * sc) * ss(Y[i], 0.04, 0.1) * ss((B - G) / mx, -0.12, -0.03) * ss((R - B) / mx, 0, 0.05) * a;
       }
       if (zoneR[i] > 12) {
-        // what is left of the pink around the blueberry pop (it shows through the rim of its paper case, it rims the pearls)
+        // what is left of the pink around the cocoa pop (it shows through the rim of its paper case, it rims the pearls)
         sw[i] = ss(zoneR[i] / 255, 0.06, 0.45) * ss(x - divider(y / sc - dy) * sc, -2 * sc, 6 * sc) * ss(Y[i], 0.02, 0.06) * ss((B - G) / mx, -0.12, -0.03) * ss((R - B) / mx, -0.01, 0.04) * a * (1 - stickR[i] / 255);
       }
     }
@@ -249,8 +253,8 @@ async function recolour(file, sc, dy, name) {
   const wlS = await gray(toB(wl), Math.max(0.4, sc)), wmS = await gray(toB(wm), Math.max(0.4, sc)), wrS = await gray(toB(wr), Math.max(0.4, sc));
   const swS = await gray(toB(sw), Math.max(0.5, 2.5 * sc)), ntS = await gray(toB(nt), Math.max(0.5, 2.5 * sc));
 
-  // The raspberry pop's edge. A pixel on the border of the coating is part coating, part paper (or pearl), so it is brighter
-  // than the coating beside it; painted raspberry at that brightness it becomes a hot pink line along the paper. Border pixels
+  // The red velvet pop's edge. A pixel on the border of the coating is part coating, part paper (or pearl), so it is brighter
+  // than the coating beside it; painted red at that brightness it becomes a hot pink line along the paper. Border pixels
   // are painted as dark as the coating just inside them instead.
   const insideM = await gray(wmS, Math.max(1, 5 * sc)); // 255 well inside the coating, falling off towards its border
   const reach = (buf) => sharp(buf, one).blur({ sigma: Math.max(2, 14 * sc), minAmplitude: 0.001 }).toColourspace('b-w').raw().toBuffer();
@@ -275,10 +279,9 @@ async function recolour(file, sc, dy, name) {
   const out = Buffer.from(data);
   for (let i = 0; i < N; i++) {
     if (swS[i] > 0) {
-      // leftover pink to violet: red and blue change places
-      const t = swS[i] / 255, R = data[i * 4], B = data[i * 4 + 2];
-      out[i * 4] = data[i * 4] = Math.round(R + (B - R) * t);
-      out[i * 4 + 2] = data[i * 4 + 2] = Math.round(B + (R - B) * t);
+      // leftover pink to the cocoa's warm brown, at the pixel's own luminance
+      const t = swS[i] / 255, l = 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
+      for (let k = 0; k < 3; k++) out[i * 4 + k] = data[i * 4 + k] = Math.max(0, Math.min(255, Math.round(data[i * 4 + k] + (l * LEFTOVER[k] - data[i * 4 + k]) * t)));
     }
     if (ntS[i] > 0) {
       const t = ntS[i] / 255, R = data[i * 4], B = data[i * 4 + 2];
@@ -289,15 +292,15 @@ async function recolour(file, sc, dy, name) {
     if (w <= 0.003) continue;
     const acc = [0, 0, 0];
     const add = (weight, o) => { for (let k = 0; k < 3; k++) acc[k] += weight * o[k]; };
-    if (a > 0) add(a, recol(looks.lemon, Y[i]));
-    if (b > 0) add(b, recol(looks.raspberry, yM));
-    if (c > 0) add(c, recol(looks.blueberry, Y[i]));
+    if (a > 0) add(a, recol(looks.vanilla, Y[i]));
+    if (b > 0) add(b, recol(looks.redvelvet, yM));
+    if (c > 0) add(c, recol(looks.cocoa, Y[i]));
     const ww = Math.min(1, w);
     for (let k = 0; k < 3; k++) out[i * 4 + k] = toS(LUT[data[i * 4 + k]] * (1 - ww) + (acc[k] / w) * ww);
   }
 
   // 6. The right pop's stick. In the photograph the coating climbs its right side in a ragged line and the silhouette steps in
-  //    under the stick's corner: pink on wood hid that, violet on wood reads as a chipped stick. So the stick's right edge is
+  //    under the stick's corner: pink on wood hid that, violet (blueberry, before cocoa) read as a chipped stick. So the stick's right edge is
   //    carried straight down (wood copied along the stick's own axis), and the coating meets it in one clean line.
   if (2600 * sc < W) {
     const before = Buffer.from(out);
@@ -401,9 +404,9 @@ const save = async (png, width, name) => {
 
 if (!MODEL) console.warn('No --enhance model given: writing the row WITHOUT the sharpening pass the committed files have.');
 const wide = await enhance(await recolour(`${SRC}/pop-06-row-rose.webp`, 1, 0, 'wide'), 'wide');
-await save(wide, null, 'pop-08-row-flavours.webp');
-await save(wide, 1760, 'pop-08-row-flavours-1760.webp');
-await save(wide, 1200, 'pop-08-row-flavours-1200.webp');
+await save(wide, null, 'pop-13-row-flavours.webp');
+await save(wide, 1760, 'pop-13-row-flavours-1760.webp');
+await save(wide, 1200, 'pop-13-row-flavours-1200.webp');
 const phone = await enhance(await recolour(`${SRC}/pop-06-row-rose-phone.webp`, 1280 / 2120, 250, 'phone'), 'phone');
-await save(phone, null, 'pop-08-row-flavours-phone.webp');
-await save(phone, 800, 'pop-08-row-flavours-phone-800.webp');
+await save(phone, null, 'pop-13-row-flavours-phone.webp');
+await save(phone, 800, 'pop-13-row-flavours-phone-800.webp');

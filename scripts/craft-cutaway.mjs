@@ -1,4 +1,4 @@
-// Craft section cut-away: one large strawberry cake pop, whole and with the front of its left half
+// Craft section cut-away: one large red velvet cake pop, whole and with the front of its left half
 // cut away to show the inside.
 //
 //   node scripts/craft-cutaway.mjs            build the four WebP files in public/img/ (run from the repo root)
@@ -8,12 +8,12 @@
 // geometry (ball centre, radius, seam, neck, label anchors, and where the labels' lines cross the outline) for lib/craft.ts.
 //
 // Outputs (transparent, straight alpha, made to sit on the page colour #1F0D17):
-//   public/img/pop-09-craft-whole-1000.webp  1000x1600   the whole pop
-//   public/img/pop-09-craft-whole-500.webp    500x800
-//   public/img/pop-09-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
-//   public/img/pop-09-craft-open-500.webp     500x800
+//   public/img/pop-14-craft-whole-1000.webp  1000x1600   the whole pop
+//   public/img/pop-14-craft-whole-500.webp    500x800
+//   public/img/pop-14-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
+//   public/img/pop-14-craft-open-500.webp     500x800
 // Geometry, as fractions of the canvas: ball centre (50%, 31.25%), radius 40.2% of the width, stick vertical
-// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-flavour-strawberry (drizzle to the right).
+// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-flavour-redvelvet (drizzle to the right).
 // The two pictures are the same picture outside the cut region (left of the seam, inside the ball's outline),
 // so the page can stack them and slide the left part of "whole" away.
 //
@@ -26,12 +26,12 @@
 //   node scripts/craft-cutaway.mjs --make-crop    <pexels-29130415-original.jpg>
 //   node scripts/craft-cutaway.mjs --make-truffle <pexels-10281285-original.jpg>
 //
-// 1. The exterior is a port of the script that made pop-flavour-strawberry.jpg (colour key, 28.8 degree
-//    rotation so the stick is vertical, multiplicative recolour, relight for a dark set, stick extension),
-//    mirrored and rendered at the photo's native scale.
+// 1. The exterior is a port of the step that made the flavour guide's pops (now scripts/flavour-pops.mjs: colour key,
+//    28.8 degree rotation so the stick is vertical, multiplicative recolour, relight for a dark set, stick extension),
+//    mirrored and rendered at the photo's native scale, in the guide's red velvet colours.
 // 2. The cut face is a graft: the photographed interior of the truffle (dense kneaded crumb, and its real
 //    coating seen in section, with the real ragged contact between the two) is warped from the truffle's outline
-//    onto the pop's circle, recoloured (crumb to vanilla, coating to the pop's pink) and relit with the same
+//    onto the pop's circle, recoloured (crumb to a red velvet sponge, coating to the pop's red) and relit with the same
 //    falloff as the exterior. The truffle is a nut-and-caramel one and the pop has no nuts: every piece of nut
 //    and pocket of caramel is cloned out of it first (section 2a; this matters, it is an allergen question).
 //    Drawn on top: the stick (the photographed stick's paper colour) with the plug of set coating round its
@@ -52,14 +52,17 @@ const PREVIEW_DIR = process.env.PREVIEW_DIR || '';
 
 // ───────────────────────────── things you are likely to change ─────────────────────────────
 const PAGE = [0x1f, 0x0d, 0x17]; // page colour the cut-outs sit on
-// Flavour colour of the coating. Strawberry here; the flavour guide's others are vanilla [247, 239, 222],
-// raspberry [200, 42, 92], blueberry [104, 98, 190], caramel [214, 156, 84], lemon [252, 221, 112]
-// (lemon, caramel and vanilla also had a warm shadow tint in the flavour script, which is not ported here).
-// Change SHELL_SEC and BLUSH with it.
-const COATING = [247, 186, 198];
-const SHELL_SEC = [240, 187, 199]; // the same coating seen in section, before lighting: the exterior's hue, a touch paler and chalkier
-const CRUMB = [233, 199, 159]; // vanilla sponge kneaded with buttercream, mid-tone before lighting
-const BLUSH = 0.5; // 0..1: how far the crumb's warmer patches lean to strawberry
+// Flavour colour of the coating and how it takes the light: red velvet here, as in scripts/flavour-pops.mjs (its FLAVOURS
+// table has the guide's others: cocoa, vanilla, brownie, funfetti, oreo; funfetti's and oreo's speckles are redrawn there,
+// which is not ported here). COAT_HI is how far the brightest light drifts to white, COAT_POW the power of the photo's light
+// over its coating (0.2 + gamma - 1 in that script), LIMB the light at the outline, LIFT how much of the page colour goes into
+// the shadows. Change SHELL_SEC, CRUMB, BLUSH and SEED with it.
+const COATING = [172, 26, 42];
+const COAT_HI = 0.26, COAT_POW = 0.1, LIMB = 0.66, LIFT = 0.6;
+const SHELL_SEC = [184, 30, 48]; // the same coating seen in section, before lighting: the exterior's hue, a touch paler and chalkier
+const CRUMB = [136, 36, 38]; // red velvet sponge kneaded with buttercream (cream cheese), mid-tone before lighting
+const BLUSH = 0.3; // 0..1: how far the crumb's redder patches lean to a deeper red
+const SEED = [92, 22, 30]; // the coating's dark specks, seen in section
 const W = 1000, H = 1600; // output canvas
 const CX = 500, CY = 500; // ball centre on the canvas (50%, 31.25%)
 // Pixel columns x < SEAM inside the ball show the cut face; x >= SEAM is untouched. The page reads the same value
@@ -261,10 +264,10 @@ for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; i
   // coating: multiplicative recolour so every bit of real shading and texture survives
   let rr = r / BASE[0], rg = g / BASE[1], rb = b / BASE[2]; let rl = (rr + rg + rb) / 3;
   // the neck's right side carries a warm reflection of the cup it rested on, which reads as an orange stain once
-  // it is pink: take the warmth out there, keep the light and shade
+  // it is coloured: take the warmth out there, keep the light and shade
   { const stain = ss(0.74 * R, 0.96 * R, y) * ss(0.03, 0.12, (rr - rb) / Math.max(rl, 1e-3)); const l2 = 0.2126 * rr + 0.7152 * rg + 0.0722 * rb; rr = lerp(rr, l2, stain); rg = lerp(rg, l2, stain); rb = lerp(rb, l2, stain); rl = (rr + rg + rb) / 3; }
-  const k = Math.pow(Math.max(rl, 1e-3), 0.2); rr *= k; rg *= k; rb *= k;
-  const hi = ss(0.94, 1.08, rl) * 0.4;
+  const k = Math.pow(Math.max(rl, 1e-3), COAT_POW); rr *= k; rg *= k; rb *= k;
+  const hi = ss(0.94, 1.08, rl) * COAT_HI;
   const cr = lerp(COATING[0], 255, hi) * rr, cg = lerp(COATING[1], 255, hi) * rg, cb = lerp(COATING[2], 255, hi) * rb;
   // paper stick: never tinted by the flavour
   const sl = lum * STICK_GAIN; const sr = sl * STICK_TINT[0], sg = sl * STICK_TINT[1], sb = sl * STICK_TINT[2];
@@ -272,7 +275,7 @@ for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; i
   const hk = Math.min(1, 82 / Math.max(lum, 1)); const hr = r * hk, hg = g * hk * 0.84, hb = b * hk * 0.68;
   const R_ = lerp(sr, lerp(cr, hr, wChoc), wCoat), G_ = lerp(sg, lerp(cg, hg, wChoc), wCoat), B_ = lerp(sb, lerp(cb, hb, wChoc), wCoat);
   // relight for a dark set: limb darkening + the falloff away from the key light
-  const f = lerp(0.62, 1, ss(0.5, 0.96, edge[q] / 255)) * keyFall(x, y);
+  const f = lerp(LIMB, 1, ss(0.5, 0.96, edge[q] / 255)) * keyFall(x, y);
   ext[o] = R_ * f; ext[o + 1] = G_ * f; ext[o + 2] = B_ * f; }
 // A little unsharp mask: the photo is soft at this scale and the page shows it 1:1 on dense screens.
 // (Blur weighted by the matte, so the edge does not pick up a bright line from the nothing outside it.)
@@ -395,7 +398,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
     for (let c = 0; c < 3; c++) { const lo = blurF(lg[c], tw, th_, 5.5), gam = [1, 0.92, 0.82][c]; // a little less contrast in green and blue: paler, creamier lights
       for (let p = 0; p < TN; p++) { let d = lg[c][p] - lo[p]; d *= d < 0 ? CRUMB_HOLLOWS : CRUMB_LIGHTS; const v = CRUMB[c] * Math.exp(gam * (CRUMB_PATCH * lo[p] + CRUMB_RELIEF * d));
         tCr[c][p] = v > 222 ? 222 + 32 * (1 - Math.exp(-(v - 222) / 32)) : v; } }
-    // the truffle's redder patches lean a little to strawberry
+    // the truffle's redder patches lean a little to a deeper red
     for (let p = 0; p < TN; p++) { const r = tr[p * 3], g = tr[p * 3 + 1]; const wb = ss(0.05, 0.2, (r - g) / Math.max(r, 1) - 0.33) * BLUSH; tCr[1][p] *= lerp(1, 0.93, wb); tCr[2][p] *= lerp(1, 0.975, wb); }
     for (let c = 0; c < 3; c++) for (let p = 0; p < TN; p++) tSrc[c][p] = tr[p * 3 + c]; }
   // bilinear samples: out[0..2] the truffle as photographed, out[3..5] its crumb re-toned
@@ -479,7 +482,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
       for (let n = 0; n < 22; n++) { const a = (0.262 + 0.48 * (n + rs()) / 22) * NA, th = a / NA * 2 * Math.PI, pr = atA(prA, a), T = bandT(a, 0, Math.sin(th)), rr = pr - 5 - rs() * (T - 11); put(CX + Math.cos(th) * rr, CY + Math.sin(th) * rr, 0.9 + rs() * 1.3, 0.75 + rs() * 0.5); }
       put(STICK_XC - 16, STICK_TIP_Y - 13, 1.3, 1); put(STICK_XC + 21, STICK_TIP_Y - 8, 0.9, 0.9); put(xSL - 6, STICK_TIP_Y + 22, 1.0, 0.9);
       for (let q = 0; q < BN; q++) { if (spk[q] < 0.05 || !inFace[q]) continue; const k = Math.min(0.82, ss(0.25, 0.9, spk[q] * (1 + 0.3 * nRag[q]))) * ss(0.5, 0.9, Wsh[q]), halo = 1 - 0.06 * Math.min(1, spk[q] * 2) * Wsh[q];
-        fc[q * 3] = lerp(fc[q * 3] * halo, 112, k); fc[q * 3 + 1] = lerp(fc[q * 3 + 1] * halo, 58, k); fc[q * 3 + 2] = lerp(fc[q * 3 + 2] * halo, 70, k); } }
+        fc[q * 3] = lerp(fc[q * 3] * halo, SEED[0], k); fc[q * 3 + 1] = lerp(fc[q * 3 + 1] * halo, SEED[1], k); fc[q * 3 + 2] = lerp(fc[q * 3 + 2] * halo, SEED[2], k); } }
     // loose crumbs the knife left on the coating: small, each with a breath of shadow on its lower right
     const crumbs = []; for (let n = 0; n < 9; n++) { const a = (0.27 + 0.47 * r()) * NA, pr = atA(prA, a), th = a / NA * 2 * Math.PI, rr = pr - 5 - r() * 17; crumbs.push([CX + Math.cos(th) * rr, CY + Math.sin(th) * rr, 1.1 + r() * 1.5, r() * Math.PI, 1 + r() * 0.9]); }
     for (const [x0, y0, sz, th, el] of crumbs) { const c = Math.cos(th), s = Math.sin(th);
@@ -528,7 +531,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
 
   // ---- 2h. light. The face sits a full radius behind the front of the standing half, so next to the seam it is in that
   // half's shade: about 12% darker at the seam, gone in 10 to 15 px (no bright edge: that made the face look raised).
-  // And a trace of the standing half's pink thrown back onto the face beside it.
+  // And a trace of the standing half's red thrown back onto the face beside it.
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const q = j * BW + i; if (!inFace[q]) continue; const X = i + BX0, Y = j + BY0; const ds = Math.max(0, seamX(Y) - X);
     const light = faceLight(X, Y) * (1 - 0.1 * Math.exp(-ds / 4.5) - 0.03 * Math.exp(-ds / 14)), bounce = 0.03 * Math.exp(-ds / 30);
     fc[q * 3] *= light * (1 + 0.2 * bounce); fc[q * 3 + 1] *= light * (1 - 0.75 * bounce); fc[q * 3 + 2] *= light * (1 - 0.3 * bounce); }
@@ -576,13 +579,13 @@ const anchors = {}; // label anchors, filled in below and printed at the end
 }
 
 // ═════════════════════════════ 3. OUTPUT ═════════════════════════════
-// Bake the page colour into the shadows: c + page * (1 - max(c)/255). On #1F0D17 this is exactly how the
-// existing pop-flavour-*-cut.webp render (they carry max(r,g,b) as alpha), but here the pop stays OPAQUE
-// inside its outline, which the cut-away needs: "whole" must fully cover the cut face underneath it.
+// Bake the page colour into the shadows: c + page * (1 - max(c)/255) * LIFT, as scripts/flavour-pops.mjs does for the guide's
+// pops (the hand-made ones carried max(r,g,b) as alpha, which on #1F0D17 is LIFT 1). The pop stays OPAQUE inside its
+// outline, which the cut-away needs: "whole" must fully cover the cut face underneath it.
 function finish(f32, al) {
   const out = Buffer.alloc(N * 4);
   for (let q = 0; q < N; q++) { const a = al[q]; if (a <= 0.004) continue; const o = q * 3; const r = f32[o], g = f32[o + 1], b = f32[o + 2];
-    const k = 1 - Math.min(255, Math.max(r, g, b)) / 255;
+    const k = (1 - Math.min(255, Math.max(r, g, b)) / 255) * LIFT;
     out[q * 4] = clamp8(r + PAGE[0] * k); out[q * 4 + 1] = clamp8(g + PAGE[1] * k); out[q * 4 + 2] = clamp8(b + PAGE[2] * k); out[q * 4 + 3] = clamp8(a * 255); }
   return out;
 }
@@ -609,7 +612,7 @@ for (let p = 0; p < HW * HH; p++) if (cutHalf[p]) openHalfRaw.copy(openHalf, p *
 const dec = async (input) => sharp(input).ensureAlpha().raw().toBuffer();
 const kb = (f) => Math.round(fs.statSync(f).size / 102.4) / 10 + ' KB';
 async function writePair(size, whole, open, r, mask, lossy) {
-  const fw = path.join(OUT_DIR, `pop-09-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-09-craft-open-${size}.webp`);
+  const fw = path.join(OUT_DIR, `pop-14-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-14-craft-open-${size}.webp`);
   await sharp(whole, r).webp(lossy).toFile(fw);
   if (EXACT_MATCH) { const wd = await dec(fw), od = await dec(await sharp(open, r).webp(lossy).toBuffer());
     for (let p = 0; p < mask.length; p++) if (mask[p]) od.copy(wd, p * 4, p * 4, p * 4 + 4);
@@ -647,7 +650,7 @@ await writePair(500, wholeHalf, openHalf, rawHalf, cutHalf, WEBP_500);
   // Where each callout's line comes onto the pop (`outline` in lib/craft.ts), read from the 1000px file as it was written: the
   // pop's left edge on core's row and on shell's, its top edge on drizzle's column, each where the alpha crosses one half.
   if (dz) {
-    const { data } = await sharp(path.join(OUT_DIR, 'pop-09-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data } = await sharp(path.join(OUT_DIR, 'pop-14-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const alpha = (u, v) => data[(v * W + u) * 4 + 3];
     const cross = (at, a0, a1) => at - 1 + (127.5 - a0) / (a1 - a0) + 0.5; // between two pixel centres
     const leftEdge = (row) => { const v = Math.round(row); let u = 1; while (u < W - 1 && alpha(u, v) < 128) u++; return cross(u, alpha(u - 1, v), alpha(u, v)) / W; };
@@ -663,9 +666,9 @@ if (PREVIEW_DIR) {
   const zoom = async (flat, name, l, t, w, h, k) => sharp(await sharp(flat).extract({ left: l, top: t, width: w, height: h }).png().toBuffer()).resize(w * k, h * k, { kernel: k > 3 ? 'nearest' : 'cubic' }).png().toFile(out(name));
   const flats = {};
   for (const n of ['whole', 'open']) {
-    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-09-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
+    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-14-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
     await sharp(flat).toFile(out(`${n}-1000-on-page.png`));
-    await sharp(path.join(OUT_DIR, `pop-09-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
+    await sharp(path.join(OUT_DIR, `pop-14-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
     await sharp(flat).resize(250).png().toFile(out(`${n}-250-on-page.png`));
     await sharp(flat).resize(597).png().toFile(out(`${n}-ball480-on-page.png`)); // the ball about 480 px across, as on a desktop
     await sharp(flat).resize(261).png().toFile(out(`${n}-ball210-on-page.png`)); // and about 210 px, as on a phone

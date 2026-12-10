@@ -20,7 +20,7 @@
 // plus the page times one less its brightest channel). On the page that is exactly how the hand-made pops rendered (they carried
 // max(r,g,b) as alpha, "black to alpha"), but a dark coating does not let the page through, so the brownie is not tinted plum, and
 // a pop lifted over its neighbour on hover hides it. The geometry is the hand-made pops' (canvas, ball and stick in the same
-// place, so app/globals.css's numbers for .pops stand): ball centre (344, 288) px, radius 202 px, stick x 343..383.
+// place, so app/globals.css's numbers for .pops stand): ball centre (342.5, 285.5) px, radius about 201 px, stick x 343..383.
 //
 // Two flavours change the speckles, not only their colour (all from the photo's own speckles, found as connected dark specks on
 // the coating, never drawn):
