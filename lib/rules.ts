@@ -88,16 +88,16 @@ export const siteFacts: SiteFacts = {
   }),
 
   // 5. The smallest and the biggest box
-  boxes: unconfirmed({ smallest: 6, largest: 24 }),
+  boxes: known({ smallest: 6, largest: 24 }),
 
   // 6. The box's own price (0: included) and discounts
   charges: known({ box: 0, discounts: [] }),
 
   // 7. 'included': VAT-registered, and the prices include VAT. 'not registered': no VAT is named anywhere.
-  vat: unconfirmed('included'),
+  vat: known('included'),
 
   // 12. Days ahead
-  leadDays: unconfirmed(5),
+  leadDays: known(5),
 
   // 18. Contacts, and the apps that phone number is on, first one first
   contacts: known({

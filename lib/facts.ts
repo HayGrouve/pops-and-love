@@ -60,7 +60,7 @@ export const facts: Facts = {
     possible: true,
     note: { bg: 'Зависи от броя: пиши ни и ще се разберем.', en: 'It depends on how many pops: message us and we’ll work it out.' },
   }),
-  closedWeekdays: unknown,
+  closedWeekdays: known(['sun']),
   closedDates: unknown,
 
   // 13. The address only if they want it on the site
@@ -79,13 +79,20 @@ export const facts: Facts = {
     zones: [{ id: 'bulgaria', name: { bg: 'цялата страна', en: 'the whole country' }, cents: 'agreed' }],
   }),
   payment: known({
-    methods: ['cash-on-delivery'],
+    methods: ['cash', 'cash-on-delivery'],
     deposit: 'none',
-    how: { bg: 'С наложен платеж, при получаване.', en: 'Cash on delivery, when the order arrives.' },
+    how: {
+      bg: 'В брой при лично предаване в Плевен, с наложен платеж при доставка с Еконт.',
+      en: 'In cash when we hand it over in Pleven, cash on delivery when it comes with Econt.',
+    },
   }),
 
   // 16, 17
-  afterOrdering: unknown,
+  afterOrdering: known({
+    cancel: { bg: 'Пиши ни или се обади.', en: 'Message or call us.' },
+    changeDate: { bg: 'Пиши ни или се обади.', en: 'Message or call us.' },
+    complaints: { bg: 'Пиши ни или се обади.', en: 'Message or call us.' },
+  }),
   replies: known({
     who: { bg: 'Който приготвя поръчката', en: 'Whoever makes your order' },
     howFast: { bg: 'До един час.', en: 'Within an hour.' },
