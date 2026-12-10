@@ -1,11 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { factPageWords } from '../dictionaries/fact-pages';
+import { livePages } from '../lib/fact-pages';
+import { answersInUse } from '../lib/facts-use';
 import { factPagePaths, htmlLang, locales } from '../lib/i18n';
 import { add, atRest, cakesicle, disc, fillWith, MIDDLE_BOX, openBox, section, seeYourBox, setSize, toDone } from './box-helpers';
 
 /*
- * The pages that show the owners' answers (lib/fact-pages.ts). Built with today's answers, none exists and nothing points to one.
+ * The pages that show the owners' answers (lib/fact-pages.ts). Built with today's answers, only the pages those answers complete exist,
+ * and nothing points to the others.
  * The @sample tests run on a build with the made-up answers instead (FACTS=sample, playwright.config.ts), where all four exist.
  */
 
@@ -14,27 +17,36 @@ const factLinks = (page: Page) => page.locator(factPagePaths.map((path) => `a[hr
 const words = { '/allergens': 'allergens', '/ordering': 'ordering', '/terms': 'terms', '/about': 'about' } as const;
 
 test.describe('with today’s answers', () => {
-  test('every fact page is a 404, at its own address and its unprefixed one', async ({ request }) => {
+  // the pages today's answers make: each answer that completes one brings it in
+  const today = livePages(answersInUse({}));
+  const off = factPagePaths.filter((path) => !today.includes(path));
+
+  test('a page whose answers aren’t in is a 404, at its own address and its unprefixed one; the others are there', async ({ request }) => {
     for (const { url, path } of addresses) {
-      expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(404);
-      expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
+      const status = today.includes(path) ? 200 : 404;
+      expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(status);
+      if (status === 404) expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
     }
   });
 
-  test('nothing links to them, no company line, nothing in the sitemap', async ({ page, request }) => {
+  test('nothing links to a missing page, no company line, only the pages there in the sitemap', async ({ page, request }) => {
+    const offLinks = (p: Page) => p.locator(off.map((path) => `a[href$="${path}"]`).join(', ') || 'a.never');
     for (const url of ['/en', '/bg', '/en/privacy', '/bg/privacy']) {
       await page.goto(url);
-      await expect(factLinks(page), url).toHaveCount(0);
-      await expect(page.locator('.footer__company, .flavours__more')).toHaveCount(0);
+      await expect(offLinks(page), url).toHaveCount(0);
+      for (const path of today) await expect(page.locator(`.footer a[href$="${path}"]`), url).toHaveCount(1);
+      await expect(page.locator('.footer__company')).toHaveCount(0);
     }
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    for (const path of factPagePaths) expect(sitemap).not.toContain(path);
+    for (const path of off) expect(sitemap).not.toContain(path);
+    for (const path of today) expect(sitemap).toContain(path);
   });
 
-  test('the box’s last step links nothing more @chromium', async ({ page }) => {
+  test('the box’s last step links only the pages there @chromium', async ({ page }) => {
     await openBox(page, 'en');
     await toDone(page, 'en');
-    await expect(section(page).locator('.box__info')).toHaveCount(0);
+    const links = await section(page).locator('.box__info a').evaluateAll((as) => as.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
+    for (const href of links) expect(today.map((path) => `/en${path}`)).toContain(href);
   });
 });
 

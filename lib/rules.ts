@@ -69,16 +69,16 @@ export const everyShape = ['cakepop', 'disc', 'cakesicle'] as const;
 export const siteFacts: SiteFacts = {
   // 1, 2. Cake pop prices, then disc and cakesicle prices
   prices: {
-    raspberry: { cakepop: asked(290), disc: sample(350), cakesicle: sample(410) },
-    blueberry: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
-    caramel: { cakepop: asked(290), disc: sample(350), cakesicle: sample(410) },
-    strawberry: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
-    vanilla: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
-    lemon: { cakepop: asked(250), disc: sample(310), cakesicle: sample(370) },
+    raspberry: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    blueberry: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    caramel: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    strawberry: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    vanilla: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    lemon: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
   },
 
   // 3. The shapes each flavour is made in. The price of one that isn't is unused.
-  pairs: unconfirmed({
+  pairs: known({
     raspberry: everyShape,
     blueberry: everyShape,
     caramel: everyShape,
@@ -91,7 +91,7 @@ export const siteFacts: SiteFacts = {
   boxes: unconfirmed({ smallest: 6, largest: 24 }),
 
   // 6. The box's own price (0: included) and discounts
-  charges: unconfirmed({ box: 0, discounts: [] }),
+  charges: known({ box: 0, discounts: [] }),
 
   // 7. 'included': VAT-registered, and the prices include VAT. 'not registered': no VAT is named anywhere.
   vat: unconfirmed('included'),
@@ -100,13 +100,13 @@ export const siteFacts: SiteFacts = {
   leadDays: unconfirmed(5),
 
   // 18. Contacts, and the apps that phone number is on, first one first
-  contacts: unconfirmed({
+  contacts: known({
     phone: '+359878837052',
     email: 'popsandlove@gmail.com',
     instagram: 'popsandlovee',
     tiktok: 'popsandlovee',
   }),
-  channels: unconfirmed(['viber', 'whatsapp']),
+  channels: known(['viber', 'whatsapp']),
 };
 
 /** Who read the terms of sale (/bg/terms) against the answers and said they may go live, and on what day: the page's date */
