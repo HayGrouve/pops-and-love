@@ -52,7 +52,7 @@ export interface QuestionState {
   number: number;
   title: string;
   blocker: boolean;
-  /** Fields still unknown, e.g. "allergens.lemon", with "(confirm)" after one whose value the site already shows */
+  /** Fields still unknown, e.g. "allergens.oreo", with "(confirm)" after one whose value the site already shows */
   missing: string[];
   /** Answers that can't be right */
   problems: string[];

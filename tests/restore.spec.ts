@@ -34,7 +34,7 @@ async function holdScripts(page: Page) {
 
 /** A saved box: the builder comes at once, and opens a flavour, which makes the box taller than the closed one it was left as */
 async function savedBoxClosed(page: Page, locale: 'en' | 'bg') {
-  await savedBeforeLoad(page, boxOf(MIDDLE_BOX, 'raspberry', 'lemon'));
+  await savedBeforeLoad(page, boxOf(MIDDLE_BOX, 'cocoa', 'oreo'));
   await openBox(page, locale);
   await section(page)
     .locator('.box__flavourbtn[aria-expanded="true"]')

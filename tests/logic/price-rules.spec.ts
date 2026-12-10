@@ -35,23 +35,23 @@ import {
 } from './frozen';
 
 /* The rules an owner's answer can change: shapes not made, what a full box costs besides its pops, a smaller biggest box. Prices by hand:
-   a Lemon cake pop is €2.50. */
+   an Oreo cake pop is €2.50. */
 
-/** No Lemon disc, no Salted caramel cake pop, no cakesicles at all */
+/** No Oreo disc, no Brownie cake pop, no cakesicles at all */
 const fewer: Rules = {
   ...frozen,
   pairs: {
-    raspberry: ['cakepop', 'disc'],
-    blueberry: ['cakepop', 'disc'],
-    caramel: ['disc'],
-    strawberry: ['cakepop', 'disc'],
+    cocoa: ['cakepop', 'disc'],
     vanilla: ['cakepop', 'disc'],
-    lemon: ['cakepop'],
+    brownie: ['disc'],
+    redvelvet: ['cakepop', 'disc'],
+    funfetti: ['cakepop', 'disc'],
+    oreo: ['cakepop'],
   },
 };
 const charged = (charges: BoxCharges): Rules => ({ ...frozen, charges });
-const box11 = () => Array.from({ length: 11 }).reduce<Box>((box) => addPop(box, 'lemon', 'cakepop').box, emptyBox(12));
-const lemons = (size: (typeof boxSizes)[number]) => fillRest(emptyBox(size), 'lemon', 'cakepop');
+const box11 = () => Array.from({ length: 11 }).reduce<Box>((box) => addPop(box, 'oreo', 'cakepop').box, emptyBox(12));
+const oreos = (size: (typeof boxSizes)[number]) => fillRest(emptyBox(size), 'oreo', 'cakepop');
 
 function store(box: Box) {
   const entries = new Map<string, string>();
@@ -71,57 +71,57 @@ test('with the box included and no discounts, a box costs what its pops cost', (
     expect(boxPrice(box)).toBe(popsCents(box));
     expect(priceNow(box)).toBe(popsCents(box));
   }
-  const box = lemons(12);
+  const box = oreos(12);
   expect(boxOrder(box, getDictionary('en'), 'en')!.charges).toEqual([]);
   expect(boxSummary(box, getDictionary('en'), 'en')).not.toMatch(/The pops|The box|Discount/);
 });
 
 test.describe('a pair that isn’t sold', () => {
   test('is in no list', () => {
-    expect(shapesSold('lemon', fewer)).toEqual(['cakepop']);
-    expect(shapesSold('caramel', fewer)).toEqual(['disc']);
-    expect(flavoursSold('cakepop', fewer)).toEqual(flavourIds.filter((id) => id !== 'caramel'));
-    expect(flavoursSold('disc', fewer)).toEqual(flavourIds.filter((id) => id !== 'lemon'));
+    expect(shapesSold('oreo', fewer)).toEqual(['cakepop']);
+    expect(shapesSold('brownie', fewer)).toEqual(['disc']);
+    expect(flavoursSold('cakepop', fewer)).toEqual(flavourIds.filter((id) => id !== 'brownie'));
+    expect(flavoursSold('disc', fewer)).toEqual(flavourIds.filter((id) => id !== 'oreo'));
     expect(flavoursSold('cakesicle', fewer)).toEqual([]);
     expect(shapesOnSale(fewer)).toEqual(['cakepop', 'disc']);
-    expect(isSold('lemon', 'disc', fewer)).toBe(false);
-    expect(isSold('lemon', 'cakepop', fewer)).toBe(true);
+    expect(isSold('oreo', 'disc', fewer)).toBe(false);
+    expect(isSold('oreo', 'cakepop', fewer)).toBe(true);
   });
 
   test('can’t get into a box: not by +, Fill or Mix', () => {
     const empty = emptyBox(6);
-    expect(addPop(empty, 'lemon', 'disc', fewer)).toEqual({ box: empty, full: false });
-    expect(fillRest(empty, 'lemon', 'disc', fewer)).toBe(empty);
+    expect(addPop(empty, 'oreo', 'disc', fewer)).toEqual({ box: empty, full: false });
+    expect(fillRest(empty, 'oreo', 'disc', fewer)).toBe(empty);
     expect(mixRest(empty, 'cakesicle', fewer)).toBe(empty);
-    expect(addPop(empty, 'lemon', 'cakepop', fewer).box.slots[0]).toEqual({ flavour: 'lemon', shape: 'cakepop' });
+    expect(addPop(empty, 'oreo', 'cakepop', fewer).box.slots[0]).toEqual({ flavour: 'oreo', shape: 'cakepop' });
   });
 
   test('Mix shares the box between the flavours that are sold in the shape', () => {
     const mixed = mixRest(emptyBox(10), 'disc', fewer);
     expect(popsIn(mixed).every((pop) => pop.shape === 'disc')).toBe(true);
-    expect(flavourCounts(mixed)).toEqual({ raspberry: 2, blueberry: 2, caramel: 2, strawberry: 2, vanilla: 2, lemon: 0 });
+    expect(flavourCounts(mixed)).toEqual({ cocoa: 2, vanilla: 2, brownie: 2, redvelvet: 2, funfetti: 2, oreo: 0 });
   });
 
   test('comes out of a saved box, with its own note, and the rest stays', () => {
-    const disc: Pop = { flavour: 'lemon', shape: 'disc' };
-    const cakePop: Pop = { flavour: 'lemon', shape: 'cakepop' };
+    const disc: Pop = { flavour: 'oreo', shape: 'disc' };
+    const cakePop: Pop = { flavour: 'oreo', shape: 'cakepop' };
     const box: Box = { size: 6, slots: [disc, cakePop, null, null, null, null], order: [0, 1] };
     const storage = store(box);
     const loaded = loadBox(storage, 2000, flavourIds, fewer)!;
     expect(loaded.unsold).toBe(true);
     expect(loaded.step).toBe('fill');
-    expect(loaded.box.slots.slice(0, 2)).toEqual([null, { flavour: 'lemon', shape: 'cakepop' }]);
+    expect(loaded.box.slots.slice(0, 2)).toEqual([null, { flavour: 'oreo', shape: 'cakepop' }]);
     expect(loaded.box.order).toEqual([1]);
     // written back without it: the note shows once
     expect(loadBox(storage, 2000, flavourIds, fewer)!.unsold).toBeUndefined();
   });
 
   test('the empty box’s price and the search offers leave it out', () => {
-    // Raspberry (2.90) and the 2.50 flavours are left
+    // Cocoa (2.90) and the 2.50 flavours are left
     expect(cakePopBoxRange(6, fewer)).toMatchObject({ min: 1500, max: 1740 });
-    const noDear = { ...fewer, pairs: { ...fewer.pairs, raspberry: ['disc'] as const } };
+    const noDear = { ...fewer, pairs: { ...fewer.pairs, cocoa: ['disc'] as const } };
     expect(cakePopBoxRange(6, noDear)).toMatchObject({ min: 1500, max: 1500 });
-    expect(Object.keys(flavourOffers(fewer))).toEqual(flavourIds.filter((id) => id !== 'caramel'));
+    expect(Object.keys(flavourOffers(fewer))).toEqual(flavourIds.filter((id) => id !== 'brownie'));
   });
 });
 
@@ -149,11 +149,11 @@ test.describe('the box’s own price and discounts', () => {
   });
 
   test('only a full box has them: until then, its pops', () => {
-    const box = addPop(emptyBox(12), 'lemon', 'cakepop').box;
+    const box = addPop(emptyBox(12), 'oreo', 'cakepop').box;
     expect(boxPrice(box, charged(charges))).toBeNull();
     expect(priceNow(box, charged(charges))).toBe(250);
-    expect(boxPrice(lemons(12), charged(charges))).toBe(3000);
-    expect(priceNow(lemons(12), charged(charges))).toBe(3000);
+    expect(boxPrice(oreos(12), charged(charges))).toBe(3000);
+    expect(priceNow(oreos(12), charged(charges))).toBe(3000);
   });
 
   test('the price flash names a discount only as it starts, and says nothing as it stops', () => {
@@ -161,16 +161,16 @@ test.describe('the box’s own price and discounts', () => {
     const [en, bg] = [getDictionary('en'), getDictionary('bg')];
     const discount = charged({ box: 0, discounts: [{ from: 12, percent: 10 }] });
     // 27.50 + 2.50 − 3.00: "−€0.50" for a pop put in would puzzle
-    expect(priceFlash(eleven, lemons(12), en, 'en', discount)).toEqual({ text: 'Discount −€3.00', up: true });
-    expect(priceFlash(eleven, lemons(12), bg, 'bg', discount)!.text).toBe('Отстъпка −3,00\u00a0€');
-    expect(priceFlash(lemons(12), eleven, en, 'en', discount)).toBeNull();
+    expect(priceFlash(eleven, oreos(12), en, 'en', discount)).toEqual({ text: 'Discount −€3.00', up: true });
+    expect(priceFlash(eleven, oreos(12), bg, 'bg', discount)!.text).toBe('Отстъпка −3,00\u00a0€');
+    expect(priceFlash(oreos(12), eleven, en, 'en', discount)).toBeNull();
     // already there: the change in the price, as without one. 12 at 27.00, 14 at 31.50
-    expect(priceFlash(lemons(14), lemons(12), en, 'en', discount)).toEqual({ text: '−€4.50', up: false });
-    expect(priceFlash(lemons(12), lemons(14), en, 'en', discount)).toEqual({ text: '+€4.50', up: true });
+    expect(priceFlash(oreos(14), oreos(12), en, 'en', discount)).toEqual({ text: '−€4.50', up: false });
+    expect(priceFlash(oreos(12), oreos(14), en, 'en', discount)).toEqual({ text: '+€4.50', up: true });
     // the box's own price is part of the change
-    expect(priceFlash(eleven, lemons(12), en, 'en', charged({ box: 100, discounts: [] }))).toEqual({ text: '+€3.50', up: true });
+    expect(priceFlash(eleven, oreos(12), en, 'en', charged({ box: 100, discounts: [] }))).toEqual({ text: '+€3.50', up: true });
     // below the discount's size nothing is different
-    expect(priceFlash(emptyBox(6), lemons(6), en, 'en', discount)).toEqual({ text: '+€15.00', up: true });
+    expect(priceFlash(emptyBox(6), oreos(6), en, 'en', discount)).toEqual({ text: '+€15.00', up: true });
   });
 
   test('an empty box’s range is what it would cost full', () => {
@@ -179,7 +179,7 @@ test.describe('the box’s own price and discounts', () => {
   });
 
   test('the order and the message list them, so the lines add up to the total', () => {
-    const box = lemons(12);
+    const box = oreos(12);
     const en = getDictionary('en');
     const order = boxOrder(box, en, 'en', charged(charges))!;
     expect(order.lines.map((line) => line.price)).toEqual(['€30.00']);
@@ -204,7 +204,7 @@ test.describe('a smaller biggest box', () => {
   });
 
   test('a saved box that is now too big becomes the biggest one, its newest pops out, with a note', () => {
-    const storage = store(lemons(24));
+    const storage = store(oreos(24));
     const loaded = loadBox(storage, 2000, flavourIds, to18)!;
     expect(loaded).toMatchObject({ step: 'fill', resized: { from: 24, to: 18, out: 6 } });
     expect(popsIn(loaded.box)).toHaveLength(18);
@@ -221,15 +221,15 @@ test.describe('a smaller biggest box', () => {
   });
 
   test('nothing comes out when every pop fits; a box now too small grows', () => {
-    const few = addPop(emptyBox(24), 'lemon', 'disc').box;
+    const few = addPop(emptyBox(24), 'oreo', 'disc').box;
     const loaded = loadBox(store(few), 2000, flavourIds, to18)!;
     expect(loaded).toMatchObject({ box: { size: 18, order: [0] }, resized: { from: 24, to: 18, out: 0 } });
     expect(restoredLine(loaded, getDictionary('en'), 'en')).toBe('We don’t sell boxes of 24 any more, so yours is now a box of 18.');
-    expect(loadBox(store(lemons(6)), 2000, flavourIds, to18)).toMatchObject({ box: { size: 8 }, resized: { from: 6, to: 8, out: 0 } });
+    expect(loadBox(store(oreos(6)), 2000, flavourIds, to18)).toMatchObject({ box: { size: 8 }, resized: { from: 6, to: 8, out: 0 } });
   });
 
   test('several reasons are all said', () => {
-    const box: Box = { size: 24, slots: Array(24).fill(null).fill({ flavour: 'lemon', shape: 'disc' }, 0, 1), order: [0] };
+    const box: Box = { size: 24, slots: Array(24).fill(null).fill({ flavour: 'oreo', shape: 'disc' }, 0, 1), order: [0] };
     const both = loadBox(store(box), 2000, flavourIds, { ...fewer, boxes: to18.boxes })!;
     expect(restoredLine(both, getDictionary('en'), 'en')).toBe(
       `${getDictionary('en').box.offMenu.pairs} We don’t sell boxes of 24 any more, so yours is now a box of 18.`,

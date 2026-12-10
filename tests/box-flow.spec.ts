@@ -110,18 +110,18 @@ test.describe('where the section opens', { tag: '@desktop' }, () => {
       // no size cards any more
       await expect(section(page).locator('.box__card')).toHaveCount(0);
 
-      // Raspberry is open, the rest closed
+      // Cocoa is open, the rest closed
       for (const flavour of flavourIds)
-        await expect(flavourButton(page, flavour)).toHaveAttribute('aria-expanded', String(flavour === 'raspberry'));
-      // its three pop shapes stand side by side, the lineup (#51 variant C): each column its picture in Raspberry, its name, its
+        await expect(flavourButton(page, flavour)).toHaveAttribute('aria-expanded', String(flavour === 'cocoa'));
+      // its three pop shapes stand side by side, the lineup (#51 variant C): each column its picture in Cocoa, its name, its
       // price (and "sample price" under a stand-in's) and its stepper
-      const columns = section(page).locator('#box-shapes-raspberry .box__shape');
-      const sold = shapesSold('raspberry');
+      const columns = section(page).locator('#box-shapes-cocoa .box__shape');
+      const sold = shapesSold('cocoa');
       await expect(columns).toHaveCount(sold.length);
       for (const [i, shape] of sold.entries()) {
-        const { price, sample } = popPriceText('raspberry', shape, locale);
+        const { price, sample } = popPriceText('cocoa', shape, locale);
         const column = columns.nth(i);
-        await expect(column.locator('.box__stand img')).toHaveAttribute('src', shapeArt(shape, 'raspberry').src);
+        await expect(column.locator('.box__stand img')).toHaveAttribute('src', shapeArt(shape, 'cocoa').src);
         await expect(column.locator('.box__shapename > span')).toHaveText(t.box.popShapes[shape].label);
         await expect(column.locator('.box__shapename > span + small')).toHaveText(price);
         await expect(column.locator('.box__shapename .box__samplemark')).toHaveText(sample ? [sampleMark('price', t)] : []);
@@ -209,12 +209,12 @@ test.describe('the lineup', () => {
     });
   }
 
-  const tens = Array.from({ length: Math.floor((LARGEST_BOX - 4) / 2) }, () => ['raspberry', disc('raspberry')] as const).flat();
-  /* the longest lines the biggest box can make: two-digit counts (of a 24) of cake pops and discs in Raspberry with one cakesicle and one of each
-     in Blueberry; and Raspberry alone, 10 cake pops, 10 discs and 4 cakesicles */
+  const tens = Array.from({ length: Math.floor((LARGEST_BOX - 4) / 2) }, () => ['cocoa', disc('cocoa')] as const).flat();
+  /* the longest lines the biggest box can make: two-digit counts (of a 24) of cake pops and discs in Cocoa with one cakesicle and one of each
+     in Vanilla; and Cocoa alone, 10 cake pops, 10 discs and 4 cakesicles */
   const longLines = [
-    boxOf(LARGEST_BOX, ...tens, cakesicle('raspberry'), 'blueberry', disc('blueberry'), cakesicle('blueberry')),
-    boxOf(LARGEST_BOX, ...tens, ...Array.from({ length: 4 }, () => cakesicle('raspberry'))),
+    boxOf(LARGEST_BOX, ...tens, cakesicle('cocoa'), 'vanilla', disc('vanilla'), cakesicle('vanilla')),
+    boxOf(LARGEST_BOX, ...tens, ...Array.from({ length: 4 }, () => cakesicle('cocoa'))),
   ];
   for (const [locale, width] of [['bg', 320], ['bg', 360], ['en', 360], ['bg', 1280]] as const) {
     test(
@@ -232,7 +232,7 @@ test.describe('the lineup', () => {
     await savedBeforeLoad(page, box);
     await openBox(page, locale);
     await expect(section(page).locator('.box__note--restored')).toBeVisible();
-    await flavourButton(page, 'lemon').click();
+    await flavourButton(page, 'oreo').click();
     const counts = popCounts(box);
     for (const flavour of flavourIds.filter((id) => counts[id].cakepop + counts[id].disc + counts[id].cakesicle > 0)) {
       const parts = await flavourButton(page, flavour)
@@ -266,7 +266,7 @@ test.describe('the lineup', () => {
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await openBox(page, locale);
-      await flavourButton(page, 'lemon').click();
+      await flavourButton(page, 'oreo').click();
       const t = words(locale);
       for (const flavour of flavourIds) {
         const { name, chevron, fontSize } = await flavourButton(page, flavour).evaluate(async (button) => {
@@ -276,7 +276,7 @@ test.describe('the lineup', () => {
           const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
           return { name: rect(text), chevron: rect(button.querySelector('.box__chev')!), fontSize: parseFloat(getComputedStyle(text).fontSize) };
         });
-        // „Ягода със сметана“, the longest: one line at 360px, two at most at 320px
+        // „Червено кадифе“, the longest: one line at 360px, two at most at 320px
         const lines = Math.round(name.height / (fontSize * 1.05));
         expect(lines, `${t.flavours.items[flavour].name}`).toBeLessThanOrEqual(width >= 360 ? 1 : 2);
         expect(name.right, `${t.flavours.items[flavour].name}: clear of the chevron`).toBeLessThanOrEqual(chevron.left - 6);
@@ -376,46 +376,46 @@ test.describe('filling', () => {
     await setSize(page, MIDDLE_BOX);
     await expect(tallyText(page)).toHaveText(tally(emptyBox(MIDDLE_BOX), t, 'en'));
 
-    await plus(page, 'en', 'raspberry').click();
-    let box = boxOf(MIDDLE_BOX, 'raspberry');
+    await plus(page, 'en', 'cocoa').click();
+    let box = boxOf(MIDDLE_BOX, 'cocoa');
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
     const flash = section(page).locator('.box__stage .box__flash');
     await expect(flash).toHaveText(priceFlash(emptyBox(MIDDLE_BOX), box, words('en'), 'en')!.text);
     await expect(flash).toHaveAttribute('aria-hidden', 'true');
 
-    // opening Lemon closes Raspberry, which now says what of it is in the box
-    await flavourButton(page, 'lemon').click();
-    await expect(flavourButton(page, 'lemon')).toHaveAttribute('aria-expanded', 'true');
-    await expect(flavourButton(page, 'raspberry')).toHaveAttribute('aria-expanded', 'false');
-    await expect(section(page).locator('#box-shapes-raspberry')).toBeHidden();
-    await expect(flavourButton(page, 'raspberry')).toHaveAccessibleName(flavourButtonName('raspberry', popCounts(box).raspberry, t));
-    await expect(flavourButton(page, 'raspberry').locator('.box__total')).toHaveText('1');
-    await expect(flavourButton(page, 'raspberry').locator('.box__name small')).toHaveText(`1 ${t.box.popShapes[asPop('raspberry').shape].one}`);
+    // opening Oreo closes Cocoa, which now says what of it is in the box
+    await flavourButton(page, 'oreo').click();
+    await expect(flavourButton(page, 'oreo')).toHaveAttribute('aria-expanded', 'true');
+    await expect(flavourButton(page, 'cocoa')).toHaveAttribute('aria-expanded', 'false');
+    await expect(section(page).locator('#box-shapes-cocoa')).toBeHidden();
+    await expect(flavourButton(page, 'cocoa')).toHaveAccessibleName(flavourButtonName('cocoa', popCounts(box).cocoa, t));
+    await expect(flavourButton(page, 'cocoa').locator('.box__total')).toHaveText('1');
+    await expect(flavourButton(page, 'cocoa').locator('.box__name small')).toHaveText(`1 ${t.box.popShapes[asPop('cocoa').shape].one}`);
 
     // a tap on a shape's picture, name or price does nothing: only − and + act
-    const [middle, big] = [shapeOf('lemon', 'disc'), shapeOf('lemon', 'cakesicle')];
-    const cakesicleColumn = section(page).locator('#box-shapes-lemon .box__shape').nth(shapesSold('lemon').indexOf(big));
+    const [middle, big] = [shapeOf('oreo', 'disc'), shapeOf('oreo', 'cakesicle')];
+    const cakesicleColumn = section(page).locator('#box-shapes-oreo .box__shape').nth(shapesSold('oreo').indexOf(big));
     await cakesicleColumn.locator('.box__shapename').click();
     await cakesicleColumn.locator('.box__stand').click();
-    await expect(tallyText(page)).toHaveText(tally(boxOf(MIDDLE_BOX, 'raspberry'), t, 'en'));
-    await plus(page, 'en', 'lemon', 'cakesicle').click();
-    box = boxOf(MIDDLE_BOX, 'raspberry', cakesicle('lemon'));
+    await expect(tallyText(page)).toHaveText(tally(boxOf(MIDDLE_BOX, 'cocoa'), t, 'en'));
+    await plus(page, 'en', 'oreo', 'cakesicle').click();
+    box = boxOf(MIDDLE_BOX, 'cocoa', cakesicle('oreo'));
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
-    await expect(flash).toHaveText(priceFlash(boxOf(MIDDLE_BOX, 'raspberry'), box, words('en'), 'en')!.text);
-    await add(page, 'en', disc('lemon'), disc('lemon'), 'vanilla');
-    box = boxOf(MIDDLE_BOX, 'raspberry', cakesicle('lemon'), disc('lemon'), disc('lemon'), 'vanilla');
+    await expect(flash).toHaveText(priceFlash(boxOf(MIDDLE_BOX, 'cocoa'), box, words('en'), 'en')!.text);
+    await add(page, 'en', disc('oreo'), disc('oreo'), 'funfetti');
+    box = boxOf(MIDDLE_BOX, 'cocoa', cakesicle('oreo'), disc('oreo'), disc('oreo'), 'funfetti');
     expect(await drawnPops(page)).toEqual(popsOf(box));
     // the sum includes stand-in prices: marked
     await expect(section(page).locator('.box__stage .box__samplemark')).toHaveText(hasSamplePrice(box) ? [sampleMark('total', t)] : []);
 
     // − takes out that pop's newest (slot 3), leaving a gap
-    await openFlavour(page, 'lemon');
-    await expect(section(page).locator('#box-shapes-lemon .box__shape').nth(shapesSold('lemon').indexOf(middle)).locator('.box__n')).toHaveText(
-      String(popCounts(box).lemon[middle]),
+    await openFlavour(page, 'oreo');
+    await expect(section(page).locator('#box-shapes-oreo .box__shape').nth(shapesSold('oreo').indexOf(middle)).locator('.box__n')).toHaveText(
+      String(popCounts(box).oreo[middle]),
     );
-    await minus(page, 'en', 'lemon', middle).click();
+    await minus(page, 'en', 'oreo', middle).click();
     const before = box;
-    box = takeOutPop(box, 'lemon', middle);
+    box = takeOutPop(box, 'oreo', middle);
     await expect(flash).toHaveText(priceFlash(before, box, words('en'), 'en')!.text);
     await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="3"]')).toHaveCount(0);
     await expect(tallyText(page)).toHaveText(tally(box, t, 'en'));
@@ -427,21 +427,21 @@ test.describe('filling', () => {
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(3);
 
     // the next pop fills the first gap: nothing reshuffles
-    await add(page, 'en', cakesicle('caramel'));
-    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-flavour', 'caramel');
-    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-pop-shape', shapeOf('caramel', 'cakesicle'));
+    await add(page, 'en', cakesicle('brownie'));
+    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-flavour', 'brownie');
+    await expect(section(page).locator('.box__stage .boxpic__pop[data-slot="0"]')).toHaveAttribute('data-pop-shape', shapeOf('brownie', 'cakesicle'));
 
     // a tap on the open flavour closes it: none open
-    await flavourButton(page, 'caramel').click();
+    await flavourButton(page, 'brownie').click();
     await expect(section(page).locator('.box__flavourbtn[aria-expanded="true"]')).toHaveCount(0);
   });
 
   test('a shortcut gives one flash for the whole change', { tag: '@desktop' }, async ({ page }) => {
     await openBox(page, 'en');
-    await add(page, 'en', 'raspberry');
-    await fillWith(page, 'en', 'vanilla');
-    const one = boxOf(SMALLEST_BOX, 'raspberry');
-    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(one, filledWith(one, 'vanilla'), words('en'), 'en')!.text);
+    await add(page, 'en', 'cocoa');
+    await fillWith(page, 'en', 'funfetti');
+    const one = boxOf(SMALLEST_BOX, 'cocoa');
+    await expect(section(page).locator('.box__stage .box__flash')).toHaveText(priceFlash(one, filledWith(one, 'funfetti'), words('en'), 'en')!.text);
   });
 });
 
@@ -454,25 +454,25 @@ test.describe('a full box', () => {
     await setSize(page, GROWING_BOX);
     const go = section(page).locator('.box__go');
     await expect(section(page).locator('.box__next')).toHaveCount(0);
-    await fillWith(page, 'en', 'raspberry');
+    await fillWith(page, 'en', 'cocoa');
     await expect(go).toBeVisible();
     await expect(go).not.toHaveAttribute('aria-disabled');
     await expect(go).toHaveText(t.box.seeYourBox);
 
-    const full = filledWith(emptyBox(GROWING_BOX), 'raspberry');
-    await openFlavour(page, 'lemon');
+    const full = filledWith(emptyBox(GROWING_BOX), 'cocoa');
+    await openFlavour(page, 'oreo');
     // + on a full box looks inactive (aria-disabled) but still answers: force past Playwright's own "enabled" check
-    await plus(page, 'en', 'lemon', 'cakesicle').click({ force: true });
-    await expect(plus(page, 'en', 'lemon', 'cakesicle')).toBeFocused();
-    const note = section(page).locator('.box__flavour').nth(flavourIds.indexOf('lemon')).locator('.box__note--full');
+    await plus(page, 'en', 'oreo', 'cakesicle').click({ force: true });
+    await expect(plus(page, 'en', 'oreo', 'cakesicle')).toBeFocused();
+    const note = section(page).locator('.box__flavour').nth(flavourIds.indexOf('oreo')).locator('.box__note--full');
     await expect(note).toContainText(boxFullNote(full, t));
     await expect(live(page)).toHaveText(boxFullMessage(full, t));
     await expect(note.getByRole('button')).toHaveText(sizeUpButton(GROWN_BOX, t));
     await note.getByRole('button').click();
     await expect(slider(page)).toHaveValue(String(GROWN_BOX));
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(GROWING_BOX + 1);
-    await expect(section(page).locator(`.box__stage .boxpic__pop[data-slot="${GROWING_BOX}"]`)).toHaveAttribute('data-pop-shape', shapeOf('lemon', 'cakesicle'));
-    await expect(plus(page, 'en', 'lemon', 'cakesicle')).toBeFocused();
+    await expect(section(page).locator(`.box__stage .boxpic__pop[data-slot="${GROWING_BOX}"]`)).toHaveAttribute('data-pop-shape', shapeOf('oreo', 'cakesicle'));
+    await expect(plus(page, 'en', 'oreo', 'cakesicle')).toBeFocused();
     await expect(section(page).locator('.box__note--full')).toHaveCount(0);
   });
 
@@ -480,12 +480,12 @@ test.describe('a full box', () => {
     const t = words('en');
     await openBox(page, 'en');
     await setSize(page, LARGEST_BOX);
-    await fillWith(page, 'en', 'lemon');
-    await plus(page, 'en', 'raspberry').click({ force: true });
+    await fillWith(page, 'en', 'oreo');
+    await plus(page, 'en', 'cocoa').click({ force: true });
     const note = section(page).locator('.box__note--full');
-    await expect(note).toHaveText(boxFullNote(filledWith(emptyBox(LARGEST_BOX), 'lemon'), t));
+    await expect(note).toHaveText(boxFullNote(filledWith(emptyBox(LARGEST_BOX), 'oreo'), t));
     await expect(note.getByRole('button')).toHaveCount(0);
-    const filler = fillable('lemon');
+    const filler = fillable('oreo');
     await openFlavour(page, filler);
     await expect(note).toHaveCount(0); // opening another flavour lets the note go
     await plus(page, 'en', filler).click({ force: true });
@@ -537,20 +537,20 @@ test.describe('shortcuts', { tag: '@desktop' }, () => {
 
     // Mix the rest evenly from a part-filled box, in the shape still picked (the disc), then back to the cake pop
     await section(page).locator('.box__clear').click();
-    await add(page, 'en', ...Array<FlavourId>(6).fill(fillable('blueberry')));
+    await add(page, 'en', ...Array<FlavourId>(6).fill(fillable('vanilla')));
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(MIDDLE_BOX, ...Array<FlavourId>(6).fill(fillable('blueberry'))), second)));
+    expect(await drawnPops(page)).toEqual(popsOf(mixRest(boxOf(MIDDLE_BOX, ...Array<FlavourId>(6).fill(fillable('vanilla'))), second)));
     await section(page).locator('.box__clear').click();
     await section(page).locator('.box__toolshead').getByRole('button', { name: t.box.undo }).click();
     for (let i = 6; i < MIDDLE_BOX; i++) await section(page).locator(`.box__stage .boxpic__pop[data-pop-shape="${second}"]`).first().click();
     await shapes.getByRole('radio', { name: t.box.popShapes.cakepop.label }).check();
     await section(page).getByRole('button', { name: t.box.shortcuts.mixRest }).click();
-    const mixed = mixRest(boxOf(MIDDLE_BOX, ...Array<FlavourId>(6).fill(fillable('blueberry'))), 'cakepop');
+    const mixed = mixRest(boxOf(MIDDLE_BOX, ...Array<FlavourId>(6).fill(fillable('vanilla'))), 'cakepop');
     expect(await drawnPops(page)).toEqual(popsOf(mixed));
 
     // a change after a Clear ends its Undo: the bin is back, and its line gone
     await section(page).locator('.box__clear').click();
-    await add(page, 'en', 'lemon');
+    await add(page, 'en', 'oreo');
     await expect(section(page).locator('.box__clear')).toHaveAccessibleName(t.box.shortcuts.clear);
     await expect(section(page).locator('.box__toolnote')).toHaveCount(0);
     await expect(section(page).locator('.box__stage .boxpic__pop')).toHaveCount(1);
@@ -564,7 +564,7 @@ test.describe('size change mid-way', { tag: '@desktop' }, () => {
     const t = words('en');
     await openBox(page, 'en');
     const [smallest, next, , start = LARGEST_BOX] = boxSizes;
-    const some = ['raspberry', 'raspberry', 'lemon', disc('lemon'), 'lemon', 'vanilla', cakesicle('blueberry'), 'caramel'] as const;
+    const some = ['cocoa', 'cocoa', 'oreo', disc('oreo'), 'oreo', 'funfetti', cakesicle('vanilla'), 'brownie'] as const;
     // two more than the smallest box holds
     const pops = Array.from({ length: next }, (_, i) => some[i % some.length]);
     await setSize(page, start);
@@ -602,10 +602,10 @@ test.describe('the step bar’s hint', () => {
     }) => {
       const t = words(locale);
       await openBox(page, locale);
-      await add(page, locale, 'raspberry');
+      await add(page, locale, 'cocoa');
       const step = stepButton(page, 2);
       const hint = section(page).locator('#box-step-hint');
-      const text = toGoLabel(boxOf(SMALLEST_BOX, 'raspberry'), t);
+      const text = toGoLabel(boxOf(SMALLEST_BOX, 'cocoa'), t);
       await expect(step).toHaveAttribute('aria-disabled', 'true');
       await expect(step).not.toHaveAttribute('disabled');
       await expect(step).toHaveAccessibleDescription(text);
@@ -648,7 +648,7 @@ test.describe('the step bar’s hint', () => {
       // not reached, its words are dimmed in their colour, not with opacity, so its focus ring keeps its full strength
       expect(await step.evaluate((el) => [el, el.parentElement!].map((x) => getComputedStyle(x).opacity))).toEqual(['1', '1']);
       // a full box: no hint, the tab goes to "Your box"
-      await fillWith(page, locale, 'lemon');
+      await fillWith(page, locale, 'oreo');
       await expect(hint).toHaveCount(0);
       await expect(step).not.toHaveAttribute('aria-describedby');
     });
@@ -781,7 +781,7 @@ test.describe('"Fill and mix with"', () => {
     await expect(toggle).toBeFocused();
     // a reload: closed again
     await toggle.click();
-    await add(page, 'en', 'raspberry');
+    await add(page, 'en', 'cocoa');
     await page.reload();
     await expect(section(page).locator('.box__steps')).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -790,7 +790,7 @@ test.describe('"Fill and mix with"', () => {
   test('Clear and Undo from the header, the section closed: the bin empties the box, Undo in its place puts it back', async ({ page }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await add(page, 'en', 'raspberry', 'lemon');
+    await add(page, 'en', 'cocoa', 'oreo');
     await expect(section(page).locator('.box__toolsbtn')).toHaveAttribute('aria-expanded', 'false');
     const head = section(page).locator('.box__toolshead');
     const bin = head.getByRole('button', { name: t.box.shortcuts.clear, exact: true });
@@ -802,9 +802,9 @@ test.describe('"Fill and mix with"', () => {
     const undo = head.getByRole('button', { name: t.box.undo, exact: true });
     await expect(undo).toBeVisible();
     await expect(undo).toHaveText(t.box.undo);
-    await expect(head.locator('+ .box__toolnote')).toHaveText(clearNote(boxOf(SMALLEST_BOX, 'raspberry', 'lemon'), t)!);
+    await expect(head.locator('+ .box__toolnote')).toHaveText(clearNote(boxOf(SMALLEST_BOX, 'cocoa', 'oreo'), t)!);
     await undo.click();
-    expect(await drawnPops(page)).toEqual(popsOf(boxOf(SMALLEST_BOX, 'raspberry', 'lemon')));
+    expect(await drawnPops(page)).toEqual(popsOf(boxOf(SMALLEST_BOX, 'cocoa', 'oreo')));
     await expect(bin).toBeVisible();
   });
 });
@@ -821,7 +821,7 @@ test.describe('step bar', { tag: '@desktop' }, () => {
     // the tabs keep their places as the count and then the box price arrive, to the pixel a "12/12" is wider than the room kept for it
     const places = () => section(page).locator('.box__steps li').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
     const before = await places();
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     for (const [i, left] of (await places()).entries()) expect(Math.abs(left - before[i])).toBeLessThanOrEqual(1);
     // a full box: the tab goes there as "See your box" does
     await expect(stepButton(page, 2)).not.toHaveAttribute('aria-disabled');
@@ -895,7 +895,7 @@ test.describe('"Your box"', () => {
   }) => {
     const t = words('en');
     await openBox(page, 'en');
-    const some = [cakesicle('raspberry'), disc('lemon'), disc('lemon'), 'raspberry', 'raspberry', cakesicle('lemon')] as const;
+    const some = [cakesicle('cocoa'), disc('oreo'), disc('oreo'), 'cocoa', 'cocoa', cakesicle('oreo')] as const;
     const pops = Array.from({ length: SMALLEST_BOX }, (_, i) => some[i % some.length]);
     await add(page, 'en', ...pops);
     await seeYourBox(page, 'en').click();
@@ -966,7 +966,7 @@ test.describe('the picture', { tag: '@desktop' }, () => {
       const [x0, y0, x1, y1] = art.box;
       await openBox(page, 'en');
       await setSize(page, size);
-      await fillWith(page, 'en', 'raspberry');
+      await fillWith(page, 'en', 'cocoa');
       // empty two slots
       await tapSlot(page, size, 1);
       await tapSlot(page, size, size - 1);
@@ -1004,7 +1004,7 @@ test.describe('the picture', { tag: '@desktop' }, () => {
 });
 
 /* A hole's lip hides the edge of its pop. Where the box lands between two pixels of the screen, a browser can draw a pop up to half a
-   pixel off its hole, so nothing but a clip on the pop itself can keep its colour inside the lip: look for raspberry red in a ring just
+   pixel off its hole, so nothing but a clip on the pop itself can keep its colour inside the lip: look for cocoa red in a ring just
    outside each hole, on a phone-sized screen at 3x, in the two boxes with the smallest holes, wherever the box lands. */
 test.describe('the picture on a phone', { tag: '@desktop' }, () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
@@ -1014,12 +1014,12 @@ test.describe('the picture on a phone', { tag: '@desktop' }, () => {
       const [x0, y0, x1] = art.box;
       await openBox(page, 'en');
       await setSize(page, size);
-      await fillWith(page, 'en', 'raspberry');
+      await fillWith(page, 'en', 'cocoa');
       await page.mouse.move(0, 0);
       const pic = bigBox(page);
       for (let eighths = 0; eighths < 8; eighths++) {
         await section(page).locator('.box__stage').evaluate((el, top) => ((el as HTMLElement).style.marginTop = top), `${eighths / 8}px`);
-        // the box whole on the screen, so the phone's pinned strip (its own little raspberry pops) has slid away and covers none of it
+        // the box whole on the screen, so the phone's pinned strip (its own little cocoa pops) has slid away and covers none of it
         await pic.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await expect(section(page).locator('.box__strip')).not.toHaveAttribute('data-shown', '');
         await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
@@ -1054,8 +1054,8 @@ test.describe('no sideways scroll', { tag: '@phone' }, () => {
       await section(page).scrollIntoViewIfNeeded();
       await expectNoOverflow(page, width);
       await setSize(page, LARGEST_BOX);
-      await add(page, 'bg', cakesicle('caramel'));
-      await fillWith(page, 'bg', 'caramel');
+      await add(page, 'bg', cakesicle('brownie'));
+      await fillWith(page, 'bg', 'brownie');
       await expectNoOverflow(page, width);
       await seeYourBox(page, 'bg').click();
       await expectNoOverflow(page, width);
@@ -1100,7 +1100,7 @@ test.describe('layout', { tag: '@desktop' }, () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     // where the list starts on the page (not on the screen: a key press on the slider may scroll it)
     const listTop = () => section(page).locator('.box__flavours').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
     const before = await listTop();
@@ -1202,11 +1202,11 @@ test.describe('phone strip', { tag: '@phone' }, () => {
 
   test('the strip’s short tally: the count and the price, without the words', async ({ page }) => {
     await openBox(page, 'en');
-    await add(page, 'en', 'raspberry', 'lemon');
+    await add(page, 'en', 'cocoa', 'oreo');
     const strip = section(page).locator('.box__strip');
     await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
     await expect(strip).toHaveAttribute('data-shown', '');
-    const short = stripTally(boxOf(SMALLEST_BOX, 'raspberry', 'lemon'), 'en');
+    const short = stripTally(boxOf(SMALLEST_BOX, 'cocoa', 'oreo'), 'en');
     await expect(strip.locator('.box__tallytext')).toHaveText(`${short.count} · ${short.price}`);
   });
 
@@ -1216,7 +1216,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
       const strip = section(page).locator('.box__strip');
       for (const size of boxSizes.filter((each) => [10, 16, LARGEST_BOX].includes(each))) {
         await setSize(page, size);
-        await fillWith(page, locale, 'raspberry');
+        await fillWith(page, locale, 'cocoa');
         await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
         await expect(strip).toHaveAttribute('data-shown', '');
         const text = strip.locator('.box__tallytext');
@@ -1235,7 +1235,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
   test('the price flash sits by the price line, clear of the box', async ({ page }) => {
     await openBox(page, 'en');
     await setSize(page, boxSizes[1]);
-    await fillWith(page, 'en', 'raspberry');
+    await fillWith(page, 'en', 'cocoa');
     await setSize(page, SMALLEST_BOX);
     const flash = section(page).locator('.box__stage .box__flash');
     await expect(flash).toBeVisible();
@@ -1249,12 +1249,12 @@ test.describe('phone strip', { tag: '@phone' }, () => {
   }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await add(page, 'en', 'raspberry', 'lemon');
-    await fillWith(page, 'en', 'vanilla');
+    await add(page, 'en', 'cocoa', 'oreo');
+    await fillWith(page, 'en', 'funfetti');
     const strip = section(page).locator('.box__strip');
     await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('.box__stage .boxpic')!.getBoundingClientRect())));
     await expect(strip).toHaveAttribute('data-shown', '');
-    await plus(page, 'en', 'lemon').click({ force: true });
+    await plus(page, 'en', 'oreo').click({ force: true });
     const inFlow = section(page).locator('.box__panel .box__note--full');
     // in sight, clear of the strip and the pinned button (it follows the open flavour's three pop shapes, so it may start under the button)
     await inFlow.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -1263,7 +1263,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
     await expect(strip.locator('.box__stripnote')).toHaveCount(0);
     // the note scrolled up under the strip: its copy shows there instead
     await page.evaluate(() => scrollBy(0, document.querySelector('.box__panel .box__note--full')!.getBoundingClientRect().top - 20));
-    const full = filledWith(boxOf(SMALLEST_BOX, 'raspberry', 'lemon'), 'vanilla');
+    const full = filledWith(boxOf(SMALLEST_BOX, 'cocoa', 'oreo'), 'funfetti');
     await expect(strip.locator('.box__stripnote')).toHaveText(boxFullNote(full, t));
     // a tap on the strip then brings the note itself back into view
     await strip.click();
@@ -1307,8 +1307,8 @@ test('an add says what changed in #box-live', { tag: '@desktop' }, async ({ page
   const t = words('bg');
   await openBox(page, 'bg');
   await setSize(page, MIDDLE_BOX);
-  await add(page, 'bg', disc('raspberry'));
-  await expect(live(page)).toHaveText(popMessage(boxOf(MIDDLE_BOX, disc('raspberry')), disc('raspberry'), t, 'bg'));
+  await add(page, 'bg', disc('cocoa'));
+  await expect(live(page)).toHaveText(popMessage(boxOf(MIDDLE_BOX, disc('cocoa')), disc('cocoa'), t, 'bg'));
 });
 
 /* -- helpers -- */

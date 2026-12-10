@@ -23,8 +23,9 @@ export interface StatusChrome {
 
 export type StatusKind = 'notFound' | 'error' | 'offline';
 
-/** Each page's pop: the raspberry who is lost too, the lemon (it went sour), the blueberry who waits, typing */
-const pops: Record<StatusKind, FlavourId> = { notFound: 'raspberry', error: 'lemon', offline: 'blueberry' };
+/** Each page's pop: the funfetti, dressed for a party that isn't here; the brownie (it stayed in too long); the oreo, waiting for
+    its milk */
+const pops: Record<StatusKind, FlavourId> = { notFound: 'funfetti', error: 'brownie', offline: 'oreo' };
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 

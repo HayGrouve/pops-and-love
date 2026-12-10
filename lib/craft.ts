@@ -98,7 +98,7 @@ export function craftVars(): Record<`--${string}`, string | number> {
     '--drizzle-x': round(drizzle.x),
     '--drizzle-y': round(y(drizzle)),
     '--drizzle-in': round(Math.max(0, (drizzle.y - outline.drizzle) * ASPECT)),
-    '--t': flavourLooks.strawberry.tick,
+    '--t': flavourLooks.redvelvet.tick,
     '--lid-until': craftMotion.lid.until,
     '--lid-solid': craftMotion.lid.solid,
     '--lid-gone': craftMotion.lid.gone,

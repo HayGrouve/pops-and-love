@@ -30,23 +30,8 @@
           "hasMenuItem": [
             {
               "@type": "MenuItem",
-              "@id": "http://localhost:3000/en#flavour-raspberry",
-              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp"
-            },
-            {
-              "@type": "MenuItem",
-              "@id": "http://localhost:3000/en#flavour-blueberry",
-              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp"
-            },
-            {
-              "@type": "MenuItem",
-              "@id": "http://localhost:3000/en#flavour-caramel",
-              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp"
-            },
-            {
-              "@type": "MenuItem",
-              "@id": "http://localhost:3000/en#flavour-strawberry",
-              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp"
+              "@id": "http://localhost:3000/en#flavour-cocoa",
+              "image": "http://localhost:3000/img/pop-flavour-cocoa-cut.webp"
             },
             {
               "@type": "MenuItem",
@@ -55,8 +40,23 @@
             },
             {
               "@type": "MenuItem",
-              "@id": "http://localhost:3000/en#flavour-lemon",
-              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp"
+              "@id": "http://localhost:3000/en#flavour-brownie",
+              "image": "http://localhost:3000/img/pop-flavour-brownie-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-redvelvet",
+              "image": "http://localhost:3000/img/pop-flavour-redvelvet-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-funfetti",
+              "image": "http://localhost:3000/img/pop-flavour-funfetti-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/en#flavour-oreo",
+              "image": "http://localhost:3000/img/pop-flavour-oreo-cut.webp"
             }
           ]
         }

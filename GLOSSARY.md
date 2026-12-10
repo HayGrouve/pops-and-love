@@ -11,7 +11,7 @@ One of the bakery's sweets on a stick, in any of the three pop shapes: sponge an
 _Avoid_: ball, item, piece
 
 **Flavour**:
-One of the six flavours in the flavour guide; every pop has exactly one.
+One of the six flavours in the flavour guide; every pop has exactly one. Since 2026-12-11, in guide order: Cocoa, Vanilla, Brownie, Red velvet, Funfetti, Oreo (bg „Какао“, „Ванилия“, „Брауни“, „Червено кадифе“, „Фънфети“, „Орео“; all neuter but Ванилия). Copy describes a flavour's taste and look only, not its ingredients, until the owners give them (the bubble's "Made with" shows once they do). A saved box still holding one of the six before (Raspberry, Blueberry, Salted caramel, Strawberry & cream, Lemon; Vanilla stayed) loses those pops, with a note naming them.
 _Avoid_: variant, type, colour
 
 **Pop shape**:

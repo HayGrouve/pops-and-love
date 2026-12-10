@@ -20,24 +20,24 @@ export const facts: Facts = {
 
   // 8. The full list for each flavour, as on a label
   ingredients: {
-    raspberry: unknown,
-    blueberry: unknown,
-    caramel: unknown,
-    strawberry: unknown,
+    cocoa: unknown,
     vanilla: unknown,
-    lemon: unknown,
+    brownie: unknown,
+    redvelvet: unknown,
+    funfetti: unknown,
+    oreo: unknown,
   },
 
   // 9. The words: gluten:… crustaceans eggs fish peanuts soybeans milk nuts:… celery mustard sesame sulphites lupin molluscs
   //    gluten: wheat rye barley oats spelt khorasan. nuts: almonds hazelnuts walnuts cashews pecans brazils pistachios macadamias.
   //    In traces, plain 'gluten' and 'nuts' are allowed too.
   allergens: {
-    raspberry: unknown,
-    blueberry: unknown,
-    caramel: unknown,
-    strawberry: unknown,
+    cocoa: unknown,
     vanilla: unknown,
-    lemon: unknown,
+    brownie: unknown,
+    redvelvet: unknown,
+    funfetti: unknown,
+    oreo: unknown,
   },
 
   // 10. What the site says about the pops, true or false. `pnpm facts` then says which words have to go.

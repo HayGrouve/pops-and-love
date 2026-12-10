@@ -81,15 +81,15 @@ settle ourselves is in one list for the lawyer: [docs/lawyer-checklist.md](lawye
 
 ## 1. Cake pop prices
 
-- **BG** Остават ли цените на кейк попс – 2,90 € за малина и солен карамел и 2,50 € за останалите?
-- **EN** Do the cake pop prices stay: €2.90 for Raspberry and Salted caramel, €2.50 for the rest?
+- **BG** Остават ли цените на кейк попс – 2,90 € за какао и брауни и 2,50 € за останалите?
+- **EN** Do the cake pop prices stay: €2.90 for Cocoa and Brownie, €2.50 for the rest?
 - **If unclear** Is this the round cake pop, and is it the price of one?
 - **Edit** `lib/rules.ts` `prices`: each cake pop's `asked(…)` becomes `owner(…)`, with their number if it is different.
 
 ```ts
 // lib/rules.ts
 prices: {
-  lemon: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
+  oreo: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
 },
 ```
 
@@ -106,7 +106,7 @@ prices: {
 ```ts
 // lib/rules.ts
 prices: {
-  lemon: { cakepop: owner(250), disc: owner(310), cakesicle: owner(370) },
+  oreo: { cakepop: owner(250), disc: owner(310), cakesicle: owner(370) },
 },
 ```
 
@@ -124,24 +124,24 @@ prices: {
 ```ts
 // lib/rules.ts
 pairs: known({
-  raspberry: everyShape,
-  blueberry: everyShape,
-  caramel: everyShape,
-  strawberry: everyShape,
+  cocoa: everyShape,
   vanilla: everyShape,
-  lemon: everyShape,
+  brownie: everyShape,
+  redvelvet: everyShape,
+  funfetti: everyShape,
+  oreo: everyShape,
 }),
 ```
 
 ```ts
 // lib/rules.ts, or
 pairs: known({
-  raspberry: everyShape,
-  blueberry: everyShape,
-  caramel: everyShape,
-  strawberry: everyShape,
+  cocoa: everyShape,
   vanilla: everyShape,
-  lemon: ['cakepop', 'disc'],
+  brownie: everyShape,
+  redvelvet: everyShape,
+  funfetti: everyShape,
+  oreo: ['cakepop', 'disc'],
 }),
 ```
 
@@ -258,15 +258,16 @@ vat: known('not registered'),
 - **BG** Прегледайте съставките на всеки вкус и ги поправете.
 - **EN** Check the ingredients of each flavour and correct them.
 - **If unclear** Ask for the full list as it is on the label, most first, for sponge, cream, coating and decoration.
-- **Edit** `ingredients`, one per flavour. If the short list in the flavour's bubble is wrong too: `flavours.items.<flavour>.made`
-  and `.body` in both dictionaries.
+- **Edit** `ingredients`, one per flavour. Until then the bubbles say nothing of ingredients: their `flavours.items.<flavour>.made`
+  is empty, so no "Made with" shows. With the answer, give each flavour's short list there in both dictionaries (the bubble shows it
+  by itself), and check `.body` still holds.
 
 ```ts
 // lib/facts.ts
 ingredients: {
-  lemon: known({
-    bg: 'захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, лимонов сок',
-    en: 'sugar, wheat flour, white chocolate (with soya lecithin), butter, eggs, lemon juice',
+  oreo: known({
+    bg: 'захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, какао',
+    en: 'sugar, wheat flour, white chocolate (with soya lecithin), butter, eggs, cocoa',
   }),
 },
 ```
@@ -288,7 +289,7 @@ ingredients: {
 ```ts
 // lib/facts.ts
 allergens: {
-  lemon: known({
+  oreo: known({
     contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'],
     traces: ['nuts'],
     extraIn: { cakesicle: { contains: ['nuts:almonds'], traces: [] } },
@@ -299,7 +300,7 @@ allergens: {
 ```ts
 // lib/facts.ts, or
 allergens: {
-  lemon: known({
+  oreo: known({
     contains: ['gluten:wheat', 'eggs', 'milk'],
     traces: [],
     extraIn: {},

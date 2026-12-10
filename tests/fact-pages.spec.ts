@@ -100,11 +100,11 @@ test.describe('with every answer in @sample', () => {
 
   test('the allergens: first how to ask, then the table, then every flavour, a shape’s extra named with the shape', async ({ page }) => {
     await page.goto('/en/allergens');
-    await expect(page.locator('.legal section h2')).toHaveText(['Allergies', 'At a glance', 'Raspberry', 'Blueberry', 'Salted caramel', 'Strawberry & cream', 'Vanilla bean', 'Lemon', 'Storage', 'Made by']);
+    await expect(page.locator('.legal section h2')).toHaveText(['Allergies', 'At a glance', 'Cocoa', 'Vanilla', 'Brownie', 'Red velvet', 'Funfetti', 'Oreo', 'Storage', 'Made by']);
     await expect(page.locator('.legal section').first()).toContainText('Have an allergy? Ask us');
     // the sample's cakesicles add almonds; the cake pops don't have them
-    const raspberry = page.locator('.legal section').nth(2);
-    const contains = raspberry.locator('dl > div', { has: page.getByText('Allergens', { exact: true }) }).locator('.legal__line');
+    const cocoa = page.locator('.legal section').nth(2);
+    const contains = cocoa.locator('dl > div', { has: page.getByText('Allergens', { exact: true }) }).locator('.legal__line');
     await expect(contains).toHaveText(['Cake pop and disc: gluten (wheat), eggs, milk', 'Cakesicle: gluten (wheat), eggs, soya, milk, nuts (almonds)']);
     await page.goto('/bg');
     await expect(page.locator('.flavours__more a')).toHaveAttribute('href', '/bg/allergens');
@@ -286,8 +286,8 @@ test.describe('with every answer in @sample', () => {
     await page.setViewportSize({ width: 390, height: 664 });
     await openBox(page, 'bg');
     await setSize(page, MIDDLE_BOX);
-    await add(page, 'bg', disc('raspberry'), cakesicle('lemon'));
-    await fillWith(page, 'bg', 'vanilla');
+    await add(page, 'bg', disc('cocoa'), cakesicle('oreo'));
+    await fillWith(page, 'bg', 'funfetti');
     await seeYourBox(page, 'bg').click();
     await expect(section(page).locator('.box__info')).toBeVisible();
     const { top, bottom } = await atRest(section(page).locator('.box__lead .btn'));

@@ -69,22 +69,22 @@ export const everyShape = ['cakepop', 'disc', 'cakesicle'] as const;
 export const siteFacts: SiteFacts = {
   // 1, 2. Cake pop prices, then disc and cakesicle prices
   prices: {
-    raspberry: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
-    blueberry: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
-    caramel: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
-    strawberry: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    cocoa: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
     vanilla: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
-    lemon: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    brownie: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    redvelvet: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    funfetti: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
+    oreo: { cakepop: owner(250), disc: owner(200), cakesicle: owner(400) },
   },
 
   // 3. The shapes each flavour is made in. The price of one that isn't is unused.
   pairs: known({
-    raspberry: everyShape,
-    blueberry: everyShape,
-    caramel: everyShape,
-    strawberry: everyShape,
+    cocoa: everyShape,
     vanilla: everyShape,
-    lemon: everyShape,
+    brownie: everyShape,
+    redvelvet: everyShape,
+    funfetti: everyShape,
+    oreo: everyShape,
   }),
 
   // 5. The smallest and the biggest box

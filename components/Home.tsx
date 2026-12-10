@@ -211,17 +211,22 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
               <div className="say" id={`say-${id}`} popover="" key={id}>
                 <p className="say__hi">{copy.hi}</p>
                 <p>{copy.body}</p>
-                <p className="say__label" id={`say-${id}-made`}>
-                  {f.madeWith}
-                </p>
-                <ul className="say__made" role="list" aria-labelledby={`say-${id}-made`}>
-                  {copy.made.map((item, i) => (
-                    <Fragment key={item}>
-                      {i > 0 && ' '}
-                      <li>{item}</li>
-                    </Fragment>
-                  ))}
-                </ul>
+                {/* "Made with" only once the owners have given a flavour's ingredients: until then `made` is empty */}
+                {copy.made.length > 0 && (
+                  <>
+                    <p className="say__label" id={`say-${id}-made`}>
+                      {f.madeWith}
+                    </p>
+                    <ul className="say__made" role="list" aria-labelledby={`say-${id}-made`}>
+                      {copy.made.map((item, i) => (
+                        <Fragment key={item}>
+                          {i > 0 && ' '}
+                          <li>{item}</li>
+                        </Fragment>
+                      ))}
+                    </ul>
+                  </>
+                )}
                 <button
                   className="say__x"
                   type="button"
@@ -246,7 +251,7 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
   );
 }
 
-/* The craft pop: one strawberry pop photographed whole and cut open, on one canvas (lib/craft.ts), 500 and 1000 wide. Its width
+/* The craft pop: one red velvet pop photographed whole and cut open, on one canvas (lib/craft.ts), 500 and 1000 wide. Its width
    follows "3. Craft" in app/globals.css: .72 of the measure where the section stacks (the gutter is 20px up to 454px, 4.4vw
    beyond), .72 of .74 of it on portrait tablets, .72 of the 43 u figure beside the heading up to 1009px and .78 of it beyond;
    and on a short screen no more than the stylesheet's --cap (vh here, where the stylesheet has svh: a few pixels' difference

@@ -51,7 +51,7 @@ const properties = (object: ts.ObjectLiteralExpression) =>
   new Map(object.properties.filter(ts.isPropertyAssignment).map((property) => [property.name.getText(), property.initializer]));
 
 /** The file's text with the example's values in it. One written for a flavour is put in for `flavours`. */
-export function fill(text: string, example: Example, flavours: readonly string[] = ['lemon']): string {
+export function fill(text: string, example: Example, flavours: readonly string[] = ['oreo']): string {
   const [[field, value]] = properties(literal(parse(`const facts = {\n${example.code}\n};`)));
   const target = properties(literal(parse(text))).get(field);
   if (!target) throw new Error(`${example.file} has no field ${field}`);
@@ -59,7 +59,7 @@ export function fill(text: string, example: Example, flavours: readonly string[]
   if (!inner) return text.slice(0, target.getStart()) + value.getText() + text.slice(target.end);
   const into = properties(target as ts.ObjectLiteralExpression);
   const edits = [...inner].flatMap(([key, part]) =>
-    (key === 'lemon' ? flavours : [key]).map((name) => {
+    (key === 'oreo' ? flavours : [key]).map((name) => {
       const old = into.get(name);
       if (!old) throw new Error(`${example.file} ${field} has no ${name}`);
       return { start: old.getStart(), end: old.end, text: part.getText() };
