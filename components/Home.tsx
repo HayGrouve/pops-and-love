@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { Fragment } from 'react';
 import { preload } from 'react-dom';
-import { flavourIds, getDictionary, type Dictionary } from '@/dictionaries';
+import { flavourIds, getDictionary, type Dictionary, type FlavourId } from '@/dictionaries';
 import { craftPartVars, craftVars } from '@/lib/craft';
 import { flavourLooks } from '@/lib/flavours';
 import { otherLocale, type Locale } from '@/lib/i18n';
@@ -211,22 +211,7 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
               <div className="say" id={`say-${id}`} popover="" key={id}>
                 <p className="say__hi">{copy.hi}</p>
                 <p>{copy.body}</p>
-                {/* "Made with" only once the owners have given a flavour's ingredients: until then `made` is empty */}
-                {copy.made.length > 0 && (
-                  <>
-                    <p className="say__label" id={`say-${id}-made`}>
-                      {f.madeWith}
-                    </p>
-                    <ul className="say__made" role="list" aria-labelledby={`say-${id}-made`}>
-                      {copy.made.map((item, i) => (
-                        <Fragment key={item}>
-                          {i > 0 && ' '}
-                          <li>{item}</li>
-                        </Fragment>
-                      ))}
-                    </ul>
-                  </>
-                )}
+                <MadeWith id={id} label={f.madeWith} made={copy.made} />
                 <button
                   className="say__x"
                   type="button"
@@ -248,6 +233,26 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
         <AllergensLink locale={locale} className="flavours__more" />
       </div>
     </section>
+  );
+}
+
+/** A bubble's "Made with" list, only once the owners have given the flavour's ingredients: until then `made` is empty, and so is this */
+export function MadeWith({ id, label, made }: { id: FlavourId; label: string; made: readonly string[] }) {
+  if (made.length === 0) return null;
+  return (
+    <>
+      <p className="say__label" id={`say-${id}-made`}>
+        {label}
+      </p>
+      <ul className="say__made" role="list" aria-labelledby={`say-${id}-made`}>
+        {made.map((item, i) => (
+          <Fragment key={item}>
+            {i > 0 && ' '}
+            <li>{item}</li>
+          </Fragment>
+        ))}
+      </ul>
+    </>
   );
 }
 

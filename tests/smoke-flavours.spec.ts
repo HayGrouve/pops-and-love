@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { flavourIds, getDictionary } from '../dictionaries';
 import { en } from '../dictionaries/en';
 import { hydrated, stillFor } from './page-helpers';
 
@@ -53,4 +54,19 @@ test('a flavour pop opens from the keyboard', { tag: '@desktop' }, async ({ page
   await page.keyboard.press('Enter');
   await expect(bubble).toBeHidden();
   await expect(ball).toBeFocused();
+});
+
+test('a bubble shows "Made with" only for a flavour whose ingredients are given (none yet, 2026-12-11)', async ({ page }) => {
+  for (const locale of ['bg', 'en'] as const) {
+    await page.goto(`/${locale}`);
+    const items = getDictionary(locale).flavours.items;
+    for (const id of flavourIds) {
+      const say = page.locator(`#say-${id}`);
+      await expect(say.locator('.say__hi')).toHaveText(items[id].hi);
+      await expect(say.locator('.say__label'), `${locale} ${id}`).toHaveCount(items[id].made.length > 0 ? 1 : 0);
+      await expect(say.locator('.say__made li'), `${locale} ${id}`).toHaveCount(items[id].made.length);
+    }
+  }
+  // while every list is empty, no bubble has any of it: no heading left over without its list
+  if (flavourIds.every((id) => en.flavours.items[id].made.length === 0)) await expect(page.locator('.say__label, .say__made')).toHaveCount(0);
 });

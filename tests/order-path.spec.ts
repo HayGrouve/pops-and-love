@@ -210,10 +210,10 @@ for (const [width, height] of [
       expect(faded).toBe(near);
       expect(taps).toBe(near ? 'none' : 'auto');
     }
-    // the bubbles reach it here, but only with a "Made with" list under their words: none has one until the owners give the
-    // ingredients (2026-12-11), and "the guide’s link fades from 4px" below tests the fading on its own
+    // At 320px the bubbles reach it with a "Made with" list under their words, and stop short without one: none has one until the
+    // owners give the ingredients (2026-12-11), so this flips then. "The guide’s link fades from 4px" below tests the fading itself.
     const listed = Object.values(getDictionary('bg').flavours.items).some((item) => item.made.length > 0);
-    if (width === 320 && listed) expect(seen.some(({ near }) => near)).toBe(true);
+    if (width === 320) expect(seen.some(({ near }) => near)).toBe(listed);
     const link = page.locator('.card__more a');
     await expect(link).toHaveCSS('opacity', '1'); // and given back
     await expect(link).toHaveCSS('pointer-events', 'auto');

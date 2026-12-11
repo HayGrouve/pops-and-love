@@ -13,7 +13,6 @@ import { add, atRest, cakesicle, disc, fillWith, MIDDLE_BOX, openBox, section, s
  */
 
 const addresses = locales.flatMap((locale) => factPagePaths.map((path) => ({ locale, path, url: `/${locale}${path}` })));
-const factLinks = (page: Page) => page.locator(factPagePaths.map((path) => `a[href$="${path}"]`).join(', '));
 const words = { '/allergens': 'allergens', '/ordering': 'ordering', '/terms': 'terms', '/about': 'about' } as const;
 
 test.describe('with today’s answers', () => {

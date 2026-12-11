@@ -368,6 +368,24 @@ test.describe('answers that can’t be right are found', () => {
     }
     const coating = [{ at: 'bg x', text: 'глазура с вкус на шоколад' }, { at: 'en x', text: 'a chocolate-flavoured coating' }];
     expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, coating)).toEqual([]);
+    // a colour is no claim of chocolate either
+    const colour = [
+      { at: 'en x', text: 'A milk-chocolate brown cocoa cake pop' },
+      { at: 'en y', text: 'a coat the colour of milk chocolate' },
+      { at: 'bg x', text: 'глазурата ми е с цвят на млечен шоколад' },
+    ];
+    expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, colour)).toEqual([]);
+    expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, [{ at: 'en x', text: 'a milk-chocolate coat' }])).toHaveLength(1);
+  });
+
+  test('a claim the site doesn’t make waits unasked; one it makes is asked, unknown or shown', () => {
+    const claims = { ...sample.claims, madagascanVanilla: unknown, realChocolate: unknown, handmade: unconfirmed(true) };
+    const missing = (words: { at: string; text: string }[]) => checkFacts({ ...sample, claims }, { sample: true, words })[9].missing;
+    expect(missing([{ at: 'en x', text: 'Drizzled by hand' }])).toEqual(['claims.handmade (confirm)']);
+    expect(missing([])).toEqual(['claims.handmade (confirm)']);
+    expect(missing([{ at: 'en x', text: 'Madagascan vanilla seeds' }])).toEqual(['claims.madagascanVanilla', 'claims.handmade (confirm)']);
+    // the site as it is: neither Madagascan vanilla nor real chocolate is said
+    expect(checkFacts({ ...sample, claims }, { sample: true, words: siteWords() })[9].missing).toEqual(['claims.handmade (confirm)']);
   });
   test('no pickup, no delivery, no macarons, no cakes: while the site says otherwise', () => {
     const said = (change: Partial<AllFacts>, question: number, words: string[]) => {

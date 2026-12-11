@@ -40,10 +40,11 @@ export const facts: Facts = {
     oreo: unknown,
   },
 
-  // 10. What the site says about the pops, true or false. `pnpm facts` then says which words have to go.
+  // 10. What the site says about the pops, true or false. `pnpm facts` then says which words have to go. The site no longer says
+  //     the vanilla is Madagascan or the chocolate real (2026-12-11), so those two wait unasked until a sentence would.
   claims: {
-    madagascanVanilla: unconfirmed(true),
-    realChocolate: unconfirmed(true),
+    madagascanVanilla: unknown,
+    realChocolate: unknown,
     handmade: unconfirmed(true),
     bakedForTheDay: unconfirmed(true),
   },

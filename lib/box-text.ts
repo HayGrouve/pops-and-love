@@ -64,6 +64,7 @@ const flavourName = (flavour: FlavourId, t: BoxWords) => t.flavours.items[flavou
     Bulgarian templates have no {a} */
 const flavourValues = (flavour: FlavourId, t: BoxWords) => {
   const name = flavourName(flavour, t);
+  // by the first letter, which is right for today's names; one that sounds otherwise ("Unicorn", "Honey") needs its own rule
   return { flavour: name, a: /^[aeiou]/i.test(name) ? 'an' : 'a' };
 };
 const empties = (box: Box) => box.size - popCount(box);

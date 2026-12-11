@@ -31,7 +31,7 @@ export const en: Dictionary = {
     line2: 'made to order.',
     sub: `Baked fresh for the day you choose, in ${flavours}.`,
     cta: 'See the flavours',
-    alt: `8 cake pops in the colours of the ${allFlavoursText('en')} (cocoa milk-chocolate brown, vanilla cream, brownie dark fudge, red velvet deep red, funfetti white with sprinkles of every colour and Oreo grey-white with black cookie crumbs), standing on sticks in a dark fluted vase`,
+    alt: `8 cake pops in the colours of the ${allFlavoursText('en')} (cocoa in milk-chocolate brown, vanilla in warm cream, brownie in dark fudge brown, red velvet in deep red, funfetti in white with sprinkles of every colour and Oreo in grey-white with black crumbs), five with a dark drizzle and two with white pearls, standing on sticks in a dark fluted vase`,
   },
   flavours: {
     title: 'The flavour guide',
@@ -46,13 +46,13 @@ export const en: Dictionary = {
         alt: 'A milk-chocolate brown cocoa cake pop',
         more: 'Cocoa: more about this flavour',
         hi: 'Hello, I’m Cocoa.',
-        body: 'I taste of deep, dark cocoa, smooth and sweet, in a coat the colour of milk chocolate.',
+        body: 'I taste of deep, dark cocoa, smooth and sweet, and wear a coat the colour of milk chocolate.',
         made: [],
       },
       vanilla: {
         name: 'Vanilla',
         note: 'Soft, creamy, classic',
-        alt: 'A warm cream vanilla cake pop',
+        alt: 'A vanilla cake pop in a warm cream coat',
         more: 'Vanilla: more about this flavour',
         hi: 'Hello, I’m Vanilla.',
         body: 'I’m the classic: soft, sweet and gently vanilla, in a coat the colour of cream.',
@@ -87,11 +87,11 @@ export const en: Dictionary = {
       },
       oreo: {
         name: 'Oreo',
-        note: 'Creamy, with cookie crumbs',
-        alt: 'A grey-white Oreo cake pop with black cookie crumbs',
+        note: 'Creamy, with biscuit crumbs',
+        alt: 'A grey-white Oreo cake pop with black biscuit crumbs',
         more: 'Oreo: more about this flavour',
         hi: 'Hello, I’m Oreo.',
-        body: 'I’m sweet and creamy, flecked all over with dark cookie crumbs: your favourite cookie in one bite.',
+        body: 'I’m sweet and creamy, flecked all over with dark biscuit crumbs: your favourite biscuit in one bite.',
         made: [],
       },
     },
@@ -99,12 +99,12 @@ export const en: Dictionary = {
   craft: {
     title: ['Rolled, dipped', 'and finished', 'by hand.'],
     parts: [
-      { name: 'Rolled', note: 'Soft sponge and buttercream' },
+      { name: 'Rolled', note: 'Soft cake, crumbled and rolled' },
       { name: 'Dipped', note: 'A\u00a0thin, smooth coat' },
       { name: 'Finished', note: 'Drizzled by hand, one pop at\u00a0a\u00a0time' },
     ],
     note: 'Ask about macarons and celebration cakes too.',
-    alt: 'A red velvet cake pop cut open: a deep red sponge and buttercream centre inside a thin red shell, with a dark drizzle on top',
+    alt: 'A red velvet cake pop cut open: a deep red crumb inside a thin red shell, with a dark drizzle on top',
   },
   how: {
     title: 'How to order',
@@ -122,7 +122,7 @@ export const en: Dictionary = {
         body: `Fresh on the day, boxed and ready to give. ${delivery}`,
       },
     ],
-    alt: '3 cake pops, vanilla cream, red velvet deep red and cocoa milk-chocolate brown, standing in paper cases, their wooden sticks rising into the dark',
+    alt: '3 cake pops with tiny pearls, vanilla in cream (its pearls lilac), red velvet in deep red and cocoa in milk-chocolate brown (theirs white), standing in paper cases, their wooden sticks rising into the dark',
   },
   close: {
     title: ['Something', 'bigger in\u00a0mind?'],
@@ -160,8 +160,8 @@ export const en: Dictionary = {
     flavourInBox: '{flavour}, {n} in the box: {shapes}',
     shapeCount: '{count} {shape}',
     shapesGroup: '{flavour} shapes',
-    // "a" before the flavour (here) and before the shape (shortcuts.fillLastOne): every flavour's and shape's name starts with a
-    // consonant (a vowel-initial one would need "an")
+    // {a} before the flavour: "a", or "an" before a name starting with a vowel ("an Oreo disc", lib/box-text.ts). The "a" before
+    // the shape (shortcuts.fillLastOne) is written out: every shape's name starts with a consonant
     add: 'Add {a} {flavour} {shape}',
     takeOut: 'Take out {a} {flavour} {shape}',
     label: { pops: '{name}. {parts}', empty: '{n} empty', emptyOne: '1 empty' },
