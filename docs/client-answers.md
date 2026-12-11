@@ -83,7 +83,7 @@ settle ourselves is in one list for the lawyer: [docs/lawyer-checklist.md](lawye
 
 - **BG** Колко струва един кейк поп от всеки вкус?
 - **EN** What does one cake pop cost, in each flavour?
-- **Answered** 2026-12-10: €2.50 for every flavour (`owner(250)` in `lib/rules.ts`). Ask again only if a flavour or the price changes.
+- **Answered** 2026-12-10: €2.50 for every flavour (`owner(250)` in `lib/rules.ts`). It covers the six flavours since 2026-12-11 (cocoa, vanilla, brownie, red velvet, funfetti, oreo). Ask again only if a flavour or the price changes.
 - **If unclear** Is this the round cake pop, and is it the price of one?
 - **Edit** `lib/rules.ts` `prices`: each cake pop's `asked(…)` becomes `owner(…)`, with their number if it is different.
 

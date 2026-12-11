@@ -31,7 +31,7 @@ export const en: Dictionary = {
     line2: 'made to order.',
     sub: `Baked fresh for the day you choose, in ${flavours}.`,
     cta: 'See the flavours',
-    alt: `8 cake pops in the colours of the ${allFlavoursText('en')} (cocoa in milk-chocolate brown, vanilla in warm cream, brownie in dark fudge brown, red velvet in deep red, funfetti in white with sprinkles of every colour and Oreo in grey-white with black crumbs), five with a dark drizzle and two with white pearls, standing on sticks in a dark fluted vase`,
+    alt: `8 cake pops in the colours of the ${allFlavoursText('en')} (cocoa in milk-chocolate brown, vanilla in warm cream, brownie in deep brown, red velvet in deep red, funfetti in white with sprinkles of every colour and Oreo in grey-white flecked with black), five with a dark drizzle and two with white pearls, standing on sticks in a dark fluted vase`,
   },
   flavours: {
     title: 'The flavour guide',
@@ -43,7 +43,7 @@ export const en: Dictionary = {
       cocoa: {
         name: 'Cocoa',
         note: 'Deep cocoa, smooth and sweet',
-        alt: 'A milk-chocolate brown cocoa cake pop',
+        alt: 'A milk-chocolate brown cocoa cake pop with a dark drizzle',
         more: 'Cocoa: more about this flavour',
         hi: 'Hello, I’m Cocoa.',
         body: 'I taste of deep, dark cocoa, smooth and sweet, and wear a coat the colour of milk chocolate.',
@@ -52,7 +52,7 @@ export const en: Dictionary = {
       vanilla: {
         name: 'Vanilla',
         note: 'Soft, creamy, classic',
-        alt: 'A vanilla cake pop in a warm cream coat',
+        alt: 'A vanilla cake pop in a warm cream coat, with a dark drizzle',
         more: 'Vanilla: more about this flavour',
         hi: 'Hello, I’m Vanilla.',
         body: 'I’m the classic: soft, sweet and gently vanilla, in a coat the colour of cream.',
@@ -61,7 +61,7 @@ export const en: Dictionary = {
       brownie: {
         name: 'Brownie',
         note: 'Dark, dense, rich',
-        alt: 'A dark fudge-brown brownie cake pop',
+        alt: 'A deep brown brownie cake pop with a dark drizzle',
         more: 'Brownie: more about this flavour',
         hi: 'Hello, I’m Brownie.',
         body: 'I’m dense, fudgy and rich, like the soft middle of a tray of brownies, and the darkest of us all.',
@@ -70,7 +70,7 @@ export const en: Dictionary = {
       redvelvet: {
         name: 'Red velvet',
         note: 'Soft, with a hint of cocoa',
-        alt: 'A red velvet cake pop in a deep red coat',
+        alt: 'A red velvet cake pop in a deep red coat, with a dark drizzle',
         more: 'Red velvet: more about this flavour',
         hi: 'Hello, I’m Red\u00a0velvet.',
         body: 'I’m soft and velvety, with a gentle hint of cocoa, wrapped in a deep red coat.',
@@ -79,7 +79,7 @@ export const en: Dictionary = {
       funfetti: {
         name: 'Funfetti',
         note: 'Sweet, with sprinkles',
-        alt: 'A white funfetti cake pop covered in sprinkles of every colour',
+        alt: 'A white funfetti cake pop covered in sprinkles of every colour, with a dark drizzle',
         more: 'Funfetti: more about this flavour',
         hi: 'Hello, I’m Funfetti.',
         body: 'I’m the party one: light and sweet, bright white and covered in sprinkles of every colour.',
@@ -87,11 +87,11 @@ export const en: Dictionary = {
       },
       oreo: {
         name: 'Oreo',
-        note: 'Creamy, with biscuit crumbs',
-        alt: 'A grey-white Oreo cake pop with black biscuit crumbs',
+        note: 'Creamy, flecked with black',
+        alt: 'A grey-white Oreo cake pop flecked with black, with a dark drizzle',
         more: 'Oreo: more about this flavour',
         hi: 'Hello, I’m Oreo.',
-        body: 'I’m sweet and creamy, flecked all over with dark biscuit crumbs: your favourite biscuit in one bite.',
+        body: 'I’m sweet and creamy, flecked all over with black: your favourite biscuit in one bite.',
         made: [],
       },
     },
@@ -122,7 +122,7 @@ export const en: Dictionary = {
         body: `Fresh on the day, boxed and ready to give. ${delivery}`,
       },
     ],
-    alt: '3 cake pops with tiny white pearls, vanilla in cream, red velvet in deep red and cocoa in milk-chocolate brown, standing in paper cases, their wooden sticks rising into the dark',
+    alt: '3 cake pops with tiny white pearls (vanilla in cream, red velvet in deep red and cocoa in milk-chocolate brown) standing in paper cases, their wooden sticks rising into the dark',
   },
   close: {
     title: ['Something', 'bigger in\u00a0mind?'],

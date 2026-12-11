@@ -61,7 +61,7 @@ export function JsonLd({ locale }: { locale: Locale }) {
                 '@type': 'MenuItem',
                 '@id': `${pageUrl}#flavour-${id}`,
                 name: plain(f.name),
-                // the note under the pop, as the page shows it (the bubbles' ingredient lists are stand-ins until confirmed)
+                // the note under the pop, as the page shows it (no ingredients until the owners give them)
                 description: plain(f.note),
                 image: `${SITE_URL}/img/pop-15-flavour-${id}-cut.webp`,
                 offers: offers[id],

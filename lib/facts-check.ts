@@ -80,12 +80,12 @@ export function checkFacts(all: AllFacts = allFacts(), options: CheckOptions = {
   const problems = factProblems(all, options);
   const words = wordsToChange(all, options.words ?? (options.sample ? [] : siteWords()));
   const warnings = factWarnings(all);
-  const said = unsaidClaims(all, options.words ?? siteWords());
+  const unsaid = unsaidClaims(all, options.words ?? siteWords());
   return questions.map(({ title, fields }, i) => {
     const number = i + 1;
     const missing = fields
       .flatMap((field) => (field === 'prices' ? unaskedPrices(all, number) : unknowns(all[field], field)))
-      .filter((name) => !said.includes(name));
+      .filter((name) => !unsaid.includes(name));
     const of = (list: readonly Finding[]) => list.filter(({ question }) => question === number).map(({ text }) => text);
     const own = of(problems);
     const untrue = of(words);
@@ -150,7 +150,7 @@ export function siteWords(): SiteWord[] {
     nor is a colour: "milk-chocolate brown", "the colour of milk chocolate", „с цвят на млечен шоколад“. */
 export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
   madagascanVanilla: /madagas|мадагаск/i,
-  realChocolate: /(?<!colour of milk )chocolate(?!-flavoured| brown)|(?<!(с вкус на |цвят на млечен ))шоколад/i,
+  realChocolate: /(?<!colour of milk )chocolate(?!-flavoured| brown\b)|(?<!(с вкус на |цвят на млечен ))шоколад/i,
   handmade: /hand-?made|by hand|на ръка|ръчн/i,
   bakedForTheDay: /fresh (for|on) the day|за деня|в самия ден|специално за твоя/i,
 };

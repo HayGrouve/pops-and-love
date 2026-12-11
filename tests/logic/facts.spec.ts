@@ -376,6 +376,8 @@ test.describe('answers that can’t be right are found', () => {
     ];
     expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, colour)).toEqual([]);
     expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, [{ at: 'en x', text: 'a milk-chocolate coat' }])).toHaveLength(1);
+    // "brown" only as a colour: a chocolate brownie is still chocolate
+    expect(untrue(10, { claims: { ...sample.claims, realChocolate: known(false) } }, [{ at: 'en x', text: 'a chocolate brownie' }])).toHaveLength(1);
   });
 
   test('a claim the site doesn’t make waits unasked; one it makes is asked, unknown or shown', () => {

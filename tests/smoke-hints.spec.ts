@@ -316,13 +316,16 @@ test('the greeting opening ends a hint that is showing', { tag: ['@chromium', '@
   const at = (top: number) => ({ left: 0, right: width, top, bottom: top + tall });
   const guideInView = (top: number) =>
     mostlyInView(Math.min(top - below + card, screen) - Math.max(top - below, 0), card, screen);
-  const fits = (top: number) => roomToGreet(at(top), height, screen, true);
+  // the guide lifts its pops unless motion is reduced (components/effects/flavours/guide.ts)
+  const lifts = await page.evaluate(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const fits = (top: number) => roomToGreet(at(top), height, screen, lifts);
   // the lowest place for the ball, whole on the screen, at which the guide still counts as in view
   let low = Math.floor(screen - tall - 2);
   while (low > 0 && !guideInView(low)) low -= 2;
   expect(guideInView(low) && !fits(low), `a ball at ${low}px: guide in view, and no room for a ${height}px bubble`).toBe(true);
   let up = 20;
-  while (!fits(low - up)) up += 20;
+  while (up < low && !fits(low - up)) up += 20;
+  expect(fits(low - up), 'somewhere higher up, the bubble has room').toBe(true);
   up += 20; // and some to spare
   await scrollTopTo(page, ball, low);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500)); // from here on, time passes only when the test says
