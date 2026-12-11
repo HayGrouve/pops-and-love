@@ -14,6 +14,7 @@ import {
   toTheGuide,
   type Notes,
 } from './hint-helpers';
+import { mostlyInView, roomToGreet } from '../lib/guide-layout';
 import { hydrated } from './page-helpers';
 
 /* Timing and choice, the same script in every engine: Chromium is enough (@chromium), and desktop alone where a test needs a mouse,
@@ -297,15 +298,38 @@ test('a shoulder that would run off the right edge of the screen is ruled out', 
 });
 
 test('the greeting opening ends a hint that is showing', { tag: ['@chromium', '@desktop'] }, async ({ page }) => {
-  // The guide in view with the first ball low on the screen: no room for the greeting under it, so a hint plays first. Then
-  // the page scrolls up and the greeting opens.
+  // The guide in view (as hints need it) with the first ball low on the screen: no room for the greeting under it, so a hint
+  // plays first. Then the page scrolls up just far enough and the greeting opens. Both come from the page as it is drawn (the
+  // bubble's height, the ball, the card: lib/guide-layout mostlyInView and roomToGreet), so they hold however long the words are.
   await toTheGuide(page, { random: 0.9999, scroll: false });
-  await scrollTopTo(page, page.locator('.pops__btn').first(), 430);
+  const ball = page.locator('.pops__btn').first();
+  const { height, width, tall, below, card, screen } = await ball.evaluate((b) => {
+    const say = document.getElementById(b.getAttribute('aria-controls')!)!;
+    say.style.display = 'block';
+    say.style.visibility = 'hidden';
+    const height = say.offsetHeight;
+    say.style.display = say.style.visibility = '';
+    const box = b.getBoundingClientRect();
+    const guide = document.querySelector('#flavours .card')!.getBoundingClientRect();
+    return { height, width: box.width, tall: box.height, below: box.top - guide.top, card: guide.height, screen: innerHeight };
+  });
+  const at = (top: number) => ({ left: 0, right: width, top, bottom: top + tall });
+  const guideInView = (top: number) =>
+    mostlyInView(Math.min(top - below + card, screen) - Math.max(top - below, 0), card, screen);
+  const fits = (top: number) => roomToGreet(at(top), height, screen, true);
+  // the lowest place for the ball, whole on the screen, at which the guide still counts as in view
+  let low = Math.floor(screen - tall - 2);
+  while (low > 0 && !guideInView(low)) low -= 2;
+  expect(guideInView(low) && !fits(low), `a ball at ${low}px: guide in view, and no room for a ${height}px bubble`).toBe(true);
+  let up = 20;
+  while (!fits(low - up)) up += 20;
+  up += 20; // and some to spare
+  await scrollTopTo(page, ball, low);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500)); // from here on, time passes only when the test says
   expect(await hintsUntil(page, 1, ['cocoa'], 3)).toHaveLength(1);
   await expect(page.locator('#say-cocoa')).toBeHidden();
   await expect(showing(page)).toHaveCount(1);
-  await page.evaluate(() => scrollBy(0, 200));
+  await page.evaluate((up) => scrollBy(0, up), up);
   await page.waitForTimeout(50); // the scroll event comes with the next frame
   await page.clock.runFor(600); // still for 0.45s: the greeting opens
   await expect(page.locator('#say-cocoa')).toBeVisible();
