@@ -12,16 +12,16 @@ Small letters, words joined by `-`, a number at the end (`1`, not `01`). `1` is 
 
 | What | Name | Example |
 | --- | --- | --- |
-| One flavour | `flavour-<flavour>-<number>` | `flavour-lemon-1.jpg` |
-| One flavour in a shape | `flavour-<flavour>-<shape>-<number>` | `flavour-lemon-disc-1.jpg` |
+| One flavour | `flavour-<flavour>-<number>` | `flavour-oreo-1.jpg` |
+| One flavour in a shape | `flavour-<flavour>-<shape>-<number>` | `flavour-oreo-disc-1.jpg` |
 | A shape, any flavour | `shape-<shape>-<number>` | `shape-cakesicle-1.jpg` |
 | The three shapes side by side | `shapes-<number>` | `shapes-1.jpg` |
-| Cut open | `cut-<flavour>-<number>` or `cut-<flavour>-<shape>-<number>` | `cut-raspberry-1.jpg` |
+| Cut open | `cut-<flavour>-<number>` or `cut-<flavour>-<shape>-<number>` | `cut-redvelvet-1.jpg` |
 | A filled box | `box-<how many pops>-<number>` | `box-12-1.jpg` |
 | The big first picture | `hero-<number>` | `hero-1.jpg` |
 | Making them | `process-<step>-<number>` | `process-dipped-1.jpg` |
 
-Flavours: `raspberry` `blueberry` `caramel` `strawberry` `vanilla` `lemon`.
+Flavours: `cocoa` `vanilla` `brownie` `redvelvet` `funfetti` `oreo`.
 Shapes: `cakepop` `disc` `cakesicle` (no shape in the name means a cake pop).
 Steps: `rolled` `dipped` `finished`.
 Boxes: the sizes the site can draw, `6` to `24`, even numbers.
@@ -38,6 +38,6 @@ Boxes: the sizes the site can draw, `6` to `24`, even numbers.
 - **Metadata.** All of it is removed, the location too. The script reads each written file back to be sure.
 
 A photo already on the site stays until a new one with the same name replaces it. To take one off:
-`pnpm photos --remove flavour-lemon-1`.
+`pnpm photos --remove flavour-oreo-1`.
 
 The site never shows a photo by itself: a page has to use it (`lib/photos.ts`), with its alt text in the dictionaries.

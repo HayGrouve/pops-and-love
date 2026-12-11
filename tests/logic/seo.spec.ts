@@ -22,9 +22,9 @@ test.describe('the offers builder', () => {
   test('one plain Offer per flavour made as a cake pop, at its price, in EUR', () => {
     const offers = flavourOffers();
     expect(Object.keys(offers)).toEqual([...flavourIds]);
-    expect(offers.raspberry).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
-    expect(offers.caramel).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
-    for (const id of ['blueberry', 'strawberry', 'vanilla', 'lemon'] as const) {
+    expect(offers.cocoa).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
+    expect(offers.brownie).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
+    for (const id of ['vanilla', 'redvelvet', 'funfetti', 'oreo'] as const) {
       expect(offers[id]).toEqual({ '@type': 'Offer', price: '2.50', priceCurrency: 'EUR' });
     }
     for (const id of flavourIds) {

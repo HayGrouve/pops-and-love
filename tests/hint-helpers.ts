@@ -101,7 +101,7 @@ function noteHints({ greeted, random }: { greeted: string[]; random: number | nu
   document.addEventListener(
     'beforetoggle',
     (e) => {
-      if ((e.target as Element).id === 'say-raspberry' && (e as ToggleEvent).newState === 'open') w.notes.greetedAt ??= Date.now();
+      if ((e.target as Element).id === 'say-cocoa' && (e as ToggleEvent).newState === 'open') w.notes.greetedAt ??= Date.now();
     },
     true,
   );
@@ -118,7 +118,7 @@ function noteHints({ greeted, random }: { greeted: string[]; random: number | nu
           ink.selectNodeContents(el);
           for (const l of ink.getClientRects()) lines.push(box(l));
         });
-        const greeting = document.querySelector('#say-raspberry:popover-open');
+        const greeting = document.querySelector('#say-cocoa:popover-open');
         const said = greeting ? withTail(greeting) : [];
         const fits = (shapes: Box[]) =>
           shapes[0].left >= 0 &&
@@ -250,7 +250,7 @@ export async function scrollTopTo(page: Page, target: Locator, y: number) {
 
 export async function toTheGuide(page: Page, { greet = true, random = null as number | null, scroll = true } = {}) {
   await page.clock.install();
-  await page.addInitScript(noteHints, { greeted: greet ? ['raspberry'] : [], random });
+  await page.addInitScript(noteHints, { greeted: greet ? ['cocoa'] : [], random });
   await page.goto('/en');
   await hydrated(page);
   await page.evaluate(() => document.fonts.ready);
@@ -259,7 +259,7 @@ export async function toTheGuide(page: Page, { greet = true, random = null as nu
   if (!scroll) return;
   await page.locator('#flavours').evaluate((el) => el.scrollIntoView());
   await risen(page);
-  await expect(page.locator('#say-raspberry')).toBeVisible({ visible: greet });
+  await expect(page.locator('#say-cocoa')).toBeVisible({ visible: greet });
 }
 
 /** A little bubble tried in place on `flavour`'s pop, unseen, as drawn: its box, and its tail's */

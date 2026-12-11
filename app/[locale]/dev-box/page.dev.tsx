@@ -9,7 +9,7 @@ import '@/components/box/box.css';
  * picture, empty or filled with a mix of flavours and pop shapes, to look at the pictures of lib/box-art.ts.
  *   /en/dev-box                          every size, empty and filled
  *   /en/dev-box?size=14&fill=cds         one size; fill: a letter per slot, cycled (c cake pop, d disc, s cakesicle, . empty)
- *   &flavour=raspberry                   one flavour throughout (else the six in turn)
+ *   &flavour=cocoa                       one flavour throughout (else the six in turn)
  *   &drop=1                              every pop drops in on load, with the Fill stagger (to watch the drop frame by frame)
  *   &paused=1                            and every layer's animation held at its start: set document.getAnimations()'s currentTime
  */

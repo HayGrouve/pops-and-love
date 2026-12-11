@@ -40,7 +40,7 @@ export function JsonLd({ locale }: { locale: Locale }) {
         email: CONTACT.email,
         telephone: CONTACT.telephone,
         sameAs: [CONTACT.instagram, CONTACT.tiktok],
-        image: `${SITE_URL}/img/pop-11-hero-smooth-1200.webp`,
+        image: `${SITE_URL}/img/pop-20-hero-flavours-1200.webp`,
         logo: `${SITE_URL}${iconUrl('icon-512.png')}`,
         areaServed: { '@type': 'Country', name: 'Bulgaria' },
         // Organization has no inLanguage (that belongs to the pages below); knowsLanguage is its counterpart
@@ -61,9 +61,9 @@ export function JsonLd({ locale }: { locale: Locale }) {
                 '@type': 'MenuItem',
                 '@id': `${pageUrl}#flavour-${id}`,
                 name: plain(f.name),
-                // the note under the pop, as the page shows it (the bubbles' ingredient lists are stand-ins until confirmed)
+                // the note under the pop, as the page shows it (no ingredients until the owners give them)
                 description: plain(f.note),
-                image: `${SITE_URL}/img/pop-flavour-${id}-cut.webp`,
+                image: `${SITE_URL}/img/pop-19-flavour-${id}-cut.webp`,
                 offers: offers[id],
               };
             }),

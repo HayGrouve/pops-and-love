@@ -5,12 +5,14 @@ import type { Lift } from './lift';
 /** The bubble this near the words or the icon of the link under the pops fades it (px) */
 const LINK_GAP = 4;
 
-/** "Hello, I'm Raspberry. I'm … Made with raspberries, vanilla sponge, …" in the page's language */
+/** "Hello, I'm Cocoa. I taste of … Made with …, …" in the page's language; no "Made with" while a bubble has none */
 function wordsOf(say: HTMLElement) {
   const [hi, body] = say.querySelectorAll('p');
+  const words = `${hi.textContent} ${body.textContent}`;
+  const label = say.querySelector('.say__label');
+  if (!label) return words;
   const made = Array.from(say.querySelectorAll('.say__made li'), (item) => item.textContent);
-  const label = say.querySelector('.say__label')!.textContent + (document.documentElement.lang === 'bg' ? ': ' : ' ');
-  return `${hi.textContent} ${body.textContent} ${label}${made.join(', ')}.`;
+  return `${words} ${label.textContent}${document.documentElement.lang === 'bg' ? ': ' : ' '}${made.join(', ')}.`;
 }
 
 /**

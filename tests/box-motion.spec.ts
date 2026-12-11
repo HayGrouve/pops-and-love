@@ -67,10 +67,10 @@ test.describe('taps', { tag: '@desktop' }, () => {
   test('a + drops exactly that slot’s pop, shadow and lip, which come to rest at transform none and opacity 1', async ({ page }) => {
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    await add(page, 'en', 'raspberry');
-    await openFlavour(page, 'lemon');
+    await add(page, 'en', 'cocoa');
+    await openFlavour(page, 'oreo');
     await finishAll(page);
-    await plus(page, 'en', 'lemon').click();
+    await plus(page, 'en', 'oreo').click();
     const now = await animations(page, `${stage} [data-slot]`);
     expect(now.filter((a) => a.slot === '1').map((a) => a.name).sort()).toEqual(['box-drop', 'box-rim-drop', 'box-shadow-drop']);
     // slot 0 dropped earlier: nothing restarted it
@@ -110,13 +110,13 @@ test.describe('taps', { tag: '@desktop' }, () => {
     const t = words('en');
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    // the first shape Blueberry is made in
-    const pop = { flavour: 'blueberry', shape: shapesSold('blueberry')[0] } as const;
+    // the first shape Vanilla is made in
+    const pop = { flavour: 'vanilla', shape: shapesSold('vanilla')[0] } as const;
     const many = MIDDLE_BOX - 2;
-    await openFlavour(page, 'blueberry');
+    await openFlavour(page, 'vanilla');
     await finishAll(page);
     const seen = await page.evaluate((count) => {
-      const add = document.querySelectorAll<HTMLButtonElement>('#box-shapes-blueberry .box__count button:last-child')[0];
+      const add = document.querySelectorAll<HTMLButtonElement>('#box-shapes-vanilla .box__count button:last-child')[0];
       for (let i = 0; i < count; i++) add.click();
       return {
         pops: document.querySelectorAll('#box .box__stage .boxpic__pop').length,
@@ -142,7 +142,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await openBox(page, 'en');
     await setSize(page, LARGEST_BOX);
     await finishAll(page);
-    await fillWith(page, 'en', 'vanilla');
+    await fillWith(page, 'en', 'funfetti');
     const drops = (await animations(page, pops)).filter((a) => a.name === 'box-drop');
     expect(drops).toHaveLength(LARGEST_BOX);
     const bySlot = drops.sort((a, b) => Number(a.slot) - Number(b.slot)).map((a) => a.delay);
@@ -170,7 +170,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
   test('a restored box renders with no drop on any slot', async ({ page }) => {
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    await add(page, 'en', 'raspberry', 'lemon', 'lemon');
+    await add(page, 'en', 'cocoa', 'oreo', 'oreo');
     await page.reload();
     await expect(page.locator(pops)).toHaveCount(3);
     await expect(page.locator(`#box [data-drop]`)).toHaveCount(0);
@@ -179,7 +179,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
 
   test('a slider step runs one crossfade; after "Make it a box of…" the added pop drops after it', async ({ page }) => {
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await finishAll(page);
     // the step and the reading in one task: the copy lives only 240 ms, so a second round trip could miss it on a busy machine
     const step = await page.evaluate((next) => {
@@ -211,11 +211,11 @@ test.describe('taps', { tag: '@desktop' }, () => {
     // the smallest box is full already
     if (GROWING_BOX > SMALLEST_BOX) {
       await setSize(page, GROWING_BOX);
-      await fillWith(page, 'en', 'lemon');
+      await fillWith(page, 'en', 'oreo');
       await finishAll(page);
     }
-    await openFlavour(page, 'caramel');
-    await plus(page, 'en', 'caramel').click({ force: true }); // aria-disabled on a full box, and still pressable: the box-full note
+    await openFlavour(page, 'brownie');
+    await plus(page, 'en', 'brownie').click({ force: true }); // aria-disabled on a full box, and still pressable: the box-full note
     // the press and the readings in one task, as above
     const after = await page.evaluate(() => {
       document.querySelector<HTMLButtonElement>('#box .box__note--full button')!.click();
@@ -235,7 +235,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     expect(after.count).toBe(1);
     expect(after.fades).toEqual([['box-fade-out', 240]]);
     expect(after.drops).toHaveLength(1);
-    expect(after.drops[0].flavour).toBe('caramel');
+    expect(after.drops[0].flavour).toBe('brownie');
     expect(after.drops[0].delay).toBeGreaterThanOrEqual(240); // the added pop drops once the crossfade is over
     await finishAll(page);
     await expect(page.locator(`${stage} .boxpic--leaving`)).toHaveCount(0);
@@ -247,7 +247,7 @@ test.describe('taps', { tag: '@desktop' }, () => {
     const seen: { name: string; props: string[] }[] = [];
     const look = async () => seen.push(...(await animations(page, '#box, #box *')));
     await openBox(page, 'en');
-    await add(page, 'en', 'raspberry', 'lemon');
+    await add(page, 'en', 'cocoa', 'oreo');
     await look();
     await setSize(page, boxSizes[1]);
     await look();
@@ -255,20 +255,20 @@ test.describe('taps', { tag: '@desktop' }, () => {
     await setSize(page, boxSizes.length > 2 ? boxSizes[1] : SMALLEST_BOX);
     await section(page).locator('.box__stage .boxpic__pop[data-slot="0"]').hover();
     await look();
-    await minus(page, 'en', 'lemon').click();
+    await minus(page, 'en', 'oreo').click();
     await look();
-    await fillWith(page, 'en', 'vanilla');
+    await fillWith(page, 'en', 'funfetti');
     await look();
-    await plus(page, 'en', 'lemon').click({ force: true });
+    await plus(page, 'en', 'oreo').click({ force: true });
     await section(page).locator('.box__note--full').getByRole('button').click();
     await look();
-    await openFlavour(page, 'vanilla');
+    await openFlavour(page, 'funfetti');
     await look();
     await section(page).locator('.box__clear').click();
     await look();
     await section(page).locator('.box__clear').click(); // Undo, in the bin's place
     await look();
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await seeYourBox(page, 'en').click();
     await expect(section(page).locator('.box__done')).toBeVisible();
     await look();
@@ -333,7 +333,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await spy(page);
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await finishAll(page); // the hero's own entrance, on load, and the drops
     // everything observed inside the task that swaps the step (a MutationObserver on the heading), so a slow machine changes nothing
     const at = await page.evaluate(
@@ -407,7 +407,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     });
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await page.evaluate(() => document.querySelector<HTMLElement>('#box .box__go')!.click());
     await page.clock.runFor(240);
     await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
@@ -443,7 +443,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     });
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await page.evaluate(() => document.querySelector<HTMLElement>('#box .box__go')!.click());
     await page.clock.runFor(240);
     await expect(heading(page)).toHaveText(t.box.steps.headings[0]);
@@ -470,7 +470,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     });
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await page.evaluate(() => document.querySelector<HTMLElement>('#box .box__go')!.click());
     // well before the 250 ms watchdog
     await page.clock.runFor(10);
@@ -486,7 +486,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     });
     await openBox(page, 'en');
     expect(await page.evaluate(() => 'startViewTransition' in document)).toBe(false);
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     const at = await focusAtSwap(page, '#box .box__go');
     expect(at).toEqual({ focused: true, running: false, sync: true });
     await expect(heading(page)).toHaveText(t.box.steps.headings[1].replace('{size}', String(SMALLEST_BOX)));
@@ -498,7 +498,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await spy(page);
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     // "See your box", then the step bar's "Fill it" in the very task that shows "Your box": the first transition is still running, so
     // the second skips it
     const firstRunning = await page.evaluate(
@@ -530,7 +530,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await spy(page);
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await page.evaluate(() => {
       document.querySelector<HTMLElement>('#box .box__go')!.click();
       document.querySelectorAll<HTMLElement>('#box .box__steps button')[0].click();
@@ -547,7 +547,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
     await spy(page);
     await stopClock(page);
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     // focus dropped on <body> during the morph, right after the swap, as a tap on the overlay does
     const running = await page.evaluate(
       () =>
@@ -571,7 +571,7 @@ test.describe('step changes', { tag: '@desktop' }, () => {
   }) => {
     const t = words('en');
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     await seeYourBox(page, 'en').click();
     await expect(section(page).locator('.box__done')).toBeVisible();
     const first = await animations(page, '#box .box__send, #box .box__send *');
@@ -596,7 +596,7 @@ test.describe('the section’s reveal', { tag: '@desktop' }, () => {
   test('a box reopened on the fill step rises the same way when the section scrolls in, with no step morph and no drop', async ({ page }) => {
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    await add(page, 'en', 'raspberry', 'lemon');
+    await add(page, 'en', 'cocoa', 'oreo');
     await page.clock.install(); // today's time: the saved box isn't from the future
     await page.goto('/en');
     await expect(section(page).locator('.box__fill')).toBeVisible();
@@ -634,7 +634,7 @@ test.describe('phone strip', { tag: '@phone' }, () => {
   }) => {
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    await add(page, 'en', 'raspberry', 'lemon');
+    await add(page, 'en', 'cocoa', 'oreo');
     // the whole box on screen first (the taps may have scrolled the page)
     await page.evaluate(() => document.querySelector('#box .box__stage')!.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await expect.poll(() => shown(page)).toBe(false);
@@ -692,7 +692,7 @@ test.describe('reduced motion', () => {
     await countVT(page);
     await openBox(page, 'en');
     await expect(section(page).locator('.wait')).toHaveCount(0);
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     const swapped = await page.evaluate(() => {
       document.querySelector<HTMLElement>('#box .box__go')!.click();
       return [!!document.querySelector('#box .box__done'), document.activeElement?.id];
@@ -712,14 +712,14 @@ test.describe('reduced motion', () => {
     await setSize(page, MIDDLE_BOX);
     expect(await moving()).toEqual([]);
     await expect(section(page).locator('.boxpic--leaving')).toHaveCount(0);
-    await add(page, 'en', 'raspberry');
+    await add(page, 'en', 'cocoa');
     expect(await moving()).toEqual([]);
     const flash = await animations(page, '#box .box__flash');
     expect(flash).toHaveLength(1);
     expect(flash[0].props).toEqual(['opacity']);
     expect(flash[0].duration).toBe(1800);
-    await minus(page, 'en', 'raspberry').click();
-    await fillWith(page, 'en', 'lemon');
+    await minus(page, 'en', 'cocoa').click();
+    await fillWith(page, 'en', 'oreo');
     expect(await moving()).toEqual([]);
     await expect(section(page).locator('.boxpic__ghost, .boxpic--leaving')).toHaveCount(0);
     await section(page).locator('.box__clear').click();
@@ -738,7 +738,7 @@ test.describe('reduced motion', () => {
   test('a step change scrolls at once: the scroll is final on the next frame', { tag: '@desktop' }, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 560 });
     await openBox(page, 'en');
-    await fillWith(page, 'en', 'lemon');
+    await fillWith(page, 'en', 'oreo');
     // the heading scrolled up off the screen, "See your box" pressed
     const y = await page.evaluate(
       () =>
@@ -764,7 +764,7 @@ test.describe('reduced motion', () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openBox(page, 'en');
     await setSize(page, MIDDLE_BOX);
-    await add(page, 'en', 'raspberry');
+    await add(page, 'en', 'cocoa');
     await page.evaluate(() => scrollBy(0, (({ bottom, height }) => bottom - height / 4)(document.querySelector('#box .box__stage .boxpic')!.getBoundingClientRect())));
     await expect(section(page).locator('.box__strip')).toHaveAttribute('data-shown', '');
     expect((await animations(page, '#box .box__strip, #box .box__strip *')).filter((a) => !a.cls.includes('box__flash'))).toEqual([]);

@@ -220,7 +220,7 @@ h1 span{display:block}
 }
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* 3. Craft: the anatomy of one pop, a strawberry pop with the front of its left half taken away. The three steps the heading names
+/* 3. Craft: the anatomy of one pop, a red velvet pop with the front of its left half taken away. The three steps the heading names
    point at their parts in the order of the work: Rolled at the centre, Dipped at the chocolate band round the cut face, Finished at a
    drizzle stroke. A callout is the guide's tick again: a 1px line in the flavour's colour (--t) to its name, and a ring where it
    lands, not a dot, so the few-pixel band shows through. The figure stands on the gutter, where the card above and the steps below

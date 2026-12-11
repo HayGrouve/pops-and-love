@@ -1,7 +1,7 @@
 import { flavourLooks } from './flavours';
 
 /**
- * The craft section's cake pop, measured on its picture (public/img/pop-09-craft-{whole,open}-{500,1000}.webp, one 5:8 canvas
+ * The craft section's cake pop, measured on its picture (public/img/pop-21-craft-{whole,open}-{500,1000}.webp, one 5:8 canvas
  * for all four), as fractions of that canvas: x of its width, y of its height. These numbers are the only place the layout
  * learns where things are in the photograph; change them here when the photograph changes and every line follows
  * (see "3. Craft" in app/globals.css).
@@ -98,7 +98,7 @@ export function craftVars(): Record<`--${string}`, string | number> {
     '--drizzle-x': round(drizzle.x),
     '--drizzle-y': round(y(drizzle)),
     '--drizzle-in': round(Math.max(0, (drizzle.y - outline.drizzle) * ASPECT)),
-    '--t': flavourLooks.strawberry.tick,
+    '--t': flavourLooks.redvelvet.tick,
     '--lid-until': craftMotion.lid.until,
     '--lid-solid': craftMotion.lid.solid,
     '--lid-gone': craftMotion.lid.gone,

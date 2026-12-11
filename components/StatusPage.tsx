@@ -23,8 +23,9 @@ export interface StatusChrome {
 
 export type StatusKind = 'notFound' | 'error' | 'offline';
 
-/** Each page's pop: the raspberry who is lost too, the lemon (it went sour), the blueberry who waits, typing */
-const pops: Record<StatusKind, FlavourId> = { notFound: 'raspberry', error: 'lemon', offline: 'blueberry' };
+/** Each page's pop: the funfetti, dressed for a party that isn't here; the brownie (it stayed in too long); the oreo, waiting for
+    its milk */
+const pops: Record<StatusKind, FlavourId> = { notFound: 'funfetti', error: 'brownie', offline: 'oreo' };
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -63,8 +64,8 @@ export function StatusPage({ chrome, kind, actions }: { chrome: StatusChrome; ki
           </p>
           <img
             className="status__pop"
-            src={`/img/pop-06-flavour-${pop}-400.webp`}
-            srcSet={`/img/pop-06-flavour-${pop}-400.webp 400w, /img/pop-flavour-${pop}-cut.webp 700w`}
+            src={`/img/pop-19-flavour-${pop}-400.webp`}
+            srcSet={`/img/pop-19-flavour-${pop}-400.webp 400w, /img/pop-19-flavour-${pop}-cut.webp 700w`}
             sizes="(max-width: 767px) 40vw, min(27vw, 460px)"
             width={700}
             height={900}

@@ -7,11 +7,11 @@ The landing page of a small Bulgarian bakery that makes cake pops to order. Visi
 ### Pops and flavours
 
 **Pop**:
-One of the bakery's sweets on a stick, in any of the three pop shapes: sponge and buttercream dipped in chocolate. In copy, "cake pop" (bg „кейк поп“, plural „кейк попс“) names the round shape wherever the shape matters; marketing lines (the hero's "Cake pops, made to order", the page title) keep it for the bakery's sweets in general. Bulgarian counts any pops with „броя“ („Кутия с 12 броя“).
+One of the bakery's sweets on a stick, in any of the three pop shapes: crumbled cake shaped and dipped in a coating. In copy, "cake pop" (bg „кейк поп“, plural „кейк попс“) names the round shape wherever the shape matters; marketing lines (the hero's "Cake pops, made to order", the page title) keep it for the bakery's sweets in general. Bulgarian counts any pops with „броя“ („Кутия с 12 броя“).
 _Avoid_: ball, item, piece
 
 **Flavour**:
-One of the six flavours in the flavour guide; every pop has exactly one.
+One of the six flavours in the flavour guide; every pop has exactly one. Since 2026-12-11, in guide order: Cocoa, Vanilla, Brownie, Red velvet, Funfetti, Oreo (bg „Какао“, „Ванилия“, „Брауни“, „Червено кадифе“, „Фънфети“, „Орео“; all neuter but Ванилия). Copy describes a flavour's taste and look only, not its ingredients, until the owners give them (the bubble's "Made with" shows once they do). A saved box still holding one of the six before (Raspberry, Blueberry, Salted caramel, Strawberry & cream, Lemon; Vanilla stayed) loses those pops, with a note naming them.
 _Avoid_: variant, type, colour
 
 **Pop shape**:

@@ -60,6 +60,13 @@ function list(items: string[], locale: Locale, type: 'conjunction' | 'disjunctio
 }
 
 const flavourName = (flavour: FlavourId, t: BoxWords) => t.flavours.items[flavour].name;
+/** A flavour's name for a template, and the article English puts before it ("{a} {flavour} disc": "a Cocoa disc", "an Oreo disc");
+    Bulgarian templates have no {a} */
+const flavourValues = (flavour: FlavourId, t: BoxWords) => {
+  const name = flavourName(flavour, t);
+  // by the first letter, which is right for today's names; one that sounds otherwise ("Unicorn", "Honey") needs its own rule
+  return { flavour: name, a: /^[aeiou]/i.test(name) ? 'an' : 'a' };
+};
 const empties = (box: Box) => box.size - popCount(box);
 
 /** A pop shape's name on its own, as a label: "Cake pop", „Близалка“ */
@@ -76,7 +83,7 @@ export function shapeWord(shape: PopShape, count: number, t: BoxWords): string {
 const shapeCount = (shape: PopShape, count: number, t: BoxWords) => fill(t.box.shapeCount, { count, shape: shapeWord(shape, count, t) });
 
 /** Each flavour in the box, in flavour-guide order, with its pop shapes in it (cake pop, disc, cakesicle), through `template`
-    ("{flavour}: {shapes}"): "Raspberry: 3 cake pops, 1 disc" */
+    ("{flavour}: {shapes}"): "Cocoa: 3 cake pops, 1 disc" */
 function flavourParts(box: Box, t: BoxWords, template: string, flavourText = (id: FlavourId) => flavourName(id, t)): string[] {
   const counts = popCounts(box);
   return flavourIds.flatMap((flavour) => {
@@ -110,7 +117,7 @@ export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
-/** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Raspberry", or "Raspberry, 3 in the box: 2 cake
+/** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Cocoa", or "Cocoa, 3 in the box: 2 cake
     pops, 1 cakesicle" (the collapsed line's words, which the eyes read under the name) */
 export function flavourButtonName(flavour: FlavourId, counts: PopCounts[FlavourId], t: BoxWords): string {
   const n = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
@@ -124,22 +131,22 @@ export function shapeCountParts(counts: PopCounts[FlavourId], t: BoxWords): stri
   return popShapes.filter((shape) => counts[shape] > 0).map((shape) => shapeCount(shape, counts[shape], t));
 }
 
-/** The group of a flavour's pop shapes: "Raspberry shapes", „Форми – Малина“ */
+/** The group of a flavour's pop shapes: "Cocoa shapes", „Форми – Какао“ */
 export function shapesGroupLabel(flavour: FlavourId, t: BoxWords): string {
   return fill(t.box.shapesGroup, { flavour: flavourName(flavour, t) });
 }
 
-/** A pop shape's + button: "Add a Raspberry disc", „Добави близалка Малина“ */
+/** A pop shape's + button: "Add a Cocoa disc", „Добави близалка Какао“ */
 export function addLabel(flavour: FlavourId, shape: PopShape, t: BoxWords): string {
-  return fill(t.box.add, { flavour: flavourName(flavour, t), shape: shapeWord(shape, 1, t) });
+  return fill(t.box.add, { ...flavourValues(flavour, t), shape: shapeWord(shape, 1, t) });
 }
 
-/** A pop shape's − button: "Take out a Raspberry disc" */
+/** A pop shape's − button: "Take out a Cocoa disc" */
 export function takeOutLabel(flavour: FlavourId, shape: PopShape, t: BoxWords): string {
-  return fill(t.box.takeOut, { flavour: flavourName(flavour, t), shape: shapeWord(shape, 1, t) });
+  return fill(t.box.takeOut, { ...flavourValues(flavour, t), shape: shapeWord(shape, 1, t) });
 }
 
-/** The box picture's label (role="img"): "Box of 12. Raspberry: 3 cake pops, 1 cakesicle; Lemon: 2 discs; 6 empty", no "empty"
+/** The box picture's label (role="img"): "Box of 12. Cocoa: 3 cake pops, 1 cakesicle; Oreo: 2 discs; 6 empty", no "empty"
     when full */
 export function boxLabel(box: Box, t: BoxWords): string {
   const parts = flavourParts(box, t, t.box.flavourShapes);
@@ -239,7 +246,7 @@ function state(box: Box, t: BoxWords, locale: Locale, r: Rules = rules): string 
   return fill(t.box.live.soFar, { count: popCount(box), size: box.size, price });
 }
 
-/** After an add or a take-out (−/+, a slot tap), with the box as it is now: "Raspberry: 2 discs in the box. …" */
+/** After an add or a take-out (−/+, a slot tap), with the box as it is now: "Cocoa: 2 discs in the box. …" */
 export function popMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale, r: Rules = rules): string {
   const count = popCounts(box)[pop.flavour][pop.shape];
   const flavour = flavourName(pop.flavour, t);
@@ -280,12 +287,12 @@ export function sizeUpMessage(box: Box, pop: Pop, t: BoxWords, locale: Locale, r
   return `${fill(t.box.live.nowSize, { size: box.size })} ${popMessage(box, pop, t, locale, r)}`;
 }
 
-/** "The last one is a Lemon disc.", „Последната е близалка Лимон.“: the shape's own sentence (bg agrees with it) */
+/** "The last one is a Funfetti disc.", „Последната е близалка Фънфети.“: the shape's own sentence (bg agrees with it) */
 function lastOne(pop: Pop, t: BoxWords): string {
-  return fill(t.box.live.filledOne[pop.shape], { flavour: flavourName(pop.flavour, t) });
+  return fill(t.box.live.filledOne[pop.shape], flavourValues(pop.flavour, t));
 }
 
-/** After "Fill the rest with…": "The last 5 are Lemon discs. Your box is full: …". Null when nothing was empty (Fill was
+/** After "Fill the rest with…": "The last 5 are Funfetti discs. Your box is full: …". Null when nothing was empty (Fill was
     inactive). */
 export function fillRestMessage(before: Box, after: Box, pop: Pop, t: BoxWords, locale: Locale, r: Rules = rules): string | null {
   const n = empties(before);
@@ -322,12 +329,12 @@ export function sizeDownNote(removed: readonly Pop[], t: BoxWords): string | nul
 }
 
 /** What #box-live says for it, a little fuller: "A box of 6 holds 6, so your newest 3 came out."; one pop is named, in its
-    shape's own sentence ("…, so your newest pop, a Lemon disc, came out."). Null when nothing came out. */
+    shape's own sentence ("…, so your newest pop, a Funfetti disc, came out."). Null when nothing came out. */
 export function sizeDownMessage(size: BoxSize, removed: readonly Pop[], t: BoxWords): string | null {
   if (removed.length === 0) return null;
   if (removed.length > 1) return fill(t.box.live.sizeDown, { size, n: removed.length });
   const [pop] = removed;
-  return fill(t.box.live.sizeDownOne[pop.shape], { size, flavour: flavourName(pop.flavour, t) });
+  return fill(t.box.live.sizeDownOne[pop.shape], { size, ...flavourValues(pop.flavour, t) });
 }
 
 /** After Undo, with the restored box: Clear and "Start over" say "Back as it was.", a size change "Back to a box of 12." */
@@ -338,18 +345,22 @@ export function undoMessage(kind: 'clear' | 'size' | 'start-over', box: Box, t: 
 
 /** How the off-menu line names a flavour: `box.offMenu.names` first, else the menu's own name. Ids come from a saved record, so
     only own keys count (never "constructor" or "__proto__"). */
-function offMenuName(id: string, t: BoxWords): { name: string; gender: 'm' | 'f' } | undefined {
+function offMenuName(id: string, t: BoxWords): { name: string; gender: 'm' | 'f' | 'n' } | undefined {
   if (Object.hasOwn(t.box.offMenu.names, id)) return t.box.offMenu.names[id];
   if ((flavourIds as readonly string[]).includes(id)) return { name: flavourName(id as FlavourId, t), gender: 'm' };
   return undefined;
 }
 
-/** The saved box's line when flavours it held are no longer on the menu (#29 item 6), names joined in flavour-guide order. Ids
-    that can't be named are left out; null when none is left to name (the UI then shows the plain restored line). */
+/** The saved box's line when flavours it held are no longer on the menu (#29 item 6), names joined in flavour-guide order, then
+    the gone ones in the order `offMenu.names` lists them. Ids that can't be named are left out; null when none is left to name
+    (the UI then shows the plain restored line). */
 export function offMenuLine(removed: readonly string[], t: BoxWords, locale: Locale): string | null {
+  const gone = Object.keys(t.box.offMenu.names).filter((id) => !(flavourIds as readonly string[]).includes(id));
   const order = (id: string) => {
     const at = (flavourIds as readonly string[]).indexOf(id);
-    return at === -1 ? flavourIds.length : at;
+    if (at !== -1) return at;
+    const left = gone.indexOf(id);
+    return flavourIds.length + (left === -1 ? gone.length : left);
   };
   const named = [...new Set(removed)]
     .sort((a, b) => order(a) - order(b))
@@ -438,7 +449,7 @@ function handoverLines({ handover, rules: h, today = todayIn() }: HandoverInput,
 
 /**
  * The box summary that Copy, Send on Viber and WhatsApp send, and that "Your box" shows: greeting, size line, one line per flavour
- * in flavour-guide order with its pop shapes ("Raspberry: 3 cake pops, 1 disc"), the price line, a line saying some prices are samples
+ * in flavour-guide order with its pop shapes ("Cocoa: 3 cake pops, 1 disc"), the price line, a line saying some prices are samples
  * while any in the box is a stand-in, and the date and collect-or-delivery lines: what the visitor picked, or blank to fill in. No-break
  * spaces in flavour names become plain spaces. Only a full box can be sent, so any other box has none (null); the price line is the
  * box price.

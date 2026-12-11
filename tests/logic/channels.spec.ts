@@ -31,8 +31,8 @@ test('Viber: viber://chat?number=%2B359878837052 (pinned)', () => {
 });
 
 test('Viber with a summary: the draft percent-encoded after the number (newlines, €, ×, Cyrillic)', () => {
-  expect(viberChatUrl('Здравей!\n2 × Малина\n€5.80', phone)).toBe(
-    'viber://chat?number=%2B359878837052&draft=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D0%B5%D0%B9!%0A2%20%C3%97%20%D0%9C%D0%B0%D0%BB%D0%B8%D0%BD%D0%B0%0A%E2%82%AC5.80',
+  expect(viberChatUrl('Здравей!\n2 × Какао\n€5.80', phone)).toBe(
+    'viber://chat?number=%2B359878837052&draft=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D0%B5%D0%B9!%0A2%20%C3%97%20%D0%9A%D0%B0%D0%BA%D0%B0%D0%BE%0A%E2%82%AC5.80',
   );
 });
 
@@ -42,14 +42,14 @@ test('Call: tel:+359878837052', () => {
 
 test.describe('WhatsApp', () => {
   test('the number without +, and the text percent-encoded: newlines, €, ×, Cyrillic', () => {
-    // encoded by hand from UTF-8: × C3 97, М D0 9C, а D0 B0, л D0 BB, и D0 B8, н D0 BD, € E2 82 AC, newline 0A, space 20
-    expect(whatsappUrl('1 × Малина\n€2.90', phone)).toBe(
-      'https://wa.me/359878837052?text=1%20%C3%97%20%D0%9C%D0%B0%D0%BB%D0%B8%D0%BD%D0%B0%0A%E2%82%AC2.90',
+    // encoded by hand from UTF-8: × C3 97, К D0 9A, а D0 B0, к D0 BA, о D0 BE, € E2 82 AC, newline 0A, space 20
+    expect(whatsappUrl('1 × Какао\n€2.90', phone)).toBe(
+      'https://wa.me/359878837052?text=1%20%C3%97%20%D0%9A%D0%B0%D0%BA%D0%B0%D0%BE%0A%E2%82%AC2.90',
     );
   });
 
   test('carrying the box summary: decoding gives it back exactly, en and bg', () => {
-    const box = boxOf('raspberry', 'raspberry', 'strawberry', 'lemon', 'lemon', 'lemon');
+    const box = boxOf('cocoa', 'cocoa', 'redvelvet', 'oreo', 'oreo', 'oreo');
     for (const [t, locale] of [
       [en, 'en'],
       [bg, 'bg'],

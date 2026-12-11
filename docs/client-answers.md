@@ -81,15 +81,16 @@ settle ourselves is in one list for the lawyer: [docs/lawyer-checklist.md](lawye
 
 ## 1. Cake pop prices
 
-- **BG** Остават ли цените на кейк попс – 2,90 € за малина и солен карамел и 2,50 € за останалите?
-- **EN** Do the cake pop prices stay: €2.90 for Raspberry and Salted caramel, €2.50 for the rest?
+- **BG** Колко струва един кейк поп от всеки вкус?
+- **EN** What does one cake pop cost, in each flavour?
+- **Answered** 2026-12-10: €2.50 for every flavour (`owner(250)` in `lib/rules.ts`). It covers the six flavours since 2026-12-11 (cocoa, vanilla, brownie, red velvet, funfetti, oreo). Ask again only if a flavour or the price changes.
 - **If unclear** Is this the round cake pop, and is it the price of one?
 - **Edit** `lib/rules.ts` `prices`: each cake pop's `asked(…)` becomes `owner(…)`, with their number if it is different.
 
 ```ts
 // lib/rules.ts
 prices: {
-  lemon: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
+  oreo: { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) },
 },
 ```
 
@@ -106,7 +107,7 @@ prices: {
 ```ts
 // lib/rules.ts
 prices: {
-  lemon: { cakepop: owner(250), disc: owner(310), cakesicle: owner(370) },
+  oreo: { cakepop: owner(250), disc: owner(310), cakesicle: owner(370) },
 },
 ```
 
@@ -124,24 +125,24 @@ prices: {
 ```ts
 // lib/rules.ts
 pairs: known({
-  raspberry: everyShape,
-  blueberry: everyShape,
-  caramel: everyShape,
-  strawberry: everyShape,
+  cocoa: everyShape,
   vanilla: everyShape,
-  lemon: everyShape,
+  brownie: everyShape,
+  redvelvet: everyShape,
+  funfetti: everyShape,
+  oreo: everyShape,
 }),
 ```
 
 ```ts
 // lib/rules.ts, or
 pairs: known({
-  raspberry: everyShape,
-  blueberry: everyShape,
-  caramel: everyShape,
-  strawberry: everyShape,
+  cocoa: everyShape,
   vanilla: everyShape,
-  lemon: ['cakepop', 'disc'],
+  brownie: everyShape,
+  redvelvet: everyShape,
+  funfetti: everyShape,
+  oreo: ['cakepop', 'disc'],
 }),
 ```
 
@@ -258,15 +259,16 @@ vat: known('not registered'),
 - **BG** Прегледайте съставките на всеки вкус и ги поправете.
 - **EN** Check the ingredients of each flavour and correct them.
 - **If unclear** Ask for the full list as it is on the label, most first, for sponge, cream, coating and decoration.
-- **Edit** `ingredients`, one per flavour. If the short list in the flavour's bubble is wrong too: `flavours.items.<flavour>.made`
-  and `.body` in both dictionaries.
+- **Edit** `ingredients`, one per flavour. Until then the bubbles say nothing of ingredients: their `flavours.items.<flavour>.made`
+  is empty, so no "Made with" shows. With the answer, give each flavour's short list there in both dictionaries (the bubble shows it
+  by itself), and check `.body` still holds.
 
 ```ts
 // lib/facts.ts
 ingredients: {
-  lemon: known({
-    bg: 'захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, лимонов сок',
-    en: 'sugar, wheat flour, white chocolate (with soya lecithin), butter, eggs, lemon juice',
+  oreo: known({
+    bg: 'захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, какао',
+    en: 'sugar, wheat flour, white chocolate (with soya lecithin), butter, eggs, cocoa',
   }),
 },
 ```
@@ -288,7 +290,7 @@ ingredients: {
 ```ts
 // lib/facts.ts
 allergens: {
-  lemon: known({
+  oreo: known({
     contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'],
     traces: ['nuts'],
     extraIn: { cakesicle: { contains: ['nuts:almonds'], traces: [] } },
@@ -299,7 +301,7 @@ allergens: {
 ```ts
 // lib/facts.ts, or
 allergens: {
-  lemon: known({
+  oreo: known({
     contains: ['gluten:wheat', 'eggs', 'milk'],
     traces: [],
     extraIn: {},
@@ -314,8 +316,10 @@ allergens: {
 
 ## 10. Claims
 
-- **BG** Вярно ли е: ванилия от Мадагаскар, истински шоколад, ръчна изработка, приготвени за деня на поръчката?
-- **EN** Is it true: Madagascan vanilla, real chocolate, handmade, baked for the day of the order?
+- **BG** Вярно ли е: ръчна изработка, приготвени за деня на поръчката?
+- **EN** Is it true: handmade, baked for the day of the order?
+- **Only if the site says it again** Madagascan vanilla, real chocolate. Since 2026-12-11 the site says neither, so they stay `unknown`
+  and `pnpm facts` doesn't ask for them; a sentence that says one makes it a question again.
 - **If unclear** Real chocolate means cocoa butter, not a cocoa-flavoured coating. Ask for a photo of the packet.
 - **Edit** `claims`, each `known(true)` or `known(false)`.
 
@@ -332,8 +336,9 @@ claims: {
 - **On the site** In both dictionaries. `pnpm facts` finds the words.
 - **Check** For a false claim, `pnpm facts` lists every place that still says it, in both languages, and the launch waits until they are gone. The
   answer stays `known(false)`.
-- **Forces a decision** *Not real chocolate*: it isn't chocolate anywhere, so "white chocolate" goes too. "Chocolate-flavoured" („с вкус на
-  шоколад“) is fine. The short lists in the bubbles (question 8) change with it. Tests that hold a sentence you rewrote need the new one.
+- **Forces a decision** *Not real chocolate*: it isn't chocolate anywhere, so "white chocolate" or "dark chocolate" goes too.
+  "Chocolate-flavoured" („с вкус на шоколад“) is fine, and so is a colour ("milk-chocolate brown", „с цвят на млечен шоколад“). The
+  short lists in the bubbles (question 8) change with it. Tests that hold a sentence you rewrote need the new one.
 
 ## 11. Storage and shelf life
 

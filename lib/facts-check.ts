@@ -52,7 +52,7 @@ export interface QuestionState {
   number: number;
   title: string;
   blocker: boolean;
-  /** Fields still unknown, e.g. "allergens.lemon", with "(confirm)" after one whose value the site already shows */
+  /** Fields still unknown, e.g. "allergens.oreo", with "(confirm)" after one whose value the site already shows */
   missing: string[];
   /** Answers that can't be right */
   problems: string[];
@@ -80,15 +80,28 @@ export function checkFacts(all: AllFacts = allFacts(), options: CheckOptions = {
   const problems = factProblems(all, options);
   const words = wordsToChange(all, options.words ?? (options.sample ? [] : siteWords()));
   const warnings = factWarnings(all);
+  const unsaid = unsaidClaims(all, options.words ?? siteWords());
   return questions.map(({ title, fields }, i) => {
     const number = i + 1;
-    const missing = fields.flatMap((field) => (field === 'prices' ? unaskedPrices(all, number) : unknowns(all[field], field)));
+    const missing = fields
+      .flatMap((field) => (field === 'prices' ? unaskedPrices(all, number) : unknowns(all[field], field)))
+      .filter((name) => !unsaid.includes(name));
     const of = (list: readonly Finding[]) => list.filter(({ question }) => question === number).map(({ text }) => text);
     const own = of(problems);
     const untrue = of(words);
     const done = missing.length === 0 && own.length === 0 && untrue.length === 0;
     return { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, words: untrue, warnings: of(warnings), done };
   });
+}
+
+/** Claims nobody needs to answer: unknown, with no value on the site, and none of their words in it ("claims.realChocolate") */
+function unsaidClaims(all: AllFacts, words: readonly SiteWord[]): string[] {
+  return (Object.keys(CLAIMS) as (keyof typeof CLAIMS)[])
+    .filter((claim) => {
+      const fact = all.claims[claim];
+      return fact.status === 'unknown' && !('shown' in fact) && !words.some(({ text }) => CLAIMS[claim].test(text));
+    })
+    .map((claim) => `claims.${claim}`);
 }
 
 function unknowns(value: unknown, name: string): string[] {
@@ -133,10 +146,11 @@ export function siteWords(): SiteWord[] {
   return locales.flatMap((locale) => walk(getDictionary(locale), locale));
 }
 
-/** What the site says when a claim is made. A "chocolate-flavoured" coating, „с вкус на шоколад“, isn't a claim of chocolate. */
+/** What the site says when a claim is made. A "chocolate-flavoured" coating, „с вкус на шоколад“, isn't a claim of chocolate, and
+    nor is a colour: "milk-chocolate brown", "the colour of milk chocolate", „с цвят на млечен шоколад“. */
 export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
   madagascanVanilla: /madagas|мадагаск/i,
-  realChocolate: /chocolate(?!-flavoured)|(?<!с вкус на )шоколад/i,
+  realChocolate: /(?<!colour of milk )chocolate(?!-flavoured| brown\b)|(?<!(с вкус на |цвят на млечен ))шоколад/i,
   handmade: /hand-?made|by hand|на ръка|ръчн/i,
   bakedForTheDay: /fresh (for|on) the day|за деня|в самия ден|специално за твоя/i,
 };
