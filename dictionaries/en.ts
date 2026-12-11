@@ -122,7 +122,7 @@ export const en: Dictionary = {
         body: `Fresh on the day, boxed and ready to give. ${delivery}`,
       },
     ],
-    alt: '3 cake pops with tiny pearls, vanilla in cream (its pearls lilac), red velvet in deep red and cocoa in milk-chocolate brown (theirs white), standing in paper cases, their wooden sticks rising into the dark',
+    alt: '3 cake pops with tiny white pearls, vanilla in cream, red velvet in deep red and cocoa in milk-chocolate brown, standing in paper cases, their wooden sticks rising into the dark',
   },
   close: {
     title: ['Something', 'bigger in\u00a0mind?'],
