@@ -20,32 +20,49 @@ export const SPRINKLES = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 2
 /**
  * How a flavour's speckles differ from the photo's, as on the guide's pops: funfetti's are sprinkles (each stamp tinted as a whole
  * one colour of SPRINKLES), drawn larger and more of them; oreo's are cookie crumbs, a dark cocoa brown (not black: the ball's own
- * light still falls on them) and a few grey-cream, varied in size, larger and more; on the brown coatings (grey) the speckles are
- * only darker coating, as the photo's red-brown reads as rust there.
+ * light still falls on them), crisp-edged, varied in size and depth, larger and more (paler cream crumbs, tried, read as stains);
+ * on the brown coatings (grey) the speckles are only darker coating, as the photo's red-brown reads as rust there; on red velvet
+ * (lift) they are only a shade darker, as the photo's dark specks read as blemishes on red.
  *   grow   drawn that much larger;  vary  each stamp's size that much either way, at random;  more  that many times as many
- *   sprinkles / crumb / cream  what a speck's darkest part becomes, as a colour over the coating's (linear ratios), cream for
- *          `creamy` of the crumbs
+ *   sprinkles / crumb  what a speck's darkest part becomes, as a colour over the coating's (linear ratios)
+ *   lift   a speck no darker than this share below the coating (soft), and grey
  */
 const OREO_COAT = lin([214, 214, 210]);
 export const SPECKLE_STYLE = {
   funfetti: { grow: 1.35, vary: 0.2, more: 1.5, sprinkles: true },
-  oreo: { grow: 1.4, vary: 0.4, more: 1.45, crumb: lin([58, 42, 36]).map((v, c) => v / OREO_COAT[c]), cream: lin([168, 156, 138]).map((v, c) => v / OREO_COAT[c]), creamy: 0.14 },
+  oreo: { grow: 1.4, vary: 0.4, more: 1.45, crumb: lin([58, 42, 36]).map((v, c) => v / OREO_COAT[c]) },
+  redvelvet: { lift: 0.08 },
   cocoa: { grey: 0.7 },
   brownie: { grey: 1 },
 };
+
+const blur3 = (a, w, h) => Float32Array.from(a, (_, i) => {
+  const x = i % w, y = (i / w) | 0;
+  let t = 0, n = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const X = x + dx, Y = y + dy;
+    if (X >= 0 && Y >= 0 && X < w && Y < h) { t += a[Y * w + X]; n++; }
+  }
+  return t / n;
+});
 
 /** A stamp (its colour over the coating, per channel, 1 = coating) restyled for a flavour; `k` is its size, times the usual */
 export function styleStamp(st, style, rand) {
   if (!style) return st;
   const N = st.w * st.h, px = new Float32Array(N * 3);
   const tint = style.sprinkles ? SPRINKLES[Math.floor(rand() * SPRINKLES.length)].map((v) => Math.min(1.04, LUT[v] / 0.9)) : null;
-  const crumb = style.crumb ? (rand() < style.creamy ? style.cream : style.crumb) : null;
+  const crumb = style.crumb ? style.crumb.map((v) => v * (0.8 + 0.45 * rand())) : null;
+  // a crumb's outline from its depth smoothed a little (the photo's speck is grainy at its edge, which read as dithered noise),
+  // then cut crisply
+  const D = Float32Array.from({ length: N }, (_, i) => 1 - lum([st.px[i * 3], st.px[i * 3 + 1], st.px[i * 3 + 2]]));
+  const Ds = crumb ? blur3(blur3(D, st.w, st.h), st.w, st.h) : D;
   for (let i = 0; i < N; i++) {
-    const c = [st.px[i * 3], st.px[i * 3 + 1], st.px[i * 3 + 2]], d = 1 - lum(c);
+    const c = [st.px[i * 3], st.px[i * 3 + 1], st.px[i * 3 + 2]], d = D[i];
     for (let ch = 0; ch < 3; ch++) {
       if (tint) px[i * 3 + ch] = 1 + (tint[ch] - 1) * ss(d, 0.03, 0.22);
       // a crumb: its middle a shade darker than its rim, which catches the light
-      else if (crumb) px[i * 3 + ch] = 1 + (crumb[ch] * (1.25 - 0.4 * ss(d, 0.2, 0.6)) - 1) * ss(d, 0.04, 0.2);
+      else if (crumb) px[i * 3 + ch] = 1 + (crumb[ch] * (1.25 - 0.4 * ss(Ds[i], 0.2, 0.6)) - 1) * ss(Ds[i], 0.07, 0.13);
+      else if (style.lift) px[i * 3 + ch] = 1 - style.lift * (1 - Math.exp(-d / style.lift));
       else px[i * 3 + ch] = c[ch] + (1 - d - c[ch]) * style.grey;
     }
   }

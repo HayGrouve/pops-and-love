@@ -1,7 +1,7 @@
 import { flavourLooks } from './flavours';
 
 /**
- * The craft section's cake pop, measured on its picture (public/img/pop-18-craft-{whole,open}-{500,1000}.webp, one 5:8 canvas
+ * The craft section's cake pop, measured on its picture (public/img/pop-21-craft-{whole,open}-{500,1000}.webp, one 5:8 canvas
  * for all four), as fractions of that canvas: x of its width, y of its height. These numbers are the only place the layout
  * learns where things are in the photograph; change them here when the photograph changes and every line follows
  * (see "3. Craft" in app/globals.css).

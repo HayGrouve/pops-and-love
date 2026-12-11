@@ -22,7 +22,7 @@
 //
 // The coating is the box pops' (scripts/box-pops.mjs), so the shapes match the round pops the site shows: the block marked
 // COPIED below is scripts/hero-bouquet.mjs's renderer (as of c539b09, PR #19), as box-pops.mjs copies it. Each flavour's colour
-// and light are fitted from its pop in the guide (public/img/pop-15-flavour-*-cut.webp) as a function of the surface normal, the light turned to
+// and light are fitted from its pop in the guide (public/img/pop-19-flavour-*-cut.webp) as a function of the surface normal, the light turned to
 // the upper left as in the box, with the same satin sheen and edge darkening; the speckles are real ones cut out of the guide's
 // source photo (design/assets/img/pop-flavour-source-crop.jpg), scattered evenly over the visible surface at the guide's density
 // and laid on its tangent plane: only single, compact, brown flecks (cleanStamps), drawn a little larger, each flavour and
@@ -249,7 +249,7 @@ const phi = (u, v) => {
   return FEATS.map(([a, b, c]) => u ** a * v ** b * nz ** c);
 };
 async function guideOutline() {
-  const { data: alpha, info } = await sharp('public/img/pop-15-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const { data: alpha, info } = await sharp('public/img/pop-19-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < 480; y++) for (let x = 0; x < W; x++) if (alpha[y * W + x] > 100) { sx += x; sy += y; n++; }
@@ -265,7 +265,7 @@ async function guideOutline() {
   return circle(pts);
 }
 async function guideShade(id, { cx, cy, R }) {
-  const { data, info } = await sharp(`public/img/pop-15-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(`public/img/pop-19-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
   const px = [];
   for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
     const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
@@ -705,6 +705,7 @@ const MATCH_LIFT = 1.02;
 // disc and the bar (none in a highlight) as on the box pop: their means would darken the coating. There the median, per channel,
 // is matched instead (the coating's own colour).
 const byMedian = (f) => Boolean(SPECKLE_STYLE[f]?.sprinkles || SPECKLE_STYLE[f]?.crumb);
+const OWN_LIGHT = new Set(['vanilla', 'funfetti', 'oreo']);
 const median = (a) => Float64Array.from(a).sort()[a.length >> 1];
 async function boxPopMean(f) {
   const file = readdirSync('public/img').find((n) => n.startsWith(`box-pop-${f}-0-`));
@@ -714,30 +715,29 @@ async function boxPopMean(f) {
   for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250) { for (let c = 0; c < 3; c++) { s[c] += data[i + c]; all[c].push(data[i + c]); } n++; }
   return byMedian(f) ? all.map(median) : s.map((v) => v / n);
 }
-function matchBox(out, coat, g, box, label, useMedian) {
+// A picture's head's mean (or median) colour, its opaque pixels, as sRGB
+function headColour(out, g, useMedian) {
   const m = g.metrics, P = PX_PER_CM;
   const [t, b, l, r] = [m.headTop, m.headBottom, m.headLeft, m.headRight].map((v) => Math.round(v * P));
-  const orig = Buffer.from(out), gain = [1, 1, 1], target = box.map((v) => Math.min(255, v * MATCH_LIFT));
+  const s = [0, 0, 0], all = [[], [], []];
+  let n = 0;
+  for (let y = t; y < b; y++) for (let x = l; x < r; x++) {
+    const j = (y * g.W + x) * 4;
+    if (out[j + 3] > 250) { for (let c = 0; c < 3; c++) { s[c] += out[j + c]; all[c].push(out[j + c]); } n++; }
+  }
+  return useMedian ? all.map(median) : s.map((v) => v / n);
+}
+// exact: `box` is the colour to reach as it is (the disc picture's, for the pale coatings), not the box pop's
+function matchBox(out, coat, g, box, label, useMedian, exact) {
+  const orig = Buffer.from(out), gain = [1, 1, 1], target = box.map((v) => Math.min(255, v * (exact ? 1 : MATCH_LIFT)));
   const apply = () => {
     for (let i = 0; i < g.W * g.H; i++) if (coat[i]) for (let ch = 0; ch < 3; ch++) {
       const v = orig[i * 4 + ch];
       out[i * 4 + ch] = Math.min(255, Math.round(v + (v * gain[ch] - v) * coat[i]));
     }
   };
-  const mean = () => {
-    const s = [0, 0, 0], all = [[], [], []];
-    let n = 0;
-    for (let y = t; y < b; y++) for (let x = l; x < r; x++) {
-      const j = (y * g.W + x) * 4;
-      if (out[j + 3] > 250) { for (let c = 0; c < 3; c++) { s[c] += out[j + c]; all[c].push(out[j + c]); } n++; }
-    }
-    return useMedian ? all.map(median) : s.map((v) => v / n);
-  };
+  const mean = () => headColour(out, g, useMedian);
   const first = mean();
-  // the white coatings (the median ones) keep their own brightness, taking only the box pop's tint: the disc and the bar are
-  // flatter than the ball, whose shaded rim pulls its median down, and matched to it they came out beige; and only half its tint
-  // (the box pop's median leans pink from the sprinkles and the sheen)
-  if (useMedian) { const L = lum(first), k = L / lum(box); for (let ch = 0; ch < 3; ch++) target[ch] = Math.min(255, (box[ch] * k + L) / 2); }
   for (let it = 0; it < 5; it++) {
     const now = mean();
     for (let ch = 0; ch < 3; ch++) gain[ch] *= target[ch] / now[ch];
@@ -752,7 +752,7 @@ const seedOf = (str) => [...str].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0
 async function main() {
   const SPK = cleanStamps(await speckleStamps());
   const outline = await guideOutline();
-  const shades = await flavourShades(FLAVOURS, guideShade, (f) => `public/img/pop-15-flavour-${f}-cut.webp`, PAGE, outline, DARK);
+  const shades = await flavourShades(FLAVOURS, guideShade, (f) => `public/img/pop-19-flavour-${f}-cut.webp`, PAGE, outline, DARK);
   const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
   const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
   const turnLight = guide - Math.atan2(SUN[1], SUN[0]);
@@ -767,7 +767,7 @@ async function main() {
   }
   console.log(`the ball's highlight is at the normal ${HI.map((v) => v.toFixed(2))}`);
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-  const boxMeans = {};
+  const boxMeans = {}, discHead = {};
   for (const f of FLAVOURS) boxMeans[f] = await boxPopMean(f);
   const before = readdirSync(OUT).filter((f) => /^shape-(cakepop|disc|cakesicle)-[a-z]+-[0-9a-f]{8}\.webp$/.test(f));
   const written = new Set();
@@ -841,7 +841,11 @@ async function main() {
         out[j + 3] = Math.round((255 * hits) / (SS * SS));
         coat[y * g.W + x] = coated / hits;
       }
-      if (shape.matchBox) matchBox(out, coat, g, boxMeans[f], `${name} ${f}`, byMedian(f));
+      // the pale coatings (OWN_LIGHT) are not matched to the box pop: the disc and the bar are flatter than the ball, whose shaded
+      // rim pulls its mean or median down, and matched to it they came out greige or beige, unlike the same flavour's cake pop.
+      // Their disc keeps its own light (as the cake pop does), and their bar, in more shade, is brought to the disc's colour.
+      if (OWN_LIGHT.has(f) && name === 'disc') discHead[f] = headColour(out, g, byMedian(f));
+      else if (shape.matchBox) matchBox(out, coat, g, (OWN_LIGHT.has(f) && discHead[f]) || boxMeans[f], `${name} ${f}`, byMedian(f), Boolean(OWN_LIGHT.has(f) && discHead[f]));
       if (process.env.PNG_TO) await sharp(Buffer.from(out), { raw: { width: g.W, height: g.H, channels: 4 } }).png().toFile(`${process.env.PNG_TO}/${name}-${f}.png`);
       bleed(out, g.W, g.H);
       const buf = await sharp(out, { raw: { width: g.W, height: g.H, channels: 4 } }).webp({ ...WEBP, exact: true }).toBuffer();

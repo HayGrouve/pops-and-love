@@ -3,8 +3,11 @@
 // recoloured multiplicatively (the photo's own shading, speckles, grain and chocolate drizzle kept; the drizzle and the stick
 // not tinted), relit for the dark page, the stick carried on past the cup rim and dissolved.
 //
-//   node scripts/flavour-pops.mjs                 writes, per flavour, public/img/pop-15-flavour-<id>-cut.webp/.avif (700x900) and
-//                                                 public/img/pop-15-flavour-<id>-400.webp/.avif (400x514)
+//   node scripts/flavour-pops.mjs                 writes, per flavour, public/img/pop-19-flavour-<id>-cut.webp/.avif (700x900) and
+//                                                 public/img/pop-19-flavour-<id>-400.webp/.avif (400x514)
+//
+// The names are fixed and /img is cached for a year: whenever the output changes, bump the pop-NN number (here, in the scripts
+// that read these pops, components/Home.tsx, StatusPage.tsx, JsonLd.tsx and the jsonld test snapshots).
 //   ONLY=oreo,funfetti node scripts/...           just those flavours
 //   PREVIEW_DIR=/some/dir node scripts/...        also PNG previews on the page colour (each pop, and all six side by side)
 //
@@ -27,7 +30,7 @@
 //   funfetti  every speck is tinted, as a whole, a sprinkle colour from FUNFETTI_PALETTE (chosen per speck by a seeded random),
 //             grown (FUNFETTI.grow), lifted, and more of them (FUNFETTI.extra, placed as oreo's are), so it reads as coloured
 //             sprinkles on a clean white coating, even small.
-//   oreo      every speck is a cookie crumb: dark cocoa brown under the ball's light (a few cream), grown (OREO.grow, varied), and more of them (OREO.extra copies of the photo's own
+//   oreo      every speck is a cookie crumb: dark cocoa brown under the ball's light (each a little darker or lighter), grown (OREO.grow, varied), and more of them (OREO.extra copies of the photo's own
 //             specks placed afresh on the ball, squeezed towards the outline as the surface turns away).
 import sharp from 'sharp';
 import fs from 'node:fs';
@@ -44,7 +47,9 @@ const PREVIEW_DIR = process.env.PREVIEW_DIR || '';
 // coat      the coating's colour, before light: the photo's (white) coating divided out and this multiplied in, so the pop's midtones
 //           come out at about 0.75 of it (they are in shade: the key light is on the right)
 // hiFrom    where (the photo's light over its coating's) that drift begins, 0.94 if not given
-// speckGrey how far the speckles lose the photo's red-brown and are only darker coating (on a brown coating they read as rust)
+// speckGrey how far the speckles lose the photo's red-brown and are only darker coating (on a brown coating they read as rust;
+//           on oreo's grey-white the photo's faint tan stains read as beige blotches)
+// speckLift the speckles lifted to within this share of the coating (soft): on red velvet the photo's dark specks read as blemishes
 // spec      a glossy highlight up on the right, for the dark coatings (strength)
 // hi        how far the coating's brightest light drifts to white (a sheen; the photo's white coating had it for free)
 // gamma     the photo's light and shade, as a power of its ratio to the coating: under 1 flattens it (a dark coating would sink
@@ -60,17 +65,17 @@ const FLAVOURS = {
   cocoa: { coat: [164, 104, 68], hi: 0.16, spec: 0.12, speckGrey: 0.7, gamma: 1, limb: 0.68, rim: 0.04, lift: 0.4 },
   vanilla: { coat: [248, 237, 212], hi: 0.4, gamma: 1, limb: 0.62, rim: 0, shade: [1.0, 0.985, 0.94], lift: 1 },
   brownie: { coat: [86, 49, 28], hi: 0.3, hiFrom: 0.97, spec: 0.3, gamma: 0.8, limb: 0.78, rim: 0.09, lift: 0.15, drizzle: 1.5, drizzleTint: [1, 0.84, 0.64], speckGrey: 1 },
-  redvelvet: { coat: [172, 26, 42], hi: 0.26, speckGrey: 0.5, gamma: 0.9, limb: 0.66, rim: 0.03, lift: 0.6 },
+  redvelvet: { coat: [172, 26, 42], hi: 0.26, speckGrey: 1, speckLift: 0.08, gamma: 0.9, limb: 0.66, rim: 0.03, lift: 0.6 },
   funfetti: { coat: [255, 253, 248], hi: 0.45, gamma: 0.95, limb: 0.64, rim: 0, lift: 1, speck: 'funfetti' },
-  oreo: { coat: [208, 211, 210], hi: 0.35, gamma: 1, limb: 0.64, rim: 0, lift: 1, speck: 'oreo' },
+  oreo: { coat: [208, 211, 210], hi: 0.35, gamma: 1, limb: 0.64, rim: 0, lift: 1, speck: 'oreo', speckGrey: 1 },
 };
 // Sprinkle colours for funfetti, sRGB: pink, yellow, sky blue, mint, orange (and a violet, rarer)
 const FUNFETTI_PALETTE = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [160, 112, 226]];
 const FUNFETTI = { grow: 1.6, extra: 0.6, lift: 1.12, seed: 77 };
 // The cookie crumbs of oreo: their colour (cocoa-black), how much bigger than the photo's specks, how many more
-// colour: a dark cocoa brown, not black, under the ball's own light; cream: what a few crumbs are instead (a bit of the filling,
-// or a paler broken edge), by `creamy` of them; the crumbs' sizes vary by `vary` either way
-const OREO = { colour: [58, 42, 36], cream: [176, 166, 150], creamy: 0.14, grow: 1.6, vary: 0.45, extra: 1.1, seed: 31 };
+// colour: a dark cocoa brown, not black, under the ball's own light (paler cream crumbs, tried, read as stains); the crumbs'
+// sizes vary by `vary` either way
+const OREO = { colour: [58, 42, 36], grow: 1.6, vary: 0.45, extra: 1.1, seed: 31 };
 
 const PAGE = [0x1f, 0x0d, 0x17];
 const SS = 2; // rendered at twice the output size
@@ -335,7 +340,11 @@ async function render(id) {
     { const stain = ss(0.74 * R, 0.96 * R, y) * ss(0.03, 0.12, (rr - rb) / Math.max(rl, 1e-3)); const l2 = 0.2126 * rr + 0.7152 * rg + 0.0722 * rb; rr = lerp(rr, l2, stain); rg = lerp(rg, l2, stain); rb = lerp(rb, l2, stain); rl = (rr + rg + rb) / 3; }
     const kpow = Math.pow(Math.max(rl, 1e-3), 0.2 + (F.gamma - 1)); rr *= kpow; rg *= kpow; rb *= kpow;
     if (F.speckGrey) { const t = F.speckGrey * ss(0.97, 0.8, rl / Math.max(0.05, smooth[q] / BASE[1])); const m = (rr + rg + rb) / 3; rr = lerp(rr, m, t); rg = lerp(rg, m, t); rb = lerp(rb, m, t); }
-    const hi = ss(F.hiFrom ?? 0.94, (F.hiFrom ?? 0.94) + 0.14, rl) * F.hi;
+    if (F.speckLift) { // a speck's depth below the smooth light, softly capped at speckLift
+      const rel = detail[q];
+      if (rel < 1) { const k = (1 - F.speckLift * (1 - Math.exp(-(1 - rel) / F.speckLift))) / rel; rr *= k; rg *= k; rb *= k; } }
+    // (with speckLift the drift follows the smooth light: on the lit side it turned the photo's faint mottling into pale and deep patches)
+    const hi = ss(F.hiFrom ?? 0.94, (F.hiFrom ?? 0.94) + 0.14, F.speckLift ? rl / Math.max(0.3, detail[q]) : rl) * F.hi;
     let coat = F.coat;
     if (F.shade) { const d = ss(0.95, 0.45, rl); coat = coat.map((c, i) => c * lerp(1, F.shade[i], d)); }
     let cr = lerp(coat[0], 255, hi) * rr, cg = lerp(coat[1], 255, hi) * rg, cb = lerp(coat[2], 255, hi) * rb;
@@ -344,10 +353,10 @@ async function render(id) {
       let col;
       if (F.speck === 'oreo') {
         // a crumb: its rim a little lighter than its middle (it catches the light), grainy (the photo's own grain, made stronger),
-        // a few of them cream
-        const id = speckId[q], h = ((Math.imul(id + 1, 2654435761) >>> 0) % 1000) / 1000, cream = h < OREO.creamy;
+        // each a little darker or lighter than the next
+        const id = speckId[q], h = ((Math.imul(id + 1, 2654435761) >>> 0) % 1000) / 1000;
         const t = (1.3 - 0.45 * speckLayer[q]) * (1 + 9 * grain[q]) * (0.85 + 0.3 * ((h * 7.31) % 1));
-        col = (cream ? OREO.cream : OREO.colour).map((c) => c * sh * t);
+        col = OREO.colour.map((c) => c * sh * t);
       }
       else { const sid = speckId[q] % palette.length; col = palette[sid].map((c) => Math.min(255, c * sh * FUNFETTI.lift)); }
       cr = lerp(cr, col[0], m); cg = lerp(cg, col[1], m); cb = lerp(cb, col[2], m);
@@ -395,7 +404,7 @@ for (const id of Object.keys(FLAVOURS)) {
   const raw7 = { raw: { width: 700, height: 900, channels: 4 } };
   const small = await sharp(big, raw7).resize(400, 514, { kernel: 'lanczos3' }).raw().toBuffer();
   const raw4 = { raw: { width: 400, height: 514, channels: 4 } };
-  const f7 = path.join(OUT_DIR, `pop-15-flavour-${id}-cut`), f4 = path.join(OUT_DIR, `pop-15-flavour-${id}-400`);
+  const f7 = path.join(OUT_DIR, `pop-19-flavour-${id}-cut`), f4 = path.join(OUT_DIR, `pop-19-flavour-${id}-400`);
   await sharp(big, raw7).webp(WEBP_700).toFile(f7 + '.webp');
   await sharp(big, raw7).avif(AVIF_700).toFile(f7 + '.avif');
   await sharp(small, raw4).webp(WEBP_400).toFile(f4 + '.webp');
@@ -416,5 +425,5 @@ for (const id of Object.keys(FLAVOURS)) {
 if (PREVIEW_DIR) {
   fs.mkdirSync(PREVIEW_DIR, { recursive: true });
   const bg = { r: PAGE[0], g: PAGE[1], b: PAGE[2] };
-  for (const id of made) await sharp(path.join(OUT_DIR, `pop-15-flavour-${id}-cut.webp`)).flatten({ background: bg }).png().toFile(path.join(PREVIEW_DIR, `${id}-on-page.png`));
+  for (const id of made) await sharp(path.join(OUT_DIR, `pop-19-flavour-${id}-cut.webp`)).flatten({ background: bg }).png().toFile(path.join(PREVIEW_DIR, `${id}-on-page.png`));
 }

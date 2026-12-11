@@ -1,4 +1,4 @@
-// Makes the "How to order" row (public/img/pop-17-row-flavours*.webp) from the stock row of prototype 07
+// Makes the "How to order" row (public/img/pop-22-row-flavours*.webp) from the stock row of prototype 07
 // (design/assets/img/pop-06-row-rose*.webp): the same photograph, with the three coatings recoloured to three flavours of the
 // guide. The pale pop becomes vanilla, the two rose ones red velvet and cocoa, and the pale pop's lilac pearls white. The other
 // pearls, paper cases, sticks, background and the alpha channel are left as they were. (Until December 2026: lemon, raspberry and blueberry, as pop-08-row-flavours*.)
@@ -6,6 +6,9 @@
 //   node scripts/order-row-flavours.mjs --enhance <model.onnx> --ort <dir>   writes the five WebP files, as committed
 //   node scripts/order-row-flavours.mjs                                      the same without the sharpening pass (softer)
 //   ... --debug    also writes flattened PNG previews and the masks to ./tmp-order-row
+//
+// The names are fixed and /img is cached for a year: whenever the output changes, bump the pop-NN number (here and in
+// components/Home.tsx).
 //
 // The sharpening pass: the photograph is soft at full size (shallow focus; its 4000x6000 original on Pexels is no sharper), so
 // after recolouring, the picture is halved and brought back with a 4x super-resolution model, which redraws the edges of pearls,
@@ -32,16 +35,16 @@ const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
 // t: the coating in plain light (where the photo's coating has luminance ref); sh: its colour deep in shade; g: contrast of the
 // shading (under 1 lifts the shade: violet at the pink's luminance would go black); hl: how far the sheen goes towards white.
 const looks = {
-  vanilla: { t: [238, 228, 206], sh: [194, 174, 146], ref: 0.36, g: 0.9, smax: 1.4, hl: 0.5, hlA: 1.2, hlB: 2.4 },
+  vanilla: { t: [238, 228, 206], sh: [194, 174, 146], ref: 0.36, g: 0.9, smax: 1.12, hl: 0.12, hlA: 1.5, hlB: 2.8 }, // (a softer sheen: a stronger one blew the cream out to flat white)
   redvelvet: { t: [178, 32, 46], sh: [120, 14, 30], ref: 0.335, g: 1.0, smax: 1.5, hl: 0.4, hlA: 1.0, hlB: 2.0 },
   cocoa: { t: [152, 97, 62], sh: [112, 66, 42], ref: 0.335, g: 0.8, smax: 1.5, hl: 0.35, hlA: 1.0, hlB: 2.0 },
 };
 // What is left of the pink round the cocoa pop (through the rim of its paper case, rimming its pearls) is turned this warm neutral
 // as a share of the pixel's own luminance per channel
 const LEFTOVER = [1.1, 0.98, 0.9];
-// The vanilla pop's pearls are lilac in the photograph; they are made a warm white: each channel this share of the pixel's own
-// luminance (linear), a little lifted
-const PEARL_WHITE = [1.24, 1.17, 1.0];
+// The vanilla pop's pearls are lilac in the photograph; they are made a cool sugar white, a shade apart from the warm cream
+// coating (a warm white was lost on it): each channel this share of the pixel's own luminance (linear)
+const PEARL_WHITE = [1.1, 1.11, 1.15];
 
 // Outlines, generous where a pop meets the dark and close where it meets paper or its neighbour.
 const polys = {
@@ -413,9 +416,9 @@ const save = async (png, width, name) => {
 
 if (!MODEL) console.warn('No --enhance model given: writing the row WITHOUT the sharpening pass the committed files have.');
 const wide = await enhance(await recolour(`${SRC}/pop-06-row-rose.webp`, 1, 0, 'wide'), 'wide');
-await save(wide, null, 'pop-17-row-flavours.webp');
-await save(wide, 1760, 'pop-17-row-flavours-1760.webp');
-await save(wide, 1200, 'pop-17-row-flavours-1200.webp');
+await save(wide, null, 'pop-22-row-flavours.webp');
+await save(wide, 1760, 'pop-22-row-flavours-1760.webp');
+await save(wide, 1200, 'pop-22-row-flavours-1200.webp');
 const phone = await enhance(await recolour(`${SRC}/pop-06-row-rose-phone.webp`, 1280 / 2120, 250, 'phone'), 'phone');
-await save(phone, null, 'pop-17-row-flavours-phone.webp');
-await save(phone, 800, 'pop-17-row-flavours-phone-800.webp');
+await save(phone, null, 'pop-22-row-flavours-phone.webp');
+await save(phone, 800, 'pop-22-row-flavours-phone-800.webp');
