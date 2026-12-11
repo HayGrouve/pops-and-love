@@ -7,13 +7,14 @@
 // It prints the file sizes, how far the two pictures differ outside the cut region, and the measured
 // geometry (ball centre, radius, seam, neck, label anchors, and where the labels' lines cross the outline) for lib/craft.ts.
 //
-// Outputs (transparent, straight alpha, made to sit on the page colour #1F0D17):
-//   public/img/pop-18-craft-whole-1000.webp  1000x1600   the whole pop
-//   public/img/pop-18-craft-whole-500.webp    500x800
-//   public/img/pop-18-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
-//   public/img/pop-18-craft-open-500.webp     500x800
+// Outputs (transparent, straight alpha, made to sit on the page colour #1F0D17). Their names are fixed and /img is cached for a
+// year: whenever the output changes, bump the pop-NN number (here and in components/Home.tsx, lib/craft.ts and the tests).
+//   public/img/pop-21-craft-whole-1000.webp  1000x1600   the whole pop
+//   public/img/pop-21-craft-whole-500.webp    500x800
+//   public/img/pop-21-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
+//   public/img/pop-21-craft-open-500.webp     500x800
 // Geometry, as fractions of the canvas: ball centre (50%, 31.25%), radius 40.2% of the width, stick vertical
-// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-15-flavour-redvelvet-cut (drizzle to the right).
+// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-19-flavour-redvelvet-cut (drizzle to the right).
 // The two pictures are the same picture outside the cut region (left of the seam, inside the ball's outline),
 // so the page can stack them and slide the left part of "whole" away.
 //
@@ -60,9 +61,9 @@ const PAGE = [0x1f, 0x0d, 0x17]; // page colour the cut-outs sit on
 const COATING = [172, 26, 42];
 const COAT_HI = 0.26, COAT_POW = 0.1, LIMB = 0.66, LIFT = 0.6;
 const SHELL_SEC = [160, 24, 37]; // the same coating seen in section, before lighting: the exterior's deep red (no bluer: in section it read magenta)
-const CRUMB = [104, 31, 26]; // red velvet sponge kneaded with buttercream (cream cheese), mid-tone before lighting: deeper and browner than the coating
+const CRUMB = [117, 26, 28]; // red velvet sponge kneaded with buttercream (cream cheese), mid-tone before lighting: deeper than the coating, a shade browner
 const BLUSH = 0.12; // 0..1: how far the crumb's redder patches lean to a deeper red
-const SEED = [92, 22, 30]; // the coating's dark specks, seen in section
+const SEED = SHELL_SEC.map((c) => c * 0.87); // the coating's specks, seen in section: as on the outside, within SPECK_KEEP of the coating
 const W = 1000, H = 1600; // output canvas
 const CX = 500, CY = 500; // ball centre on the canvas (50%, 31.25%)
 // Pixel columns x < SEAM inside the ball show the cut face; x >= SEAM is untouched. The page reads the same value
@@ -265,6 +266,23 @@ const keyFall = (x, y) => 1 - 0.24 * ss(-0.15, 1.0, (-0.62 * x + 0.78 * Math.min
 // The paper stick: warm paper white. STICK_GAIN lifts it from the flavour pops' cooler grey (asked for with the
 // cut-away, where the stick is seen against cream crumb); STICK_TINT is paper, not coating.
 const STICK_GAIN = 1.145, STICK_TINT = [1, 0.966, 0.908];
+// The photo's dark specks read as blemishes on red: each is lifted to within SPECK_KEEP of the coating round it. relC is the
+// coating's own light there: its brightness blurred (SPECK_SIGMA) over the coating, the drizzle and the specks themselves left out
+// (blurs that leave out what is darker than the last find them), so a pixel's brightness over it is its speck alone; that is compressed softly, never below
+// 1 - SPECK_KEEP. The drizzle and the stick are not touched.
+const SPECK_KEEP = 0.06, SPECK_SIGMA = 16;
+const relC = new Float32Array(N);
+{ const rlA = new Float32Array(N), m0 = new Float32Array(N);
+  for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; if (alpha[q] <= 0 || wCoatA[q] < 0.5 || wChocA[q] > 0.05) continue; const o = q * 3;
+    rlA[q] = (rgb[o] / BASE[0] + rgb[o + 1] / BASE[1] + rgb[o + 2] / BASE[2]) / 3; m0[q] = 1; }
+  const norm = (a, m) => { const b = blurF(a, W, H, SPECK_SIGMA), bm = blurF(m, W, H, SPECK_SIGMA); for (let q = 0; q < N; q++) b[q] = bm[q] > 0.05 ? b[q] / bm[q] : 0; return b; };
+  const first = norm(rlA, m0); let sm = first;
+  for (const cut of [0.93, 0.965]) { const m1 = new Float32Array(N), rl1 = new Float32Array(N); // (twice: a large blotch pulls the first blur down)
+    for (let q = 0; q < N; q++) if (m0[q] && rlA[q] > cut * sm[q]) { m1[q] = 1; rl1[q] = rlA[q]; }
+    sm = norm(rl1, m1); }
+  for (let q = 0; q < N; q++) relC[q] = sm[q] > 0 ? sm[q] : first[q];
+}
+const liftSpeck = (rel) => (rel >= 1 ? 1 : (1 - SPECK_KEEP * (1 - Math.exp(-(1 - rel) / SPECK_KEEP))) / rel);
 // ext = the finished exterior, straight colour (not multiplied by alpha), before the page-colour lift
 const ext = new Float32Array(N * 3);
 for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; if (alpha[q] <= 0) continue; const x = rxA[u], y = ryA[v], o = q * 3;
@@ -273,11 +291,16 @@ for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; i
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b; const wCoat = wCoatA[q], wChoc = wChocA[q] * wCoat;
   // coating: multiplicative recolour so every bit of real shading and texture survives
   let rr = r / BASE[0], rg = g / BASE[1], rb = b / BASE[2]; let rl = (rr + rg + rb) / 3;
+  // (and the photo's colour taken out of the coating altogether: its specks and stains are red-brown, which on the red shows as
+  // blotches of a deeper, more saturated red even where they are hardly darker)
+  if (relC[q] > 0) { const kl = liftSpeck(rl / relC[q]); rr = rg = rb = rl * kl; rl *= kl; }
   // the neck's right side carries a warm reflection of the cup it rested on, which reads as an orange stain once
   // it is coloured: take the warmth out there, keep the light and shade
   { const stain = ss(0.74 * R, 0.96 * R, y) * ss(0.03, 0.12, (rr - rb) / Math.max(rl, 1e-3)); const l2 = 0.2126 * rr + 0.7152 * rg + 0.0722 * rb; rr = lerp(rr, l2, stain); rg = lerp(rg, l2, stain); rb = lerp(rb, l2, stain); rl = (rr + rg + rb) / 3; }
   const k = Math.pow(Math.max(rl, 1e-3), COAT_POW); rr *= k; rg *= k; rb *= k;
-  const hi = ss(0.94, 1.08, rl) * COAT_HI;
+  // (the drift to white follows the coating's smooth light, with only a little of the pixel's own: taken pixel by pixel, the
+  // photo's soft mottling in the lit part became blotches of paler and deeper red)
+  const hi = ss(0.94, 1.08, relC[q] > 0 ? lerp(relC[q], rl, 0.25) : rl) * COAT_HI;
   const cr = lerp(COATING[0], 255, hi) * rr, cg = lerp(COATING[1], 255, hi) * rg, cb = lerp(COATING[2], 255, hi) * rb;
   // paper stick: never tinted by the flavour
   const sl = lum * STICK_GAIN; const sr = sl * STICK_TINT[0], sg = sl * STICK_TINT[1], sb = sl * STICK_TINT[2];
@@ -455,8 +478,11 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   // its shading across: the photographed stick's own profile below the neck (relative to its brightest column), so it is a
   // cylinder lit the same way: brightest a little left of the middle, rolling off to both edges, deepest on the right
   let paperPk = 1; for (let u = Math.round(xSL); u <= Math.round(xSR); u++) paperPk = Math.max(paperPk, sP[u * 3]);
-  const stickShade = (X) => { const u = Math.max(Math.round(xSL) + 3, Math.min(Math.round(xSR) - 3, X)); const t = (X - STICK_XC) / STICK_HW;
-    return 0.95 * Math.min(1, sP[u * 3] / paperPk) * (1 - 0.12 * ss(0.85, 1.05, Math.abs(t))); };
+  // On top, a cylinder's own light (the photographed profile is nearly flat at this size): a key from the upper left falling on a
+  // round stick, brightest a little left of the middle with a soft highlight band there, darkest along the right edge.
+  const stickShade = (X) => { const u = Math.max(Math.round(xSL) + 3, Math.min(Math.round(xSR) - 3, X)); const t = Math.max(-1, Math.min(1, (X - STICK_XC) / STICK_HW));
+    const lam = Math.max(0, -0.55 * t + 0.835 * Math.sqrt(1 - t * t)), hl = Math.exp(-(((t + 0.38) / 0.2) ** 2));
+    return 0.97 * Math.min(1, Math.pow(sP[u * 3] / paperPk, 0.5)) * (0.6 + 0.4 * lam) * (1 + 0.05 * hl); };
 
   // ---- 2d. layer 1: the graft. Crumb and coating from the truffle, warped from its outline to the pop's.
   const fc = new Float32Array(BN * 3), Wsh = new Float32Array(BN), inFace = new Uint8Array(BN), smp = new Float32Array(6);
@@ -481,7 +507,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   // in)
   const plug = new Float32Array(BN);
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const X = i + BX0, Y = j + BY0, q = j * BW + i; if (!inFace[q] || X < xSL - 30 || X > xSR + 30 || Y < STICK_TIP_Y - 50 || Y > STICK_TIP_Y + 130) continue;
-    const down = Y - STICK_TIP_Y, wob = nWob[q], rag = nRag[q] + 0.6 * nClumpA[q];
+    const down = Y - STICK_TIP_Y, rag = nRag[q] + 0.6 * nClumpA[q];
     // (small and neat: a low dome just over the end of the stick, a few px wider than it, and a short even run down each side)
     const ea = STICK_HW + 6, eb = 17, ex = (X - STICK_XC) / ea, ey = (Y - (STICK_TIP_Y + 2)) / (Y < STICK_TIP_Y + 2 ? eb : 8);
     const cap = 1 - ss(0.9, 1.04, ex * ex + ey * ey + 0.02 * rag);
@@ -538,7 +564,8 @@ const anchors = {}; // label anchors, filled in below and printed at the end
     const over = (1 - ss(lapP - 1.1, lapP + 1.1, dn)) * ss(0.2, 0.6, plug[q]);
     const cov = ss(-0.8, 0.8, -(dOut + lap)) * (1 - over); if (cov <= 0) continue; stickCov[q] = cov;
     const ks = stickShade(X) * (1.0 - 0.05 * Math.min(1, down / 460)) * (1 + 0.006 * nClumpB[q]) * (1 - 0.07 * Math.exp(-Math.max(0, down - lapP) / 3.6) * ss(0.1, 0.5, plug[q] + over)), fl = faceLight(X, Y); // as bright as the stick below the neck, a touch less towards the bottom; the plug's shadow under its edge
-    let pr_ = paper[0] * ks, pg_ = paper[1] * ks, pb_ = paper[2] * ks;
+    const rim = 1 - 0.22 * Math.exp(-Math.max(0, -dOut) / 1.3) * (1 - plug[q]); // a thin darker edge where the paper turns into its channel
+    let pr_ = paper[0] * ks * rim, pg_ = paper[1] * ks * rim, pb_ = paper[2] * ks * rim;
     // butter has soaked into the paper where crumb lies against it, in patches: a touch darker and warmer near both edges
     const eIn = Math.min(X - xSL, xSR - X), soak = ss(-0.3, 1.1, nClumpB[q] + 0.5 * nWob[q]) * Math.exp(-Math.max(0, eIn) / 10) * ss(0, 30, down);
     pr_ *= 1 - 0.035 * soak; pg_ *= 1 - 0.06 * soak; pb_ *= 1 - 0.13 * soak;
@@ -634,7 +661,7 @@ for (let p = 0; p < HW * HH; p++) if (cutHalf[p]) openHalfRaw.copy(openHalf, p *
 const dec = async (input) => sharp(input).ensureAlpha().raw().toBuffer();
 const kb = (f) => Math.round(fs.statSync(f).size / 102.4) / 10 + ' KB';
 async function writePair(size, whole, open, r, mask, lossy) {
-  const fw = path.join(OUT_DIR, `pop-18-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-18-craft-open-${size}.webp`);
+  const fw = path.join(OUT_DIR, `pop-21-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-21-craft-open-${size}.webp`);
   await sharp(whole, r).webp(lossy).toFile(fw);
   if (EXACT_MATCH) { const wd = await dec(fw), od = await dec(await sharp(open, r).webp(lossy).toBuffer());
     for (let p = 0; p < mask.length; p++) if (mask[p]) od.copy(wd, p * 4, p * 4, p * 4 + 4);
@@ -672,7 +699,7 @@ await writePair(500, wholeHalf, openHalf, rawHalf, cutHalf, WEBP_500);
   // Where each callout's line comes onto the pop (`outline` in lib/craft.ts), read from the 1000px file as it was written: the
   // pop's left edge on core's row and on shell's, its top edge on drizzle's column, each where the alpha crosses one half.
   if (dz) {
-    const { data } = await sharp(path.join(OUT_DIR, 'pop-18-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data } = await sharp(path.join(OUT_DIR, 'pop-21-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const alpha = (u, v) => data[(v * W + u) * 4 + 3];
     const cross = (at, a0, a1) => at - 1 + (127.5 - a0) / (a1 - a0) + 0.5; // between two pixel centres
     const leftEdge = (row) => { const v = Math.round(row); let u = 1; while (u < W - 1 && alpha(u, v) < 128) u++; return cross(u, alpha(u - 1, v), alpha(u, v)) / W; };
@@ -688,9 +715,9 @@ if (PREVIEW_DIR) {
   const zoom = async (flat, name, l, t, w, h, k) => sharp(await sharp(flat).extract({ left: l, top: t, width: w, height: h }).png().toBuffer()).resize(w * k, h * k, { kernel: k > 3 ? 'nearest' : 'cubic' }).png().toFile(out(name));
   const flats = {};
   for (const n of ['whole', 'open']) {
-    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-18-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
+    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-21-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
     await sharp(flat).toFile(out(`${n}-1000-on-page.png`));
-    await sharp(path.join(OUT_DIR, `pop-18-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
+    await sharp(path.join(OUT_DIR, `pop-21-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
     await sharp(flat).resize(250).png().toFile(out(`${n}-250-on-page.png`));
     await sharp(flat).resize(597).png().toFile(out(`${n}-ball480-on-page.png`)); // the ball about 480 px across, as on a desktop
     await sharp(flat).resize(261).png().toFile(out(`${n}-ball210-on-page.png`)); // and about 210 px, as on a phone

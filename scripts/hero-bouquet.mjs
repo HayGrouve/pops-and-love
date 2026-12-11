@@ -1,9 +1,12 @@
-// Makes the hero bouquet (public/img/pop-16-hero-flavours*, assets/og/hero-bouquet.jpg): the vase and sticks of prototype 07's
+// Makes the hero bouquet (public/img/pop-20-hero-flavours*, assets/og/hero-bouquet.jpg): the vase and sticks of prototype 07's
 // chocolate bouquet (design/assets/img/pop-06-hero-vase-cut.webp and its -lit-1200 twin), holding eight pops with the smooth,
 // speckled coating of the flavour guide in place of the photo's rough, swirled ones.
 //
 //   node scripts/hero-bouquet.mjs                  writes the five WebP files, their AVIF twins and the link-preview bouquet
 //   node scripts/hero-bouquet.mjs --preview <dir>  only flattened PNG previews of both crops, nothing else (a quick look)
+//
+// The names are fixed and /img is cached for a year: whenever the output changes, bump the pop-NN number (here, in
+// components/Home.tsx, components/JsonLd.tsx and the jsonld test snapshots).
 //
 // Each pop is drawn new, as a ball: nothing of the old coating is kept, so neighbouring pops meet in a clean edge. What a
 // drawing cannot make is taken from photographs, and what a photograph of one pop cannot give (eight pops, in this bouquet,
@@ -13,7 +16,7 @@
 //   its own size and soft skirt, and the coating's fine grain and soft pitting. Each ball's surface is covered with patches of
 //   it, from random places on the photo's ball, turned and mirrored at random and carried over sphere to sphere, so nothing is
 //   stretched and no two pops match (sections 1 and 4).
-// - Colour: its flavour's pop in the guide (public/img/pop-15-flavour-*-cut.webp), read as the colour the guide's coating has at
+// - Colour: its flavour's pop in the guide (public/img/pop-19-flavour-*-cut.webp), read as the colour the guide's coating has at
 //   each brightness. A ball's light is worked out as a brightness and takes the guide's colour for it (section 2). Each pop's
 //   exposure (gain, in BALLS) and each flavour's saturation (SAT) are set so that mid-tones are as light and as colourful as in
 //   the owner's favourite earlier version, or a little more.
@@ -365,12 +368,12 @@ function speckleMix(D, valid, W, H, R) {
 // speckle of a ball's mix becomes a sprinkle, tinted as a whole one colour of SPRINKLES (by lot), drawn STYLE.funfetti.grow
 // times as large about its middle, and STYLE.funfetti.more times as many (copies of the mix's own speckles put down afresh where
 // the coating is clear); on oreo each becomes a cookie crumb, a dark cocoa brown under the ball's own light (CRUMB, as a share of
-// the coating; a few, CREAMY of them, a grey cream instead), of varied sizes, a little lighter at its rim than in its middle and
+// the coating; paler cream crumbs, tried, read as stains), of varied sizes, a little lighter at its rim than in its middle and
 // grainy, larger and more of them in the same way. The speckles are taken out first and the coating filled in from round them; the colour of a sprinkle is
 // a share of a white coating's (the funfetti coating is near white), in linear light.
 const SPECK_STYLE = { funfetti: 'funfetti', oreo: 'oreo' };
 const SPRINKLES = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [160, 112, 226]];
-const CRUMB = [0.042, 0.024, 0.018], CRUMB_CREAM = [0.62, 0.56, 0.47], CREAMY = 0.14;
+const CRUMB = [0.042, 0.024, 0.018];
 const STYLE = { funfetti: { grow: 1.3, more: 0.8, seed: 61 }, oreo: { grow: 1.6, more: 1.0, seed: 67 } };
 function restyle(out, style, valid, free, W, H) {
   const N = W * H, st = STYLE[style], rand = rng(st.seed);
@@ -425,7 +428,7 @@ function restyle(out, style, valid, free, W, H) {
     }
   };
   const colour = () => {
-    if (style === 'oreo') return rand() < CREAMY ? CRUMB_CREAM : CRUMB.map((v) => v * (0.8 + 0.45 * rand()));
+    if (style === 'oreo') return CRUMB.map((v) => v * (0.8 + 0.45 * rand()));
     const c = SPRINKLES[Math.floor(rand() * SPRINKLES.length)];
     return c.map((v) => Math.min(1, LUT[v] / LUT[250]));
   };
@@ -623,7 +626,7 @@ async function sourcePhoto() {
 // ---- 2. Each flavour's colour, from its pop in the guide. All six guide pops are one photo in one place, so the outline is
 // found once, and the marks (drizzle, speckles) are found on all of them together.
 async function guideOutline() {
-  const { data: alpha, info } = await sharp('public/img/pop-15-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const { data: alpha, info } = await sharp('public/img/pop-19-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < 480; y++) for (let x = 0; x < W; x++) if (alpha[y * W + x] > 100) { sx += x; sy += y; n++; }
@@ -667,7 +670,7 @@ async function guideColours(outline) {
   const cx = outline.cx - left, cy = outline.cy - top;
   const flavours = [...new Set(BALLS.map((b) => b.flavour))], lin = {};
   for (const f of flavours) {
-    const { data, info } = await sharp(`public/img/pop-15-flavour-${f}-cut.webp`).flatten({ background: PAGE }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(`public/img/pop-19-flavour-${f}-cut.webp`).flatten({ background: PAGE }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     lin[f] = [0, 1, 2].map((ch) => Float32Array.from({ length: N }, (_, i) => LUT[data[(((i / W) | 0) + top) * info.width * 3 + ((i % W) + left) * 3 + ch]]));
   }
   const uv = (i) => [((i % W) + 0.5 - cx) / R, (((i / W) | 0) + 0.5 - cy) / R];
@@ -1148,7 +1151,7 @@ function drizzleOf(b, n) {
   return { at, a };
 }
 
-// The pearls are the How to order photograph's (public/img/pop-08-row-flavours.webp): small sugar pearls scattered over the
+// The pearls are the How to order photograph's (public/img/pop-22-row-flavours.webp, from Pexels 8601853): small sugar pearls scattered over the
 // top of a pop, white on two of them and a pale lilac on the third, lumpy, some of them stuck together. Here each is a
 // small lump of sugar pressed into the coating (PEARL_SINK of its height is under it), drawn, none of them cut from the
 // photo: n of them on a pop, all in view (none past the pop's outline, save one where proud says so, and none against the
@@ -1225,13 +1228,16 @@ const TEX = 0.2, TEX_FINE = 0.5, GRAIN_DIM = 0.6, GRAIN_SHADE = 0.5;
 // MARK_CAP: the darkest cores keep a tenth of the coating's red and a twentieth of its green), which makes the cores the
 // maroon brown of the guide's, not a darker tone of the coating. On red velvet the coating's own strongest channel is
 // darkened a little less (MARK_OWN): a deep red, not black; on funfetti the sprinkles keep their colour (MARK_F), the oreo's
-// crumbs are shown as section 1 made them (CRUMBS_AS_MADE: their brown and cream are already their own), and on the brown coatings a speckle is only darker coating (GREY_SPECKS). Round each core its soft skirt is a little darker than in the photo too (to the power SKIRT): a faint halo, as
+// crumbs are shown as section 1 made them (CRUMBS_AS_MADE: their brown is already their own), and on the brown coatings a speckle is only darker coating (GREY_SPECKS). Round each core its soft skirt is a little darker than in the photo too (to the power SKIRT): a faint halo, as
 // the guide's speckles have. The coating's soft pitting, the faint lights and darks 3 to 6 px across between the speckles, is
 // the photo's own (to the power PIT).
 const MARK = 1.6, MARK_CAP = [0.9, 0.955, 0.945], MARK_SOFT = 0.65, MARK_OWN = { redvelvet: 0.05 }, MARK_CH = { other: [0.93, 1.05, 1] }, SKIRT = 1.35, PIT = 1.08;
 // MARK_F: a flavour's own MARK (funfetti's sprinkles keep their colour, not deepened); GREY_SPECKS: how far a speckle loses its
 // own colour and is only darker coating
-const MARK_F = { funfetti: 1 }, CAP_F = { funfetti: [0.98, 0.98, 0.98] }, CRUMBS_AS_MADE = { oreo: true }, GREY_SPECKS = { cocoa: 0.7, brownie: 1 };
+const MARK_F = { funfetti: 1 }, CAP_F = { funfetti: [0.98, 0.98, 0.98] }, CRUMBS_AS_MADE = { oreo: true }, GREY_SPECKS = { cocoa: 0.7, brownie: 1, redvelvet: 1 };
+// LIFT_F: a speckle no darker than this share below the coating (soft), as on the guide: on red velvet the photo's dark specks
+// read as blemishes
+const LIFT_F = { redvelvet: 0.08 };
 // The softbox's reflection in the coating, which is satin, not glass: a sheen, one soft lobe (as tangents: SHEEN_W by SHEEN_H
 // across, turned by BOX_ROT; SHEEN_P shapes it, 2 a bell, more a flatter top) with no edge and no hot middle. It is light added
 // to the coating's own (SPEC at its brightest, times SHEEN for the flavour: the same reflection stands out more on a dark
@@ -1350,6 +1356,7 @@ function drawBall(b, n, S, nk, SPK, colour, rig, fronts, under) {
     if (asMade) return d ** pit;
     const dk = 1 - d;
     if (dk < 0.04) return d ** pit;
+    if (LIFT_F[b.flavour]) { const L = LIFT_F[b.flavour]; return Math.max(d ** pit, 1 - L * (1 - Math.exp(-dk / L))); }
     // (the gain grows from 1 where a speckle is faint to its full value in the core; what a ball out of focus adds, only in
     // the core: a core is deepened, the speckle no wider)
     const core = ss(dk, 0.1, 0.4), gain = (1 + (deep[ch] - 1) * core) * (1 + blurred * ss(dk, 0.3, 0.6)), m = d ** (pit + (SKIRT - pit) * ss(dk, 0.04, 0.12)) * (1 - core) + (1 - cap[ch] * Math.tanh((gain * dk) / cap[ch])) * core;
@@ -1772,11 +1779,11 @@ if (PREVIEW) {
     for (const [ext, opts] of [['webp', webp], ['avif', avif]])
       jobs.push(emphasised(pic, size, ext).then((p) => p[ext](opts).toFile(`${OUT}/${name}.${ext}`)).then((i) => `${name}.${ext}  ${i.width}x${i.height}  ${Math.round(i.size / 1024)} KB`));
   };
-  save(cut, null, 'pop-16-hero-flavours');
-  save(cut, [1200, 1588], 'pop-16-hero-flavours-1200');
-  save(cut, [880, 1164], 'pop-16-hero-flavours-880');
-  save(lit, null, 'pop-16-hero-flavours-lit-1200');
-  save(lit, [800, 1058], 'pop-16-hero-flavours-lit-800');
+  save(cut, null, 'pop-20-hero-flavours');
+  save(cut, [1200, 1588], 'pop-20-hero-flavours-1200');
+  save(cut, [880, 1164], 'pop-20-hero-flavours-880');
+  save(lit, null, 'pop-20-hero-flavours-lit-1200');
+  save(lit, [800, 1058], 'pop-20-hero-flavours-lit-800');
   for (const line of await Promise.all(jobs)) console.log(line);
 
   // The link preview's bouquet (app/[locale]/og-image.jpg): the wide-screen cut at 600 wide, 36 px down a 600x630 page-coloured

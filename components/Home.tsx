@@ -94,19 +94,19 @@ const HERO_SIDE = '(orientation: landscape) and (width > 560px) and (height > 52
 const HERO_STACKED_SIZES = '(orientation: portrait) min(96vw, 600px), 40vw';
 const HERO_SIZES = 'min(50.5vw, 868px)';
 const stackedSrcSet = (ext: string) =>
-  `/img/pop-16-hero-flavours-lit-800.${ext} 800w, /img/pop-16-hero-flavours-lit-1200.${ext} 1200w`;
+  `/img/pop-20-hero-flavours-lit-800.${ext} 800w, /img/pop-20-hero-flavours-lit-1200.${ext} 1200w`;
 const srcSet = (ext: string) =>
-  `/img/pop-16-hero-flavours-880.${ext} 880w, /img/pop-16-hero-flavours-1200.${ext} 1200w, /img/pop-16-hero-flavours.${ext} 1760w`;
+  `/img/pop-20-hero-flavours-880.${ext} 880w, /img/pop-20-hero-flavours-1200.${ext} 1200w, /img/pop-20-hero-flavours.${ext} 1760w`;
 
 function Hero({ t }: { t: Dictionary }) {
   const image = { as: 'image', type: 'image/avif', fetchPriority: 'high' } as const;
-  preload('/img/pop-16-hero-flavours-lit-800.avif', {
+  preload('/img/pop-20-hero-flavours-lit-800.avif', {
     ...image,
     imageSrcSet: stackedSrcSet('avif'),
     imageSizes: HERO_STACKED_SIZES,
     media: HERO_STACKED,
   });
-  preload('/img/pop-16-hero-flavours-880.avif', { ...image, imageSrcSet: srcSet('avif'), imageSizes: HERO_SIZES, media: HERO_SIDE });
+  preload('/img/pop-20-hero-flavours-880.avif', { ...image, imageSrcSet: srcSet('avif'), imageSizes: HERO_SIZES, media: HERO_SIDE });
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero__in">
@@ -139,7 +139,7 @@ function Hero({ t }: { t: Dictionary }) {
             <source media={HERO_STACKED} srcSet={stackedSrcSet('webp')} sizes={HERO_STACKED_SIZES} width={1200} height={1588} />
             <source type="image/avif" srcSet={srcSet('avif')} sizes={HERO_SIZES} width={1760} height={2328} />
             <img
-              src="/img/pop-16-hero-flavours-880.webp"
+              src="/img/pop-20-hero-flavours-880.webp"
               srcSet={srcSet('webp')}
               sizes={HERO_SIZES}
               width={1760}
@@ -157,7 +157,7 @@ function Hero({ t }: { t: Dictionary }) {
 /* The guide's photographs: AVIF first (scripts/flavour-avif.mjs), the WebP behind it */
 const FLAVOUR_SIZES = '(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.7vw, 360px)';
 const flavourSrcSet = (id: string, ext: 'avif' | 'webp') =>
-  `/img/pop-15-flavour-${id}-400.${ext} 400w, /img/pop-15-flavour-${id}-cut.${ext} 700w`;
+  `/img/pop-19-flavour-${id}-400.${ext} 400w, /img/pop-19-flavour-${id}-cut.${ext} 700w`;
 
 function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
   const f = t.flavours;
@@ -178,7 +178,7 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
                 <picture>
                   <source type="image/avif" srcSet={flavourSrcSet(id, 'avif')} sizes={FLAVOUR_SIZES} />
                   <img
-                    src={`/img/pop-15-flavour-${id}-cut.webp`}
+                    src={`/img/pop-19-flavour-${id}-cut.webp`}
                     srcSet={flavourSrcSet(id, 'webp')}
                     sizes={FLAVOUR_SIZES}
                     width={700}
@@ -269,7 +269,7 @@ const CRAFT_SIZES = [
   `(max-width: 1009px) min(31vw, ${CRAFT_CAP})`,
   `min(33.6vw, 577px, ${CRAFT_CAP})`,
 ].join(', ');
-const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-18-craft-${state}-500.webp 500w, /img/pop-18-craft-${state}-1000.webp 1000w`;
+const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-21-craft-${state}-500.webp 500w, /img/pop-21-craft-${state}-1000.webp 1000w`;
 
 function Craft({ t }: { t: Dictionary }) {
   return (
@@ -289,7 +289,7 @@ function Craft({ t }: { t: Dictionary }) {
             <div className="craft__pop" data-whole={craftSrcSet('whole')}>
               <img
                 className="craft__open"
-                src="/img/pop-18-craft-open-500.webp"
+                src="/img/pop-21-craft-open-500.webp"
                 srcSet={craftSrcSet('open')}
                 sizes={CRAFT_SIZES}
                 width={1000}
@@ -348,7 +348,7 @@ function HowToOrder({ t }: { t: Dictionary }) {
       <picture>
         <source
           media="(max-width: 640px)"
-          srcSet="/img/pop-17-row-flavours-phone-800.webp 800w, /img/pop-17-row-flavours-phone.webp 1280w"
+          srcSet="/img/pop-22-row-flavours-phone-800.webp 800w, /img/pop-22-row-flavours-phone.webp 1280w"
           sizes="100vw"
           width={1280}
           height={954}
@@ -356,8 +356,8 @@ function HowToOrder({ t }: { t: Dictionary }) {
         <img
           className="how__row"
           data-rise=""
-          src="/img/pop-17-row-flavours-1760.webp"
-          srcSet="/img/pop-17-row-flavours-1200.webp 1200w, /img/pop-17-row-flavours-1760.webp 1760w, /img/pop-17-row-flavours.webp 3200w"
+          src="/img/pop-22-row-flavours-1760.webp"
+          srcSet="/img/pop-22-row-flavours-1200.webp 1200w, /img/pop-22-row-flavours-1760.webp 1760w, /img/pop-22-row-flavours.webp 3200w"
           sizes="min(100vw, 1720px)"
           width={3200}
           height={1424}

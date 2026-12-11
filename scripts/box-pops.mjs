@@ -34,7 +34,7 @@
 //
 // The pops: the hero's renderer, copied (the block marked COPIED below, unchanged) from scripts/hero-bouquet.mjs on
 // feat/hero-smooth (PR #19, commit c539b09), so this script does not depend on that branch. Each flavour's colour and light are
-// fitted from its pop in the guide (public/img/pop-15-flavour-*-cut.webp), and its speckles are real ones cut out of the guide's
+// fitted from its pop in the guide (public/img/pop-19-flavour-*-cut.webp), and its speckles are real ones cut out of the guide's
 // source photo (design/assets/img/pop-flavour-source-crop.jpg) and scattered afresh. The guide's pops are lit from the right, as
 // seen from the front; here the fitted light is turned about the view axis so it comes from the upper left, where the box's sun
 // is (LIGHT, the same as box-picture.py's), and a faint satin sheen and a little darkening towards the edge are added. Per variant
@@ -351,7 +351,7 @@ const phi = (u, v) => {
   return FEATS.map(([a, b, c]) => u ** a * v ** b * nz ** c);
 };
 async function guideOutline() {
-  const { data: alpha, info } = await sharp('public/img/pop-15-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const { data: alpha, info } = await sharp('public/img/pop-19-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < 480; y++) for (let x = 0; x < W; x++) if (alpha[y * W + x] > 100) { sx += x; sy += y; n++; }
@@ -367,7 +367,7 @@ async function guideOutline() {
   return circle(pts);
 }
 async function guideShade(id, { cx, cy, R }) {
-  const { data, info } = await sharp(`public/img/pop-15-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(`public/img/pop-19-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
   const px = [];
   for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
     const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
@@ -495,7 +495,7 @@ function pop(SPK, shade, guide, turnLight, n, turn, tone, style, sheenK = SHEEN.
 async function makePops() {
   const SPK = await speckleStamps();
   const outline = await guideOutline();
-  const shades = await flavourShades(FLAVOURS, guideShade, (f) => `public/img/pop-15-flavour-${f}-cut.webp`, PAGE, outline, DARK);
+  const shades = await flavourShades(FLAVOURS, guideShade, (f) => `public/img/pop-19-flavour-${f}-cut.webp`, PAGE, outline, DARK);
   // all six guide pops are one photo under one light: turn them all by the same angle (the mean over the six)
   const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
   const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
