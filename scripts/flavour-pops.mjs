@@ -3,8 +3,8 @@
 // recoloured multiplicatively (the photo's own shading, speckles, grain and chocolate drizzle kept; the drizzle and the stick
 // not tinted), relit for the dark page, the stick carried on past the cup rim and dissolved.
 //
-//   node scripts/flavour-pops.mjs                 writes, per flavour, public/img/pop-flavour-<id>-cut.webp/.avif (700x900) and
-//                                                 public/img/pop-06-flavour-<id>-400.webp/.avif (400x514)
+//   node scripts/flavour-pops.mjs                 writes, per flavour, public/img/pop-15-flavour-<id>-cut.webp/.avif (700x900) and
+//                                                 public/img/pop-15-flavour-<id>-400.webp/.avif (400x514)
 //   ONLY=oreo,funfetti node scripts/...           just those flavours
 //   PREVIEW_DIR=/some/dir node scripts/...        also PNG previews on the page colour (each pop, and all six side by side)
 //
@@ -27,7 +27,7 @@
 //   funfetti  every speck is tinted, as a whole, a sprinkle colour from FUNFETTI_PALETTE (chosen per speck by a seeded random),
 //             grown (FUNFETTI.grow), lifted, and more of them (FUNFETTI.extra, placed as oreo's are), so it reads as coloured
 //             sprinkles on a clean white coating, even small.
-//   oreo      every speck is a cookie crumb: near black, grown (OREO.grow), and more of them (OREO.extra copies of the photo's own
+//   oreo      every speck is a cookie crumb: dark cocoa brown under the ball's light (a few cream), grown (OREO.grow, varied), and more of them (OREO.extra copies of the photo's own
 //             specks placed afresh on the ball, squeezed towards the outline as the surface turns away).
 import sharp from 'sharp';
 import fs from 'node:fs';
@@ -52,13 +52,14 @@ const PREVIEW_DIR = process.env.PREVIEW_DIR || '';
 // limb      what the light falls to at the outline (1: none); the hand-made pops used 0.62
 // rim       a faint cool rim light along the outline on the shaded side, so a dark pop keeps its silhouette on the dark page
 // shade     a tint of the coating's shade (the hand-made vanilla, lemon and caramel had a warm one), by how deep the shade is
-// drizzle   the chocolate drizzle's brightness (1: the photo's); darker on the brownie, where the photo's would read lighter than the coating
+// drizzle   the chocolate drizzle's brightness (1: the photo's dark chocolate); lighter on the brownie (a milk-chocolate drizzle), where
+//           dark chocolate on dark fudge did not show
 // lift      how much of the page colour is baked into the shadows (1: as the hand-made pops; see the header)
 // The guide's order, as dictionaries/types.ts lists the ids.
 const FLAVOURS = {
   cocoa: { coat: [164, 104, 68], hi: 0.16, spec: 0.12, speckGrey: 0.7, gamma: 1, limb: 0.68, rim: 0.04, lift: 0.4 },
   vanilla: { coat: [248, 237, 212], hi: 0.4, gamma: 1, limb: 0.62, rim: 0, shade: [1.0, 0.985, 0.94], lift: 1 },
-  brownie: { coat: [86, 49, 28], hi: 0.3, hiFrom: 0.97, spec: 0.3, gamma: 0.8, limb: 0.78, rim: 0.09, lift: 0.15, drizzle: 0.55, speckGrey: 1 },
+  brownie: { coat: [86, 49, 28], hi: 0.3, hiFrom: 0.97, spec: 0.3, gamma: 0.8, limb: 0.78, rim: 0.09, lift: 0.15, drizzle: 1.5, drizzleTint: [1, 0.84, 0.64], speckGrey: 1 },
   redvelvet: { coat: [172, 26, 42], hi: 0.26, speckGrey: 0.5, gamma: 0.9, limb: 0.66, rim: 0.03, lift: 0.6 },
   funfetti: { coat: [255, 253, 248], hi: 0.45, gamma: 0.95, limb: 0.64, rim: 0, lift: 1, speck: 'funfetti' },
   oreo: { coat: [208, 211, 210], hi: 0.35, gamma: 1, limb: 0.64, rim: 0, lift: 1, speck: 'oreo' },
@@ -67,7 +68,9 @@ const FLAVOURS = {
 const FUNFETTI_PALETTE = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [160, 112, 226]];
 const FUNFETTI = { grow: 1.6, extra: 0.6, lift: 1.12, seed: 77 };
 // The cookie crumbs of oreo: their colour (cocoa-black), how much bigger than the photo's specks, how many more
-const OREO = { colour: [30, 26, 27], grow: 1.8, extra: 1.1, seed: 31 };
+// colour: a dark cocoa brown, not black, under the ball's own light; cream: what a few crumbs are instead (a bit of the filling,
+// or a paler broken edge), by `creamy` of them; the crumbs' sizes vary by `vary` either way
+const OREO = { colour: [58, 42, 36], cream: [176, 166, 150], creamy: 0.14, grow: 1.6, vary: 0.45, extra: 1.1, seed: 31 };
 
 const PAGE = [0x1f, 0x0d, 0x17];
 const SS = 2; // rendered at twice the output size
@@ -192,6 +195,16 @@ const edge = await blurU8(toU8(alpha), W, H, 15 * S2 / 0.936);
 const wbl = await blurU8(toU8(warm.map((d) => (d + 40) * 2), 1), W, H, 1.6);
 const wCoatA = new Float32Array(N);
 for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; const y = ryA[v]; wCoatA[q] = y < 600 ? 1 : y > 740 ? 0 : ss(1, 7, wbl[q] / 2 - 40); }
+// The drip of coating down the stick, by colour alone, is ragged and full of holes (its lit bits are as pale and cool as the
+// paper): closed (grown, then shrunk back) so its holes fill and its edge runs smooth, then softened over a few pixels, so the
+// drip is coating throughout and fades into the paper instead of stopping in a jagged line
+{
+  const grow = await blurF(wCoatA, W, H, 3 * SS); const m1 = grow.map((v) => (v > 0.25 ? 1 : 0));
+  const shrink = await blurF(m1, W, H, 3 * SS); const m2 = shrink.map((v) => (v > 0.75 ? 1 : 0));
+  const soft = await blurF(m2, W, H, 1.2 * SS);
+  for (let v = 0; v < H; v++) { const y = ryA[v]; if (y < 560 || y > 760) continue; const k = ss(560, 600, y);
+    for (let u = 0; u < W; u++) { const q = v * W + u; wCoatA[q] = lerp(wCoatA[q], Math.max(soft[q], y < 600 ? 1 : 0), k); } }
+}
 // the chocolate drizzle: genuinely dark pixels that form a band, not a speck
 const wChocA = new Float32Array(N);
 {
@@ -293,7 +306,7 @@ async function render(id) {
     speckLayer = new Float32Array(N); speckId = new Int32Array(N).fill(-1);
     const r = rng(F.speck === 'oreo' ? OREO.seed : FUNFETTI.seed), masks = specks.map((s) => speckMask(s, 2));
     const grow = F.speck === 'oreo' ? OREO.grow : FUNFETTI.grow;
-    specks.forEach((s, i) => stamp(speckLayer, speckId, i, masks[i], s.cx, s.cy, grow));
+    specks.forEach((s, i) => stamp(speckLayer, speckId, i, masks[i], s.cx, s.cy, grow * (F.speck === 'oreo' ? 1 - OREO.vary + 2 * OREO.vary * r() : 1)));
     const S_ = F.speck === 'oreo' ? OREO : FUNFETTI;
     {
       // more crumbs (or sprinkles): the photo's own specks again, each placed afresh on the ball's face (even over the visible half-sphere),
@@ -303,7 +316,7 @@ async function render(id) {
         const i = Math.floor(r() * specks.length), nz = 0.25 + 0.75 * r(), az = r() * 2 * Math.PI, rho = Math.sqrt(1 - nz * nz);
         const x = Math.cos(az) * rho * 0.93, y = Math.sin(az) * rho * 0.93, px = CX + x * R * S2, py = CY + y * R * S2;
         const ex = rho > 1e-3 ? Math.cos(az) : 1, ey = rho > 1e-3 ? Math.sin(az) : 0;
-        stamp(speckLayer, speckId, specks.length + k, masks[i], px, py, S_.grow * (0.75 + 0.5 * r()), Math.max(0.35, nz), ex, ey);
+        stamp(speckLayer, speckId, specks.length + k, masks[i], px, py, S_.grow * (F.speck === 'oreo' ? 1 - OREO.vary + 2 * OREO.vary * r() : 0.75 + 0.5 * r()), Math.max(0.35, nz), ex, ey);
       }
     }
   }
@@ -313,7 +326,8 @@ async function render(id) {
     // at the outline the photo's pixels are part backdrop (pale blue-grey): within EDGE_IN source px of it, the coating's colour
     // is read a little further in along the radius, so a dark coating gets no pale line round it
     let o2 = o;
-    if (y < V_GEO * 0.9) { const rs = Math.hypot(x, y), pr = polAt(Math.atan2(y, x)); if (rs > pr - EDGE_IN && rs > 1) { const k = (pr - EDGE_IN) / rs; o2 = (Math.round(CY + y * k * S2) * W + Math.round(CX + x * k * S2)) * 3; } }
+    if (y < V_GEO * 0.9) { const rs = Math.hypot(x, y), ang = Math.atan2(y, x), pr = polAt(ang); const neck = ang > 0.85 && ang < 2.3; // (the neck's outline is its own, not the ball's)
+      if (!neck && rs > pr - EDGE_IN && rs < pr + 3 && rs > 1) { const k = (pr - EDGE_IN) / rs; o2 = (Math.round(CY + y * k * S2) * W + Math.round(CX + x * k * S2)) * 3; } }
     const r = base[o2], g = base[o2 + 1], b = base[o2 + 2];
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b; const wCoat = wCoatA[q], wChoc = wChocA[q] * wCoat;
     let rr = r / BASE[0], rg = g / BASE[1], rb = b / BASE[2]; let rl = (rr + rg + rb) / 3;
@@ -326,16 +340,22 @@ async function render(id) {
     if (F.shade) { const d = ss(0.95, 0.45, rl); coat = coat.map((c, i) => c * lerp(1, F.shade[i], d)); }
     let cr = lerp(coat[0], 255, hi) * rr, cg = lerp(coat[1], 255, hi) * rg, cb = lerp(coat[2], 255, hi) * rb;
     if (speckLayer && speckLayer[q] > 0) {
-      const m = F.speck === 'oreo' ? ss(0.12, 0.5, speckLayer[q]) : speckLayer[q], sh = Math.min(1.05, Math.pow(Math.max(rl, 1e-3), 0.85));
+      const m = F.speck === 'oreo' ? ss(0.08, 0.45, speckLayer[q]) : speckLayer[q], sh = Math.min(1.05, Math.pow(Math.max(rl, 1e-3), 0.85));
       let col;
-      if (F.speck === 'oreo') { const t = 1.25 - 0.35 * speckLayer[q]; col = OREO.colour.map((c) => c * sh * t); }
+      if (F.speck === 'oreo') {
+        // a crumb: its rim a little lighter than its middle (it catches the light), grainy (the photo's own grain, made stronger),
+        // a few of them cream
+        const id = speckId[q], h = ((Math.imul(id + 1, 2654435761) >>> 0) % 1000) / 1000, cream = h < OREO.creamy;
+        const t = (1.3 - 0.45 * speckLayer[q]) * (1 + 9 * grain[q]) * (0.85 + 0.3 * ((h * 7.31) % 1));
+        col = (cream ? OREO.cream : OREO.colour).map((c) => c * sh * t);
+      }
       else { const sid = speckId[q] % palette.length; col = palette[sid].map((c) => Math.min(255, c * sh * FUNFETTI.lift)); }
       cr = lerp(cr, col[0], m); cg = lerp(cg, col[1], m); cb = lerp(cb, col[2], m);
     }
     // the paper stick: never tinted by the flavour (neutral, as the hand-made pops)
     const sr = lum * STICK_GAIN, sg = lum * STICK_GAIN, sb = lum * STICK_GAIN * 0.975;
     // the drizzle: real chocolate, slightly warmed (the source backdrop was cool)
-    const hk = Math.min(1, 82 / Math.max(lum, 1)) * (F.drizzle ?? 1); const hr = r * hk, hg = g * hk * 0.84, hb = b * hk * 0.68;
+    const hk = Math.min(1, 82 / Math.max(lum, 1)) * (F.drizzle ?? 1); const dt = F.drizzleTint ?? [1, 0.88, 0.74], hr = r * hk * dt[0], hg = g * hk * dt[1], hb = b * hk * dt[2];
     let R_ = lerp(sr, lerp(cr, hr, wChoc), wCoat), G_ = lerp(sg, lerp(cg, hg, wChoc), wCoat), B_ = lerp(sb, lerp(cb, hb, wChoc), wCoat);
     // relight for a dark set: limb darkening, the falloff away from the key light (upper right), and a faint rim on the shaded side
     const e = edge[q] / 255, f = lerp(F.limb, 1, ss(0.5, 0.96, e)) * keyFall(x, y);
@@ -352,13 +372,13 @@ async function render(id) {
       for (let q = 0; q < N; q++) if (m[q]) ext[q * 3 + c] = Math.max(0, (ch[q] + 0.45 * (ch[q] - bl[q] / Math.max(mb[q], 1e-3))) * 512); }
   }
   // out: the colour with the page baked into its shadows, opaque inside the outline; the stick dissolves
-  const crumbA = new Float32Array(N); if (F.speck === 'oreo') for (let q = 0; q < N; q++) crumbA[q] = ss(0.12, 0.5, speckLayer[q]); // the crumbs are not lifted by the page
+  const crumbA = new Float32Array(N); if (F.speck === 'oreo') for (let q = 0; q < N; q++) crumbA[q] = ss(0.08, 0.45, speckLayer[q]); // the crumbs are not lifted by the page
   const out = Buffer.alloc(N * 4), onBlack = Buffer.alloc(N * 3);
   for (let v = 0; v < H; v++) { const fa = 1 - ss(FADE_FROM * H, FADE_TO * H, v);
     for (let u = 0; u < W; u++) { const q = v * W + u, a = alpha[q] * fa; if (a <= 0.002) continue; const o = q * 3;
       const r = ext[o], g = ext[o + 1], b = ext[o + 2];
       for (let c = 0; c < 3; c++) onBlack[o + c] = clamp8(ext[o + c] * a);
-      const k = (1 - Math.min(255, Math.max(r, g, b)) / 255) * F.lift * (1 - 0.8 * crumbA[q]);
+      const k = (1 - Math.min(255, Math.max(r, g, b)) / 255) * F.lift * (1 - 0.8 * crumbA[q]) * (1 - 0.75 * wChocA[q] * wCoatA[q]); // (the drizzle is chocolate: the page lift turned it maroon)
       out[q * 4] = clamp8(r + PAGE[0] * k); out[q * 4 + 1] = clamp8(g + PAGE[1] * k); out[q * 4 + 2] = clamp8(b + PAGE[2] * k); out[q * 4 + 3] = clamp8(a * 255); } }
   return { out, onBlack };
 }
@@ -375,7 +395,7 @@ for (const id of Object.keys(FLAVOURS)) {
   const raw7 = { raw: { width: 700, height: 900, channels: 4 } };
   const small = await sharp(big, raw7).resize(400, 514, { kernel: 'lanczos3' }).raw().toBuffer();
   const raw4 = { raw: { width: 400, height: 514, channels: 4 } };
-  const f7 = path.join(OUT_DIR, `pop-flavour-${id}-cut`), f4 = path.join(OUT_DIR, `pop-06-flavour-${id}-400`);
+  const f7 = path.join(OUT_DIR, `pop-15-flavour-${id}-cut`), f4 = path.join(OUT_DIR, `pop-15-flavour-${id}-400`);
   await sharp(big, raw7).webp(WEBP_700).toFile(f7 + '.webp');
   await sharp(big, raw7).avif(AVIF_700).toFile(f7 + '.avif');
   await sharp(small, raw4).webp(WEBP_400).toFile(f4 + '.webp');
@@ -396,5 +416,5 @@ for (const id of Object.keys(FLAVOURS)) {
 if (PREVIEW_DIR) {
   fs.mkdirSync(PREVIEW_DIR, { recursive: true });
   const bg = { r: PAGE[0], g: PAGE[1], b: PAGE[2] };
-  for (const id of made) await sharp(path.join(OUT_DIR, `pop-flavour-${id}-cut.webp`)).flatten({ background: bg }).png().toFile(path.join(PREVIEW_DIR, `${id}-on-page.png`));
+  for (const id of made) await sharp(path.join(OUT_DIR, `pop-15-flavour-${id}-cut.webp`)).flatten({ background: bg }).png().toFile(path.join(PREVIEW_DIR, `${id}-on-page.png`));
 }

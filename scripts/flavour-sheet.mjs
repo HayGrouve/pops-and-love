@@ -2,7 +2,7 @@
 //
 //   node scripts/flavour-sheet.mjs      (after scripts/flavour-pops.mjs and scripts/box-pops.mjs)
 //
-// On the page colour #1F0D17, left to right in the guide's order: the guide pops (pop-flavour-<id>-cut.webp, 700 px tall shown
+// On the page colour #1F0D17, left to right in the guide's order: the guide pops (pop-15-flavour-<id>-cut.webp, 700 px tall shown
 // 360); the box pops as they sit in a slot, about 70 px across (variants 0 to 2); and a box of 6 filled with one of each, laid
 // out the way lib/box-art.ts says (shadows, pops clipped to clipR, rims), its balls about 70 px across.
 import sharp from 'sharp';
@@ -21,7 +21,7 @@ const comp = [];
 let y = 20;
 // 1. the guide pops
 for (const [i, f] of FLAVOURS.entries()) {
-  comp.push({ input: await sharp(`public/img/pop-flavour-${f}-cut.webp`).resize({ height: 360 }).png().toBuffer(), left: 20 + i * COL + Math.round((COL - 280) / 2), top: y });
+  comp.push({ input: await sharp(`public/img/pop-15-flavour-${f}-cut.webp`).resize({ height: 360 }).png().toBuffer(), left: 20 + i * COL + Math.round((COL - 280) / 2), top: y });
   comp.push(label(f, 20 + i * COL, y + 365));
 }
 y += 420;
