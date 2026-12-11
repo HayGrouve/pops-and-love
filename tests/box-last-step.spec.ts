@@ -297,8 +297,10 @@ for (const locale of locales) {
         const said = section(page).locator('.box__said');
         await expect(said).toHaveText(t.box.finish.copiedSend);
         await settled();
+        // far enough up that the note is below the screen, wherever Send left it (lower with links under the buttons)
+        const noteTop = await said.evaluate((el) => el.getBoundingClientRect().top);
         await page.mouse.move(195, 300);
-        await page.mouse.wheel(0, -400);
+        await page.mouse.wheel(0, -Math.max(400, Math.ceil(664 - noteTop) + 200));
         await settled();
         const left = await y();
         expect(await said.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(664);

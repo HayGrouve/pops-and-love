@@ -17,8 +17,8 @@ const sample: AllFacts & Answers = { ...sampleFacts, ...sampleSiteFacts, termsCh
 const live = (change: Partial<AllFacts & Answers>) => livePages({ ...sample, ...change });
 
 test.describe('which pages exist', () => {
-  test('none with today’s answers; all four with every answer in', () => {
-    expect(livePages(answersInUse({}))).toEqual([]);
+  test('the ordering page with today’s answers; all four with every answer in', () => {
+    expect(livePages(answersInUse({}))).toEqual(['/ordering']);
     expect(livePages(sample)).toEqual(factPagePaths);
     expect(livePages(answersInUse({ FACTS: 'sample' }))).toEqual(factPagePaths);
   });
@@ -203,8 +203,8 @@ test.describe('the read-back', () => {
   });
 
   test('says nothing about pages while none would show', () => {
-    const today = { ...answersInUse({}), reviews: unknown } as AllFacts;
-    expect(readBackText(today, 'bg')).not.toContain('СТРАНИЦИ');
-    expect(readBack(today, 'bg').pages.live).toEqual([]);
+    const none = { ...answersInUse({}), reviews: unknown, payment: unknown } as AllFacts;
+    expect(readBackText(none, 'bg')).not.toContain('СТРАНИЦИ');
+    expect(readBack(none, 'bg').pages.live).toEqual([]);
   });
 });

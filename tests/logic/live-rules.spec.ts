@@ -10,12 +10,12 @@ test('the live prices, shapes, boxes, charges, VAT, lead time, contacts and chan
     ...[cakepop, disc, cakesicle].map((price) => `${price.cents}${price.placeholder ? ' sample' : ''}`),
   ]);
   expect(cents).toEqual([
-    ['raspberry', '290', '350 sample', '410 sample'],
-    ['blueberry', '250', '310 sample', '370 sample'],
-    ['caramel', '290', '350 sample', '410 sample'],
-    ['strawberry', '250', '310 sample', '370 sample'],
-    ['vanilla', '250', '310 sample', '370 sample'],
-    ['lemon', '250', '310 sample', '370 sample'],
+    ['raspberry', '250', '200', '400'],
+    ['blueberry', '250', '200', '400'],
+    ['caramel', '250', '200', '400'],
+    ['strawberry', '250', '200', '400'],
+    ['vanilla', '250', '200', '400'],
+    ['lemon', '250', '200', '400'],
   ]);
   for (const [id, shapes] of Object.entries(rules.pairs)) expect(shapes, id).toEqual(['cakepop', 'disc', 'cakesicle']);
   expect(rules.boxes).toEqual({ smallest: 6, largest: 24 });

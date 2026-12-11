@@ -580,15 +580,15 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
   .legal h2{grid-row:1/span 9;padding-top:.12em}
   .legal h2 + p,.legal h2 + .legal__facts{margin-top:0}
 }
-/* The footer's four links: on one row with the copyright from 700px, closer together on tablets; two columns on phones.
-   The row's gap less a link's 8px of tap area leaves 20px after the copyright; the room is for WebKit's wider Bulgarian. */
+/* The footer's links (four, five with a fact page): on one row with the copyright from 700px, closer together on tablets; two columns
+   on phones. The row's gap less a link's 8px of tap area leaves 20px after the copyright; the room is for WebKit's wider Bulgarian. */
 @media (max-width:899px){
   .footer__row{column-gap:28px}
-  .footer__row nav{gap:16px}
+  .footer__row nav{gap:12px}
 }
 @media (min-width:700px) and (max-width:767px){
   .footer__row{font-size:14px}
-  .footer__row nav{gap:12px}
+  .footer__row nav{gap:8px}
   .footer__row nav a{gap:4px}
 }
 @media (max-width:699px){

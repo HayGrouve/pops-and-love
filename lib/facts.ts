@@ -16,7 +16,7 @@ export const facts: Facts = {
   shapeSizes: unknown,
 
   // 5. The sizes are in lib/rules.ts
-  shapesMixInOneBox: unconfirmed(true),
+  shapesMixInOneBox: known(true),
 
   // 8. The full list for each flavour, as on a label
   ingredients: {
@@ -49,24 +49,58 @@ export const facts: Facts = {
   },
 
   // 11. Words, and the number of days
-  storage: unknown,
-  shelfLifeDays: unknown,
+  storage: known({
+    bg: 'На стайна температура (18–21 °C): 3–4 дни. В хладилник, в затворена кутия: 5–10 дни според вкуса. Във фризер: 2–3 месеца.',
+    en: 'At room temperature (18–21 °C): 3–4 days. In the fridge, in a closed box: 5–10 days, depending on the flavour. In the freezer: 2–3 months.',
+  }),
+  shelfLifeDays: known(3),
 
   // 12. The days ahead are in lib/rules.ts
-  urgentOrders: unknown,
-  closedWeekdays: unknown,
+  urgentOrders: known({
+    possible: true,
+    note: { bg: 'Зависи от броя: пиши ни и ще се разберем.', en: 'It depends on how many pops: message us and we’ll work it out.' },
+  }),
+  closedWeekdays: known(['sun']),
   closedDates: unknown,
 
   // 13. The address only if they want it on the site
-  pickup: unknown,
+  pickup: known({
+    city: { bg: 'Плевен', en: 'Pleven' },
+    hours: 'by appointment',
+    note: { bg: 'В Плевен предаваме лично или с Еконт.', en: 'In Pleven we hand orders over in person or send them with Econt.' },
+  }),
 
   // 14, 15
-  delivery: unknown,
-  payment: unknown,
+  delivery: known({
+    how: {
+      bg: 'С Еконт, в цялата страна. Доставката се плаща от получателя.',
+      en: 'With Econt, anywhere in Bulgaria. The customer pays for the delivery.',
+    },
+    zones: [{ id: 'bulgaria', name: { bg: 'цялата страна', en: 'the whole country' }, cents: 'agreed' }],
+  }),
+  payment: known({
+    methods: ['cash', 'cash-on-delivery'],
+    deposit: 'none',
+    how: {
+      bg: 'В брой при лично предаване в Плевен, с наложен платеж при доставка с Еконт.',
+      en: 'In cash when we hand it over in Pleven, cash on delivery when it comes with Econt.',
+    },
+  }),
 
   // 16, 17
-  afterOrdering: unknown,
-  replies: unknown,
+  afterOrdering: known({
+    cancel: { bg: 'Пиши ни или се обади.', en: 'Message or call us.' },
+    changeDate: { bg: 'Пиши ни или се обади.', en: 'Message or call us.' },
+    complaints: { bg: 'Пиши ни или се обади.', en: 'Message or call us.' },
+  }),
+  replies: known({
+    who: { bg: 'Който приготвя поръчката', en: 'Whoever makes your order' },
+    howFast: { bg: 'До един час.', en: 'Within an hour.' },
+    confirmedWhen: {
+      bg: 'Когато сме се уговорили за броя, дизайна и деня на доставка.',
+      en: 'Once we have agreed the number of pops, the design and the delivery day.',
+    },
+  }),
 
   // 19, 20, 21
   company: unknown,
