@@ -64,8 +64,8 @@ export function StatusPage({ chrome, kind, actions }: { chrome: StatusChrome; ki
           </p>
           <img
             className="status__pop"
-            src={`/img/pop-06-flavour-${pop}-400.webp`}
-            srcSet={`/img/pop-06-flavour-${pop}-400.webp 400w, /img/pop-flavour-${pop}-cut.webp 700w`}
+            src={`/img/pop-15-flavour-${pop}-400.webp`}
+            srcSet={`/img/pop-15-flavour-${pop}-400.webp 400w, /img/pop-15-flavour-${pop}-cut.webp 700w`}
             sizes="(max-width: 767px) 40vw, min(27vw, 460px)"
             width={700}
             height={900}

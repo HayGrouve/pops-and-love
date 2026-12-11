@@ -1,7 +1,7 @@
-// Makes the "How to order" row (public/img/pop-13-row-flavours*.webp) from the stock row of prototype 07
+// Makes the "How to order" row (public/img/pop-17-row-flavours*.webp) from the stock row of prototype 07
 // (design/assets/img/pop-06-row-rose*.webp): the same photograph, with the three coatings recoloured to three flavours of the
-// guide. The pale pop becomes vanilla, the two rose ones red velvet and cocoa. Pearls, paper cases, sticks, background and the
-// alpha channel are left as they were. (Until December 2026: lemon, raspberry and blueberry, as pop-08-row-flavours*.)
+// guide. The pale pop becomes vanilla, the two rose ones red velvet and cocoa, and the pale pop's lilac pearls white. The other
+// pearls, paper cases, sticks, background and the alpha channel are left as they were. (Until December 2026: lemon, raspberry and blueberry, as pop-08-row-flavours*.)
 //
 //   node scripts/order-row-flavours.mjs --enhance <model.onnx> --ort <dir>   writes the five WebP files, as committed
 //   node scripts/order-row-flavours.mjs                                      the same without the sharpening pass (softer)
@@ -39,6 +39,9 @@ const looks = {
 // What is left of the pink round the cocoa pop (through the rim of its paper case, rimming its pearls) is turned this warm neutral
 // as a share of the pixel's own luminance per channel
 const LEFTOVER = [1.1, 0.98, 0.9];
+// The vanilla pop's pearls are lilac in the photograph; they are made a warm white: each channel this share of the pixel's own
+// luminance (linear), a little lifted
+const PEARL_WHITE = [1.24, 1.17, 1.0];
 
 // Outlines, generous where a pop meets the dark and close where it meets paper or its neighbour.
 const polys = {
@@ -56,7 +59,8 @@ const crack = [[40, 432], [86, 417], [129, 408], [229, 411], [261, 423], [357, 4
 const specks = [[1508, 596, 10]];
 // A pearl that sits alone, low on the cocoa pop's shaded side, taken out with its glow; and a lit lump at the foot of the red velvet
 // pop, which reads as a pale pink fleck on the red (centre, radius to fill).
-const strays = [[2977, 835, 38], [1292, 841, 23]]; // the second: a lit lump at the foot of the middle pop (a pale pink fleck on red)
+// The third and fourth: smaller lit flecks either side of that lump, where the red velvet meets its case.
+const strays = [[2977, 835, 38], [1292, 841, 23], [1266, 850, 15], [1312, 831, 9]]; // the second: a lit lump at the foot of the middle pop (a pale pink fleck on red)
 // x of the line between the middle and the right pop
 const divider = (y) => (y < 560 ? 2032 : y < 650 ? 2030 : y < 700 ? 2030 - ((y - 650) / 50) * 38 : 1992);
 
@@ -199,7 +203,7 @@ async function recolour(file, sc, dy, name) {
     for (let x = rimX1 - 1; x >= 0; x--) { rim[x] = y0 + j; j += from[x * n + j]; }
   }
 
-  // 3. Left pop, pearls: kept pink. Each is a disc at a known place, plus whatever stands out of the coating as a small blob
+  // 3. Left pop, pearls: made white (step 5). Each is a disc at a known place, plus whatever stands out of the coating as a small blob
   //    of magenta just around it (on its own that key is too noisy: the coating picks up pink from the pop next to it).
   const mag = Buffer.alloc(N);
   for (let i = 0; i < N; i++) {
@@ -286,6 +290,11 @@ async function recolour(file, sc, dy, name) {
     if (ntS[i] > 0) {
       const t = ntS[i] / 255, R = data[i * 4], B = data[i * 4 + 2];
       if (R > B) out[i * 4] = data[i * 4] = Math.round(R + (B - R) * t);
+    }
+    if (pearl[i] > 0 && pL[i] > 0) {
+      // a lilac pearl to warm white, at the pixel's own luminance
+      const t = (pearl[i] / 255) * (pL[i] / 255), l = 0.2126 * LUT[data[i * 4]] + 0.7152 * LUT[data[i * 4 + 1]] + 0.0722 * LUT[data[i * 4 + 2]];
+      for (let k = 0; k < 3; k++) out[i * 4 + k] = data[i * 4 + k] = toS(LUT[data[i * 4 + k]] + (l * PEARL_WHITE[k] - LUT[data[i * 4 + k]]) * t);
     }
     const [yM, shareM] = wmS[i] > 0 ? coatM(i) : [0, 0];
     const a = wlS[i] / 255, b = (wmS[i] / 255) * shareM, c = wrS[i] / 255, w = a + b + c;
@@ -404,9 +413,9 @@ const save = async (png, width, name) => {
 
 if (!MODEL) console.warn('No --enhance model given: writing the row WITHOUT the sharpening pass the committed files have.');
 const wide = await enhance(await recolour(`${SRC}/pop-06-row-rose.webp`, 1, 0, 'wide'), 'wide');
-await save(wide, null, 'pop-13-row-flavours.webp');
-await save(wide, 1760, 'pop-13-row-flavours-1760.webp');
-await save(wide, 1200, 'pop-13-row-flavours-1200.webp');
+await save(wide, null, 'pop-17-row-flavours.webp');
+await save(wide, 1760, 'pop-17-row-flavours-1760.webp');
+await save(wide, 1200, 'pop-17-row-flavours-1200.webp');
 const phone = await enhance(await recolour(`${SRC}/pop-06-row-rose-phone.webp`, 1280 / 2120, 250, 'phone'), 'phone');
-await save(phone, null, 'pop-13-row-flavours-phone.webp');
-await save(phone, 800, 'pop-13-row-flavours-phone-800.webp');
+await save(phone, null, 'pop-17-row-flavours-phone.webp');
+await save(phone, 800, 'pop-17-row-flavours-phone-800.webp');

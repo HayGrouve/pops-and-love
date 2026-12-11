@@ -8,7 +8,7 @@
 import sharp from 'sharp';
 
 for (const id of ['cocoa', 'vanilla', 'brownie', 'redvelvet', 'funfetti', 'oreo']) {
-  for (const [name, quality] of [[`pop-06-flavour-${id}-400`, 60], [`pop-flavour-${id}-cut`, 70]]) {
+  for (const [name, quality] of [[`pop-15-flavour-${id}-400`, 60], [`pop-15-flavour-${id}-cut`, 70]]) {
     const { size } = await sharp(`public/img/${name}.webp`)
       .avif({ quality, effort: 9, chromaSubsampling: '4:4:4' })
       .toFile(`public/img/${name}.avif`);

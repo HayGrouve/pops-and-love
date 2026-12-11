@@ -8,12 +8,12 @@
 // geometry (ball centre, radius, seam, neck, label anchors, and where the labels' lines cross the outline) for lib/craft.ts.
 //
 // Outputs (transparent, straight alpha, made to sit on the page colour #1F0D17):
-//   public/img/pop-14-craft-whole-1000.webp  1000x1600   the whole pop
-//   public/img/pop-14-craft-whole-500.webp    500x800
-//   public/img/pop-14-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
-//   public/img/pop-14-craft-open-500.webp     500x800
+//   public/img/pop-18-craft-whole-1000.webp  1000x1600   the whole pop
+//   public/img/pop-18-craft-whole-500.webp    500x800
+//   public/img/pop-18-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
+//   public/img/pop-18-craft-open-500.webp     500x800
 // Geometry, as fractions of the canvas: ball centre (50%, 31.25%), radius 40.2% of the width, stick vertical
-// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-flavour-redvelvet (drizzle to the right).
+// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-15-flavour-redvelvet-cut (drizzle to the right).
 // The two pictures are the same picture outside the cut region (left of the seam, inside the ball's outline),
 // so the page can stack them and slide the left part of "whole" away.
 //
@@ -34,8 +34,8 @@
 //    onto the pop's circle, recoloured (crumb to a red velvet sponge, coating to the pop's red) and relit with the same
 //    falloff as the exterior. The truffle is a nut-and-caramel one and the pop has no nuts: every piece of nut
 //    and pocket of caramel is cloned out of it first (section 2a; this matters, it is an allergen question).
-//    Drawn on top: the stick (the photographed stick's paper colour) with the plug of set coating round its
-//    tip and its shadow, the shade of the standing half along the seam, the broken edge of the neck coating,
+//    Drawn on top: the stick (the photographed stick's own colour and shading across, straight-edged) with a small
+//    plug of set coating over its tip and its shadow, the shade of the standing half along the seam, the broken edge of the neck coating,
 //    the drizzle seen in section.
 // 3. Output, checks, previews.
 
@@ -59,9 +59,9 @@ const PAGE = [0x1f, 0x0d, 0x17]; // page colour the cut-outs sit on
 // the shadows. Change SHELL_SEC, CRUMB, BLUSH and SEED with it.
 const COATING = [172, 26, 42];
 const COAT_HI = 0.26, COAT_POW = 0.1, LIMB = 0.66, LIFT = 0.6;
-const SHELL_SEC = [184, 30, 48]; // the same coating seen in section, before lighting: the exterior's hue, a touch paler and chalkier
-const CRUMB = [136, 36, 38]; // red velvet sponge kneaded with buttercream (cream cheese), mid-tone before lighting
-const BLUSH = 0.3; // 0..1: how far the crumb's redder patches lean to a deeper red
+const SHELL_SEC = [160, 24, 37]; // the same coating seen in section, before lighting: the exterior's deep red (no bluer: in section it read magenta)
+const CRUMB = [104, 31, 26]; // red velvet sponge kneaded with buttercream (cream cheese), mid-tone before lighting: deeper and browner than the coating
+const BLUSH = 0.12; // 0..1: how far the crumb's redder patches lean to a deeper red
 const SEED = [92, 22, 30]; // the coating's dark specks, seen in section
 const W = 1000, H = 1600; // output canvas
 const CX = 500, CY = 500; // ball centre on the canvas (50%, 31.25%)
@@ -233,6 +233,16 @@ const edge = await blurU8(toU8(alpha), W, H, 15); // distance-to-edge proxy for 
 const wbl = await blurU8(toU8(warm.map((d) => (d + 40) * 2), 1), W, H, 1.6);
 const wCoatA = new Float32Array(N);
 for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; const y = ryA[v]; wCoatA[q] = y < 600 ? 1 : y > 740 ? 0 : ss(1, 7, wbl[q] / 2 - 40); }
+// The drip of coating down the stick, by colour alone, is ragged and full of holes (its lit bits are as pale and cool as the
+// paper): closed (grown, then shrunk back) so its holes fill and its edge runs smooth, then softened over a few pixels, so the
+// drip is coating throughout and fades into the paper instead of stopping in a jagged line (as in scripts/flavour-pops.mjs)
+{
+  const m1 = blurF(wCoatA, W, H, 3).map((v) => (v > 0.25 ? 1 : 0));
+  const m2 = blurF(m1, W, H, 3).map((v) => (v > 0.75 ? 1 : 0));
+  const soft = blurF(m2, W, H, 1.2);
+  for (let v = 0; v < H; v++) { const y = ryA[v]; if (y < 560 || y > 760) continue; const k = ss(560, 600, y);
+    for (let u = 0; u < W; u++) { const q = v * W + u; wCoatA[q] = lerp(wCoatA[q], Math.max(soft[q], y < 600 ? 1 : 0), k); } }
+}
 // chocolate drizzle: genuinely dark pixels that form a band, not a speck
 const wChocA = new Float32Array(N);
 {
@@ -313,9 +323,11 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   const BX0 = 70, BY0 = 70, BW = SEAM - BX0, BH = 870, BN = BW * BH, NA = 720;
   // Light on the cut face. It is a flat plane facing the camera, so it takes the light the way the exterior does where
   // IT faces the camera, at the middle of the ball: about 0.8 of the lit left flank (the key is well round to the left).
-  // FACE_FALL is how much of the exterior's top-left to bottom-right falloff it follows.
-  const FACE_EXPO = 0.925, FACE_FALL = 0.55, FACE_TILT = 0.05; // FACE_TILT: a plain gradient on top, +-5% from the upper left to the lower right, so the face is not evenly lit beside the shaded ball
-  const faceLight = (X, Y) => FACE_EXPO * lerp(1, keyFall(rxA[X], ryA[Y]), FACE_FALL) * (1 - FACE_TILT * (0.62 * (X - 330) + 0.78 * (Y - CY)) / (R * S2));
+  const FACE_EXPO = 0.95, FACE_TILT = 0.13, FACE_RIM = 0.09;
+  // A plane, but not flatly lit: brightest towards the upper left, falling off to the lower right and, a little, towards the rim
+  // (FACE_TILT is the +- swing along the key's direction, FACE_RIM how much darker it is at the rim than in the middle).
+  const faceLight = (X, Y) => { const nx = (X - 330) / (R * S2), ny = (Y - CY) / (R * S2), rn = Math.hypot(X - CX, Y - CY) / (R * S2);
+    return FACE_EXPO * (1 - FACE_TILT * Math.max(-1, Math.min(1, (0.62 * nx + 0.78 * ny) / 0.85))) * (1 - FACE_RIM * ss(0.4, 1.0, rn)); };
   const CRUMB_PATCH = 0.27, CRUMB_RELIEF = 0.66, CRUMB_HOLLOWS = 0.6, CRUMB_LIGHTS = 0.8, CRUMB_CHROMA = 0.18; // of the truffle's own: its broad patchiness, its fine relief, the depth of its crevices, the lift of its pale bits (nut), its swings of colour
   const BAND = 29, BAND_POOL = 22; // coating thickness in px on the sides and top, and what the pooled bottom adds (radius is 402)
   const SOFT = 1.45, GRAIN = 0.012, CRUMB_SHARP = 1.1, CRUMB_DRIFT = 0.042, STICK_TOOTH = 2.7; // the paper's tooth inside the ball, against what the stick has below the neck (where the photo's own grain adds to it) // blur and noise that match the pop photo at this scale
@@ -427,7 +439,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
 
   // ---- 2c. random fields over the box (zero mean, unit variance; the number is the size of the feature)
   const nClumpA = noiseField(BW, BH, 7, 12), nClumpB = noiseField(BW, BH, 24, 13), nFine = noiseField(BW, BH, 0.7, 15), nRag = noiseField(BW, BH, 2.2, 16);
-  const nWob = noiseField(BW, BH, 16, 17), nEdgeL = noiseField(BW, BH, 1.6, 20, 6), nEdgeR = noiseField(BW, BH, 1.6, 24, 6);
+  const nWob = noiseField(BW, BH, 16, 17);
   // the real coating's speckle and grain, from a clean patch of the exterior (shading divided out), for the drawn
   // pieces of coating (the plug round the stick's tip)
   const shellD = new Float32Array(BN * 3);
@@ -440,7 +452,11 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   // Inside the ball the stick lies against crumb, not against the dark page, and it is seen as a cylinder standing proud of
   // the face: the photographed stick's own paper colour (its brightest column), shaded as a cylinder lit from the upper left.
   const paper = [0, 0, 0]; { let pk = 0; for (let u = Math.round(xSL); u <= Math.round(xSR); u++) if (sP[u * 3] > pk) { pk = sP[u * 3]; for (let c = 0; c < 3; c++) paper[c] = sP[u * 3 + c] * keyFall(rxA[u], R); } }
-  const cyl = (X) => { const t = Math.max(-1, Math.min(1, (X - STICK_XC) / STICK_HW)); return 0.95 * (0.61 + 0.39 * Math.cos((t + 0.4) * 1.2)); }; // brightest a third of the way across, about 0.86 at the lit edge, 0.54 at the far one (paper: its shade side is not black)
+  // its shading across: the photographed stick's own profile below the neck (relative to its brightest column), so it is a
+  // cylinder lit the same way: brightest a little left of the middle, rolling off to both edges, deepest on the right
+  let paperPk = 1; for (let u = Math.round(xSL); u <= Math.round(xSR); u++) paperPk = Math.max(paperPk, sP[u * 3]);
+  const stickShade = (X) => { const u = Math.max(Math.round(xSL) + 3, Math.min(Math.round(xSR) - 3, X)); const t = (X - STICK_XC) / STICK_HW;
+    return 0.95 * Math.min(1, sP[u * 3] / paperPk) * (1 - 0.12 * ss(0.85, 1.05, Math.abs(t))); };
 
   // ---- 2d. layer 1: the graft. Crumb and coating from the truffle, warped from its outline to the pop's.
   const fc = new Float32Array(BN * 3), Wsh = new Float32Array(BN), inFace = new Uint8Array(BN), smp = new Float32Array(6);
@@ -455,22 +471,26 @@ const anchors = {}; // label anchors, filled in below and printed at the end
     // coating or crumb? the truffle's coating is white chocolate: light and barely coloured (a smear of crumb on it still counts), and only near the rim
     let ws = (1 - ss(0.2, 0.36, (sr - sb) / Math.max(sr, 1))) * ss(135, 165, lum) * ss(ri - 18, ri - 7, rt); if (d > 0) { const rg = X > xSR ? 2.1 : 1, t0 = tsr * 0.5 + (X > xSR ? 3 : 0) - rg * (2.2 * nRag[q] + 3 * nClumpA[q]) - 2.5 * nWob[q]; ws = Math.max(ws, ss(t0, t0 + 2.4, d)); } // (right of the stick the truffle's contact is plain: more of our own raggedness there) // (where the truffle gives no clear contact, ours is still ragged)
     // (the real coating's light and shade is clamped: a crumb or a fleck of cocoa on it stays a mark, not a hole)
-    const lf = 1 + 0.024 * nClumpB[q] + 0.014 * nClumpA[q], real = shellTone(lum) * lf, syn = shellTone(atA(rayLum, a)) * lf * (1 + 0.016 * nFine[q] + 0.016 * nWob[q] + 0.012 * nRag[q]) * (1 + 0.035 * (d / T - 0.5)); // about +-3% of slow unevenness right through the band
-    for (let c = 0; c < 3; c++) fc[q * 3 + c] = lerp(smp[3 + c], SHELL_SEC[c] * lerp(real, syn * Math.pow(shellD[q * 3 + c], 1.1), kSyn), ws); Wsh[q] = ws;
+    // (the band is one smooth set coating: mostly our own even tone with a little of the pop's grain; the truffle's own
+    // light and shade, which carried smears of crumb and read as blotches, only in a fifth of it next to the contact)
+    const lf = 1 + 0.012 * nClumpB[q] + 0.008 * nClumpA[q], real = shellTone(lum) * lf, syn = shellTone(atA(rayLum, a)) * lf * (1 + 0.008 * nFine[q] + 0.006 * nWob[q]) * (1 + 0.02 * (d / T - 0.5));
+    const kS = Math.max(kSyn, 0.8); for (let c = 0; c < 3; c++) fc[q * 3 + c] = lerp(smp[3 + c], SHELL_SEC[c] * lerp(real, syn, kS) * Math.pow(shellD[q * 3 + c], 0.45), ws); Wsh[q] = ws;
   }
 
   // ---- 2e. layer 2: the plug of set coating round the stick's tip (the stick is dipped in coating before it goes
-  // in): a mound 20 to 30 px above the tip, running unevenly down both sides and thinning to nothing
+  // in)
   const plug = new Float32Array(BN);
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const X = i + BX0, Y = j + BY0, q = j * BW + i; if (!inFace[q] || X < xSL - 30 || X > xSR + 30 || Y < STICK_TIP_Y - 50 || Y > STICK_TIP_Y + 130) continue;
     const down = Y - STICK_TIP_Y, wob = nWob[q], rag = nRag[q] + 0.6 * nClumpA[q];
-    const ea = STICK_HW + 11 + 4 * wob, eb = 29 + 7 * wob, ex = (X - (STICK_XC - 4 + 5 * wob)) / ea, ey = (Y - (STICK_TIP_Y + 3)) / (Y < STICK_TIP_Y + 3 ? eb : 24);
-    const cap = 1 - ss(0.86, 1.08, ex * ex + ey * ey + 0.13 * rag + 0.1 * nClumpB[q]);
-    const wl = (13 + 5 * wob + 2 * nClumpA[q]) * Math.pow(Math.max(0, 1 - down / (72 + 14 * wob)), 1.3), wr = (11 + 4 * wob - 2 * nClumpA[q]) * Math.pow(Math.max(0, 1 - down / (96 - 12 * wob)), 1.3);
-    const sideL = down > -4 && X < xSL + 3 ? ss(-1, 1, wl - (xSL - X) + 1.1 * rag) * ss(0.2, 1.6, wl) : 0, sideR = down > -4 && X > xSR - 3 ? ss(-1, 1, wr - (X - xSR) + 1.1 * rag) * ss(0.2, 1.6, wr) : 0;
+    // (small and neat: a low dome just over the end of the stick, a few px wider than it, and a short even run down each side)
+    const ea = STICK_HW + 6, eb = 17, ex = (X - STICK_XC) / ea, ey = (Y - (STICK_TIP_Y + 2)) / (Y < STICK_TIP_Y + 2 ? eb : 8);
+    const cap = 1 - ss(0.9, 1.04, ex * ex + ey * ey + 0.02 * rag);
+    const wl = 5.5 * Math.pow(Math.max(0, 1 - down / 26), 0.8), wr = 5 * Math.pow(Math.max(0, 1 - down / 22), 0.8);
+    const sideL = down > -4 && X < xSL + 3 ? ss(-0.8, 0.8, wl - (xSL - X) + 0.3 * rag) * ss(0.2, 1.4, wl) : 0, sideR = down > -4 && X > xSR - 3 ? ss(-0.8, 0.8, wr - (X - xSR) + 0.3 * rag) * ss(0.2, 1.4, wr) : 0;
     const k = Math.max(cap, sideL, sideR); if (k <= 0) continue; plug[q] = k;
-    const m = (0.985 + 0.03 * nClumpB[q] + 0.022 * nClumpA[q] + 0.016 * nFine[q]) * (1 + 0.03 * ss(0.3, 0.9, 1 - k)); // set coating, uneven like the band; its rim catches a little light
-    for (let c = 0; c < 3; c++) fc[q * 3 + c] = lerp(fc[q * 3 + c], SHELL_SEC[c] * m * Math.pow(shellD[q * 3 + c], 1.6), k); Wsh[q] = Math.max(Wsh[q] * (1 - k), k); }
+    // set coating, shaded as a dome lit from the upper left (its top-left brighter, its lower right in shade)
+    const m = (1 + 0.008 * nFine[q]) * (1 + 0.16 * Math.max(-1, Math.min(1, -(0.62 * ex + 0.78 * ey) * 0.9))) * (1 - 0.2 * ss(0.35, 1, ex * ex + ey * ey)) * 0.94;
+    for (let c = 0; c < 3; c++) fc[q * 3 + c] = lerp(fc[q * 3 + c], SHELL_SEC[c] * m * Math.pow(shellD[q * 3 + c], 0.45), k); Wsh[q] = Math.max(Wsh[q] * (1 - k), k); }
 
   // ---- 2f. where crumb meets coating: the crumb is pressed denser there and sits a hair lower, so a thin darker
   // line follows the real, ragged contact. Then the drizzle in section, a few loose crumbs, the outer arris.
@@ -479,8 +499,8 @@ const anchors = {}; // label anchors, filled in below and printed at the end
       const kc = 1 - 0.07 * Wsh[q] * ss(0.96, 0.62, wb1[q]); fc[q * 3] *= kc; fc[q * 3 + 1] *= kc; fc[q * 3 + 2] *= kc; } // and a faint darker line on the coating's side of the contact
     // the coating is full of small dark specks (seeds), outside and so also in section: a handful through the band, one or two in the plug
     { const rs = rng(303), spk = new Float32Array(BN); const put = (x0, y0, sz, amp) => { for (let Y = Math.floor(y0 - 8); Y <= y0 + 8; Y++) for (let X = Math.floor(x0 - 8); X <= x0 + 8; X++) { const i = X - BX0, j = Y - BY0; if (i < 0 || j < 0 || i >= BW || j >= BH) continue; const dd = ((X - x0) * (X - x0) + (Y - y0) * (Y - y0)) / (sz * sz); spk[j * BW + i] += amp * Math.exp(-dd / 2); } };
-      for (let n = 0; n < 22; n++) { const a = (0.262 + 0.48 * (n + rs()) / 22) * NA, th = a / NA * 2 * Math.PI, pr = atA(prA, a), T = bandT(a, 0, Math.sin(th)), rr = pr - 5 - rs() * (T - 11); put(CX + Math.cos(th) * rr, CY + Math.sin(th) * rr, 0.9 + rs() * 1.3, 0.75 + rs() * 0.5); }
-      put(STICK_XC - 16, STICK_TIP_Y - 13, 1.3, 1); put(STICK_XC + 21, STICK_TIP_Y - 8, 0.9, 0.9); put(xSL - 6, STICK_TIP_Y + 22, 1.0, 0.9);
+      for (let n = 0; n < 14; n++) { const a = (0.262 + 0.48 * (n + rs()) / 14) * NA, th = a / NA * 2 * Math.PI, pr = atA(prA, a), T = bandT(a, 0, Math.sin(th)), rr = pr - 5 - rs() * (T - 11); put(CX + Math.cos(th) * rr, CY + Math.sin(th) * rr, 0.9 + rs() * 1.3, 0.75 + rs() * 0.5); }
+      put(STICK_XC - 14, STICK_TIP_Y - 5, 1.0, 0.9);
       for (let q = 0; q < BN; q++) { if (spk[q] < 0.05 || !inFace[q]) continue; const k = Math.min(0.82, ss(0.25, 0.9, spk[q] * (1 + 0.3 * nRag[q]))) * ss(0.5, 0.9, Wsh[q]), halo = 1 - 0.06 * Math.min(1, spk[q] * 2) * Wsh[q];
         fc[q * 3] = lerp(fc[q * 3] * halo, SEED[0], k); fc[q * 3 + 1] = lerp(fc[q * 3 + 1] * halo, SEED[1], k); fc[q * 3 + 2] = lerp(fc[q * 3 + 2] * halo, SEED[2], k); } }
     // loose crumbs the knife left on the coating: small, each with a breath of shadow on its lower right
@@ -501,11 +521,10 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   // the key, then the paper itself, from the photographed stick's own profile.
   const stickCov = new Float32Array(BN), wandL = noise1D(H, 22, 41), wandR = noise1D(H, 26, 42);
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const X = i + BX0, Y = j + BY0, q = j * BW + i; if (!inFace[q] || X < xSL - 40 || X > xSR + 40 || Y < STICK_TIP_Y - 30) continue;
-    const down = Y - STICK_TIP_Y, px_ = Math.max(xSL + wandL[Y] - X, X - xSR - wandR[Y]), py_ = -down; // distance outside the stick: a rectangle with a slightly rounded end, its two edges wandering by a pixel
+    const down = Y - STICK_TIP_Y, px_ = Math.max(xSL + 0.25 * wandL[Y] - X, X - xSR - 0.25 * wandR[Y]), py_ = -down; // distance outside the stick: a rectangle with a slightly rounded end, its two edges wandering by a pixel
     const dOut = (px_ <= -RC || py_ <= -RC) ? Math.max(px_, py_) : Math.hypot(px_ + RC, py_ + RC) - RC;
     // crumb laps over the paper's edge here and there, and in three places on the left by 4 to 8 px: the edge is not ruled
-    let lap = X < STICK_XC ? Math.max(0, 2.3 * nEdgeL[q] - 0.5) * ss(-2, 14, down) : Math.max(0, 1.9 * nEdgeR[q] - 0.6) * ss(-2, 14, down);
-    if (X < STICK_XC) for (const [y0, hgt, len] of [[512, 7.5, 7], [637, 10, 10], [752, 6.5, 6], [808, 5, 5]]) lap = Math.max(lap, hgt * Math.exp(-(Y - y0) * (Y - y0) / (2 * len * len)) * (1 + 0.3 * nRag[q] + 0.25 * nClumpA[q]) - 1.2);
+    const lap = 0; // (straight, clean edges: crumb lapping over the paper read as a ragged, torn bar)
     const dd = Math.max(0, dOut + lap);
     const dR = X - xSR, cast = dR > 0 ? 0.38 * (1 - ss(1, 16, dR + 1.5 * nWob[q])) * ss(-4, 7, down - 1.26 * dR) : 0; // the key is upper left: the shadow falls right and down
     // (no dark line where the plug of coating meets the paper's end: the plug laps over it; and crumb lying ON the paper is not in the paper's shadow)
@@ -515,25 +534,28 @@ const anchors = {}; // label anchors, filled in below and printed at the end
     fc[q * 3] *= occ; fc[q * 3 + 1] *= occ * (1 - 0.3 * grease); fc[q * 3 + 2] *= occ * (1 - grease);
     // the plug laps a few uneven pixels over the paper's end, and throws a soft shadow on the paper below its edge
     // (its lower edge is not a line: below the solid lap it thins into a translucent film, a few pixels to a dozen long)
-    const lapP = Math.max(1.5, Math.min(9, 3.5 + 3.2 * nWob[q] + 2.2 * nClumpA[q])), filmL = Math.max(3, 8 + 5 * nWob[q] + 3 * nClumpB[q]), dn = down + 1.3 * nRag[q];
-    const over = Math.max(1 - ss(lapP - 1.1, lapP + 1.1, dn), 0.8 * Math.pow(1 - ss(lapP - 1, lapP + filmL, dn), 1.2)) * ss(0.2, 0.6, plug[q]);
+    const lapP = Math.max(3, Math.min(7, 5 + 0.8 * nWob[q])), dn = down + 0.3 * nRag[q];
+    const over = (1 - ss(lapP - 1.1, lapP + 1.1, dn)) * ss(0.2, 0.6, plug[q]);
     const cov = ss(-0.8, 0.8, -(dOut + lap)) * (1 - over); if (cov <= 0) continue; stickCov[q] = cov;
-    const ks = cyl(X) * (1.0 - 0.05 * Math.min(1, down / 460)) * (1 + 0.006 * nClumpB[q]) * (1 - 0.07 * Math.exp(-Math.max(0, down - lapP) / 3.6) * ss(0.1, 0.5, plug[q] + over)), fl = faceLight(X, Y); // as bright as the stick below the neck, a touch less towards the bottom; the plug's shadow under its edge
+    const ks = stickShade(X) * (1.0 - 0.05 * Math.min(1, down / 460)) * (1 + 0.006 * nClumpB[q]) * (1 - 0.07 * Math.exp(-Math.max(0, down - lapP) / 3.6) * ss(0.1, 0.5, plug[q] + over)), fl = faceLight(X, Y); // as bright as the stick below the neck, a touch less towards the bottom; the plug's shadow under its edge
     let pr_ = paper[0] * ks, pg_ = paper[1] * ks, pb_ = paper[2] * ks;
     // butter has soaked into the paper where crumb lies against it, in patches: a touch darker and warmer near both edges
     const eIn = Math.min(X - xSL, xSR - X), soak = ss(-0.3, 1.1, nClumpB[q] + 0.5 * nWob[q]) * Math.exp(-Math.max(0, eIn) / 10) * ss(0, 30, down);
     pr_ *= 1 - 0.035 * soak; pg_ *= 1 - 0.06 * soak; pb_ *= 1 - 0.13 * soak;
     // and a few crumbs still cling to it along the channel: the real crumb underneath showing through
-    const cl = (X < STICK_XC ? 0.9 : 0.3) * ss(1.55 - 1.1 * Math.exp(-Math.max(0, eIn) / 5), 2.2, nClumpA[q] + 0.7 * nRag[q]) * (1 - ss(7, 16, eIn)) * ss(4, 20, down) * (1 - plug[q]);
+    const cl = 0.25 * ss(1.55 - 1.1 * Math.exp(-Math.max(0, eIn) / 5), 2.2, nClumpA[q] + 0.7 * nRag[q]) * (1 - ss(7, 16, eIn)) * ss(4, 20, down) * (1 - plug[q]);
     pr_ = lerp(pr_, c0 * 0.96 * fl, cl); pg_ = lerp(pg_, c1 * 0.96 * fl, cl); pb_ = lerp(pb_, c2 * 0.96 * fl, cl);
     // (stored divided by the face's light, which the whole face is multiplied by further down)
     fc[q * 3] = lerp(fc[q * 3], pr_ / fl, cov); fc[q * 3 + 1] = lerp(fc[q * 3 + 1], pg_ / fl, cov); fc[q * 3 + 2] = lerp(fc[q * 3 + 2], pb_ / fl, cov); }
 
   // ---- 2h. light. The face sits a full radius behind the front of the standing half, so next to the seam it is in that
-  // half's shade: about 12% darker at the seam, gone in 10 to 15 px (no bright edge: that made the face look raised).
+  // half's shade: about 16% darker at the seam, a soft falloff over 40 to 80 px (no bright edge: that made the face look
+  // raised; no short dark one: that read as a hard line). The crumb is also a little shaded where the coating band rises round it.
+  const bandOcc = new Float32Array(BN); { const wbB = blurF(Float32Array.from(Wsh, (v, q) => (inFace[q] ? v : 1)), BW, BH, 11);
+    for (let q = 0; q < BN; q++) bandOcc[q] = 1 - 0.1 * (1 - Wsh[q]) * (1 - stickCov[q]) * ss(0.03, 0.45, wbB[q]); }
   // And a trace of the standing half's red thrown back onto the face beside it.
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const q = j * BW + i; if (!inFace[q]) continue; const X = i + BX0, Y = j + BY0; const ds = Math.max(0, seamX(Y) - X);
-    const light = faceLight(X, Y) * (1 - 0.1 * Math.exp(-ds / 4.5) - 0.03 * Math.exp(-ds / 14)), bounce = 0.03 * Math.exp(-ds / 30);
+    const light = faceLight(X, Y) * (1 - 0.1 * Math.exp(-ds / 12) - 0.06 * Math.exp(-ds / 40)) * bandOcc[q], bounce = 0.03 * Math.exp(-ds / 30);
     fc[q * 3] *= light * (1 + 0.2 * bounce); fc[q * 3 + 1] *= light * (1 - 0.75 * bounce); fc[q * 3 + 2] *= light * (1 - 0.3 * bounce); }
 
   // ---- 2j. match the photograph: its softness, then its grain
@@ -560,7 +582,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   // the ball's outline, with a light arris and the stick and crumb dipping into shadow behind it.
   const gr = rng(4242);
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const q = j * BW + i; if (!inFace[q]) continue; const X = i + BX0, Y = j + BY0, Q = Y * W + X; const dx = X - CX, dy = Y - CY, r_ = Math.hypot(dx, dy), a = angIdx(Math.atan2(dy, dx)), pr = atA(prA, a), nk = atA(neckS, a);
-    let cover = ss(-0.7, 0.7, seamX(Y) - 0.5 - X); let R_ = fc[q * 3], G_ = fc[q * 3 + 1], B_ = fc[q * 3 + 2];
+    let cover = ss(-1.2, 1.2, seamX(Y) - 1 - X); let R_ = fc[q * 3], G_ = fc[q * 3 + 1], B_ = fc[q * 3 + 2];
     if (nk > 0.02) { const a0 = Math.floor(a) % NA, re = pr - nk * Math.max(1.2, 3.4 + 2.4 * nNeck[a0] + 2.2 * nNeck2[a0]); // the broken edge
       const dE = re - r_; cover *= ss(-0.7, 0.7, dE);
       const dip = 1 - nk * 0.3 * Math.exp(-Math.max(0, dE - 1.5) / 2.2); R_ *= dip; G_ *= dip; B_ *= dip; // 1 to 2 px of shadow behind the edge
@@ -612,7 +634,7 @@ for (let p = 0; p < HW * HH; p++) if (cutHalf[p]) openHalfRaw.copy(openHalf, p *
 const dec = async (input) => sharp(input).ensureAlpha().raw().toBuffer();
 const kb = (f) => Math.round(fs.statSync(f).size / 102.4) / 10 + ' KB';
 async function writePair(size, whole, open, r, mask, lossy) {
-  const fw = path.join(OUT_DIR, `pop-14-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-14-craft-open-${size}.webp`);
+  const fw = path.join(OUT_DIR, `pop-18-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-18-craft-open-${size}.webp`);
   await sharp(whole, r).webp(lossy).toFile(fw);
   if (EXACT_MATCH) { const wd = await dec(fw), od = await dec(await sharp(open, r).webp(lossy).toBuffer());
     for (let p = 0; p < mask.length; p++) if (mask[p]) od.copy(wd, p * 4, p * 4, p * 4 + 4);
@@ -650,7 +672,7 @@ await writePair(500, wholeHalf, openHalf, rawHalf, cutHalf, WEBP_500);
   // Where each callout's line comes onto the pop (`outline` in lib/craft.ts), read from the 1000px file as it was written: the
   // pop's left edge on core's row and on shell's, its top edge on drizzle's column, each where the alpha crosses one half.
   if (dz) {
-    const { data } = await sharp(path.join(OUT_DIR, 'pop-14-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data } = await sharp(path.join(OUT_DIR, 'pop-18-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const alpha = (u, v) => data[(v * W + u) * 4 + 3];
     const cross = (at, a0, a1) => at - 1 + (127.5 - a0) / (a1 - a0) + 0.5; // between two pixel centres
     const leftEdge = (row) => { const v = Math.round(row); let u = 1; while (u < W - 1 && alpha(u, v) < 128) u++; return cross(u, alpha(u - 1, v), alpha(u, v)) / W; };
@@ -666,19 +688,21 @@ if (PREVIEW_DIR) {
   const zoom = async (flat, name, l, t, w, h, k) => sharp(await sharp(flat).extract({ left: l, top: t, width: w, height: h }).png().toBuffer()).resize(w * k, h * k, { kernel: k > 3 ? 'nearest' : 'cubic' }).png().toFile(out(name));
   const flats = {};
   for (const n of ['whole', 'open']) {
-    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-14-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
+    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-18-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
     await sharp(flat).toFile(out(`${n}-1000-on-page.png`));
-    await sharp(path.join(OUT_DIR, `pop-14-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
+    await sharp(path.join(OUT_DIR, `pop-18-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
     await sharp(flat).resize(250).png().toFile(out(`${n}-250-on-page.png`));
     await sharp(flat).resize(597).png().toFile(out(`${n}-ball480-on-page.png`)); // the ball about 480 px across, as on a desktop
     await sharp(flat).resize(261).png().toFile(out(`${n}-ball210-on-page.png`)); // and about 210 px, as on a phone
     await sharp(flat).extract({ left: 60, top: 60, width: 560, height: 900 }).png().toFile(out(`${n}-face-crop.png`));
     await zoom(flat, `${n}-neck-2x.png`, 330, 780, 300, 300, 2);
+    await zoom(flat, `${n}-collar-3x.png`, 380, 1030, 180, 170, 3);
     // silhouette edges at 4x, to look for halos and to see the matte's softness
     const tiles = []; let i = 0; for (const [l, t] of [[70, 440], [150, 150], [840, 420], [370, 880], [500, 960], [400, 1400]]) tiles.push({ input: await sharp(await sharp(flat).extract({ left: l, top: t, width: 80, height: 80 }).png().toBuffer()).resize(320, 320, { kernel: 'nearest' }).png().toBuffer(), left: 330 * (i++), top: 0 });
     await sharp({ create: { width: 330 * 6 - 10, height: 320, channels: 3, background: '#808080' } }).composite(tiles).png().toFile(out(`${n}-edges-4x.png`));
   }
   const f = flats.open;
+  await zoom(f, 'open-rim-left-3x.png', 60, 380, 120, 240, 3); await zoom(f, 'open-rim-low-3x.png', 180, 760, 240, 140, 3); await zoom(f, 'open-seam-low-3x.png', 480, 600, 120, 200, 3);
   await zoom(f, 'open-crumb-2x.png', 150, 380, 300, 280, 2); await zoom(f, 'open-crumb-3x.png', 190, 300, 220, 200, 3); await zoom(f, 'open-crumb-low-3x.png', 200, 600, 220, 200, 3); await zoom(f, 'open-top-cap-3x.png', 400, 92, 180, 70, 3); await zoom(f, 'open-strip-right-3x.png', 490, 700, 70, 180, 3); await zoom(f, 'open-plug-3x.png', 390, 390, 150, 110, 3); await zoom(f, 'open-band-left-2x.png', 80, 330, 300, 300, 2); await zoom(f, 'open-band-bottom-2x.png', 180, 660, 340, 260, 2);
   await zoom(f, 'open-stick-tip-2x.png', 350, 370, 240, 240, 2); await zoom(f, 'open-stick-mid-2x.png', 350, 580, 240, 240, 2); await zoom(f, 'open-seam-top-2x.png', 400, 80, 280, 260, 2); await zoom(f, 'open-seam-mid-2x.png', 440, 420, 220, 240, 2);
   // whole and open side by side at 500 wide

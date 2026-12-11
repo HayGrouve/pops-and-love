@@ -495,7 +495,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     // its pictures fail as the glide goes through it, which takes the pin away and the page a stretch shorter
     let fail = () => {};
     const failing = new Promise<void>((resolve) => (fail = resolve));
-    await page.route('**/pop-14-craft-**', async (route) => {
+    await page.route('**/pop-18-craft-**', async (route) => {
       await failing;
       await route.abort();
     });

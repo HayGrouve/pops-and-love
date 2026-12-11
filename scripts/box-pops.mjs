@@ -34,7 +34,7 @@
 //
 // The pops: the hero's renderer, copied (the block marked COPIED below, unchanged) from scripts/hero-bouquet.mjs on
 // feat/hero-smooth (PR #19, commit c539b09), so this script does not depend on that branch. Each flavour's colour and light are
-// fitted from its pop in the guide (public/img/pop-flavour-*-cut.webp), and its speckles are real ones cut out of the guide's
+// fitted from its pop in the guide (public/img/pop-15-flavour-*-cut.webp), and its speckles are real ones cut out of the guide's
 // source photo (design/assets/img/pop-flavour-source-crop.jpg) and scattered afresh. The guide's pops are lit from the right, as
 // seen from the front; here the fitted light is turned about the view axis so it comes from the upper left, where the box's sun
 // is (LIGHT, the same as box-picture.py's), and a faint satin sheen and a little darkening towards the edge are added. Per variant
@@ -60,6 +60,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { SPECKLE_STYLE, SHEEN_K, styleStamp, flavourShades } from './flavour-style.mjs';
 
 const SRC = 'design/assets/img';
 const PAGE = { r: 0x1f, g: 0x0d, b: 0x17 };
@@ -84,7 +85,6 @@ const POP_WEBP = { quality: 86, alphaQuality: 90, smartSubsample: true, effort: 
 const POP_PAD = 2;                  // transparent margin round the ball
 const LIGHT = { el: 50, az: 125 };  // the sun, degrees: elevation, and azimuth from right towards the top of the picture
 const SHEEN = { k: 0.06, p: 10 };   // the pops' satin sheen: strength (linear) and spread
-const SHEEN_K = { brownie: 0.1 };   // per flavour, where it differs: the dark brownie needs more to read as glossy fudge
 // Every box: its rows' lengths, top first, slots numbered row by row from the top left. A grid where the rows are as long; a
 // honeycomb (stagger) where they alternate, each row centred and the rows closer together, every hole as far from its six
 // neighbours as along a row: 14 and 22 don't make a landscape grid (7x2, 11x2 are too long, a 16 of 4x4 is square), and a
@@ -302,45 +302,19 @@ async function speckleStamps() {
   return { R, density: stamps.length / area, stamps };
 }
 
-// How a flavour's speckles differ from the photo's (as the guide's pops, scripts/flavour-pops.mjs): funfetti's are sprinkles, each
-// stamp tinted as a whole one colour of SPRINKLES (sRGB, by lot), drawn larger and more of them; oreo's are cookie crumbs, near
-// black, larger and more; on the brown coatings (grey) they are only darker coating, as the photo's red-brown reads as rust there.
-// grow: drawn that much larger; more: that many times as many; colour: what a speck's darkest part becomes, as a ratio to the
-// coating (sprinkles: their colour over a white coating; crumbs: near black)
-const SPRINKLES = [[244, 92, 150], [252, 206, 48], [72, 170, 236], [88, 210, 160], [250, 128, 44], [244, 92, 150], [252, 206, 48], [72, 170, 236], [160, 112, 226]];
-const SPECKLE_STYLE = {
-  funfetti: { grow: 1.35, more: 1.5, sprinkles: true },
-  oreo: { grow: 1.45, more: 1.6, crumb: 0.035 },
-  cocoa: { grey: 0.7 },
-  brownie: { grey: 1 },
-};
-function styleStamp(st, style, rand) {
-  if (!style) return st;
-  const N = st.w * st.h, px = new Float32Array(N * 3);
-  const tint = style.sprinkles ? SPRINKLES[Math.floor(rand() * SPRINKLES.length)].map((v) => Math.min(1.04, LUT[v] / 0.9)) : null;
-  for (let i = 0; i < N; i++) {
-    const c = [st.px[i * 3], st.px[i * 3 + 1], st.px[i * 3 + 2]], d = 1 - lum(c);
-    for (let ch = 0; ch < 3; ch++) {
-      if (tint) px[i * 3 + ch] = 1 + (tint[ch] - 1) * ss(d, 0.03, 0.22);
-      else if (style.crumb) px[i * 3 + ch] = 1 + (style.crumb - 1) * ss(d, 0.04, 0.2);
-      else px[i * 3 + ch] = c[ch] + (1 - d - c[ch]) * style.grey;
-    }
-  }
-  return { w: st.w, h: st.h, px };
-}
-
 // A ball's speckles: stamps scattered evenly over its front half, at the source's density, each turned and flipped at random and
-// squeezed where the surface turns away. The layer over the box (x0, y0, w, h); 1 is coating. style: SPECKLE_STYLE's, or none.
+// squeezed where the surface turns away. The layer over the box (x0, y0, w, h); 1 is coating. style: SPECKLE_STYLE's (scripts/
+// flavour-style.mjs), or none.
 function speckles(SPK, b, n, sc, x0, y0, w, h, style) {
   const lay = [0, 1, 2].map(() => new Float32Array(w * h).fill(1));
-  const rand = rng(1000 + n * 7919), r = b.r * sc, cx = b.x * sc, cy = b.y * sc, s = (r / SPK.R) * (style?.grow ?? 1);
+  const rand = rng(1000 + n * 7919), r = b.r * sc, cx = b.x * sc, cy = b.y * sc, s0 = (r / SPK.R) * (style?.grow ?? 1);
   const count = Math.round(SPK.density * 2 * Math.PI * (style?.more ?? 1));
   for (let k = 0; k < count; k++) {
     const nz = rand(), az = rand() * 2 * Math.PI, st = styleStamp(SPK.stamps[Math.floor(rand() * SPK.stamps.length)], style, rand);
     const turn = Math.floor(rand() * 4), flip = rand() < 0.5;
     if (nz < 0.08) continue; // too side-on to see
     const rho = Math.sqrt(1 - nz * nz), u = rho * Math.cos(az), v = rho * Math.sin(az);
-    const px = cx + u * r, py = cy + v * r;
+    const px = cx + u * r, py = cy + v * r, s = s0 * (st.k ?? 1);
     const ex = rho > 1e-3 ? u / rho : 1, ey = rho > 1e-3 ? v / rho : 0; // the way the surface turns away
     const ext = (Math.max(st.w, st.h) / 2 + 1) * s;
     for (let y = Math.floor(py - ext); y <= Math.ceil(py + ext); y++) for (let x = Math.floor(px - ext); x <= Math.ceil(px + ext); x++) {
@@ -369,26 +343,7 @@ function speckles(SPK, b, n, sc, x0, y0, w, h, style) {
 // normal (nx, ny, nz), fitted over the coating; what is darker than the fit (drizzle, speckles) or much lighter is left out and
 // the fit repeated. All six guide pops are one photo in one place, so the outline is taken once, from the palest.
 const DEG = 4;
-// The brownie's coating is dark and its grain, in linear light, a wider share of it: within the usual +-10% of the fit only a
-// quarter of its coating counted, and the fit wandered (blotches, a black crescent on the shaded side). Its band is wider.
 const DARK = new Set(); // see guideShade
-// The brownie's coating is dark, its grain a wide share of it in linear light, and its guide pop carries a drawn gloss: a fit of
-// its own wandered (blotches, a black crescent on the shaded side). It takes the cocoa's light instead, scaled per channel by the
-// two guide pops' mean coating colours (BORROW_GAIN on top).
-const BORROW = { brownie: 'cocoa' }, BORROW_GAIN = { brownie: 1 };
-async function guideMean(id, { cx, cy, R }) {
-  const { data, info } = await sharp(`public/img/pop-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
-  const m = [0, 0, 0];
-  let n = 0;
-  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
-    const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
-    if (Math.hypot(u, v) > 0.8 || DARK.has(y * info.width + x)) continue;
-    const i = (y * info.width + x) * 3;
-    for (let c = 0; c < 3; c++) m[c] += LUT[data[i + c]];
-    n++;
-  }
-  return m.map((v) => v / n);
-}
 const FEATS = [];
 for (let a = 0; a <= DEG; a++) for (let b = 0; b <= DEG - a; b++) for (let c = 0; c <= DEG - a - b; c++) FEATS.push([a, b, c]);
 const phi = (u, v) => {
@@ -396,7 +351,7 @@ const phi = (u, v) => {
   return FEATS.map(([a, b, c]) => u ** a * v ** b * nz ** c);
 };
 async function guideOutline() {
-  const { data: alpha, info } = await sharp('public/img/pop-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const { data: alpha, info } = await sharp('public/img/pop-15-flavour-vanilla-cut.webp').ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < 480; y++) for (let x = 0; x < W; x++) if (alpha[y * W + x] > 100) { sx += x; sy += y; n++; }
@@ -412,7 +367,7 @@ async function guideOutline() {
   return circle(pts);
 }
 async function guideShade(id, { cx, cy, R }) {
-  const { data, info } = await sharp(`public/img/pop-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(`public/img/pop-15-flavour-${id}-cut.webp`).flatten({ background: PAGE }).raw().toBuffer({ resolveWithObject: true });
   const px = [];
   for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
     const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R;
@@ -540,14 +495,7 @@ function pop(SPK, shade, guide, turnLight, n, turn, tone, style, sheenK = SHEEN.
 async function makePops() {
   const SPK = await speckleStamps();
   const outline = await guideOutline();
-  const shades = {};
-  for (const f of ['vanilla', ...FLAVOURS.filter((f) => f !== 'vanilla' && !BORROW[f])]) shades[f] = await guideShade(f, outline);
-  for (const f of FLAVOURS.filter((f) => BORROW[f])) {
-    const [a, b] = [await guideMean(f, outline), await guideMean(BORROW[f], outline)], k = a.map((v, c) => (BORROW_GAIN[f] * v) / b[c]);
-    const from = shades[BORROW[f]];
-    shades[f] = (u, v) => from(u, v).map((c, ch) => c * k[ch]);
-    console.log(`${f}: the light of ${BORROW[f]}, times ${k.map((v) => v.toFixed(3))}`);
-  }
+  const shades = await flavourShades(FLAVOURS, guideShade, (f) => `public/img/pop-15-flavour-${f}-cut.webp`, PAGE, outline, DARK);
   // all six guide pops are one photo under one light: turn them all by the same angle (the mean over the six)
   const angles = FLAVOURS.map((f) => lightAngle(shades[f]));
   const guide = Math.atan2(angles.reduce((t, a) => t + Math.sin(a), 0), angles.reduce((t, a) => t + Math.cos(a), 0));
