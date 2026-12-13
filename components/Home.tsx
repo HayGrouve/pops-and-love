@@ -256,7 +256,7 @@ export function MadeWith({ id, label, made }: { id: FlavourId; label: string; ma
   );
 }
 
-/* The craft pop: one red velvet pop photographed whole and cut open, on one canvas (lib/craft.ts), 500 and 1000 wide. Its width
+/* The craft pop: one funfetti pop photographed whole and cut open, on one canvas (lib/craft.ts), 500 and 1000 wide. Its width
    follows "3. Craft" in app/globals.css: .72 of the measure where the section stacks (the gutter is 20px up to 454px, 4.4vw
    beyond), .72 of .74 of it on portrait tablets, .72 of the 43 u figure beside the heading up to 1009px and .78 of it beyond;
    and on a short screen no more than the stylesheet's --cap (vh here, where the stylesheet has svh: a few pixels' difference
@@ -269,7 +269,7 @@ const CRAFT_SIZES = [
   `(max-width: 1009px) min(31vw, ${CRAFT_CAP})`,
   `min(33.6vw, 577px, ${CRAFT_CAP})`,
 ].join(', ');
-const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-21-craft-${state}-500.webp 500w, /img/pop-21-craft-${state}-1000.webp 1000w`;
+const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-23-craft-${state}-500.webp 500w, /img/pop-23-craft-${state}-1000.webp 1000w`;
 
 function Craft({ t }: { t: Dictionary }) {
   return (
@@ -289,7 +289,7 @@ function Craft({ t }: { t: Dictionary }) {
             <div className="craft__pop" data-whole={craftSrcSet('whole')}>
               <img
                 className="craft__open"
-                src="/img/pop-21-craft-open-500.webp"
+                src="/img/pop-23-craft-open-500.webp"
                 srcSet={craftSrcSet('open')}
                 sizes={CRAFT_SIZES}
                 width={1000}

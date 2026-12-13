@@ -1,5 +1,5 @@
-// Craft section cut-away: one large red velvet cake pop, whole and with the front of its left half
-// cut away to show the inside.
+// Craft section cut-away: one large funfetti cake pop in a pale pink coating, whole and with the front of its left half
+// cut away to show the inside: a pale vanilla crumb with small, colourful bits of sprinkle baked through it.
 //
 //   node scripts/craft-cutaway.mjs            build the four WebP files in public/img/ (run from the repo root)
 //   PREVIEW_DIR=/some/dir node scripts/...    also write PNG previews on the page colour, zooms and the cut mask
@@ -9,12 +9,12 @@
 //
 // Outputs (transparent, straight alpha, made to sit on the page colour #1F0D17). Their names are fixed and /img is cached for a
 // year: whenever the output changes, bump the pop-NN number (here and in components/Home.tsx, lib/craft.ts and the tests).
-//   public/img/pop-21-craft-whole-1000.webp  1000x1600   the whole pop
-//   public/img/pop-21-craft-whole-500.webp    500x800
-//   public/img/pop-21-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
-//   public/img/pop-21-craft-open-500.webp     500x800
+//   public/img/pop-23-craft-whole-1000.webp  1000x1600   the whole pop
+//   public/img/pop-23-craft-whole-500.webp    500x800
+//   public/img/pop-23-craft-open-1000.webp   1000x1600   the same pop, cut face on the left of the seam
+//   public/img/pop-23-craft-open-500.webp     500x800
 // Geometry, as fractions of the canvas: ball centre (50%, 31.25%), radius 40.2% of the width, stick vertical
-// with its axis near x 46%, seam x = 54.5%. Mirrored against pop-19-flavour-redvelvet-cut (drizzle to the right).
+// with its axis near x 46%, seam x = 54.5%. Mirrored against the flavour guide's pops (drizzle to the right).
 // The two pictures are the same picture outside the cut region (left of the seam, inside the ball's outline),
 // so the page can stack them and slide the left part of "whole" away.
 //
@@ -29,10 +29,12 @@
 //
 // 1. The exterior is a port of the step that made the flavour guide's pops (now scripts/flavour-pops.mjs: colour key,
 //    28.8 degree rotation so the stick is vertical, multiplicative recolour, relight for a dark set, stick extension),
-//    mirrored and rendered at the photo's native scale, in the guide's red velvet colours.
+//    mirrored and rendered at the photo's native scale, in the pale pink the site's first pop had (pop-09: its colour and
+//    its light, the photo's own dark specks left in).
 // 2. The cut face is a graft: the photographed interior of the truffle (dense kneaded crumb, and its real
 //    coating seen in section, with the real ragged contact between the two) is warped from the truffle's outline
-//    onto the pop's circle, recoloured (crumb to a red velvet sponge, coating to the pop's red) and relit with the same
+//    onto the pop's circle, recoloured (crumb to a pale vanilla sponge, coating to the pop's pink), given funfetti's bits of
+//    sprinkle (section 2d, after the graft) and relit with the same
 //    falloff as the exterior. The truffle is a nut-and-caramel one and the pop has no nuts: every piece of nut
 //    and pocket of caramel is cloned out of it first (section 2a; this matters, it is an allergen question).
 //    Drawn on top: the stick (the photographed stick's own colour and shading across, straight-edged) with a small
@@ -44,6 +46,7 @@ import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SPRINKLES } from './flavour-style.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_CROP = path.join(ROOT, 'design/assets/img/pop-flavour-source-crop.jpg');
@@ -53,17 +56,19 @@ const PREVIEW_DIR = process.env.PREVIEW_DIR || '';
 
 // ───────────────────────────── things you are likely to change ─────────────────────────────
 const PAGE = [0x1f, 0x0d, 0x17]; // page colour the cut-outs sit on
-// Flavour colour of the coating and how it takes the light: red velvet here, as in scripts/flavour-pops.mjs (its FLAVOURS
-// table has the guide's others: cocoa, vanilla, brownie, funfetti, oreo; funfetti's and oreo's speckles are redrawn there,
-// which is not ported here). COAT_HI is how far the brightest light drifts to white, COAT_POW the power of the photo's light
-// over its coating (0.2 + gamma - 1 in that script), LIMB the light at the outline, LIFT how much of the page colour goes into
-// the shadows. Change SHELL_SEC, CRUMB, BLUSH and SEED with it.
-const COATING = [172, 26, 42];
-const COAT_HI = 0.26, COAT_POW = 0.1, LIMB = 0.66, LIFT = 0.6;
-const SHELL_SEC = [160, 24, 37]; // the same coating seen in section, before lighting: the exterior's deep red (no bluer: in section it read magenta)
-const CRUMB = [117, 26, 28]; // red velvet sponge kneaded with buttercream (cream cheese), mid-tone before lighting: deeper than the coating, a shade browner
-const BLUSH = 0.12; // 0..1: how far the crumb's redder patches lean to a deeper red
-const SEED = SHELL_SEC.map((c) => c * 0.87); // the coating's specks, seen in section: as on the outside, within SPECK_KEEP of the coating
+// Flavour colour of the coating and how it takes the light: the pale pink of the site's first pop (pop-09). For the flavour
+// guide's coatings and their light see the FLAVOURS table in scripts/flavour-pops.mjs (red velvet was COATING [172, 26, 42],
+// COAT_HI 0.26, COAT_POW 0.1, LIMB 0.66, LIFT 0.6, SPECK_LIFT on). COAT_HI is how far the brightest light drifts to white,
+// COAT_POW the power of the photo's light over its coating (0.2 + gamma - 1 in that script), LIMB the light at the outline,
+// LIFT how much of the page colour goes into the shadows, SPECK_LIFT whether the photo's dark specks are lifted towards the
+// coating (needed on a deep colour, where they read as blemishes; on this pink they stay, as on pop-09).
+// Change SHELL_SEC, CRUMB, BLUSH and SEED with it.
+const COATING = [247, 186, 198];
+const COAT_HI = 0.4, COAT_POW = 0.2, LIMB = 0.62, LIFT = 1, SPECK_LIFT = false;
+const SHELL_SEC = [240, 187, 199]; // the same coating seen in section, before lighting: the exterior's hue, a touch paler and chalkier
+const CRUMB = [250, 224, 182]; // funfetti: a vanilla birthday-cake sponge kneaded with buttercream, mid-tone before lighting: paler and creamier than plain vanilla
+const BLUSH = 0.1; // 0..1: how far the crumb's warmer patches lean to pink
+const SEED = [112, 58, 70], SEED_N = 22; // the coating's dark specks, seen in section (as many as pop-09 had through its band)
 const W = 1000, H = 1600; // output canvas
 const CX = 500, CY = 500; // ball centre on the canvas (50%, 31.25%)
 // Pixel columns x < SEAM inside the ball show the cut face; x >= SEAM is untouched. The page reads the same value
@@ -266,13 +271,13 @@ const keyFall = (x, y) => 1 - 0.24 * ss(-0.15, 1.0, (-0.62 * x + 0.78 * Math.min
 // The paper stick: warm paper white. STICK_GAIN lifts it from the flavour pops' cooler grey (asked for with the
 // cut-away, where the stick is seen against cream crumb); STICK_TINT is paper, not coating.
 const STICK_GAIN = 1.145, STICK_TINT = [1, 0.966, 0.908];
-// The photo's dark specks read as blemishes on red: each is lifted to within SPECK_KEEP of the coating round it. relC is the
+// With SPECK_LIFT, the photo's dark specks (which read as blemishes on a deep red) are each lifted to within SPECK_KEEP of the coating round it. relC is the
 // coating's own light there: its brightness blurred (SPECK_SIGMA) over the coating, the drizzle and the specks themselves left out
 // (blurs that leave out what is darker than the last find them), so a pixel's brightness over it is its speck alone; that is compressed softly, never below
 // 1 - SPECK_KEEP. The drizzle and the stick are not touched.
 const SPECK_KEEP = 0.06, SPECK_SIGMA = 16;
-const relC = new Float32Array(N);
-{ const rlA = new Float32Array(N), m0 = new Float32Array(N);
+const relC = new Float32Array(N); // (all 0 when SPECK_LIFT is off: the coating then takes the photo's light pixel by pixel, specks and all)
+if (SPECK_LIFT) { const rlA = new Float32Array(N), m0 = new Float32Array(N);
   for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const q = v * W + u; if (alpha[q] <= 0 || wCoatA[q] < 0.5 || wChocA[q] > 0.05) continue; const o = q * 3;
     rlA[q] = (rgb[o] / BASE[0] + rgb[o + 1] / BASE[1] + rgb[o + 2] / BASE[2]) / 3; m0[q] = 1; }
   const norm = (a, m) => { const b = blurF(a, W, H, SPECK_SIGMA), bm = blurF(m, W, H, SPECK_SIGMA); for (let q = 0; q < N; q++) b[q] = bm[q] > 0.05 ? b[q] / bm[q] : 0; return b; };
@@ -433,7 +438,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
     for (let c = 0; c < 3; c++) { const lo = blurF(lg[c], tw, th_, 5.5), gam = [1, 0.92, 0.82][c]; // a little less contrast in green and blue: paler, creamier lights
       for (let p = 0; p < TN; p++) { let d = lg[c][p] - lo[p]; d *= d < 0 ? CRUMB_HOLLOWS : CRUMB_LIGHTS; const v = CRUMB[c] * Math.exp(gam * (CRUMB_PATCH * lo[p] + CRUMB_RELIEF * d));
         tCr[c][p] = v > 222 ? 222 + 32 * (1 - Math.exp(-(v - 222) / 32)) : v; } }
-    // the truffle's redder patches lean a little to a deeper red
+    // the truffle's redder patches lean a little to pink (BLUSH)
     for (let p = 0; p < TN; p++) { const r = tr[p * 3], g = tr[p * 3 + 1]; const wb = ss(0.05, 0.2, (r - g) / Math.max(r, 1) - 0.33) * BLUSH; tCr[1][p] *= lerp(1, 0.93, wb); tCr[2][p] *= lerp(1, 0.975, wb); }
     for (let c = 0; c < 3; c++) for (let p = 0; p < TN; p++) tSrc[c][p] = tr[p * 3 + c]; }
   // bilinear samples: out[0..2] the truffle as photographed, out[3..5] its crumb re-toned
@@ -503,6 +508,39 @@ const anchors = {}; // label anchors, filled in below and printed at the end
     const kS = Math.max(kSyn, 0.8); for (let c = 0; c < 3; c++) fc[q * 3 + c] = lerp(smp[3 + c], SHELL_SEC[c] * lerp(real, syn, kS) * Math.pow(shellD[q * 3 + c], 0.45), ws); Wsh[q] = ws;
   }
 
+  // ---- 2d+. funfetti: the sprinkles baked through the crumb. Funfetti is vanilla cake with sprinkles in the batter; crumbled
+  // and kneaded for a cake pop they are broken up and scattered, so they show as sparse small flecks and short rods in the
+  // guide's funfetti colours (SPRINKLES, scripts/flavour-style.mjs), turned every which way, some a little bled into the crumb
+  // round them (the colour runs in the oven), some lying deeper and paler. They go in here, before the face is lit, softened and
+  // grained, so they take the same light, blur and moisture as the crumb, and keep the crumb's own relief across them. Only on
+  // crumb: never on the coating band, the plug or the stick (all drawn over this, and the sprinkles are kept clear of them).
+  //   n how many;  rod the share that are rods (the rest flecks);  len a rod's length, wid its width (px);  gap the least
+  //   distance between two;  bled the share with a soft halo of colour, bleed how strong that is;  chroma how much of the
+  //   sprinkle's own colour shows (the rest is the crumb's; baked and seen through crumb they are a little muted). Here and there a
+  //   grain of crumb lies over a sprinkle and breaks it (nOcc), so they are not all whole, clean-edged shapes laid on top.
+  const SPR = { n: 210, rod: 0.55, len: [5, 13], wid: [3.2, 4.6], gap: 8, bled: 0.45, bleed: 0.4, chroma: [0.85, 1], seed: 1712 };
+  { const r = rng(SPR.seed), lumF = new Float32Array(BN), nOcc = noiseField(BW, BH, 1.8, 19);
+    for (let q = 0; q < BN; q++) lumF[q] = 0.2126 * fc[q * 3] + 0.7152 * fc[q * 3 + 1] + 0.0722 * fc[q * 3 + 2];
+    const lumLo = blurF(lumF, BW, BH, 3.5); const placed = []; let tries = 0;
+    while (placed.length < SPR.n && tries++ < SPR.n * 60) {
+      const X = BX0 + r() * BW, Y = BY0 + r() * BH, i0 = Math.round(X) - BX0, j0 = Math.round(Y) - BY0; if (i0 < 0 || j0 < 0 || i0 >= BW || j0 >= BH || !inFace[j0 * BW + i0]) continue;
+      const dx = X - CX, dy = Y - CY, rr = Math.hypot(dx, dy), a = angIdx(Math.atan2(dy, dx)); if (rr > atA(prA, a) - bandT(a, X, dy / Math.max(rr, 1)) - 9) continue; // clear of the band
+      if (X > xSL - 12 && X < xSR + 12 && Y > STICK_TIP_Y - 28) continue; // and of the stick and its plug
+      if (X > seamX(Math.round(Y)) - 3) continue;
+      if (placed.some(([x, y]) => (x - X) ** 2 + (y - Y) ** 2 < SPR.gap * SPR.gap)) continue;
+      const rod = r() < SPR.rod, len = rod ? lerp(SPR.len[0], SPR.len[1], r()) : r() * 1.6, wid = lerp(SPR.wid[0], SPR.wid[1], r()) * (rod ? 1 : 1.12), th = r() * Math.PI;
+      const col = SPRINKLES[Math.floor(r() * SPRINKLES.length)], chroma = lerp(SPR.chroma[0], SPR.chroma[1], r()), deep = r() < 0.25 ? 0.55 + 0.25 * r() : 0.9 + 0.1 * r(), bleed = r() < SPR.bled ? SPR.bleed * (0.5 + 0.5 * r()) : 0;
+      placed.push([X, Y, len, wid, th, col, chroma, deep, bleed]); }
+    for (const [X0, Y0, len, wid, th, col, chroma, deep, bleed] of placed) { const c = Math.cos(th), s = Math.sin(th), ext_ = len / 2 + wid + 7;
+      for (let Y = Math.floor(Y0 - ext_); Y <= Y0 + ext_; Y++) for (let X = Math.floor(X0 - ext_); X <= X0 + ext_; X++) { const i = X - BX0, j = Y - BY0; if (i < 0 || j < 0 || i >= BW || j >= BH) continue; const q = j * BW + i; if (!inFace[q]) continue;
+        const cw = (1 - Wsh[q]); if (cw <= 0) continue;
+        const u = (X - X0) * c + (Y - Y0) * s, v = -(X - X0) * s + (Y - Y0) * c, du = Math.max(0, Math.abs(u) - len / 2), d = Math.hypot(du, v) - wid / 2 + 0.35 * nRag[q]; // distance outside the rod, its edge a little uneven
+        const cov = (1 - ss(-0.6, 0.6, d)) * deep * (1 - ss(1.0, 1.6, nOcc[q])), halo = bleed * Math.exp(-(Math.max(0, d) ** 2) / 11) * (1 - cov);
+        const k = Math.min(1, cov + halo) * cw; if (k <= 0.002) continue;
+        const rel = Math.max(0.8, Math.min(1.2, lumF[q] / Math.max(1, lumLo[q]))), tone = Math.pow(rel, 0.9) * (1 + 0.04 * nFine[q]); // the crumb's relief, across the sprinkle too
+        for (let ch = 0; ch < 3; ch++) { const crumbC = fc[q * 3 + ch], sprC = lerp(lumLo[q] / 200 * CRUMB[ch], col[ch], chroma) * tone; fc[q * 3 + ch] = lerp(crumbC, sprC, k); } } }
+    console.log(`funfetti: ${placed.length} bits of sprinkle in the crumb`); }
+
   // ---- 2e. layer 2: the plug of set coating round the stick's tip (the stick is dipped in coating before it goes
   // in)
   const plug = new Float32Array(BN);
@@ -525,7 +563,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
       const kc = 1 - 0.07 * Wsh[q] * ss(0.96, 0.62, wb1[q]); fc[q * 3] *= kc; fc[q * 3 + 1] *= kc; fc[q * 3 + 2] *= kc; } // and a faint darker line on the coating's side of the contact
     // the coating is full of small dark specks (seeds), outside and so also in section: a handful through the band, one or two in the plug
     { const rs = rng(303), spk = new Float32Array(BN); const put = (x0, y0, sz, amp) => { for (let Y = Math.floor(y0 - 8); Y <= y0 + 8; Y++) for (let X = Math.floor(x0 - 8); X <= x0 + 8; X++) { const i = X - BX0, j = Y - BY0; if (i < 0 || j < 0 || i >= BW || j >= BH) continue; const dd = ((X - x0) * (X - x0) + (Y - y0) * (Y - y0)) / (sz * sz); spk[j * BW + i] += amp * Math.exp(-dd / 2); } };
-      for (let n = 0; n < 14; n++) { const a = (0.262 + 0.48 * (n + rs()) / 14) * NA, th = a / NA * 2 * Math.PI, pr = atA(prA, a), T = bandT(a, 0, Math.sin(th)), rr = pr - 5 - rs() * (T - 11); put(CX + Math.cos(th) * rr, CY + Math.sin(th) * rr, 0.9 + rs() * 1.3, 0.75 + rs() * 0.5); }
+      for (let n = 0; n < SEED_N; n++) { const a = (0.262 + 0.48 * (n + rs()) / SEED_N) * NA, th = a / NA * 2 * Math.PI, pr = atA(prA, a), T = bandT(a, 0, Math.sin(th)), rr = pr - 5 - rs() * (T - 11); put(CX + Math.cos(th) * rr, CY + Math.sin(th) * rr, 0.9 + rs() * 1.3, 0.75 + rs() * 0.5); }
       put(STICK_XC - 14, STICK_TIP_Y - 5, 1.0, 0.9);
       for (let q = 0; q < BN; q++) { if (spk[q] < 0.05 || !inFace[q]) continue; const k = Math.min(0.82, ss(0.25, 0.9, spk[q] * (1 + 0.3 * nRag[q]))) * ss(0.5, 0.9, Wsh[q]), halo = 1 - 0.06 * Math.min(1, spk[q] * 2) * Wsh[q];
         fc[q * 3] = lerp(fc[q * 3] * halo, SEED[0], k); fc[q * 3 + 1] = lerp(fc[q * 3 + 1] * halo, SEED[1], k); fc[q * 3 + 2] = lerp(fc[q * 3 + 2] * halo, SEED[2], k); } }
@@ -580,7 +618,7 @@ const anchors = {}; // label anchors, filled in below and printed at the end
   // raised; no short dark one: that read as a hard line). The crumb is also a little shaded where the coating band rises round it.
   const bandOcc = new Float32Array(BN); { const wbB = blurF(Float32Array.from(Wsh, (v, q) => (inFace[q] ? v : 1)), BW, BH, 11);
     for (let q = 0; q < BN; q++) bandOcc[q] = 1 - 0.1 * (1 - Wsh[q]) * (1 - stickCov[q]) * ss(0.03, 0.45, wbB[q]); }
-  // And a trace of the standing half's red thrown back onto the face beside it.
+  // And a trace of the standing half's pink thrown back onto the face beside it.
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const q = j * BW + i; if (!inFace[q]) continue; const X = i + BX0, Y = j + BY0; const ds = Math.max(0, seamX(Y) - X);
     const light = faceLight(X, Y) * (1 - 0.1 * Math.exp(-ds / 12) - 0.06 * Math.exp(-ds / 40)) * bandOcc[q], bounce = 0.03 * Math.exp(-ds / 30);
     fc[q * 3] *= light * (1 + 0.2 * bounce); fc[q * 3 + 1] *= light * (1 - 0.75 * bounce); fc[q * 3 + 2] *= light * (1 - 0.3 * bounce); }
@@ -661,7 +699,7 @@ for (let p = 0; p < HW * HH; p++) if (cutHalf[p]) openHalfRaw.copy(openHalf, p *
 const dec = async (input) => sharp(input).ensureAlpha().raw().toBuffer();
 const kb = (f) => Math.round(fs.statSync(f).size / 102.4) / 10 + ' KB';
 async function writePair(size, whole, open, r, mask, lossy) {
-  const fw = path.join(OUT_DIR, `pop-21-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-21-craft-open-${size}.webp`);
+  const fw = path.join(OUT_DIR, `pop-23-craft-whole-${size}.webp`), fo = path.join(OUT_DIR, `pop-23-craft-open-${size}.webp`);
   await sharp(whole, r).webp(lossy).toFile(fw);
   if (EXACT_MATCH) { const wd = await dec(fw), od = await dec(await sharp(open, r).webp(lossy).toBuffer());
     for (let p = 0; p < mask.length; p++) if (mask[p]) od.copy(wd, p * 4, p * 4, p * 4 + 4);
@@ -699,7 +737,7 @@ await writePair(500, wholeHalf, openHalf, rawHalf, cutHalf, WEBP_500);
   // Where each callout's line comes onto the pop (`outline` in lib/craft.ts), read from the 1000px file as it was written: the
   // pop's left edge on core's row and on shell's, its top edge on drizzle's column, each where the alpha crosses one half.
   if (dz) {
-    const { data } = await sharp(path.join(OUT_DIR, 'pop-21-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data } = await sharp(path.join(OUT_DIR, 'pop-23-craft-open-1000.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const alpha = (u, v) => data[(v * W + u) * 4 + 3];
     const cross = (at, a0, a1) => at - 1 + (127.5 - a0) / (a1 - a0) + 0.5; // between two pixel centres
     const leftEdge = (row) => { const v = Math.round(row); let u = 1; while (u < W - 1 && alpha(u, v) < 128) u++; return cross(u, alpha(u - 1, v), alpha(u, v)) / W; };
@@ -715,9 +753,9 @@ if (PREVIEW_DIR) {
   const zoom = async (flat, name, l, t, w, h, k) => sharp(await sharp(flat).extract({ left: l, top: t, width: w, height: h }).png().toBuffer()).resize(w * k, h * k, { kernel: k > 3 ? 'nearest' : 'cubic' }).png().toFile(out(name));
   const flats = {};
   for (const n of ['whole', 'open']) {
-    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-21-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
+    const flat = flats[n] = await sharp(path.join(OUT_DIR, `pop-23-craft-${n}-1000.webp`)).flatten({ background: bg }).png().toBuffer();
     await sharp(flat).toFile(out(`${n}-1000-on-page.png`));
-    await sharp(path.join(OUT_DIR, `pop-21-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
+    await sharp(path.join(OUT_DIR, `pop-23-craft-${n}-500.webp`)).flatten({ background: bg }).png().toFile(out(`${n}-500-on-page.png`));
     await sharp(flat).resize(250).png().toFile(out(`${n}-250-on-page.png`));
     await sharp(flat).resize(597).png().toFile(out(`${n}-ball480-on-page.png`)); // the ball about 480 px across, as on a desktop
     await sharp(flat).resize(261).png().toFile(out(`${n}-ball210-on-page.png`)); // and about 210 px, as on a phone
