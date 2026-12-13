@@ -1,6 +1,6 @@
 import { flavourIds, getDictionary, type FlavourId } from '@/dictionaries';
 import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './box';
-import { shapeWord } from './box-text';
+import { popWeightText, shapeWord } from './box-text';
 import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
 import { factPageWords } from '@/dictionaries/fact-pages';
@@ -57,7 +57,6 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
   const list = (items: readonly string[]) => items.join(', ');
   const flavour = (id: FlavourId) => t.flavours.items[id].name.replace(/ /g, ' ');
   const shape = (id: (typeof popShapes)[number]) => t.box.popShapes[id].label;
-  const weight = (grams: number) => t.box.weight.shown.replace('{grams}', number(grams)).replace(/\u00a0/g, ' ');
   const day = (date: string) => new Intl.DateTimeFormat(htmlLang[locale], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date)).replace(/ /g, ' ');
   const given = <T>(fact: Fact<T>, lines: (value: T) => (string | false | null | undefined)[]): string[] => {
     const value = answer(fact);
@@ -134,7 +133,7 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
           return `${shape(id)}: ${number(widthCm)}${heightCm === undefined ? '' : ` × ${number(heightCm)}`} ${say('см, без клечката', 'cm, without the stick')}.`;
         }),
       ),
-      ...given(all.shapeWeights, (grams) => [`${say('Тегло', 'Weight')}: ${list(popShapes.map((id) => `${shape(id).toLowerCase()} ${weight(grams[id])}`))}.`]),
+      ...given(all.shapeWeights, () => [`${say('Тегло', 'Weight')}: ${list(popShapes.map((id) => `${shape(id).toLowerCase()} ${popWeightText(id, t, rules).plain}`))}.`]),
     ],
     '5': [
       ...given(all.boxes, ({ smallest, largest }) => [say(`Кутии с четен брой, от ${smallest} до ${largest}.`, `Boxes with an even number, from ${smallest} to ${largest}.`)]),
@@ -403,7 +402,7 @@ function whatShows(facts: SiteFacts, locale: Locale): Record<string, string> {
     shapeWeights: () =>
       popShapes.map((shape): [string, string] => [
         `${t.box.popShapes[shape].label}, ${say('тегло', 'weight')}`,
-        t.box.weight.shown.replace('{grams}', `${rules.weights[shape]}`).replace(/\u00a0/g, ' '),
+        popWeightText(shape, t, rules).plain,
       ]),
     boxes: () => [
       [say('Най-малка кутия', 'Smallest box'), `${rules.boxes.smallest}`],

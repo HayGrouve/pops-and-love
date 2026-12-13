@@ -5,7 +5,6 @@ import { startBox } from '../lib/box';
 import { channelsPrivacyParagraph, didntOpenNote, notLoadedText, priceNoteText, tallyParts } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
 import { isSold, popPrice } from '../lib/prices';
-import { rules } from '../lib/rules';
 import { decimalPrice } from '../lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, CONTENT_UPDATED, ORDER_CHANNELS } from '../lib/site';
 import { boxOf, copyingButton, heading, live, MIDDLE_BOX, onViber, openBox, savedBeforeLoad, section, slider, toDone, words } from './box-helpers';
@@ -170,9 +169,8 @@ for (const locale of locales) {
       }
       const items = data['@graph'][0].hasMenu.hasMenuSection.hasMenuItem;
       expect(items).toHaveLength(6);
-      // what the price is for: one cake pop, about its weight, as the menu says it ("Cake pop, about 70 g")
-      const { box } = getDictionary(locale);
-      const description = `${box.popShapes.cakepop.label}, ${box.weight.shown.replace('{grams}', `${rules.weights.cakepop}`)}`.replace(/\u00a0/g, ' ');
+      // what the price is for: one cake pop, about its weight, as the menu says it (the owners' 70 g, tests/logic/live-rules.spec.ts)
+      const description = { en: 'Cake pop, about 70 g', bg: 'Кейк поп, около 70 г' }[locale];
       items.forEach((item: { '@id': string; offers: unknown }, i: number) => {
         const id = flavourIds[i];
         expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));

@@ -683,10 +683,11 @@ test.describe('the fill step’s labels', () => {
   });
 
   test('each pop shape’s weight under its price: about, the owners’ round number; the unit in full for a screen reader', () => {
-    expect(popWeightText('cakepop', en)).toEqual({ shown: 'about 65\u00a0g', spoken: 'about 65 grams' });
-    expect(popWeightText('disc', en)).toEqual({ shown: 'about 45\u00a0g', spoken: 'about 45 grams' });
-    expect(popWeightText('cakesicle', bg)).toEqual({ shown: 'около 120\u00a0г', spoken: 'около 120 грама' });
-    expect(popWeightText('cakepop', bg, { ...frozen, weights: { cakepop: 70, disc: 40, cakesicle: 130 } })).toEqual({ shown: 'около 70\u00a0г', spoken: 'около 70 грама' });
+    expect(popWeightText('cakepop', en)).toEqual({ shown: 'about 65\u00a0g', spoken: 'about 65 grams', plain: 'about 65 g' });
+    expect(popWeightText('disc', en)).toEqual({ shown: 'about 45\u00a0g', spoken: 'about 45 grams', plain: 'about 45 g' });
+    expect(popWeightText('cakesicle', bg)).toEqual({ shown: 'около 120\u00a0г', spoken: 'около 120 грама', plain: 'около 120 г' });
+    const owners = { ...frozen, weights: { cakepop: 70, disc: 40, cakesicle: 130 } };
+    expect(popWeightText('cakepop', bg, owners)).toEqual({ shown: 'около 70\u00a0г', spoken: 'около 70 грама', plain: 'около 70 г' });
   });
 
   test('a flavour’s button, its line when closed, and its group of pop shapes', () => {

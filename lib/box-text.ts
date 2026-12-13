@@ -117,10 +117,12 @@ export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
-/** About how much one pop of a shape weighs, under its price: "about 70 g" for the eyes, "about 70 grams" for screen readers */
-export function popWeightText(shape: PopShape, t: BoxWords, r: Rules = rules): { shown: string; spoken: string } {
+/** About how much one pop of a shape weighs, under its price: "about 70 g" for the eyes, "about 70 grams" for screen readers; `plain`
+    is the shown words with ordinary spaces, for text that isn't the page (the search data, the read-back) */
+export function popWeightText(shape: PopShape, t: Pick<BoxWords, 'box'>, r: Rules = rules): { shown: string; spoken: string; plain: string } {
   const grams = r.weights[shape];
-  return { shown: fill(t.box.weight.shown, { grams }), spoken: fill(t.box.weight.spoken, { grams }) };
+  const shown = fill(t.box.weight.shown, { grams });
+  return { shown, spoken: fill(t.box.weight.spoken, { grams }), plain: shown.replace(/\u00a0/g, ' ') };
 }
 
 /** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Cocoa", or "Cocoa, 3 in the box: 2 cake

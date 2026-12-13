@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getDictionary, type FlavourId } from '@/dictionaries';
 import { locales, ogLocale, otherLocale, type Locale, type PagePath } from './i18n';
+import { popWeightText } from './box-text';
 import { flavoursSold, popPrice } from './prices';
 import { rules, type Rules } from '@/lib/rules';
 import { SITE_NAME } from './site';
@@ -83,8 +84,8 @@ export function decimalPrice(cents: number): string {
  * priceRange: a box's price is a sum the builder works out, and nothing reads them.
  */
 export function flavourOffers(locale: Locale, r: Rules = rules): Partial<Record<FlavourId, FlavourOffer>> {
-  const { box } = getDictionary(locale);
-  const description = `${box.popShapes.cakepop.label}, ${box.weight.shown.replace('{grams}', `${r.weights.cakepop}`)}`.replace(/\u00a0/g, ' ');
+  const t = getDictionary(locale);
+  const description = `${t.box.popShapes.cakepop.label}, ${popWeightText('cakepop', t, r).plain}`;
   // a flavour not sold as a cake pop has no offer
   return Object.fromEntries(
     flavoursSold('cakepop', r).map((id) => [
