@@ -51,10 +51,10 @@ export const facts: Facts = {
     bakedForTheDay: unconfirmed(true),
   },
 
-  // 11. Words, and the number of days
+  // 11. Words, and the number of days. Fridge only (0–4 °C), as on the owners' label (2026-12-14); no room-temperature line.
   storage: known({
-    bg: 'На стайна температура (18–21 °C): 3–4 дни. В хладилник, в затворена кутия: 5–10 дни според вкуса. Във фризер: 2–3 месеца.',
-    en: 'At room temperature (18–21 °C): 3–4 days. In the fridge, in a closed box: 5–10 days, depending on the flavour. In the freezer: 2–3 months.',
+    bg: 'В хладилник (0–4 °C), в затворена кутия: 5–10 дни според вкуса. Във фризер: 2–3 месеца.',
+    en: 'In the fridge (0–4 °C), in a closed box: 5–10 days, depending on the flavour. In the freezer: 2–3 months.',
   }),
   shelfLifeDays: known(3),
 
