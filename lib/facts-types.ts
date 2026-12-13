@@ -135,7 +135,6 @@ export interface Facts {
   superHostingAccess: Fact<'received'>;
   photos: Fact<'received' | 'none'>;
   photoRights: Fact<{ mayPublish: boolean; credit?: Text }>;
-  otherBakes: Fact<{ macarons: boolean; celebrationCakes: boolean; note?: Text }>;
   reviews: Fact<readonly Review[]>;
   /** Paragraphs */
   about: Fact<readonly Text[]>;

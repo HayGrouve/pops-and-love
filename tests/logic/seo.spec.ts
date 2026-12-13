@@ -19,17 +19,19 @@ test.describe('the offers builder', () => {
     expect(() => decimalPrice(-1)).toThrow();
   });
 
-  test('one plain Offer per flavour made as a cake pop, at its price, in EUR', () => {
-    const offers = flavourOffers();
+  test('one plain Offer per flavour made as a cake pop, at its price, in EUR, for one cake pop of about its weight', () => {
+    const offers = flavourOffers('en');
     expect(Object.keys(offers)).toEqual([...flavourIds]);
-    expect(offers.cocoa).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
-    expect(offers.brownie).toEqual({ '@type': 'Offer', price: '2.90', priceCurrency: 'EUR' });
+    const cakePop = 'Cake pop, about 65 g';
+    expect(offers.cocoa).toEqual({ '@type': 'Offer', description: cakePop, price: '2.90', priceCurrency: 'EUR' });
+    expect(offers.brownie).toEqual({ '@type': 'Offer', description: cakePop, price: '2.90', priceCurrency: 'EUR' });
     for (const id of ['vanilla', 'redvelvet', 'funfetti', 'oreo'] as const) {
-      expect(offers[id]).toEqual({ '@type': 'Offer', price: '2.50', priceCurrency: 'EUR' });
+      expect(offers[id]).toEqual({ '@type': 'Offer', description: cakePop, price: '2.50', priceCurrency: 'EUR' });
     }
+    expect(flavourOffers('bg').cocoa!.description).toBe('Кейк поп, около 65 г');
     for (const id of flavourIds) {
-      // exactly these three properties: no priceSpecification, no valueAddedTaxIncluded
-      expect(Object.keys(offers[id]!).sort()).toEqual(['@type', 'price', 'priceCurrency']);
+      // exactly these properties: no priceSpecification, no valueAddedTaxIncluded
+      expect(Object.keys(offers[id]!).sort()).toEqual(['@type', 'description', 'price', 'priceCurrency']);
       expect(offers[id]!.price).not.toMatch(/[€,\s]/);
     }
   });
@@ -37,7 +39,7 @@ test.describe('the offers builder', () => {
   test('any price table: the price follows it', () => {
     const prices = { ...frozen.prices };
     flavourIds.forEach((id, i) => (prices[id] = { ...prices[id], cakepop: owner(300 + i * 5) }));
-    expect(Object.values(flavourOffers({ ...frozen, prices })).map((offer) => offer.price)).toEqual([
+    expect(Object.values(flavourOffers('en', { ...frozen, prices })).map((offer) => offer.price)).toEqual([
       '3.00',
       '3.05',
       '3.10',

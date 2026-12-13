@@ -14,12 +14,13 @@ for (const { path, t } of pages) {
       await expect(parts.nth(i).locator('.craft__name')).toHaveText(part.name);
       await expect(parts.nth(i).locator('.craft__says')).toHaveText(part.note);
     }
-    // the heading, then the list that explains it, then the aside, whatever stands where on screen
+    // the heading, then the list that explains it, whatever stands where on screen, and nothing after them
     const order = await page.locator('.craft').evaluate((section) => {
       const follows = (a: string, b: string) => !!(section.querySelector(a)!.compareDocumentPosition(section.querySelector(b)!) & 4);
-      return follows('h2', '.craft__parts') && follows('.craft__parts', '.craft__note');
+      return follows('h2', '.craft__parts');
     });
     expect(order).toBe(true);
+    await expect(page.locator('.craft__in > :not(h2, .craft__run)')).toHaveCount(0);
   });
 }
 

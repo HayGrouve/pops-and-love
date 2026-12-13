@@ -32,6 +32,7 @@ import {
   offMenuLine,
   popMessage,
   popPriceText,
+  popWeightText,
   priceFlash,
   priceNoteText,
   sampleMark,
@@ -127,8 +128,7 @@ test.describe('box summary', () => {
         'Oreo: 4 cake pops\n' +
         'Price: €31.60, VAT included\n' +
         '\n' +
-        'Date: \n' +
-        'Collect or delivery: ',
+        'Date: ',
     );
   });
 
@@ -142,8 +142,7 @@ test.describe('box summary', () => {
         'Орео: 4 кейк попс\n' +
         'Цена: 31,60\u00a0€, с включен ДДС\n' +
         '\n' +
-        'Дата: \n' +
-        'Получаване: ',
+        'Дата: ',
     );
   });
 
@@ -683,6 +682,14 @@ test.describe('the fill step’s labels', () => {
     expect(popPriceText(O, 'cakesicle', 'bg')).toEqual({ price: '3,70\u00a0€', sample: true });
   });
 
+  test('each pop shape’s weight under its price: about, the owners’ round number; the unit in full for a screen reader', () => {
+    expect(popWeightText('cakepop', en)).toEqual({ shown: 'about 65\u00a0g', spoken: 'about 65 grams', plain: 'about 65 g' });
+    expect(popWeightText('disc', en)).toEqual({ shown: 'about 45\u00a0g', spoken: 'about 45 grams', plain: 'about 45 g' });
+    expect(popWeightText('cakesicle', bg)).toEqual({ shown: 'около 120\u00a0г', spoken: 'около 120 грама', plain: 'около 120 г' });
+    const owners = { ...frozen, weights: { cakepop: 70, disc: 40, cakesicle: 130 } };
+    expect(popWeightText('cakepop', bg, owners)).toEqual({ shown: 'около 70\u00a0г', spoken: 'около 70 грама', plain: 'около 70 г' });
+  });
+
   test('a flavour’s button, its line when closed, and its group of pop shapes', () => {
     const counts = popCounts(boxOf(12, C, cakesicle(C), C, O));
     // the button's name says what the closed line shows (#51 item 6)
@@ -770,27 +777,27 @@ test.describe('the fill step’s labels', () => {
       const items = t.privacy.sections.flatMap((section) => section.body.flat()).filter((block) => typeof block !== 'string');
       return items.find((item) => item.name === 'pops-box')?.body;
     };
-    expect(savedBox(enDictionary)).toContain('its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them.');
-    expect(savedBox(bgDictionary)).toContain('размерът ѝ, вкусът и\u00a0формата на всичко в\u00a0нея и\u00a0датата и\u00a0начинът да я\u00a0получиш, ако ги избереш.');
+    expect(savedBox(enDictionary)).toContain('its size, the flavour and shape of each pop in it, and the day you want it, if you pick one.');
+    expect(savedBox(bgDictionary)).toContain('размерът ѝ, вкусът и\u00a0формата на всичко в\u00a0нея и\u00a0денят, за който я\u00a0искаш, ако го избереш.');
   });
 });
 
 test.describe('the privacy paragraph follows the order channels', () => {
   test('both channels: #24’s paragraph', () => {
     expect(channelsPrivacyParagraph(en, 'en')).toBe(
-      'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
+      'If you call us or send us your box on Viber or WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add it, the date. We use it the same way. Viber (Rakuten Viber) and WhatsApp (Meta) carry those conversations under their own privacy policies.',
     );
     expect(channelsPrivacyParagraph(bg, 'bg')).toBe(
-      'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената и, ако ги добавиш, датата и дали ще вземеш поръчката, или искаш доставка. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
+      'Ако ни се обадиш или ни изпратиш кутията си във Viber или WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената и, ако я добавиш, датата. Използваме ги по същия начин. Viber (Rakuten Viber) и WhatsApp (Meta) пренасят тези разговори според собствените си политики за поверителност.',
     );
   });
 
   test('one channel left', () => {
     expect(channelsPrivacyParagraph(en, 'en', whatsappOnly)).toBe(
-      'If you call us or send us your box on WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. WhatsApp (Meta) carries those conversations under its own privacy policy.',
+      'If you call us or send us your box on WhatsApp, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add it, the date. We use it the same way. WhatsApp (Meta) carries those conversations under its own privacy policy.',
     );
     expect(channelsPrivacyParagraph(bg, 'bg', whatsappOnly)).toBe(
-      'Ако ни се обадиш или ни изпратиш кутията си в WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената и, ако ги добавиш, датата и дали ще вземеш поръчката, или искаш доставка. Използваме ги по същия начин. WhatsApp (Meta) пренася тези разговори според собствената си политика за поверителност.',
+      'Ако ни се обадиш или ни изпратиш кутията си в WhatsApp, получаваме телефонния ти номер, името ти в приложението и това, което ни изпратиш: вкусовете, цената и, ако я добавиш, датата. Използваме ги по същия начин. WhatsApp (Meta) пренася тези разговори според собствената си политика за поверителност.',
     );
   });
 });

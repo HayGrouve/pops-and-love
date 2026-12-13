@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SMALLEST_BOX } from '../lib/box';
 import { boxSummary, dayText, didntOpenNote, priceNoteText } from '../lib/box-text';
 import { factsInUse } from '../lib/facts-use';
-import { addDays, earliestDay, handoverRules, isClosed, todayIn, ways, type Handover } from '../lib/handover';
+import { addDays, earliestDay, handoverRules, isClosed, todayIn, type Handover } from '../lib/handover';
 import { formatPrice } from '../lib/prices';
 import { rules } from '../lib/rules';
 import { shapeSrc } from '../lib/shape-art';
@@ -31,7 +31,7 @@ import {
 import { hydrated, stillFor } from './page-helpers';
 
 /*
- * "Your box", the last step: the day and the way to get it (lib/handover.ts), the send button within reach on a phone, each pop
+ * "Your box", the last step: the day the visitor wants it (lib/handover.ts), the send button within reach on a phone, each pop
  * drawn as its shape (docs/adr/0002), and the layout fixes round it. What the owners allow comes from their facts, as the page reads
  * them, so an answer changes what is expected here rather than breaking it.
  */
@@ -40,8 +40,6 @@ const locales = ['en', 'bg'] as const;
 const allowed = handoverRules(factsInUse());
 const summary = (page: Page) => section(page).locator('.box__summary');
 const message = async (page: Page) => (await summary(page).textContent()) ?? '';
-/** The way to pick in a test: Collect, while there is a choice */
-const choice = allowed.ways.length > 1 ? ways[0] : null;
 
 /** A MIDDLE_BOX with a disc and a cakesicle on "Your box" (sample-priced shapes, while they are: the mark beside the price) */
 async function toDoneWithShapes(page: Page, locale: 'en' | 'bg') {
@@ -62,30 +60,27 @@ async function sendAtRestOnScreen(page: Page, height: number) {
 for (const locale of locales) {
   const t = words(locale);
 
-  test.describe(`${locale}: the day and the way`, { tag: '@engines' }, () => {
-    test('picked, they are in the message and the WhatsApp link, and a second press takes the way back', async ({ page }) => {
+  test.describe(`${locale}: the day`, { tag: '@engines' }, () => {
+    test('picked, it is the message’s last line and in the WhatsApp link; nothing asks, or sends, collect or delivery', async ({ page }) => {
       await openBox(page, locale);
       await toDone(page, locale);
       const today = todayIn();
       const date = section(page).locator('#box-date');
-      await expect(date).toHaveAttribute('min', earliestDay(today, allowed, null));
+      await expect(date).toHaveAttribute('min', earliestDay(today, allowed));
       await expect(date).toHaveAttribute('max', addDays(today, 365));
       await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.finish.orderAhead);
-      expect(await message(page)).toContain(`${t.box.summary.date}`);
+      expect((await message(page)).split('\n').at(-1)).toBe(t.box.summary.date);
 
-      const day = earliestDay(today, allowed, null);
+      const day = earliestDay(today, allowed);
       await date.fill(day);
       await expect(summary(page)).toContainText(`${t.box.summary.dateIs.replace('{date}', dayText(day, locale))}`);
-      if (allowed.ways.length < 2) return;
-      const pickup = section(page).getByRole('button', { name: t.box.handover.ways.pickup, exact: true });
-      await pickup.click();
-      await expect(pickup).toHaveAttribute('aria-pressed', 'true');
-      await expect(summary(page)).toContainText(t.box.summary.ways.pickup);
+      expect((await message(page)).split('\n').at(-1)).toBe(t.box.summary.dateIs.replace('{date}', dayText(day, locale)));
       const whatsapp = section(page).locator('.box__done a[href^="https://wa.me"]');
       if (await whatsapp.count()) await expect(whatsapp.first()).toHaveAttribute('href', whatsappUrl(await message(page)));
-      await pickup.click();
-      await expect(pickup).toHaveAttribute('aria-pressed', 'false');
-      await expect(summary(page)).toContainText(t.box.summary.way);
+      // the owners settle how the box is got in the chat: one field, no toggles, no line for it
+      await expect(section(page).locator('.box__send .box__field')).toHaveCount(1);
+      await expect(section(page).locator('.box__send .box__field button')).toHaveCount(0);
+      expect(await message(page)).not.toMatch(/collect|deliver|получаване|вземане|доставк/i);
     });
 
     test('the empty field says "Choose a day" and shows none of its own text, but its calendar icon; a picked day shows instead', async ({ page, browserName }) => {
@@ -101,7 +96,7 @@ for (const locale of locales) {
       // being typed in, the field's own parts show and the words go
       await date.focus();
       await expect(empty).toBeHidden();
-      await date.fill(earliestDay(todayIn(), allowed, null));
+      await date.fill(earliestDay(todayIn(), allowed));
       await date.blur();
       await expect(empty).toBeHidden();
       await expect(date).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
@@ -113,7 +108,7 @@ for (const locale of locales) {
       const today = todayIn();
       await section(page).locator('#box-date').fill(addDays(today, rules.leadDays - 1));
       const hint = section(page).locator('#box-date-hint');
-      await expect(hint).toHaveText(t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed, null), locale, false)));
+      await expect(hint).toHaveText(t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed), locale, false)));
       await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
       expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     });
@@ -126,23 +121,21 @@ for (const locale of locales) {
     await section(page).locator('#box-date').evaluate((el) => ((el as HTMLInputElement).type = 'text'));
     await section(page).locator('#box-date').fill('13/12/2026');
     const today = todayIn();
-    await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.format.replace('{example}', earliestDay(today, allowed, null)));
+    await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.format.replace('{example}', earliestDay(today, allowed)));
     await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
     expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pops-box')!).date)).toBeUndefined();
   });
 
   test.describe(`${locale}: Copy and Send`, { tag: '@desktop' }, () => {
-    test('send the day and the way picked, the same text as on the screen', async ({ page, context }) => {
+    test('send the day picked, the same text as on the screen', async ({ page, context }) => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await openBox(page, locale);
       const box = await toDone(page, locale);
-      const handover: Handover = { date: earliestDay(todayIn(), allowed, choice), way: choice };
+      const handover: Handover = { date: earliestDay(todayIn(), allowed) };
       await section(page).locator('#box-date').fill(handover.date!);
-      if (choice) await section(page).getByRole('button', { name: t.box.handover.ways[choice], exact: true }).click();
       const text = boxSummary(box, t, locale, undefined, { handover: { handover, rules: allowed } })!;
       expect(text).toContain(t.box.summary.dateIs.replace('{date}', dayText(handover.date!, locale)));
-      if (choice) expect(text).toContain(t.box.summary.ways[choice]);
       await expect(summary(page)).toHaveText(text);
       const viber = onViber && page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
       await copyingButton(page, locale).click();
@@ -155,26 +148,39 @@ for (const locale of locales) {
   });
 
   test.describe(`${locale}: remembered with the box`, { tag: '@desktop' }, () => {
-    test('a reload opens "Your box" with the day and the way still picked', async ({ page }) => {
+    test('a reload opens "Your box" with the day still picked', async ({ page }) => {
       await openBox(page, locale);
       await toDone(page, locale);
-      const day = earliestDay(todayIn(), allowed, null);
+      const day = earliestDay(todayIn(), allowed);
       await section(page).locator('#box-date').fill(day);
-      const way = allowed.ways.length > 1 ? ways[1] : null;
-      if (way) await section(page).getByRole('button', { name: t.box.handover.ways[way], exact: true }).click();
       await page.reload();
       await expect(section(page).locator('#box-date')).toHaveValue(day);
-      if (way) await expect(section(page).getByRole('button', { name: t.box.handover.ways[way], exact: true })).toHaveAttribute('aria-pressed', 'true');
     });
 
-    test('"Start over" in another tab takes the day and the way with the box', async ({ page, context }) => {
+    test('a box saved while "Your box" still asked collect or delivery opens on "Your box" with its day, and sends no way', async ({ page }) => {
+      await openBox(page, locale);
+      const box = await toDone(page, locale);
+      const day = earliestDay(todayIn(), allowed);
+      await section(page).locator('#box-date').fill(day);
+      // as the site before 2026-12-13 left it: the same record, with the way picked
+      await page.evaluate(() => {
+        const record = JSON.parse(localStorage.getItem('pops-box')!);
+        localStorage.setItem('pops-box', JSON.stringify({ ...record, way: 'delivery' }));
+      });
+      await page.reload();
+      await expect(section(page).locator('.box__done')).toBeVisible();
+      await expect(section(page).locator('#box-date')).toHaveValue(day);
+      await expect(summary(page)).toHaveText(boxSummary(box, t, locale, undefined, { handover: { handover: { date: day }, rules: allowed } })!);
+      expect(await message(page)).not.toMatch(/collect|deliver|получаване|вземане|доставк/i);
+    });
+
+    test('"Start over" in another tab takes the day with the box', async ({ page, context }) => {
       await openBox(page, locale);
       await toDone(page, locale);
-      await section(page).locator('#box-date').fill(earliestDay(todayIn(), allowed, null));
-      if (choice) await section(page).getByRole('button', { name: t.box.handover.ways[choice], exact: true }).click();
+      await section(page).locator('#box-date').fill(earliestDay(todayIn(), allowed));
       const other = await context.newPage();
       await openBox(other, locale);
-      await expect(section(other).locator('#box-date')).toHaveValue(earliestDay(todayIn(), allowed, null));
+      await expect(section(other).locator('#box-date')).toHaveValue(earliestDay(todayIn(), allowed));
       await section(other).getByRole('button', { name: t.box.startOver, exact: true }).click();
       // this tab follows: an empty box to fill, and nothing picked when it is full again
       await expect(section(page).locator('.box__fill')).toBeVisible();
@@ -188,14 +194,14 @@ for (const locale of locales) {
   // with every answer in (@sample, a build with the made-up answers): a lead day that falls on a closed day moves the earliest on
   test(`${locale}: the earliest day skips the days the bakery is closed`, { tag: ['@sample', '@chromium'] }, async ({ page }) => {
     let today = todayIn();
-    for (let i = 0; i < 7 && allowed.closedWeekdays.length > 0 && !isClosed(addDays(today, rules.leadDays), allowed, null); i++) today = addDays(today, 1);
+    for (let i = 0; i < 7 && allowed.closedWeekdays.length > 0 && !isClosed(addDays(today, rules.leadDays), allowed); i++) today = addDays(today, 1);
     await page.clock.install({ time: new Date(`${today}T09:00:00Z`) });
     await openBox(page, locale);
     await toDone(page, locale);
-    const earliest = earliestDay(today, allowed, null);
+    const earliest = earliestDay(today, allowed);
     await expect(section(page).locator('#box-date')).toHaveAttribute('min', earliest);
     const lead = addDays(today, rules.leadDays);
-    if (isClosed(lead, allowed, null)) {
+    if (isClosed(lead, allowed)) {
       expect(earliest > lead).toBe(true);
       await section(page).locator('#box-date').fill(lead);
       await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.closed);
@@ -248,14 +254,14 @@ for (const locale of locales) {
       }
     }
 
-    test('390px: the day’s and the way’s labels keep to one line each', async ({ page }) => {
+    test('390px: the day’s label keeps to one line', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openBox(page, locale);
       await toDone(page, locale);
       const labels = await section(page)
-        .locator('.box__field > label, .box__fieldlabel')
+        .locator('.box__field > label')
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
-      expect(labels).toHaveLength(allowed.ways.length > 1 ? 2 : 1);
+      expect(labels).toHaveLength(1);
       for (const lines of labels) expect(lines).toBeLessThan(1.5);
     });
 

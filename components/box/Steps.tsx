@@ -21,6 +21,7 @@ import {
   flavourButtonName,
   popPriceText,
   popShapeName,
+  popWeightText,
   shapeCountParts,
   shapesGroupLabel,
   takeOutLabel,
@@ -32,7 +33,7 @@ import { formatPrice, shapesSold } from '@/lib/prices';
 import { CONTACT, ORDER_CHANNELS, telUrl, whatsappUrl, type OrderChannelId } from '@/lib/site';
 import { BoxPicture, boxVars } from '../BoxPicture';
 import { Icon } from '../Icon';
-import type { HandoverRules, Way } from '@/lib/handover';
+import type { HandoverRules } from '@/lib/handover';
 import { FullNote, HandoverFields, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import { reducedMotion, type Drops, type Entry } from './motion';
@@ -222,8 +223,8 @@ interface FlavourProps {
 
 /**
  * One flavour: tap it, then add the pop shapes you want. Its button discloses its shapes, one flavour open at a time. Closed, it
- * shows how many of it are in the box, by shape; open, its shapes stand side by side to one scale, each over its name, price and
- * a stepper, the steppers on one line whatever wraps above them.
+ * shows how many of it are in the box, by shape; open, its shapes stand side by side to one scale, each over its name, price,
+ * weight and a stepper, the steppers on one line whatever wraps above them.
  */
 function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, children }: FlavourProps) {
   const total = popShapes.reduce((sum, shape) => sum + counts[shape], 0);
@@ -274,6 +275,7 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
       >
         {sold.map((shape) => {
           const { price, sample } = popPriceText(flavour, shape, locale);
+          const weight = popWeightText(shape, t);
           return (
             /* only − and + act: a column under its flavour is a quiet second level, and a big tap target beside a stepper adds
                pops by accident while scrolling a phone */
@@ -284,6 +286,11 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
               <p className="box__shapename">
                 <span>{popShapeName(shape, t)}</span>
                 <small>{price}</small>
+                {/* "about 70 g" for the eyes; a screen reader hears the unit in full */}
+                <small className="box__weight">
+                  <span aria-hidden="true">{weight.shown}</span>
+                  <span className="sr-only">{weight.spoken}</span>
+                </small>
                 {sample && (
                   <>
                     {' '}
@@ -331,11 +338,11 @@ interface StepDoneProps {
   /** After a morph or swap the box presents itself; null: as it is */
   present: Entry;
   handoverRules: HandoverRules;
-  on: { send: () => void; copy: () => void; date: (date: string | null) => void; way: (way: Way) => void };
+  on: { send: () => void; copy: () => void; date: (date: string | null) => void };
 }
 
 /**
- * 2. Your box: the box and its price, the day and the way, the send buttons (the first channel, then the others, Copy and Call) and
+ * 2. Your box: the box and its price, the day, the send buttons (the first channel, then the others, Copy and Call) and
  * the order as a receipt, with the message itself folded under it (opened and selected when copying fails). Stacked, Send comes
  * before the receipt, so a phone reaches it soon and sees the total once on the way; side by side, the receipt heads its column.
  */
@@ -371,7 +378,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
   );
   const sending = (
     <>
-      <HandoverFields handover={s.handover} rules={handoverRules} t={t} locale={locale} onDate={on.date} onWay={on.way} />
+      <HandoverFields handover={s.handover} rules={handoverRules} t={t} locale={locale} onDate={on.date} />
       {!stacked && info}
       <div className="box__lead" onClickCapture={pressed}>
         {sendOn(lead.id, 'btn', true)}

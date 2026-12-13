@@ -46,7 +46,7 @@ export const en: Dictionary = {
         alt: 'A milk-chocolate brown cocoa cake pop with a dark drizzle',
         more: 'Cocoa: more about this flavour',
         hi: 'Hello, I’m Cocoa.',
-        body: 'I taste of deep, dark cocoa, smooth and sweet, and wear a coat the colour of milk chocolate.',
+        body: 'Inside I hide a tender cocoa sponge, and outside I wear a soft chocolate coat: a real treat.',
         made: [],
       },
       vanilla: {
@@ -55,7 +55,7 @@ export const en: Dictionary = {
         alt: 'A vanilla cake pop in a warm cream coat, with a dark drizzle',
         more: 'Vanilla: more about this flavour',
         hi: 'Hello, I’m Vanilla.',
-        body: 'I’m the classic: soft, sweet and gently vanilla, in a coat the colour of cream.',
+        body: 'I’m the classic: a soft, delicate vanilla sponge inside, wrapped in a smooth coat outside.',
         made: [],
       },
       brownie: {
@@ -64,7 +64,7 @@ export const en: Dictionary = {
         alt: 'A deep brown brownie cake pop with a dark drizzle',
         more: 'Brownie: more about this flavour',
         hi: 'Hello, I’m Brownie.',
-        body: 'I’m dense, fudgy and rich, like the soft middle of a tray of brownies, and the darkest of us all.',
+        body: 'Inside I hide a rich, moist brownie centre full of deep chocolate flavour, and outside I wear a delicate chocolate coat.',
         made: [],
       },
       redvelvet: {
@@ -73,7 +73,7 @@ export const en: Dictionary = {
         alt: 'A red velvet cake pop in a deep red coat, with a dark drizzle',
         more: 'Red velvet: more about this flavour',
         hi: 'Hello, I’m Red\u00a0velvet.',
-        body: 'I’m soft and velvety, with a gentle hint of cocoa, wrapped in a deep red coat.',
+        body: 'I’m soft and velvety inside, with a gentle hint of cocoa, wrapped in a coat of white or milk chocolate.',
         made: [],
       },
       funfetti: {
@@ -82,7 +82,7 @@ export const en: Dictionary = {
         alt: 'A white funfetti cake pop covered in sprinkles of every colour, with a dark drizzle',
         more: 'Funfetti: more about this flavour',
         hi: 'Hello, I’m Funfetti.',
-        body: 'I’m the party one: light and sweet, bright white and covered in sprinkles of every colour.',
+        body: 'A soft vanilla sponge with colourful sugar strands inside and a smooth coat outside: a real party in one bite.',
         made: [],
       },
       oreo: {
@@ -91,7 +91,7 @@ export const en: Dictionary = {
         alt: 'A grey-white Oreo cake pop flecked with black, with a dark drizzle',
         more: 'Oreo: more about this flavour',
         hi: 'Hello, I’m Oreo.',
-        body: 'I’m sweet and creamy, flecked all over with black: your favourite biscuit in one bite.',
+        body: 'I have a soft sponge with Oreo biscuits inside and a smooth chocolate coat outside.',
         made: [],
       },
     },
@@ -103,8 +103,7 @@ export const en: Dictionary = {
       { name: 'Dipped', note: 'A\u00a0thin, smooth coat' },
       { name: 'Finished', note: 'Drizzled by hand, one pop at\u00a0a\u00a0time' },
     ],
-    note: 'Ask about macarons and celebration cakes too.',
-    alt: 'A red velvet cake pop cut open: a deep red crumb inside a thin red shell, with a dark drizzle on top',
+    alt: 'A funfetti cake pop cut open: a cream crumb with sprinkles of every colour inside a thin pale pink shell, with a dark drizzle on top',
   },
   how: {
     title: 'How to order',
@@ -126,7 +125,7 @@ export const en: Dictionary = {
   },
   close: {
     title: ['Something', 'bigger in\u00a0mind?'],
-    body: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
+    body: 'A wedding, a first birthday, a graduation or another occasion? We make pops with custom decorations. Call or message us and we’ll work it out together.',
     cta: 'Call',
   },
   /* -- Create your box -- */
@@ -148,6 +147,7 @@ export const en: Dictionary = {
       disc: { label: 'Disc', one: 'disc', many: 'discs' },
       cakesicle: { label: 'Cakesicle', one: 'cakesicle', many: 'cakesicles' },
     },
+    weight: { shown: 'about {grams}\u00a0g', spoken: 'about {grams} grams' },
     flavourShapes: '{flavour}: {shapes}',
     flavourJoin: '; ',
     steps: {
@@ -270,10 +270,8 @@ export const en: Dictionary = {
     },
     handover: {
       date: 'Date',
-      way: 'Collect or delivery',
       optional: '(optional)',
       choose: 'Choose a day',
-      ways: { pickup: 'Collect', delivery: 'Delivery' },
       early: 'The earliest is {date}.',
       closed: 'We’re closed that day: choose another.',
       late: 'Too far ahead: choose a day within a year.',
@@ -289,8 +287,6 @@ export const en: Dictionary = {
       sampleNote: 'Some of these prices are samples for now: we’ll confirm the price.',
       date: 'Date: ',
       dateIs: 'Date: {date}',
-      way: 'Collect or delivery: ',
-      ways: { pickup: 'I’ll collect it.', delivery: 'I’d like it delivered.' },
     },
     channels: {
       on: { viber: 'on Viber', whatsapp: 'on WhatsApp' },
@@ -364,7 +360,7 @@ export const en: Dictionary = {
             },
             {
               name: 'pops-box',
-              body: 'Your box while you put it together: its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
+              body: 'Your box while you put it together: its size, the flavour and shape of each pop in it, and the day you want it, if you pick one. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
             },
             {
               name: 'pops-craft-opened',
@@ -412,8 +408,8 @@ export const en: Dictionary = {
       },
     ],
     messages: {
-      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
-      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
+      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add it, the date. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
+      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add it, the date. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
     },
   },
 };

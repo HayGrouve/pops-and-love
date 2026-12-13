@@ -35,7 +35,7 @@ const copy = {
     five: 'Five things may be saved in your browser',
     allFive: 'You can delete all five at any time',
     popsBox:
-      'Your box while you put it together: its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
+      'Your box while you put it together: its size, the flavour and shape of each pop in it, and the day you want it, if you pick one. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
   },
   bg: {
     privacyDescription:
@@ -43,7 +43,7 @@ const copy = {
     five: 'само пет неща',
     allFive: 'Можеш да изтриеш и петте',
     popsBox:
-      'Кутията ти, докато я подреждаш – размерът ѝ, вкусът и формата на всичко в нея и датата и начинът да я получиш, ако ги избереш. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
+      'Кутията ти, докато я подреждаш – размерът ѝ, вкусът и формата на всичко в нея и денят, за който я искаш, ако го избереш. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
   },
 } as const;
 
@@ -169,12 +169,14 @@ for (const locale of locales) {
       }
       const items = data['@graph'][0].hasMenu.hasMenuSection.hasMenuItem;
       expect(items).toHaveLength(6);
+      // what the price is for: one cake pop, about its weight, as the menu says it (the owners' 70 g, tests/logic/live-rules.spec.ts)
+      const description = { en: 'Cake pop, about 70 g', bg: 'Кейк поп, около 70 г' }[locale];
       items.forEach((item: { '@id': string; offers: unknown }, i: number) => {
         const id = flavourIds[i];
         expect(item['@id']).toMatch(new RegExp(`/${locale}#flavour-${id}$`));
         expect(item.offers).toEqual(
           isSold(id, 'cakepop')
-            ? { '@type': 'Offer', price: decimalPrice(popPrice(id, 'cakepop').cents), priceCurrency: 'EUR' }
+            ? { '@type': 'Offer', description, price: decimalPrice(popPrice(id, 'cakepop').cents), priceCurrency: 'EUR' }
             : undefined,
         );
       });

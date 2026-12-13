@@ -12,23 +12,25 @@ import {
   type Slot,
   type Step,
 } from '@/lib/box';
-import { isDay, noHandover, ways, type Handover } from '@/lib/handover';
+import { isDay, noHandover, type Handover } from '@/lib/handover';
 import { isSold } from '@/lib/prices';
 import { rules, type Rules } from '@/lib/rules';
 
 /**
  * The saved box (#29): one localStorage entry, `pops-box`, kept 24 hours from the last change. It holds a format version, the box
  * size, each slot as a [flavour id, pop shape] pair or empty, the add order, the furthest step reached and the time of the last
- * change, and the day and the way to get it once the visitor picks them (lib/handover.ts); never prices, flavour names, the language or the
- * summary. Every read and write is wrapped, so storage that throws (private
- * mode, blocked site data) just means no saved box. Takes a Storage-like object and the time, so nothing here reads the clock.
+ * change, and the day the visitor wants it once they pick one (lib/handover.ts); never prices, flavour names, the language or the
+ * summary. Every read and write is wrapped, so storage that throws (private mode, blocked site data) just means no saved box.
+ * Takes a Storage-like object and the time, so nothing here reads the clock.
  *
  * The clock: only a change to the box (adding or taking out a pop, a size change) restarts the 24 hours. Opening, reading, sending
  * or moving between steps doesn't, so a box can't live forever by being visited. saveBox keeps that rule: say whether the box
  * changed, and it keeps the stored time when it didn't.
  *
- * Versions: 3 is this one (#55), each slot's pop a pop shape: cakepop, disc or cakesicle. Older records are migrated, not dropped,
- * and rewritten as version 3 with their time kept:
+ * Versions: 3 is this one (#55), each slot's pop a pop shape: cakepop, disc or cakesicle. Its optional fields come and go without a
+ * new version, so a record without one reads the same, and older code reads a newer record: until 2026-12-13 a record could also
+ * hold `way` (collect or delivery, picked on "Your box"), which is now ignored and left out at the next save. Older records are
+ * migrated, not dropped, and rewritten as version 3 with their time kept:
  * - 2 came from the pop sizes (Mini, Classic, Large; 2026-11-27 to the pop shapes), in this same layout. A Classic is the cake pop,
  *   the same pop at the same price, so `classic` becomes `cakepop`. `mini` and `large` are not pop shapes: those pops come out
  *   through the off-the-menu path (`droppedSizes`, and the note naming the old sizes), as a Mini is no longer made and turning a
@@ -63,7 +65,7 @@ export interface SavedBox {
   box: Box;
   /** The furthest step reached */
   furthest: Step;
-  /** Picked on "Your box"; neither restarts the clock */
+  /** Picked on "Your box"; it doesn't restart the clock */
   handover?: Handover;
 }
 
@@ -99,9 +101,8 @@ interface SavedBoxRecord {
   order: number[];
   step: Step;
   changed: number;
-  /** Optional, so a record without them reads the same in every version 3 */
+  /** Optional, so a record without it reads the same in every version 3 (a `way` beside it, from before 2026-12-13, is ignored) */
   date?: string;
-  way?: Handover['way'];
 }
 
 /** The pop sizes' record (version 2): this layout, each slot's second id a pop size (mini, classic, large) */
@@ -144,15 +145,11 @@ function toRecord({ box, furthest, handover = noHandover }: SavedBox, changed: n
     changed,
     // a real day only: text typed where the browser has no date picker stays on the screen, unsaved
     ...(isDay(handover.date) && { date: handover.date }),
-    ...(handover.way && { way: handover.way }),
   };
 }
 
-/** A record's day and way, each only if it reads as one: a bad one is dropped on its own, the box kept */
-const handoverOf = (record: SavedBoxRecord): Handover => ({
-  date: isDay(record.date) ? record.date : null,
-  way: ways.find((way) => way === record.way) ?? null,
-});
+/** A record's day, only if it reads as one: a bad one is dropped on its own, the box kept */
+const handoverOf = (record: SavedBoxRecord): Handover => ({ date: isDay(record.date) ? record.date : null });
 
 /**
  * Saves the box, or deletes the entry when there's no box or nothing in it. With `changed`, the clock restarts at `now`; without

@@ -30,6 +30,7 @@ import {
   fillLastLabel,
   popMessage,
   popPriceText,
+  popWeightText,
   priceFlash,
   priceNoteText,
   sampleMark,
@@ -204,6 +205,36 @@ test.describe('the lineup', () => {
             expect(b.left, flavour).toBeGreaterThanOrEqual(column.colLeft - 0.5);
             expect(b.right, flavour).toBeLessThanOrEqual(column.colRight + 0.5);
           }
+        }
+      }
+    });
+  }
+
+  // the owners' round weights (lib/rules.ts), under each price: "about" for the eyes, the unit in full for a screen reader
+  for (const [locale, width] of [['bg', 320], ['en', 320], ['bg', 390], ['en', 1280]] as const) {
+    test(`${locale} at ${width}px: each shape’s weight is under its price, about, on one line inside its column`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openBox(page, locale);
+      const t = words(locale);
+      for (const flavour of flavourIds) {
+        await openFlavour(page, flavour);
+        const shapes = section(page).locator(`#box-shapes-${flavour} .box__shape`);
+        for (const [i, shape] of shapesSold(flavour).entries()) {
+          const { shown, spoken } = popWeightText(shape, t);
+          const weight = shapes.nth(i).locator('.box__weight');
+          await expect(weight.locator('[aria-hidden="true"]')).toHaveText(shown);
+          await expect(weight.locator('.sr-only')).toHaveText(spoken);
+          expect(shown).toMatch(locale === 'bg' ? /^около \d+\u00a0г$/ : /^about \d+\u00a0g$/);
+          const box = await weight.evaluate((el) => {
+            const price = el.previousElementSibling!.getBoundingClientRect();
+            const own = el.getBoundingClientRect();
+            const column = el.closest('.box__shape')!.getBoundingClientRect();
+            return { lines: own.height / parseFloat(getComputedStyle(el).lineHeight), below: own.top >= price.bottom - 0.5, left: own.left - column.left, right: column.right - own.right, cut: el.scrollWidth - el.clientWidth };
+          });
+          expect(box.lines, `${flavour} ${shape}`).toBeLessThan(1.5);
+          expect(box.below, `${flavour} ${shape}: under the price`).toBe(true);
+          expect(Math.min(box.left, box.right), `${flavour} ${shape}: inside its column`).toBeGreaterThanOrEqual(-0.5);
+          expect(box.cut, `${flavour} ${shape}`).toBeLessThanOrEqual(0);
         }
       }
     });

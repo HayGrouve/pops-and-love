@@ -4,7 +4,7 @@ import { rules, siteFacts } from '../../lib/rules';
 
 /* What the site works with today: the one test that changes when an owner's answer changes a value. Change it last, checking each number
    against the answer. */
-test('the live prices, shapes, boxes, charges, VAT, lead time, contacts and channels', () => {
+test('the live prices, shapes, weights, boxes, charges, VAT, lead time, contacts and channels', () => {
   const cents = Object.entries(rules.prices).map(([id, { cakepop, disc, cakesicle }]) => [
     id,
     ...[cakepop, disc, cakesicle].map((price) => `${price.cents}${price.placeholder ? ' sample' : ''}`),
@@ -18,6 +18,8 @@ test('the live prices, shapes, boxes, charges, VAT, lead time, contacts and chan
     ['oreo', '250', '200', '400'],
   ]);
   for (const [id, shapes] of Object.entries(rules.pairs)) expect(shapes, id).toEqual(['cakepop', 'disc', 'cakesicle']);
+  // the owners' round numbers (2026-12-13), shown as "about"
+  expect(rules.weights).toEqual({ cakepop: 70, disc: 40, cakesicle: 130 });
   expect(rules.boxes).toEqual({ smallest: 6, largest: 24 });
   expect(rules.charges).toEqual({ box: 0, discounts: [] });
   expect(rules.vatIncluded).toBe(true);

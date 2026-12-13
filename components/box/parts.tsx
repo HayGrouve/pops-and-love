@@ -33,7 +33,7 @@ import {
   toGoLabel,
   type BoxWords,
 } from '@/lib/box-text';
-import { addDays, earliestDay, LATEST_DAYS, todayIn, wayFor, type Handover, type HandoverRules, type Way } from '@/lib/handover';
+import { addDays, earliestDay, LATEST_DAYS, todayIn, type Handover, type HandoverRules } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import { BoxPicture } from '../BoxPicture';
 import { Icon, type IconName } from '../Icon';
@@ -485,64 +485,40 @@ export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRe
   );
 }
 
-/** The day and the way, both optional: the browser's date picker from the first possible day, with the lead time or why the day
-    can't be (the message then leaves it blank); the way as two toggles, so a second press takes it back. */
-export function HandoverFields(props: {
-  handover: Handover;
-  rules: HandoverRules;
-  t: BoxWords;
-  locale: Locale;
-  onDate: (date: string | null) => void;
-  onWay: (way: Way) => void;
-}) {
-  const { handover, rules: h, t, locale, onDate, onWay } = props;
+/** The day, optional: the browser's date picker from the first possible day, with the lead time or why the day can't be (the message
+    then leaves it blank). Collecting or delivery is settled with the owners once the visitor is in touch. */
+export function HandoverFields(props: { handover: Handover; rules: HandoverRules; t: BoxWords; locale: Locale; onDate: (date: string | null) => void }) {
+  const { handover, rules: h, t, locale, onDate } = props;
   const words = t.box.handover;
   const today = todayIn();
   const problem = dateNote({ handover, rules: h, today }, t, locale);
   return (
-    <div className="box__handover">
-      <div className="box__field">
-        <label htmlFor="box-date">
-          {words.date} <small>{words.optional}</small>
-        </label>
-        {/* a date field has no placeholder of its own, and an empty one shows mm/dd/yyyy, or (WebKit) today as if it were picked:
-            that is hidden while the field is empty and not being typed in, and "Choose a day" shows instead (box.css) */}
-        <span className="box__dateframe">
-          <input
-            id="box-date"
-            className="box__date"
-            type="date"
-            min={earliestDay(today, h, wayFor(handover, h))}
-            max={addDays(today, LATEST_DAYS)}
-            value={handover.date ?? ''}
-            data-empty={handover.date ? undefined : ''}
-            aria-describedby="box-date-hint"
-            aria-invalid={problem ? true : undefined}
-            onChange={(e) => onDate(e.currentTarget.value || null)}
-          />
-          <span className="box__dateempty" aria-hidden="true">
-            {words.choose}
-          </span>
+    <div className="box__field">
+      <label htmlFor="box-date">
+        {words.date} <small>{words.optional}</small>
+      </label>
+      {/* a date field has no placeholder of its own, and an empty one shows mm/dd/yyyy, or (WebKit) today as if it were picked:
+          that is hidden while the field is empty and not being typed in, and "Choose a day" shows instead (box.css) */}
+      <span className="box__dateframe">
+        <input
+          id="box-date"
+          className="box__date"
+          type="date"
+          min={earliestDay(today, h)}
+          max={addDays(today, LATEST_DAYS)}
+          value={handover.date ?? ''}
+          data-empty={handover.date ? undefined : ''}
+          aria-describedby="box-date-hint"
+          aria-invalid={problem ? true : undefined}
+          onChange={(e) => onDate(e.currentTarget.value || null)}
+        />
+        <span className="box__dateempty" aria-hidden="true">
+          {words.choose}
         </span>
-        <p className={`box__fieldhint${problem ? ' box__fieldhint--problem' : ''}`} id="box-date-hint">
-          {problem ?? t.box.finish.orderAhead}
-        </p>
-      </div>
-      {h.ways.length > 1 && (
-        <div className="box__field" role="group" aria-labelledby="box-way-label">
-          {/* the group's name (aria-labelledby), so not read again as a paragraph inside it */}
-          <p className="box__fieldlabel" id="box-way-label" aria-hidden="true">
-            {words.way} <small>{words.optional}</small>
-          </p>
-          <div className="box__ways">
-            {h.ways.map((way) => (
-              <button key={way} type="button" className="box__way" aria-pressed={handover.way === way} onClick={() => onWay(way)}>
-                {words.ways[way]}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      </span>
+      <p className={`box__fieldhint${problem ? ' box__fieldhint--problem' : ''}`} id="box-date-hint">
+        {problem ?? t.box.finish.orderAhead}
+      </p>
     </div>
   );
 }

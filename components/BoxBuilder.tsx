@@ -60,7 +60,7 @@ import {
   undoMessage,
   type BoxWords,
 } from '@/lib/box-text';
-import { noHandover, type Handover, type HandoverRules, type Way } from '@/lib/handover';
+import { noHandover, type Handover, type HandoverRules } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import type { PopShape } from '@/lib/pop-shape';
 import { storage, useAnnouncer, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
@@ -103,7 +103,7 @@ interface CommitOptions {
 export interface BoxBuilderProps {
   locale: Locale;
   t: BoxWords;
-  /** What the owners' facts allow for the day and the way (worked out on the server, components/BoxSection.tsx) */
+  /** What the owners' facts allow for the day (worked out on the server, components/BoxSection.tsx) */
   handoverRules: HandoverRules;
 }
 
@@ -410,7 +410,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
     );
   }
 
-  /* -- "Your box": the day and the way (lib/handover.ts), saved with the box without restarting its clock -- */
+  /* -- "Your box": the day (lib/handover.ts), saved with the box without restarting its clock -- */
 
   function changeHandover(handover: Handover) {
     const s = ref.current;
@@ -420,8 +420,6 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
     commit({ ...s, handover, said: null }, note !== before ? { say: note } : {});
   }
   const pickDate = (date: string | null) => changeHandover({ ...ref.current.handover, date });
-  /** A second press on the way picked takes it back: both are optional */
-  const pickWay = (way: Way) => changeHandover({ ...ref.current.handover, way: ref.current.handover.way === way ? null : way });
 
   /* -- "Your box": sending (#24, #27). Nothing here changes the box or its saved record. -- */
 
@@ -540,7 +538,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
           rise={rise}
           present={s.entry}
           handoverRules={handoverRules}
-          on={{ send, copy, date: pickDate, way: pickWay }}
+          on={{ send, copy, date: pickDate }}
         />
       )}
     </div>

@@ -121,7 +121,7 @@ test.describe('a pair that isn’t sold', () => {
     expect(cakePopBoxRange(6, fewer)).toMatchObject({ min: 1500, max: 1740 });
     const noDear = { ...fewer, pairs: { ...fewer.pairs, cocoa: ['disc'] as const } };
     expect(cakePopBoxRange(6, noDear)).toMatchObject({ min: 1500, max: 1500 });
-    expect(Object.keys(flavourOffers(fewer))).toEqual(flavourIds.filter((id) => id !== 'brownie'));
+    expect(Object.keys(flavourOffers('en', fewer))).toEqual(flavourIds.filter((id) => id !== 'brownie'));
   });
 });
 

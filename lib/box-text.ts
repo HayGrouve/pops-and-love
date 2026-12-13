@@ -117,6 +117,14 @@ export function popPriceText(flavour: FlavourId, shape: PopShape, locale: Locale
   return { price: formatPrice(price.cents, locale), sample: price.placeholder };
 }
 
+/** About how much one pop of a shape weighs, under its price: "about 70 g" for the eyes, "about 70 grams" for screen readers; `plain`
+    is the shown words with ordinary spaces, for text that isn't the page (the search data, the read-back) */
+export function popWeightText(shape: PopShape, t: Pick<BoxWords, 'box'>, r: Rules = rules): { shown: string; spoken: string; plain: string } {
+  const grams = r.weights[shape];
+  const shown = fill(t.box.weight.shown, { grams });
+  return { shown, spoken: fill(t.box.weight.spoken, { grams }), plain: shown.replace(/\u00a0/g, ' ') };
+}
+
 /** A flavour button's name, from its counts by pop shape (lib/box popCounts): "Cocoa", or "Cocoa, 3 in the box: 2 cake
     pops, 1 cakesicle" (the collapsed line's words, which the eyes read under the name) */
 export function flavourButtonName(flavour: FlavourId, counts: PopCounts[FlavourId], t: BoxWords): string {
@@ -437,20 +445,17 @@ export function dateNote({ handover, rules: h, today = todayIn() }: HandoverInpu
   return problem.kind === 'closed' ? t.box.handover.closed : t.box.handover.late;
 }
 
-/** The message's last lines: the date (blank to fill in, or the day picked) and, when there is a choice, the way (blank, or picked) */
-function handoverLines({ handover, rules: h, today = todayIn() }: HandoverInput, t: BoxWords, locale: Locale, r: Rules): string[] {
+/** The message's last line: the date, blank to fill in or the day picked */
+function handoverLine({ handover, rules: h, today = todayIn() }: HandoverInput, t: BoxWords, locale: Locale, r: Rules): string {
   const s = t.box.summary;
-  const sent = handoverSent(handover, h, today, r);
-  return [
-    sent.date ? fill(s.dateIs, { date: dayText(sent.date, locale) }) : s.date,
-    ...(h.ways.length < 2 ? [] : [sent.way ? s.ways[sent.way] : s.way]),
-  ];
+  const { date } = handoverSent(handover, h, today, r);
+  return date ? fill(s.dateIs, { date: dayText(date, locale) }) : s.date;
 }
 
 /**
  * The box summary that Copy, Send on Viber and WhatsApp send, and that "Your box" shows: greeting, size line, one line per flavour
  * in flavour-guide order with its pop shapes ("Cocoa: 3 cake pops, 1 disc"), the price line, a line saying some prices are samples
- * while any in the box is a stand-in, and the date and collect-or-delivery lines: what the visitor picked, or blank to fill in. No-break
+ * while any in the box is a stand-in, and the date line: the day the visitor picked, or blank to fill in. No-break
  * spaces in flavour names become plain spaces. Only a full box can be sent, so any other box has none (null); the price line is the
  * box price.
  */
@@ -475,7 +480,7 @@ export function boxSummary(
     fill(r.vatIncluded ? s.price : s.priceNoVat, { price }),
     ...(hasSamplePrice(box, r) ? [s.sampleNote] : []),
     '',
-    ...handoverLines(handover, t, locale, r),
+    handoverLine(handover, t, locale, r),
   ].join('\n');
 }
 

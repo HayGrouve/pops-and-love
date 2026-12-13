@@ -13,12 +13,13 @@ import { boxSum, flavoursSold, formatPrice, isSold, popPrice } from './prices';
 import { rulesFrom, type TermsCheck } from './rules';
 import { shapeMetrics } from './shape-art';
 
-/** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts) */
-export const questions: readonly { title: string; bg: string; fields: readonly (keyof AllFacts)[] }[] = [
+/** The questions the owners were asked, in their order: what each is about and the fields it fills (lib/facts.ts, lib/rules.ts). A
+    question the site no longer needs keeps its number, so the owners' numbering stays, with no fields and why it was retired. */
+export const questions: readonly { title: string; bg: string; fields: readonly (keyof AllFacts)[]; retired?: string }[] = [
   { title: 'Cake pop prices', bg: 'Цени на кейк попс', fields: ['prices'] },
   { title: 'Disc and cakesicle prices', bg: 'Цени на близалка и ескимо', fields: ['prices'] },
   { title: 'Which flavours in which shapes', bg: 'Кои вкусове в кои форми', fields: ['pairs'] },
-  { title: 'Shape sizes', bg: 'Размери', fields: ['shapeSizes'] },
+  { title: 'Shape sizes and weights', bg: 'Размери и тегло', fields: ['shapeSizes', 'shapeWeights'] },
   { title: 'Box sizes and mixing', bg: 'Кутии', fields: ['boxes', 'shapesMixInOneBox'] },
   { title: 'Box price and discounts', bg: 'Цена на кутията и отстъпки', fields: ['charges'] },
   { title: 'VAT', bg: 'ДДС', fields: ['vat'] },
@@ -39,7 +40,7 @@ export const questions: readonly { title: string; bg: string; fields: readonly (
   { title: 'SuperHosting access', bg: 'Достъп до SuperHosting', fields: ['superHostingAccess'] },
   { title: 'Real photos', bg: 'Снимки', fields: ['photos'] },
   { title: 'Photo rights', bg: 'Права върху снимките', fields: ['photoRights'] },
-  { title: 'Macarons and celebration cakes', bg: 'Макарони и торти', fields: ['otherBakes'] },
+  { title: 'Macarons and celebration cakes', bg: 'Макарони и торти', fields: [], retired: 'the site offers only pops since 2026-12-13' },
   { title: 'Reviews', bg: 'Отзиви', fields: ['reviews'] },
   { title: 'About us', bg: 'За вас', fields: ['about'] },
   { title: 'Google Business profile', bg: 'Профил в Google', fields: ['googleProfile'] },
@@ -52,6 +53,8 @@ export interface QuestionState {
   number: number;
   title: string;
   blocker: boolean;
+  /** Why the question isn't asked any more (it is always done) */
+  retired?: string;
   /** Fields still unknown, e.g. "allergens.oreo", with "(confirm)" after one whose value the site already shows */
   missing: string[];
   /** Answers that can't be right */
@@ -81,7 +84,7 @@ export function checkFacts(all: AllFacts = allFacts(), options: CheckOptions = {
   const words = wordsToChange(all, options.words ?? (options.sample ? [] : siteWords()));
   const warnings = factWarnings(all);
   const unsaid = unsaidClaims(all, options.words ?? siteWords());
-  return questions.map(({ title, fields }, i) => {
+  return questions.map(({ title, fields, retired }, i) => {
     const number = i + 1;
     const missing = fields
       .flatMap((field) => (field === 'prices' ? unaskedPrices(all, number) : unknowns(all[field], field)))
@@ -90,7 +93,8 @@ export function checkFacts(all: AllFacts = allFacts(), options: CheckOptions = {
     const own = of(problems);
     const untrue = of(words);
     const done = missing.length === 0 && own.length === 0 && untrue.length === 0;
-    return { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, words: untrue, warnings: of(warnings), done };
+    const state = { number, title, blocker: number <= LAST_BLOCKER, missing, problems: own, words: untrue, warnings: of(warnings), done };
+    return retired ? { ...state, retired } : state;
   });
 }
 
@@ -156,10 +160,6 @@ export const CLAIMS: Record<keyof Facts['claims'], RegExp> = {
 };
 export const PICKUP = /\bcollect\b|collection|\bpick(ed|s|ing)?[- ]?(it |them |your box )?up|(?<![а-я])вз(е|и)м/i;
 export const DELIVERY = /deliver|courier|(?<!пре)достав(к|я)|куриер/i; // not „предоставяне“, "providing"
-/** The handover's way words, which the builder shows only while both ways are offered (lib/handover.ts) */
-const WAY_CHOICE = /^\w+ box\.(handover|summary)\.ways?(\.|$)/;
-export const MACARONS = /macaron|макарон/i;
-export const CAKES = /\bcakes?\b(?! ?pop)|торт/i;
 
 /* -- What can't be right -- */
 
@@ -211,19 +211,16 @@ function strings(value: unknown): string[] {
 
 /** Words on the site that an answer makes untrue. Not a wrong answer, so the owners can be sent their read-back first. */
 export function wordsToChange(all: AllFacts, words: readonly SiteWord[] = siteWords()): Finding[] {
-  const gone = (question: number, why: string, pattern: RegExp, hidden?: RegExp): Finding[] => {
-    const left = words.filter(({ at, text }) => pattern.test(text) && !hidden?.test(at)).map(({ at }) => at);
+  const gone = (question: number, why: string, pattern: RegExp): Finding[] => {
+    const left = words.filter(({ text }) => pattern.test(text)).map(({ at }) => at);
     return left.length === 0 ? [] : [{ question, text: `${why}, but the site’s words say otherwise. Change: ${left.join(', ')}` }];
   };
-  const other = answer(all.otherBakes);
   return [
     ...(Object.keys(CLAIMS) as (keyof typeof CLAIMS)[]).flatMap((claim) =>
       answer(all.claims[claim]) === false ? gone(10, `${claim} is not true`, CLAIMS[claim]) : [],
     ),
-    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP, WAY_CHOICE) : []),
-    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY, WAY_CHOICE) : []),
-    ...(other?.macarons === false ? gone(25, 'no macarons', MACARONS) : []),
-    ...(other?.celebrationCakes === false ? gone(25, 'no celebration cakes', CAKES) : []),
+    ...(answer(all.pickup) === 'none' ? gone(13, 'there is no pickup', PICKUP) : []),
+    ...(answer(all.delivery) === 'none' ? gone(14, 'there is no delivery', DELIVERY) : []),
   ];
 }
 
@@ -269,6 +266,9 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
   if (cakePops.length === 0) say(3, 'no flavour is made as a cake pop, and the builder starts from it: it needs a code change');
 
   // 4
+  const weights = inForce(all.shapeWeights);
+  for (const shape of popShapes)
+    if (!wholeWithin(weights[shape], 10, 500)) say(4, `shapeWeights.${shape} is ${weights[shape]}: write whole grams, 10 to 500 (about 70 g is 70)`);
   const measured = answer(all.shapeSizes);
   if (measured) {
     const drawn = shapeMetrics.disc.headRight - shapeMetrics.disc.headLeft;

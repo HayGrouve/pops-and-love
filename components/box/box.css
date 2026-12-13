@@ -145,6 +145,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__shapename{max-width:100%;margin:10px 0 12px}
 .box__shapename > span{display:block;font:700 20px/1.05 var(--label)}
 .box__shapename > span + small{display:block;margin-top:3px;color:var(--muted);font-size:15px;line-height:1.2}
+.box__weight{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:15px;white-space:nowrap} /* 17px in all, which the fallback keeps (section.css); "about 130 g" on one line, the narrowest column has room */
 .box__shapename > .box__samplemark{display:block;width:fit-content;max-width:100%;margin:4px auto 0;white-space:normal}
 .box__shape .box__count{width:100%;max-width:112px;margin-top:auto}
 .box__shape .box__count button{flex:1 1 0;min-width:0;max-width:44px}
@@ -227,11 +228,10 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__messagechev{transition:transform .2s var(--ease)}
 .box__message[open] .box__messagechev{transform:rotate(180deg)}
 .box__summary{padding:18px 20px;background:var(--surface-1);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word;-webkit-user-select:text;user-select:text;box-shadow:inset 0 0 0 1px var(--hairline);border-radius:var(--radius)} /* pre-wrap: the blank "Date: " keeps its space, so a selection is what Copy sends */
-/* the day and the way: side by side where they fit */
-.box__handover{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));column-gap:12px}
-.box__send[data-first=order] .box__handover{margin-top:20px}
-.box__field{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start;min-width:0} /* label, control and hint level across both fields */
-.box__field > label,.box__fieldlabel{align-self:end;margin-bottom:6px;color:var(--muted);font:700 17px/1.2 var(--label);letter-spacing:.02em}
+/* the day */
+.box__field{display:flow-root;min-width:0} /* flow-root: the hint's bottom margin stays inside the field */
+.box__send[data-first=order] .box__field{margin-top:20px}
+.box__field > label{display:block;margin-bottom:6px;color:var(--muted);font:700 17px/1.2 var(--label);letter-spacing:.02em}
 .box__field small{font:500 13px/1.2 var(--body);letter-spacing:0}
 .box__date{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;background:var(--surface-1);color:var(--text);font:500 16px/1.2 var(--body);text-align:left;color-scheme:dark;border:0;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
 .box__date::-webkit-date-and-time-value{text-align:left}
@@ -243,11 +243,6 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__date[aria-invalid=true]{box-shadow:inset 0 0 0 1px var(--accent)}
 .box__fieldhint{margin:6px 0 12px;color:var(--muted);font-size:14px;line-height:1.35;text-wrap:pretty}
 .box__fieldhint--problem{color:var(--accent)}
-.box__ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.box__way{min-height:48px;padding:6px 8px;color:var(--muted);font-size:15px;font-weight:600;line-height:1.15;text-align:center;box-shadow:inset 0 0 0 1px var(--control-border);border-radius:var(--radius)}
-.box__way[aria-pressed=true]{color:var(--text);background:rgba(225,147,156,.1);box-shadow:inset 0 0 0 2px var(--accent)}
-.box__way:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (hover:hover){.box__way:not([aria-pressed=true]):hover{color:var(--text)}}
 .box__lead{display:flex;margin-top:8px}
 .box__lead .btn{flex:1 1 auto;border:0;cursor:pointer}
 .box__send[data-first=send] .box__order{margin-top:24px}
@@ -293,13 +288,12 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 @media (forced-colors:active){
   .box__count,.box__ghost,.box__segface,.box__notebtn,.box .btn{border:1px solid ButtonText}
   .box__samplemark{border:1px solid CanvasText}
-  .box__steps button::after,.box__note,.box__summary,.box__order,.box__chooser,.box__hint,.box__date,.box__way{border:1px solid CanvasText}
+  .box__steps button::after,.box__note,.box__summary,.box__order,.box__chooser,.box__hint,.box__date{border:1px solid CanvasText}
   /* the empty field's text hidden under "Choose a day"; the calendar button drawn for the system's theme */
   .box__date{color-scheme:light dark}
   .box__date[data-empty]:not(:focus)::-webkit-datetime-edit{opacity:0}
   @supports (-moz-appearance:none){.box__date[data-empty]:not(:focus){color:Field}}
   .box__dateempty{color:GrayText}
-  .box__way[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
   .box__range{forced-color-adjust:none}
   .box__range::-webkit-slider-runnable-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}
   .box__range::-moz-range-track{background:linear-gradient(to right,Highlight calc(var(--thumb) / 2 + var(--fill) * (100% - var(--thumb))),GrayText 0);border:1px solid CanvasText}

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { factPageWords } from '../../dictionaries/fact-pages';
 import { answer, inForce, known, unconfirmed, unknown } from '../../lib/fact';
 import { allergensHead, livePages, termsDate, termsReady, upcoming, type Answers } from '../../lib/fact-pages';
-import { CAKES, CLAIMS, DELIVERY, MACARONS, PICKUP, termsCheckProblems, termsLaunchProblems } from '../../lib/facts-check';
+import { CLAIMS, DELIVERY, PICKUP, siteWords, termsCheckProblems, termsLaunchProblems } from '../../lib/facts-check';
 import { refuseSampleInProduction, termsDraft } from '../../lib/facts-load';
 import { readBack, readBackText } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
@@ -14,6 +14,8 @@ import { sampleFacts, sampleSiteFacts, sampleTermsChecked } from '../fixtures/sa
 /* The pages that show the owners' answers: which exist with which answers, and that their words claim nothing on their own. */
 
 const sample: AllFacts & Answers = { ...sampleFacts, ...sampleSiteFacts, termsChecked: sampleTermsChecked };
+/** Bakes the site doesn't offer: macarons, cakes as a product (the crumb of a pop is "soft cake"), „торти“ */
+const OTHER_BAKES = /macaron|макарон|(celebration|wedding|birthday|layer) cakes?\b|\bcakes\b(?! ?pops?\b)|\b(a|the) cake\b(?! ?pops?\b)|торт/i;
 const live = (change: Partial<AllFacts & Answers>) => livePages({ ...sample, ...change });
 
 test.describe('which pages exist', () => {
@@ -165,7 +167,15 @@ test.describe('their words', () => {
   const all = (['bg', 'en'] as const).flatMap((locale) => strings(factPageWords[locale], locale));
 
   test('make none of the claims the owners are asked about, on their own', () => {
-    for (const pattern of [...Object.values(CLAIMS), MACARONS, CAKES]) expect(all.filter(({ text }) => pattern.test(text))).toEqual([]);
+    for (const pattern of Object.values(CLAIMS)) expect(all.filter(({ text }) => pattern.test(text))).toEqual([]);
+  });
+
+  test('offer nothing but pops: no macarons, no cakes, here or on the home page (since 2026-12-13)', () => {
+    expect([...all, ...siteWords()].filter(({ text }) => OTHER_BAKES.test(text))).toEqual([]);
+    for (const text of ['Ask about macarons', 'празнични торти', 'An event, a cake, or a question?', 'celebration cakes'])
+      expect(OTHER_BAKES.test(text), text).toBe(true);
+    for (const text of ['Soft cake, crumbled and rolled', 'Cake pops, made to order', '2 cake pops', 'a red velvet cake pop'])
+      expect(OTHER_BAKES.test(text), text).toBe(false);
   });
 
   test('name pickup and delivery only where they show with that answer', () => {

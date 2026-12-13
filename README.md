@@ -69,7 +69,8 @@ dictionaries/
   en.ts, bg.ts            every string on the pages, typed by types.ts
 lib/
   site.ts                 SITE_URL, contact links, order channels, brand colours, the pages' content dates (CONTENT_UPDATED)
-  rules.ts                what the site works with, each written once: prices, shapes made, box sizes, charges, VAT, lead time, contacts
+  rules.ts                what the site works with, each written once: prices, shapes made and their weights, box sizes, charges, VAT,
+                          lead time, contacts
   facts.ts                the owners' other answers. Pages read them through facts-use.ts; facts-check.ts and
                           facts-readback.ts are `pnpm facts`
   fact-pages.ts           which pages that show the answers exist (allergens, ordering, terms, about: app/[locale]/[page],

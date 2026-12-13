@@ -28,7 +28,6 @@ export type IconName =
   | 'viber'
   | 'whatsapp'
   | 'shield'
-  | 'cake'
   | 'info'
   | 'document'
   | 'heart';
@@ -129,15 +128,6 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   shield: <path d="M12 3l8 3v6c0 4.6-3.3 7.9-8 9-4.7-1.1-8-4.4-8-9V6z" />,
-  // a celebration cake with one candle
-  cake: (
-    <>
-      <path d="M3 21h18M5 21v-8h14v8" />
-      <path d="M5 16.5c2.3 1.4 4.7 1.4 7 0s4.7-1.4 7 0" />
-      <path d="M12 13V9.5" />
-      <path d="M12 3.5c1 1.2 1.4 2.1 1 2.9a1.1 1.1 0 0 1-2 0c-.4-.8 0-1.7 1-2.9z" />
-    </>
-  ),
   info: (
     <>
       <circle cx="12" cy="12" r="8.5" />
