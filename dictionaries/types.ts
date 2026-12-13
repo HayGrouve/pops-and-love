@@ -81,7 +81,6 @@ export interface Dictionary {
     /** The three steps the heading names, each pointing at its part of the pop, in the order the work is done: the centre,
         the shell, the drizzle (components/Home.tsx Craft) */
     parts: [CraftPart, CraftPart, CraftPart];
-    note: string;
     /** The pop cut open (the whole pop over it is decoration) */
     alt: string;
   };
@@ -190,6 +189,9 @@ export interface BoxCopy {
    * other `many`.
    */
   popShapes: Record<PopShape, { label: string; one: string; many: string }>;
+  /** About how much one pop of a shape weighs (lib/rules.ts shapeWeights), under its price in the menu, {grams} the owners' round
+      number: `shown` for the eyes, short ("about 70 g"), `spoken` for screen readers, the unit in full ("about 70 grams") */
+  weight: { shown: string; spoken: string };
   /** A flavour and what of it is in the box, in the box summary and the picture's label: "{flavour}: {shapes}", the shapes one
       shapeCount each, joined by ", " ("Cocoa: 3 cake pops, 1 disc") */
   flavourShapes: string;
@@ -331,22 +333,20 @@ export interface BoxCopy {
     /** The disclosure that shows the message itself, word for word */
     message: string;
   };
-  /** "Your box": the day and the way to get it (lib/handover.ts), both optional. `optional` follows each label; `choose` shows in
+  /** "Your box": the day the visitor wants their box (lib/handover.ts), optional. `optional` follows its label; `choose` shows in
       the empty date field; `early`, `closed`, `late` and `format` say why a date can't be the day ({date}: the earliest that can, in
       words; {example}: that day as the field takes it, where the browser has no date picker) */
   handover: {
     date: string;
-    way: string;
     optional: string;
     choose: string;
-    ways: { pickup: string; delivery: string };
     early: string;
     closed: string;
     late: string;
     format: string;
   };
-  /** The box summary (#24), line by line. `date` and `way` end with a space, left blank to fill in when nothing is picked; `dateIs`
-      with a date picked ({date} in words), `ways` with a way picked. No way line when there is only one way. */
+  /** The box summary (#24), line by line. `date` ends with a space, left blank to fill in when no day is picked; `dateIs` with a
+      day picked ({date} in words). Collecting or delivery isn't in it: the owners settle that in the chat. */
   summary: {
     greeting: string;
     size: string;
@@ -360,8 +360,6 @@ export interface BoxCopy {
     sampleNote: string;
     date: string;
     dateIs: string;
-    way: string;
-    ways: { pickup: string; delivery: string };
   };
   /** Order channels in a sentence: "on Viber", „във Viber“ (the privacy paragraph that names them is `privacy.messages`) */
   channels: {

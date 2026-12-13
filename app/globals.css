@@ -235,7 +235,7 @@ h1 span{display:block}
    in the card's tone holds the ball's place until the picture comes. */
 .craft{--share:.78;--col:calc(43 * var(--u));--cap:max(82 * var(--vh) - 205px,200px);--craft-img:min(var(--col),var(--cap) / .7);--craft-gap:calc(5.5 * var(--u));margin-top:var(--space);padding-inline:var(--gutter)} /* --share: the picture's share of the figure's width; --cap: the widest it may be here (205px: the words over the ball, their line
    and air), the figure that over .7 */
-.craft__in{display:grid;grid-template:1fr auto auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap)}
+.craft__in{display:grid;grid-template:1fr auto 1fr / var(--craft-img) minmax(0,1fr);column-gap:var(--craft-gap)}
 .craft__run{grid-area:1/1/-1/2;align-self:center}
 .craft__fig{--show:1.25;--on-pop:var(--bg);display:grid;margin:0;container-type:inline-size}
 .craft__fig > *{--pop:min(100cqw * var(--share),var(--cap));--x0:calc(100cqw - var(--pop) * var(--edge));grid-area:1/1;align-self:end} /* --x0: the picture's left edge, from the figure's */
@@ -271,7 +271,6 @@ h1 span{display:block}
 .craft__parts li:nth-child(3)::after{top:calc(100% + 10.5px + var(--drop));left:calc(var(--mark) - var(--left) - 3.5px)}
 .craft h2{--ink:-.025em;grid-area:2/2;font-size:min(var(--h2),(100 * var(--u) - 2 * var(--gutter) - var(--craft-img) - var(--craft-gap)) / var(--fit-craft,6.2),var(--craft-cap,999px))} /* as big as "Rolled, dipped" fits its column: its right edge on the gutter, also where a short screen has narrowed the figure */
 html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4.1,44px)} /* the Bulgarian heading's four lines (4.1 em) no taller than the ball at its full size */
-.craft__note{grid-area:3/2;width:fit-content;max-width:100%;margin-top:clamp(28px,3.2 * var(--u),52px);padding-top:clamp(20px,1.8 * var(--u),28px);border-top:1px solid var(--hairline);color:var(--muted);font-size:15px} /* the hairline is as long as the sentence, which takes one line wherever the column has room for it */
 
 /* 4. How to order: three steps, then three pops along the bottom edge (prototype 07's row recoloured, scripts/order-row-flavours.mjs).
    The photo fades itself out at top and bottom and bleeds off both sides until the layout stops growing; then its ends dissolve. */
@@ -505,7 +504,6 @@ html[lang=bg] .craft{--craft-cap:max(var(--col) * var(--share) * var(--ball) / 4
   .craft__run{grid-area:auto;align-self:auto;order:-1;width:min(100%,var(--craft-img))}
   .craft__name{font-size:clamp(21px,3.4vw,28px)}
   .craft h2{grid-area:auto;margin-top:clamp(32px,8vw,48px);font-size:var(--h2)}
-  .craft__note{grid-area:auto}
 }
 @media (min-width:700px) and (max-width:899px) and (orientation:portrait){
   .craft{--col:calc((100 * var(--u) - 2 * var(--gutter)) * .74)} /* the figure's width here */
@@ -733,8 +731,6 @@ body:has(.status[data-status=offline]) .netbar[data-state=offline]{display:none}
 .nav__link .icon,.footer__row a .icon{width:16px;height:16px;opacity:.8}
 .steps h3{display:flex;align-items:flex-start;gap:.4em}
 .steps h3 .icon{width:.82em;height:.82em;margin-top:.09em;color:var(--accent)} /* centred on the first line (line-height 1), so a title that wraps keeps its icon at its start */
-.craft .craft__note{display:flex;align-items:flex-start;gap:12px}
-.craft__note .icon{width:22px;height:22px;margin-top:.05em;color:var(--accent)}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .link:hover .icon:last-child{translate:0 3px} /* the hero's arrow nods the way it goes */
   .close__links .link:hover .icon{translate:0 3px} /* and each contact link's icon dips the same way, a nod to the click */

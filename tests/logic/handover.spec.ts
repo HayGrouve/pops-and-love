@@ -5,28 +5,29 @@ import { addDays, dateProblem, earliestDay, handoverRules, handoverSent, isClose
 import { emptyBox } from '../../lib/box';
 import { boxSummaryWith, dateNote, fillRest, frozen } from './frozen';
 
-/* The day and the way on "Your box" (lib/handover.ts): what the owners' facts allow, the dates on Bulgaria's calendar, and how the
-   message carries them. The frozen rules order 5 days ahead. */
+/* The day on "Your box" (lib/handover.ts): what the owners' facts allow, the dates on Bulgaria's calendar, and how the message carries
+   it. The frozen rules order 5 days ahead. */
 
 const en = getDictionary('en');
 const bg = getDictionary('bg');
 // a Friday
 const TODAY = '2026-12-04';
-const none = { date: null, way: null };
+const none = { date: null };
 const facts = (over: Partial<Parameters<typeof handoverRules>[0]> = {}) =>
   handoverRules({ pickup: unknown, delivery: unknown, closedWeekdays: unknown, closedDates: unknown, ...over });
 
 test.describe('what the owners allow', () => {
-  test('unknown answers allow both ways and every day: what the site already offers', () => {
+  test('unknown answers allow every day: what the site already offers', () => {
     expect(facts()).toEqual(openHandover);
   });
 
-  test('"none" takes a way out; days off, closed dates and pickup hours come through', () => {
-    expect(facts({ delivery: known('none') }).ways).toEqual(['pickup']);
-    expect(facts({ pickup: known('none') }).ways).toEqual(['delivery']);
+  test('days off and closed dates come through; pickup hours only when collecting is the only way', () => {
     const pickup = known({ city: { bg: 'София', en: 'Sofia' }, hours: { mon: [{ from: '10:00', to: '13:00' }], sat: [{ from: '10:00', to: '14:00' }], tue: [] } });
-    expect(facts({ pickup }).pickupDays).toEqual(['mon', 'sat']);
-    expect(facts({ pickup: known({ city: { bg: 'София', en: 'Sofia' }, hours: 'by appointment' }) }).pickupDays).toBeNull();
+    // the way is settled in the chat: with delivery there too, a box can be ready any open day
+    expect(facts({ pickup }).pickupDays).toBeNull();
+    expect(facts({ pickup, delivery: known('none') }).pickupDays).toEqual(['mon', 'sat']);
+    expect(facts({ pickup: known({ city: { bg: 'София', en: 'Sofia' }, hours: 'by appointment' }), delivery: known('none') }).pickupDays).toBeNull();
+    expect(facts({ pickup: known('none') }).pickupDays).toBeNull();
     const closed = facts({ closedWeekdays: known(['sun'] as const), closedDates: known([{ from: '2026-12-24', to: '2026-12-27' }]) });
     expect(closed.closedWeekdays).toEqual(['sun']);
     expect(closed.closedDates).toEqual([{ from: '2026-12-24', to: '2026-12-27' }]);
@@ -45,36 +46,37 @@ test.describe('dates', () => {
   });
 
   test('the earliest day is the lead time from today, then the first open day', () => {
-    expect(earliestDay(TODAY, openHandover, null, frozen)).toBe('2026-12-09');
+    expect(earliestDay(TODAY, openHandover, frozen)).toBe('2026-12-09');
     const h: HandoverRules = { ...openHandover, closedWeekdays: ['wed'], closedDates: [{ from: '2026-12-10', to: '2026-12-11' }] };
-    expect(earliestDay(TODAY, h, null, frozen)).toBe('2026-12-12');
-    // collection only on Mondays and Saturdays: the Saturday too, but not for delivery
+    expect(earliestDay(TODAY, h, frozen)).toBe('2026-12-12');
+    // collection the only way, on Mondays and Saturdays: the Saturday
     const hours: HandoverRules = { ...openHandover, pickupDays: ['mon', 'sat'] };
-    expect(earliestDay(TODAY, hours, 'pickup', frozen)).toBe('2026-12-12');
-    expect(earliestDay(TODAY, hours, 'delivery', frozen)).toBe('2026-12-09');
-    expect(isClosed('2026-12-13', hours, null)).toBe(false);
+    expect(earliestDay(TODAY, hours, frozen)).toBe('2026-12-12');
+    expect(isClosed('2026-12-13', hours)).toBe(true);
+    expect(isClosed('2026-12-14', hours)).toBe(false);
+    expect(isClosed('2026-12-13', openHandover)).toBe(false);
   });
 
   test('a day too soon, closed or more than a year away is a problem, and the message leaves it out', () => {
     const h: HandoverRules = { ...openHandover, closedWeekdays: ['sun'] };
-    expect(dateProblem({ date: '2026-12-08', way: null }, h, TODAY, frozen)).toEqual({ kind: 'early', earliest: '2026-12-09' });
-    expect(dateProblem({ date: '2026-12-13', way: null }, h, TODAY, frozen)).toEqual({ kind: 'closed' });
-    expect(dateProblem({ date: '2028-01-01', way: null }, h, TODAY, frozen)).toEqual({ kind: 'late' });
-    expect(dateProblem({ date: '2026-12-09', way: null }, h, TODAY, frozen)).toBeNull();
+    expect(dateProblem({ date: '2026-12-08' }, h, TODAY, frozen)).toEqual({ kind: 'early', earliest: '2026-12-09' });
+    expect(dateProblem({ date: '2026-12-13' }, h, TODAY, frozen)).toEqual({ kind: 'closed' });
+    expect(dateProblem({ date: '2028-01-01' }, h, TODAY, frozen)).toEqual({ kind: 'late' });
+    expect(dateProblem({ date: '2026-12-09' }, h, TODAY, frozen)).toBeNull();
     // typed where there is no date picker: anything but a real day, with the earliest as the example
     for (const typed of ['13/12/2026', '2026-12-9', '2026-02-30', 'tomorrow'])
-      expect(dateProblem({ date: typed, way: null }, h, TODAY, frozen)).toEqual({ kind: 'format', example: '2026-12-09' });
-    expect(handoverSent({ date: '13/12/2026', way: null }, h, TODAY, frozen)).toEqual(none);
-    expect(handoverSent({ date: '2026-12-13', way: 'pickup' }, h, TODAY, frozen)).toEqual({ date: null, way: 'pickup' });
-    // only one way left: a way saved before it went isn't sent, and the only one sets the days
-    const pickupOnly: HandoverRules = { ...openHandover, ways: ['pickup'], pickupDays: ['sat'] };
-    expect(handoverSent({ date: null, way: 'delivery' }, pickupOnly, TODAY, frozen)).toEqual(none);
-    expect(dateProblem({ date: '2026-12-09', way: null }, pickupOnly, TODAY, frozen)).toEqual({ kind: 'closed' });
+      expect(dateProblem({ date: typed }, h, TODAY, frozen)).toEqual({ kind: 'format', example: '2026-12-09' });
+    expect(handoverSent({ date: '13/12/2026' }, h, TODAY, frozen)).toEqual(none);
+    expect(handoverSent({ date: '2026-12-13' }, h, TODAY, frozen)).toEqual(none);
+    expect(handoverSent({ date: '2026-12-09' }, h, TODAY, frozen)).toEqual({ date: '2026-12-09' });
+    // collecting the only way, on Saturdays: a Wednesday can't be it
+    const pickupOnly: HandoverRules = { ...openHandover, pickupDays: ['sat'] };
+    expect(dateProblem({ date: '2026-12-09' }, pickupOnly, TODAY, frozen)).toEqual({ kind: 'closed' });
   });
 
   test('the notes, in words', () => {
     const h: HandoverRules = { ...openHandover, closedWeekdays: ['sun'] };
-    const at = (date: string) => ({ handover: { date, way: null }, rules: h, today: TODAY });
+    const at = (date: string) => ({ handover: { date }, rules: h, today: TODAY });
     expect(dateNote(at('2026-12-05'), en, 'en')).toBe('The earliest is Wednesday 9 December.');
     expect(dateNote(at('2026-12-05'), bg, 'bg')).toBe('Готова най-рано за сряда, 9 декември.');
     expect(dateNote(at('2026-12-13'), en, 'en')).toBe(en.box.handover.closed);
@@ -91,24 +93,22 @@ test.describe('the message', () => {
   const box = fillRest(emptyBox(6), 'cocoa', 'cakepop');
   const tail = (text: string | null) => text!.split('\n').slice(-2);
 
-  test('the day and the way picked, in a sentence each, in both languages', () => {
-    const input = { handover: { date: '2026-12-12', way: 'pickup' as const }, rules: openHandover, today: TODAY };
-    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['Date: Saturday 12 December 2026', 'I’ll collect it.']);
-    expect(tail(boxSummaryWith(box, bg, 'bg', input))).toEqual(['Дата: събота, 12 декември 2026 г.', 'Ще я взема на място.']);
-    const delivered = { ...input, handover: { date: null, way: 'delivery' as const } };
-    expect(tail(boxSummaryWith(box, en, 'en', delivered))).toEqual(['Date: ', 'I’d like it delivered.']);
-    expect(tail(boxSummaryWith(box, bg, 'bg', delivered))).toEqual(['Дата: ', 'Искам доставка.']);
+  test('the day picked, in a sentence, in both languages, and nothing on collecting or delivery: that is settled in the chat', () => {
+    const input = { handover: { date: '2026-12-12' }, rules: openHandover, today: TODAY };
+    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['', 'Date: Saturday 12 December 2026']);
+    expect(tail(boxSummaryWith(box, bg, 'bg', input))).toEqual(['', 'Дата: събота, 12 декември 2026 г.']);
+    for (const [t, locale] of [[en, 'en'], [bg, 'bg']] as const)
+      expect(boxSummaryWith(box, t, locale, input)).not.toMatch(/collect|deliver|получаване|вземане|доставк/i);
   });
 
-  test('nothing picked: the blank prompts as before; one way only: no way line at all', () => {
+  test('nothing picked: the blank prompt, the message’s last line', () => {
     const input = { handover: none, rules: openHandover, today: TODAY };
-    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['Date: ', 'Collect or delivery: ']);
-    const one = { ...input, rules: { ...openHandover, ways: ['delivery' as const] } };
-    expect(boxSummaryWith(box, en, 'en', one)!.split('\n').at(-1)).toBe('Date: ');
+    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['', 'Date: ']);
+    expect(tail(boxSummaryWith(box, bg, 'bg', input))).toEqual(['', 'Дата: ']);
   });
 
   test('a day that can’t be it is left blank', () => {
-    const input = { handover: { date: '2026-12-05', way: null }, rules: openHandover, today: TODAY };
-    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['Date: ', 'Collect or delivery: ']);
+    const input = { handover: { date: '2026-12-05' }, rules: openHandover, today: TODAY };
+    expect(tail(boxSummaryWith(box, en, 'en', input))).toEqual(['', 'Date: ']);
   });
 });

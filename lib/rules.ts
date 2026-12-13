@@ -3,7 +3,7 @@ import { inForce, known, unconfirmed, unknown, type Fact, type ShownFact } from 
 import type { PopShape } from './pop-shape';
 import type { OrderChannelId } from './site';
 
-/* What the site works with: prices, boxes, days, contacts. Each is written here and nowhere else, together with whether the owners
+/* What the site works with: prices, weights, boxes, days, contacts. Each is written here and nowhere else, together with whether the owners
    have confirmed it. The browser gets this file, so nothing private goes in it. It imports only types and lib/fact.ts. */
 
 // for the answers: the imports stay whatever is known
@@ -18,6 +18,9 @@ export interface PopPrice {
 }
 
 export type PriceTable = Readonly<Record<FlavourId, Readonly<Record<PopShape, PopPrice>>>>;
+
+/** About how much one pop of each shape weighs, in whole grams: the owners' round numbers, shown as "about 70 g", never as measured */
+export type ShapeWeights = Readonly<Record<PopShape, number>>;
 
 export interface BoxCharges {
   /** Cents for the box itself: one amount for every size (0: included), or an amount per size, e.g. { 6: 100, 8: 100, … } */
@@ -45,6 +48,7 @@ export interface Contacts {
 export interface SiteFacts {
   prices: PriceTable;
   pairs: ShownFact<Readonly<Record<FlavourId, readonly PopShape[]>>>;
+  shapeWeights: ShownFact<ShapeWeights>;
   boxes: ShownFact<BoxLimits>;
   charges: ShownFact<BoxCharges>;
   vat: ShownFact<'included' | 'not registered'>;
@@ -86,6 +90,9 @@ export const siteFacts: SiteFacts = {
     funfetti: everyShape,
     oreo: everyShape,
   }),
+
+  // 4. About how much one pop of each shape weighs, in grams (the sizes are in lib/facts.ts)
+  shapeWeights: known({ cakepop: 70, disc: 40, cakesicle: 130 }),
 
   // 5. The smallest and the biggest box
   boxes: known({ smallest: 6, largest: 24 }),
@@ -129,6 +136,7 @@ export const termsChecked: Fact<TermsCheck> = unknown;
 export interface Rules {
   prices: PriceTable;
   pairs: Readonly<Record<FlavourId, readonly PopShape[]>>;
+  weights: ShapeWeights;
   boxes: BoxLimits;
   charges: BoxCharges;
   vatIncluded: boolean;
@@ -139,6 +147,7 @@ export function rulesFrom(facts: SiteFacts): Rules {
   return {
     prices: facts.prices,
     pairs: inForce(facts.pairs),
+    weights: inForce(facts.shapeWeights),
     boxes: inForce(facts.boxes),
     charges: inForce(facts.charges),
     vatIncluded: inForce(facts.vat) === 'included',

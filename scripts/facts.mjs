@@ -1,4 +1,4 @@
-// `pnpm facts`: which of the 28 questions the owners have answered, and the read-back of their answers (USAGE below).
+// `pnpm facts`: which of the questions the owners have answered, and the read-back of their answers (USAGE below).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -90,9 +90,10 @@ if (command === '--readback') {
   }
 } else {
   if (sample) console.log('These are the made-up sample facts, not the owners’ answers.\n');
-  for (const { number, title, blocker, missing, problems, words, warnings, done } of states) {
-    const mark = done ? 'done   ' : problems.length > 0 ? 'PROBLEM' : missing.length > 0 ? 'missing' : 'words  ';
+  for (const { number, title, blocker, retired, missing, problems, words, warnings, done } of states) {
+    const mark = retired ? 'retired' : done ? 'done   ' : problems.length > 0 ? 'PROBLEM' : missing.length > 0 ? 'missing' : 'words  ';
     console.log(`${String(number).padStart(2)}  ${mark}  ${blocker ? 'blocker' : '       '}  ${title}`);
+    if (retired) console.log(`      not asked any more: ${retired}`);
     if (missing.length > 0) console.log(`      to fill: ${missing.join(', ')}`);
     for (const problem of problems) console.log(`      problem: ${problem}`);
     for (const word of words) console.log(`      words: ${word}`);
@@ -101,7 +102,8 @@ if (command === '--readback') {
   const open = states.filter((state) => state.blocker && !state.done).map((state) => state.number);
   const unsure = states.filter((state) => state.warnings.length > 0).map((state) => state.number);
   const yes = yesProblem(existsSync(YES) ? JSON.parse(readFileSync(YES, 'utf8')) : undefined, all);
-  console.log(`\n${states.filter((state) => state.done).length} of ${states.length} done.`);
+  const asked = states.filter((state) => !state.retired);
+  console.log(`\n${asked.filter((state) => state.done).length} of ${asked.length} done.`);
   console.log(open.length ? `Launch blockers open (of 1–${LAST_BLOCKER}): ${open.join(', ')}` : 'No launch blocker is open.');
   if (broken.length) console.log(`Questions with a problem: ${broken.join(', ')}`);
   if (untrue.length) console.log(`Questions whose answer makes words on the site untrue: ${untrue.join(', ')}`);

@@ -21,7 +21,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 [data-failed] .box__notloaded{display:block}
 .box__notloaded .box__tel{color:var(--text);text-decoration:underline;text-underline-offset:.2em;white-space:nowrap}
 /* The fallback's height until the builder comes (BoxFallback.tsx). In .box__room, unseen, the lines that wrap, set as box.css sets
-   them, and under them the height of all that doesn't: the slider, the flavours with the first one open (and its "sample price", when it has one) and the tools' closed header;
+   them, and under them the height of all that doesn't: the slider, the flavours with the first one open (its weights, and its "sample price" when it has one) and the tools' closed header;
    stacked, the box too, a fifth of the screen (on a phone at most 120px). In a browser that can't tell whether scripts are on, there is none of it. */
 .box__waiting{display:grid;grid-template-columns:minmax(0,1fr)}
 .box__waiting > *{grid-area:1/1}
@@ -41,7 +41,7 @@ html[lang=bg] .box h2{font-size:clamp(36px,4.9 * var(--u),80px)} /* Vollkorn set
 .box__roomsize b{display:inline-flex;flex-direction:column;font:900 clamp(28px,2.4 * var(--u),36px)/1 var(--display);font-synthesis:none;letter-spacing:-.01em}
 .box__roomsize b::after{content:attr(data-widest);height:0;overflow:hidden;visibility:hidden}
 html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
-.box__roomfill p{height:752px;font-size:0;text-wrap:balance}
+.box__roomfill p{height:769px;font-size:0;text-wrap:balance}
 .box__roommark{display:block;width:fit-content;margin:4px auto 0;padding:2px 5px 1px;font:700 13px/1.2 var(--label);letter-spacing:.03em;white-space:nowrap}
 @media (min-width:900px){
   .box__head .box__roomsteps{grid-area:1/2}
@@ -49,7 +49,7 @@ html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
   .box__roomsize{width:420px} /* the width of the builder's column (box.css .box__fill), where a two-digit size wraps under its label */
 }
 @media (max-width:899px){
-  .box__roomfill p{height:auto;padding-bottom:calc(834px + 20vh);font-size:14px;line-height:1.35}
+  .box__roomfill p{height:auto;padding-bottom:calc(851px + 20vh);font-size:14px;line-height:1.35}
 }
 @media (max-width:640px){
   .box__head{gap:10px;margin-bottom:12px}
@@ -61,12 +61,12 @@ html[lang=bg] .box__roomsize b{font-feature-settings:"locl" 0}
   .box__roomsteps > div > div{gap:5px;font-size:17px}
   .box__roomsteps small{font-size:13px}
   .box__roomsteps > :last-child small{min-width:7ch}
-  .box__roomfill p{padding-bottom:calc(734px + min(20vh,120px))} /* the box filling is kept smaller on a phone (box.css) */
+  .box__roomfill p{padding-bottom:calc(751px + min(20vh,120px))} /* the box filling is kept smaller on a phone (box.css) */
   .box__roommark{padding-inline:4px;font-size:11px}
 }
 @media (max-width:380px){
   .box__roomsteps small{display:none}
-  .box__roomfill p{padding-bottom:calc(748px + min(20vh,120px))} /* the tally a size smaller, with the price flash's room over it */
+  .box__roomfill p{padding-bottom:calc(765px + min(20vh,120px))} /* the tally a size smaller, with the price flash's room over it */
 }
 
 /* while the builder replaces the fallback (BoxLoader) */

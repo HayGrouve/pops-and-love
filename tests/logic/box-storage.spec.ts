@@ -4,7 +4,7 @@ import { addPop, clearBox, emptyBox, openingStep as restoredStep, takeOutSlot, t
 import { clearSavedBox, loadBox, SAVED_BOX_KEY, saveBox, type StorageLike } from './frozen';
 import type { PopShape } from '../../lib/pop-shape';
 
-const none = { date: null, way: null };
+const none = { date: null };
 
 /*
  * The saved box (#29, #31 "box-storage.spec.ts"): one localStorage entry, `pops-box`, kept 24 hours from the last change. Storage is
@@ -64,17 +64,34 @@ test('the key is pops-box', () => {
 });
 
 test.describe('write then read', () => {
-  test('the day and the way go with the box; text typed for a day, or a bad stored one, is left out, the rest kept', () => {
+  test('the day goes with the box; text typed for a day, or a bad stored one, is left out, the rest kept', () => {
     const storage = new FakeStorage();
     const box = boxOf(6, C);
-    saveBox(storage, { box, furthest: 'done', handover: { date: '2026-12-20', way: 'pickup' } }, { now: T, changed: false });
-    expect(record(storage)).toMatchObject({ date: '2026-12-20', way: 'pickup' });
-    expect(loadBox(storage, T)?.handover).toEqual({ date: '2026-12-20', way: 'pickup' });
-    saveBox(storage, { box, furthest: 'done', handover: { date: '13/12/2026', way: 'delivery' } }, { now: T, changed: false });
+    saveBox(storage, { box, furthest: 'done', handover: { date: '2026-12-20' } }, { now: T, changed: false });
+    expect(record(storage)).toEqual(expect.objectContaining({ date: '2026-12-20' }));
+    expect(loadBox(storage, T)?.handover).toEqual({ date: '2026-12-20' });
+    saveBox(storage, { box, furthest: 'done', handover: { date: '13/12/2026' } }, { now: T, changed: false });
     expect(record(storage)).not.toHaveProperty('date');
-    expect(loadBox(storage, T)?.handover).toEqual({ date: null, way: 'delivery' });
-    storage.setItem(SAVED_BOX_KEY, JSON.stringify({ ...record(storage), date: '2026-02-30', way: 'by drone' }));
+    expect(loadBox(storage, T)?.handover).toEqual(none);
+    storage.setItem(SAVED_BOX_KEY, JSON.stringify({ ...record(storage), date: '2026-02-30' }));
     expect(loadBox(storage, T)).toMatchObject({ box, handover: none });
+  });
+
+  test('a box saved while "Your box" still asked collect or delivery (until 2026-12-13) opens as it was, its way ignored', () => {
+    const storage = new FakeStorage();
+    const box = boxOf(6, C, C, C, C, C, C);
+    saveBox(storage, { box, furthest: 'done', handover: { date: '2026-12-20' } }, { now: T, changed: false });
+    for (const way of ['pickup', 'delivery', 'by drone']) {
+      const old = { ...record(storage), way };
+      storage.setItem(SAVED_BOX_KEY, JSON.stringify(old));
+      // still version 3: the same box, step, day and clock, and nothing of the way
+      expect(loadBox(storage, T + HOUR)).toEqual({ box, furthest: 'done', step: 'done', removed: [], droppedSizes: false, handover: { date: '2026-12-20' } });
+      // read, not rewritten: the clock and the record stay; the next save leaves the way out
+      expect(record(storage)).toEqual(old);
+      saveBox(storage, { box, furthest: 'done', handover: { date: '2026-12-20' } }, { now: T + HOUR, changed: false });
+      expect(record(storage)).not.toHaveProperty('way');
+      expect(record(storage)).toMatchObject({ v: 3, changed: T, date: '2026-12-20' });
+    }
   });
 
   test('gives back the same box: version, size, slots with gaps and pop shapes, add order, furthest step, last change', () => {

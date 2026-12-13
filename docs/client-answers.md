@@ -4,7 +4,7 @@ For the person who has the answers. Work down the list. You don't need to read a
 
 1. Make a branch.
 2. Go question by question. Each answer goes into one of two files, usually on one line:
-   - [lib/rules.ts](../lib/rules.ts): what the site works with. Prices, shapes, boxes, charges, VAT, lead time, contacts.
+   - [lib/rules.ts](../lib/rules.ts): what the site works with. Prices, shapes and their weights, boxes, charges, VAT, lead time, contacts.
    - [lib/facts.ts](../lib/facts.ts): everything else.
 3. Run `pnpm facts`. It shows what is done, what is missing, answers that can't be right (PROBLEM), and words on the site that an answer makes
    untrue (words). It can't see every wrong number: step 6 can.
@@ -45,7 +45,7 @@ Some tests hold today's answers or words, so nothing changes by accident. This i
 
 | What you changed | What fails | What to do |
 | --- | --- | --- |
-| A value in `lib/rules.ts` (questions 1, 2, 3, 5, 6, 7, 12, 18) | `tests/logic/live-rules.spec.ts` | Compare each number with the owners' answer once more, then write it there. |
+| A value in `lib/rules.ts` (questions 1, 2, 3, 4's weights, 5, 6, 7, 12, 18) | `tests/logic/live-rules.spec.ts` | Compare each number with the owners' answer once more, then write it there. |
 | `box.summary` in a dictionary (the message to the owners) | `tests/logic/box-text.spec.ts`, the two "Box of 12" tests | Write the new line there. |
 | Other `box` words (buttons, labels, messages) | `tests/logic/box-text.spec.ts` | Write the new words there. |
 | The privacy notice's words | `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts` or `tests/logic/seo.spec.ts` | Write the new sentence there. |
@@ -59,7 +59,8 @@ the site can't follow that answer yet. Don't change the test: give the answer an
 "Page" below names the pages that show these answers, in both languages: the allergens (`/bg/allergens`), ordering (`/bg/ordering`), terms
 (`/bg/terms`) and about (`/bg/about`) pages. Each comes on by itself once the answers it needs are in, with its link in the footer, the sitemap
 and search data; until then its address is a 404 and nothing links to it. The last line of `pnpm facts` says which page waits for what.
-Questions 12, 13 and 14 also reach "Your box": the date picker and the collect-or-delivery choice follow them by themselves.
+Questions 12, 13 and 14 also reach "Your box": the date picker follows them by themselves. "Your box" doesn't ask how the box is got
+(since 2026-12-13): the owners settle collecting or delivery in the chat.
 
 ## The terms' check
 
@@ -155,21 +156,30 @@ pairs: known({
   flavours part of the page still shows that flavour as a round pop. Ask the owners if that's all right.
   *No cake pops at all*: not supported. The builder starts from the cake pop. `pnpm facts` says so; it needs new code.
 
-## 4. Sizes
+## 4. Sizes and weights
 
-- **BG** Верни ли са размерите: кейк поп 3,8 см, близалка 6,5 см, ескимо 5 × 8 см (без клечката)?
-- **EN** Are the sizes right: cake pop 3.8 cm, disc 6.5 cm, cakesicle 5 × 8 cm (without the stick)?
-- **If unclear** Ask for width and height of the coated part, measured with a ruler.
-- **Edit** `shapeSizes`.
+- **BG** Верни ли са размерите: кейк поп 3,8 см, близалка 6,5 см, ескимо 5 × 8 см (без клечката)? Колко тежи приблизително всяка форма?
+- **EN** Are the sizes right: cake pop 3.8 cm, disc 6.5 cm, cakesicle 5 × 8 cm (without the stick)? About how much does each shape weigh?
+- **Answered** 2026-12-13, the weights only: about 70 g a cake pop, 40 g a disc, 130 g a cakesicle (`shapeWeights` in `lib/rules.ts`). The
+  sizes are still open: a weight is no measurement, so `shapeSizes` stays `unknown` until someone measures with a ruler.
+- **If unclear** Ask for width and height of the coated part, measured with a ruler. Weights: one pop, roughly, in whole grams.
+- **Edit** `shapeSizes`, then `shapeWeights` in `lib/rules.ts`.
 
 ```ts
 // lib/facts.ts
 shapeSizes: known({ cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } }),
 ```
 
-- **On the site** Only the menu's pictures, which are drawn to scale.
+```ts
+// lib/rules.ts
+shapeWeights: known({ cakepop: 70, disc: 40, cakesicle: 130 }),
+```
+
+- **On the site** The sizes: only the menu's pictures, which are drawn to scale. The weights: in the menu under each shape's price ("about
+  70 g", „около 70 г“), and in the search data with the cake pop's price. Always "about": they are the owners' round numbers.
 - **Check** If the disc is more than 0.5 cm wider or narrower than its drawing, `pnpm facts` says so. Then change the numbers in
-  `scripts/shape-thumbs.mjs` and run it. The other two: compare by eye.
+  `scripts/shape-thumbs.mjs` and run it. The other two: compare by eye. The weights: whole grams, 10 to 500, or `pnpm facts` says so;
+  open a flavour on a 320 px phone, in Bulgarian: each weight on one line.
 
 ## 5. Box sizes and mixing
 
@@ -439,11 +449,10 @@ pickup: known({
 pickup: known('none'),
 ```
 
-- **On the site** "Your box": with collection chosen, days without hours can't be picked (`'by appointment'`: any open day). Page: the
+- **On the site** "Your box": with no delivery, days without pickup hours can't be picked (`'by appointment'`: any open day). Page: the
   ordering page, with the city, address and hours; with question 15 it makes that page appear. The address shows only if it is written here.
 - **Check** `pnpm facts` says if there are hours on one of question 12's days off.
-- **Forces a decision** *No pickup*: `known('none')`. "Your box" then offers no choice and the message has no collect-or-delivery line.
-  `pnpm facts` lists the words that still offer it (not the choice's own words, which go with it).
+- **Forces a decision** *No pickup*: `known('none')`. `pnpm facts` lists the words that still offer it.
 
 ## 14. Delivery
 
@@ -476,12 +485,12 @@ delivery: known({
 delivery: known('none'),
 ```
 
-- **On the site** "Your box" offers Collect or Delivery while both are possible. Page: the ordering page, each zone with its price. Today one
+- **On the site** Page: the ordering page, each zone with its price. Today one
   sentence says that people hear the price when they order (`delivery` at the top of both dictionaries). It is
   true for any answer but "no delivery", so it stays as it is. No prices in these sentences: the home page shows prices only in the box part.
 - **Check** The sums in the read-back. Free delivery from some price up: `freeFromCents`.
-- **Forces a decision** *No delivery*: `known('none')`. "Your box" then offers no choice and the message has no collect-or-delivery line.
-  `pnpm facts` lists the words that still offer it (not the choice's own words, which go with it). Three of them are that one sentence:
+- **Forces a decision** *No delivery*: `known('none')`. "Your box" then lets only days with pickup hours be picked (question 13).
+  `pnpm facts` lists the words that still offer delivery. Three of them are that one sentence:
   in both dictionaries take out `const delivery = …` and every `${delivery}`, with the space before it. Then reword the rest on the list.
 
 ## 15. Payment and advance payment
@@ -698,19 +707,8 @@ photoRights: known({ mayPublish: true }),
 
 ## 25. Macarons and celebration cakes
 
-- **BG** Правите ли макарони и торти за празници?
-- **EN** Do you make macarons and celebration cakes?
-- **If unclear** To order only? Should the site say so at all?
-- **Edit** `otherBakes`.
-
-```ts
-// lib/facts.ts
-otherBakes: known({ macarons: true, celebrationCakes: true }),
-```
-
-- **On the site** Today: `craft.note` and `close.body` in both dictionaries.
-- **Check** Those two sentences.
-- **Forces a decision** *One or neither*: say so in `known(…)`. `pnpm facts` then lists the words to change.
+- **Retired** 2026-12-13. The site offers only pops now, and says nothing of macarons or cakes, so there is nothing to ask or fill in.
+  The number stays, so the owners' numbering of the other questions doesn't change. `pnpm facts` lists it as retired.
 
 ## 26. Reviews
 

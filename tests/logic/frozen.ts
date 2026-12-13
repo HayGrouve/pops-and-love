@@ -20,6 +20,7 @@ const plain = { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) }
 export const frozen: Rules = {
   prices: { cocoa: dear, vanilla: plain, brownie: dear, redvelvet: plain, funfetti: plain, oreo: plain },
   pairs: { cocoa: all, vanilla: all, brownie: all, redvelvet: all, funfetti: all, oreo: all },
+  weights: { cakepop: 65, disc: 45, cakesicle: 120 },
   boxes: { smallest: 6, largest: 24 },
   charges: { box: 0, discounts: [] },
   vatIncluded: true,
@@ -69,6 +70,7 @@ export const cakePopBoxRange = bind(prices.cakePopBoxRange);
 
 export * from '../../lib/box-text';
 export const popPriceText = bind(text.popPriceText);
+export const popWeightText = bind(text.popWeightText);
 export const tally = bind(text.tally);
 export const tallyParts = bind(text.tallyParts);
 export const stripTally = bind(text.stripTally);

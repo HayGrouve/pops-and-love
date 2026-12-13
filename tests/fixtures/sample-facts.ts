@@ -72,7 +72,6 @@ export const sampleFacts = {
   superHostingAccess: known('received' as const),
   photos: known('none' as const),
   photoRights: known({ mayPublish: true, credit: text('Фотограф', 'Photographer') }),
-  otherBakes: known({ macarons: true, celebrationCakes: true }),
   reviews: known([{ text: 'Sample review, not real.', locale: 'en' as const, name: 'Sample Customer', permission: 'sample', ordered: 'sample' }]),
   about: known([text('за нас', 'about us')]),
   googleProfile: known('https://example.com/sample-profile'),
@@ -84,6 +83,7 @@ const price = (cents: number) => ({ cents, placeholder: false });
 export const sampleSiteFacts = {
   prices: eachFlavour({ cakepop: price(250), disc: price(310), cakesicle: price(370) }),
   pairs: known(eachFlavour(['cakepop', 'disc', 'cakesicle'] as const)),
+  shapeWeights: known({ cakepop: 60, disc: 35, cakesicle: 110 }),
   boxes: known({ smallest: 6, largest: 24 }),
   charges: known({ box: 0, discounts: [] }),
   vat: known('included' as const),

@@ -46,6 +46,10 @@ test.describe('a fact', () => {
 test.describe('the questions', () => {
   test('28, the first 22 stop a launch, and every field belongs to exactly one', () => {
     expect(questions).toHaveLength(28);
+    // retired, with no fields, keeping its number: always done, never in the way
+    expect(questions.filter(({ retired }) => retired).map(({ title }) => title)).toEqual(['Macarons and celebration cakes']);
+    expect(questions[24]).toMatchObject({ fields: [] });
+    expect(checkFacts(sample, { sample: true })[24]).toMatchObject({ number: 25, done: true, missing: [], retired: expect.any(String) });
     expect(LAST_BLOCKER).toBe(22);
     // the prices are two questions: the cake pops', and the other shapes'
     const fields = questions.slice(1).flatMap((question) => question.fields);
@@ -82,6 +86,7 @@ test.describe('the questions', () => {
     const sections = guide.split(/^## (?=\d+\. )/m).slice(1);
     expect(sections.map((section) => parseInt(section))).toEqual(questions.map((_, i) => i + 1));
     sections.forEach((section, i) => {
+      if (questions[i].retired) return expect(section, `${i + 1}`).toContain('**Retired**');
       for (const part of ['**BG**', '**EN**', '**If unclear**', '**Edit**', '**On the site**', '**Check**']) expect(section, `${i + 1}`).toContain(part);
       for (const field of questions[i].fields) expect(section, `${i + 1}`).toContain(`\`${field}\``);
     });
@@ -389,7 +394,7 @@ test.describe('answers that can’t be right are found', () => {
     // the site as it is: neither Madagascan vanilla nor real chocolate is said
     expect(checkFacts({ ...sample, claims }, { sample: true, words: siteWords() })[9].missing).toEqual(['claims.handmade (confirm)']);
   });
-  test('no pickup, no delivery, no macarons, no cakes: while the site says otherwise', () => {
+  test('no pickup, no delivery: while the site says otherwise', () => {
     const said = (change: Partial<AllFacts>, question: number, words: string[]) => {
       for (const text of words) expect(untrue(question, { ...change }, [{ at: 'here', text }]), text).toHaveLength(1);
     };
@@ -401,8 +406,6 @@ test.describe('answers that can’t be right are found', () => {
       'При поръчка ти казваме колко струва доставката.',
       'освен с куриера',
     ]);
-    said({ otherBakes: known({ macarons: false, celebrationCakes: true }) }, 25, ['Ask about macarons', 'френски макарони']);
-    said({ otherBakes: known({ macarons: true, celebrationCakes: false }) }, 25, ['An event, a cake, or a question?', 'празнични торти']);
     // the delivery sentence is true for any delivery but none
     const sentences = ['When you order, we’ll tell you what delivery costs.', 'При поръчка ти казваме колко струва доставката.'].map((text) => ({ at: 'here', text }));
     for (const cents of ['free', 'agreed', 500] as const) expect(untrue(14, { delivery: known({ how: t, zones: [{ id: 'a', name: t, cents }] }) }, sentences)).toEqual([]);
@@ -410,18 +413,16 @@ test.describe('answers that can’t be right are found', () => {
     expect(checkFacts({ ...sample, delivery: known('none') }, { sample: true, words: sentences })[13]).toMatchObject({ done: false, problems: [], missing: [], words: [expect.any(String)] });
     // what isn't about it stays
     const other = ['It collects as little as it can', 'Cake pops in 6 flavours', 'our hosting provider', 'хостинг доставчика ни'].map((text) => ({ at: 'en', text }));
-    const none = { pickup: known('none' as const), otherBakes: known({ macarons: false, celebrationCakes: false }) };
-    expect(wordsToChange({ ...sample, ...none }, other)).toEqual([]);
+    expect(wordsToChange({ ...sample, pickup: known('none') }, other)).toEqual([]);
     expect(wordsToChange({ ...sample, delivery: known('none') }, other)).toEqual([]);
-    // the choice on "Your box" goes with its way, so its own words are never listed; the same words elsewhere are
-    const choice = ['box.handover.way', 'box.handover.ways.pickup', 'box.handover.ways.delivery', 'box.summary.way', 'box.summary.ways.delivery'].map((at) => ({
-      at: `en ${at}`,
-      text: 'Collect or delivery',
-    }));
-    for (const way of [{ pickup: known('none' as const) }, { delivery: known('none' as const) }]) {
-      expect(wordsToChange({ ...sample, ...way }, choice)).toEqual([]);
-      expect(wordsToChange({ ...sample, ...way }, [{ at: 'en privacy.messages.many', text: 'Collect or delivery' }])).toHaveLength(1);
-    }
+    // "Your box" no longer asks how the box is got, so no words of it are let off: the same words anywhere are listed
+    for (const way of [{ pickup: known('none' as const) }, { delivery: known('none' as const) }])
+      expect(wordsToChange({ ...sample, ...way }, [{ at: 'en box.handover.date', text: 'Collect or delivery' }])).toHaveLength(1);
+  });
+  test('weights: whole grams, 10 to 500', () => {
+    const weights = (shapeWeights: Record<'cakepop' | 'disc' | 'cakesicle', number>) => wrong(4, { shapeWeights: known(shapeWeights) });
+    expect(weights({ cakepop: 70, disc: 40, cakesicle: 130 })).toEqual([]);
+    for (const grams of [0, 7, 70.5, 501, 0.07]) expect(weights({ cakepop: grams, disc: 40, cakesicle: 130 }), `${grams}`).toHaveLength(1);
   });
   test('sizes the pictures don’t match', () => {
     const ours = { cakepop: { widthCm: 3.8 }, disc: { widthCm: 6.5 }, cakesicle: { widthCm: 5, heightCm: 8 } };
@@ -554,7 +555,9 @@ test.describe('pnpm facts', () => {
   test('lists every question and ends well; with --launch it fails while a blocker is open', () => {
     const list = run();
     expect(list.code, list.err).toBe(0);
-    questions.forEach(({ title }, i) => expect(list.out).toMatch(new RegExp(`^ ?${i + 1}  (done   |missing|PROBLEM|words  )  .*${title}$`, 'm')));
+    questions.forEach(({ title }, i) => expect(list.out).toMatch(new RegExp(`^ ?${i + 1}  (done   |missing|PROBLEM|words  |retired)  .*${title}$`, 'm')));
+    expect(list.out).toMatch(/^25  retired  .*\n {6}not asked any more: /m);
+    expect(list.out).toMatch(/^\d+ of 27 done\.$/m);
     if (open > 0 || !said) expect(run(['--launch']).code).toBe(1);
   });
 

@@ -273,7 +273,7 @@ const craftSrcSet = (state: 'open' | 'whole') => `/img/pop-21-craft-${state}-500
 
 function Craft({ t }: { t: Dictionary }) {
   return (
-    // In reading order: the heading, the figure that explains it, the aside. The stylesheet stands them where they belong.
+    // In reading order: the heading, then the figure that explains it. The stylesheet stands them where they belong.
     // .craft__in is the grid and .craft__run holds the figure: plain boxes as served. While the pop opens, PageEffects pins one of
     // them to the middle of the screen (craft--pin: "Craft, pinned" in app/globals.css), the section a stretch of scroll taller.
     <section className="craft" id="craft" aria-labelledby="craft-title" style={craftVars() as Vars}>
@@ -309,10 +309,6 @@ function Craft({ t }: { t: Dictionary }) {
             </ol>
           </figure>
         </div>
-        <p className="craft__note" data-rise="" style={{ '--i': 2 } as Vars}>
-          <Icon name="cake" />
-          <span>{t.craft.note}</span>
-        </p>
       </div>
     </section>
   );

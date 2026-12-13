@@ -86,13 +86,14 @@ const awkward: AllFacts = withPhotos({
 });
 
 test.describe('an ordinary set of answers', () => {
-  test('28 of 28, nothing wrong, and a read-back of everything', () => {
+  test('27 of 27 (25 is retired), nothing wrong, and a read-back of everything', () => {
     expect(notDone(ordinary)).toEqual([]);
     expect(allergensComplete(ordinary)).toBe(true);
     for (const locale of ['bg', 'en'] as const) {
       const { answers, open } = readBack(ordinary, locale);
       expect(open).toEqual([]);
-      expect(answers.flatMap(({ title }) => title.match(/^[\d, ]+/)![0].split(', ').map(Number))).toEqual(questions.map((_, i) => i + 1));
+      const asked = questions.flatMap(({ retired }, i) => (retired ? [] : [i + 1]));
+      expect(answers.flatMap(({ title }) => title.match(/^[\d, ]+/)![0].split(', ').map(Number))).toEqual(asked);
       expect(readBackText(ordinary, locale)).not.toMatch(/undefined|NaN|null|\[object/);
     }
   });
@@ -104,7 +105,7 @@ test.describe('an ordinary set of answers', () => {
 });
 
 test.describe('an awkward set of answers', () => {
-  test('28 of 28 and nothing wrong, with no word on the site to change', () => {
+  test('27 of 27 and nothing wrong, with no word on the site to change', () => {
     expect(notDone(awkward)).toEqual([]);
   });
 
@@ -183,8 +184,16 @@ test.describe('an awkward set of answers', () => {
     expect(readBackText(after, 'bg')).not.toContain('→');
     // a yes is to the answers, whatever the site shows
     expect(readBackText(after, 'bg', before)).toContain(`Версия ${versionOf(after)}`);
+    // main's lib/rules.ts from before a fact was added (the weights, 2026-12-13): the rest is compared, the new fact isn't listed
+    const { shapeWeights, ...older } = before;
+    void shapeWeights;
+    expect(siteChanges(after, older as typeof before, 'bg')).toEqual(siteChanges(after, before, 'bg'));
+    expect(siteChanges({ ...after, shapeWeights: known({ cakepop: 75, disc: 40, cakesicle: 130 }) }, before, 'en')).toContain(
+      'Cake pop, weight: about 70 g → about 75 g',
+    );
 
-    // questions 12 to 14 change what "Your box" lets a visitor pick: the days that can't be picked, and the ways
+    // questions 12 to 14 change what "Your box" lets a visitor pick: the days that can't be picked (with collecting the only way,
+    // only the days with pickup hours)
     const answered: AllFacts = {
       ...before,
       closedWeekdays: known(['mon', 'sun'] as const),
@@ -194,10 +203,9 @@ test.describe('an awkward set of answers', () => {
     };
     expect(siteChanges(answered, before, 'en')).toEqual([
       '"Your box", days that can’t be picked: Monday, 2027-01-01 – 2027-01-03 → Monday, Sunday, 2027-01-01 – 2027-01-03',
-      '"Your box", collect: offered → offered: Tuesday, Saturday',
-      '"Your box", delivery: offered → not offered',
+      '"Your box", only pickup days: no → Tuesday, Saturday',
     ]);
-    expect(siteChanges(answered, before, 'bg')).toContain('„Твоята кутия“, доставка: предлага се → не се предлага');
+    expect(siteChanges(answered, before, 'bg')).toContain('„Твоята кутия“, само дни за вземане: не → вторник, събота');
     // main's facts not read: nothing said about "Your box"
     const { closedWeekdays, closedDates, pickup, delivery, ...rulesOnly } = before;
     void [closedWeekdays, closedDates, pickup, delivery];
@@ -217,6 +225,7 @@ test.describe('an awkward set of answers', () => {
         ...flavourIds.flatMap((id) => pairs[id].map((shape) => ({ pairs: known({ ...pairs, [id]: none(pairs[id], shape) }) }))),
         { pairs: known({ ...pairs, oreo: all }) },
       ],
+      shapeWeights: [{ shapeWeights: known({ cakepop: 75, disc: 40, cakesicle: 130 }) }, { shapeWeights: known({ cakepop: 70, disc: 40, cakesicle: 140 }) }],
       boxes: [{ boxes: known({ smallest: 8, largest: 20 }) }, { boxes: known({ smallest: 6, largest: 22 }) }],
       charges: [
         { box: 0 },

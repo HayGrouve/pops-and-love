@@ -11,7 +11,7 @@ import { handoverRules } from './handover';
 import { factPagePaths, htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
 import { boxSum, flavoursSold, formatPrice, popPrice, shapesSold } from './prices';
-import { rulesFrom, type Contacts, type SiteFacts, type TermsCheck } from './rules';
+import { rulesFrom, siteFacts, type Contacts, type SiteFacts, type TermsCheck } from './rules';
 
 /* The answers in short plain sentences, for the owners to read in a chat and say yes to (`pnpm facts --readback`). A wrong number is
    easiest to see in a sentence with a worked-out sum, and only the owners can see it. */
@@ -24,6 +24,8 @@ const CLAIMS = {
 } as const;
 /** Parts of a question, for the list of what is still open */
 const PARTS: Record<string, Text> = {
+  shapeSizes: { bg: 'размери', en: 'sizes' },
+  shapeWeights: { bg: 'тегло', en: 'weights' },
   boxes: { bg: 'най-малка и най-голяма', en: 'smallest and biggest' },
   shapesMixInOneBox: { bg: 'различни форми в една кутия', en: 'shapes mixed in one box' },
   storage: { bg: 'съхранение', en: 'storage' },
@@ -55,6 +57,7 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
   const list = (items: readonly string[]) => items.join(', ');
   const flavour = (id: FlavourId) => t.flavours.items[id].name.replace(/ /g, ' ');
   const shape = (id: (typeof popShapes)[number]) => t.box.popShapes[id].label;
+  const weight = (grams: number) => t.box.weight.shown.replace('{grams}', number(grams)).replace(/\u00a0/g, ' ');
   const day = (date: string) => new Intl.DateTimeFormat(htmlLang[locale], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date)).replace(/ /g, ' ');
   const given = <T>(fact: Fact<T>, lines: (value: T) => (string | false | null | undefined)[]): string[] => {
     const value = answer(fact);
@@ -124,12 +127,15 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
         return not.length === 0 ? [] : [`${say('НЕ правите', 'You DON’T make')}: ${flavour(id)} – ${list(not.map((other) => shape(other).toLowerCase()))}.`];
       }),
     ]),
-    '4': given(all.shapeSizes, (measured) =>
-      popShapes.map((id) => {
-        const { widthCm, heightCm } = measured[id];
-        return `${shape(id)}: ${number(widthCm)}${heightCm === undefined ? '' : ` × ${number(heightCm)}`} ${say('см, без клечката', 'cm, without the stick')}.`;
-      }),
-    ),
+    '4': [
+      ...given(all.shapeSizes, (measured) =>
+        popShapes.map((id) => {
+          const { widthCm, heightCm } = measured[id];
+          return `${shape(id)}: ${number(widthCm)}${heightCm === undefined ? '' : ` × ${number(heightCm)}`} ${say('см, без клечката', 'cm, without the stick')}.`;
+        }),
+      ),
+      ...given(all.shapeWeights, (grams) => [`${say('Тегло', 'Weight')}: ${list(popShapes.map((id) => `${shape(id).toLowerCase()} ${weight(grams[id])}`))}.`]),
+    ],
     '5': [
       ...given(all.boxes, ({ smallest, largest }) => [say(`Кутии с четен брой, от ${smallest} до ${largest}.`, `Boxes with an even number, from ${smallest} to ${largest}.`)]),
       ...given(all.shapesMixInOneBox, (mix) => [
@@ -262,10 +268,6 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
       mayPublish ? say('Може да публикуваме снимките.', 'We may publish the photos.') : say('НЕ може да публикуваме снимките.', 'We may NOT publish the photos.'),
       credit && `${say('До тях пише', 'Next to them it says')}: ${in_(credit)}`,
     ]),
-    '25': given(all.otherBakes, ({ macarons, celebrationCakes, note }) => [
-      `${say('Макарони', 'Macarons')}: ${macarons ? say('да', 'yes') : say('не', 'no')}. ${say('Торти за празници', 'Celebration cakes')}: ${celebrationCakes ? say('да', 'yes') : say('не', 'no')}.`,
-      note && in_(note),
-    ]),
     '26': given(all.reviews, (reviews) => [
       reviews.length === 0 && say('Без отзиви.', 'No reviews.'),
       ...reviews.map(({ text, name, permission, ordered }) => `„${text}“ – ${name} (${say('поръчка', 'order')}: ${ordered}; ${say('съгласие', 'permission')}: ${permission})`),
@@ -346,7 +348,11 @@ function pagesOf(all: AllFacts, locale: Locale, { termsChecked, preview }: ReadB
 
 /** What visitors see now that the answers change, old and new side by side: a slip like €29 for €2.90 is easiest to see there */
 export function siteChanges(all: AllFacts, now: LiveFacts, locale: Locale): string[] {
-  const [before, after] = [{ ...whatShows(now, locale), ...boxChoices(now, locale) }, { ...whatShows(all, locale), ...boxChoices(all, locale) }];
+  // a fact main's lib/rules.ts doesn't have yet (added since, like the weights on 2026-12-13): the new one stands in, so it reads as
+  // no change rather than breaking the list; the answers below the list still say it
+  const added = (Object.keys(siteFacts) as (keyof SiteFacts)[]).filter((key) => !(key in now)).map((key) => [key, all[key]]);
+  const was: LiveFacts = { ...now, ...Object.fromEntries(added) };
+  const [before, after] = [{ ...whatShows(was, locale), ...boxChoices(was, locale) }, { ...whatShows(all, locale), ...boxChoices(all, locale) }];
   return Object.keys(after)
     .filter((name) => name in before && before[name] !== after[name])
     .map((name) => `${name}: ${before[name]} → ${after[name]}`);
@@ -356,19 +362,17 @@ export function siteChanges(all: AllFacts, now: LiveFacts, locale: Locale): stri
 export type LiveFacts = SiteFacts & Partial<Pick<Facts, HandoverFact>>;
 type HandoverFact = 'closedWeekdays' | 'closedDates' | 'pickup' | 'delivery';
 
-/** What "Your box" lets a visitor pick (lib/handover.ts), from questions 12 to 14: the days that can't be the day, and the ways */
+/** What "Your box" lets a visitor pick (lib/handover.ts), from questions 12 to 14: the days that can't be the day */
 function boxChoices(facts: Partial<Pick<Facts, HandoverFact>>, locale: Locale): Record<string, string> {
   if (!facts.closedWeekdays || !facts.closedDates || !facts.pickup || !facts.delivery) return {};
   const h = handoverRules(facts as Pick<Facts, HandoverFact>);
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const box = say('„Твоята кутия“', '"Your box"');
-  const offered = (way: 'pickup' | 'delivery') => (h.ways.includes(way) ? say('предлага се', 'offered') : say('не се предлага', 'not offered'));
   const closed = [...h.closedWeekdays.map((id) => DAYS[id][locale]), ...h.closedDates.map(({ from, to }) => (from === to ? from : `${from} – ${to}`))];
   return {
     [`${box}, ${say('дати, които не могат да се изберат', 'days that can’t be picked')}`]: closed.join(', ') || say('няма', 'none'),
-    [`${box}, ${say('вземане на място', 'collect')}`]:
-      h.ways.includes('pickup') && h.pickupDays ? `${offered('pickup')}: ${h.pickupDays.map((id) => DAYS[id][locale]).join(', ')}` : offered('pickup'),
-    [`${box}, ${say('доставка', 'delivery')}`]: offered('delivery'),
+    // with collecting the only way, only the days with pickup hours
+    [`${box}, ${say('само дни за вземане', 'only pickup days')}`]: h.pickupDays ? h.pickupDays.map((id) => DAYS[id][locale]).join(', ') : say('не', 'no'),
   };
 }
 
@@ -396,6 +400,11 @@ function whatShows(facts: SiteFacts, locale: Locale): Record<string, string> {
       ),
     // with the prices: a shape that isn't made has none
     pairs: () => [],
+    shapeWeights: () =>
+      popShapes.map((shape): [string, string] => [
+        `${t.box.popShapes[shape].label}, ${say('тегло', 'weight')}`,
+        t.box.weight.shown.replace('{grams}', `${rules.weights[shape]}`).replace(/\u00a0/g, ' '),
+      ]),
     boxes: () => [
       [say('Най-малка кутия', 'Smallest box'), `${rules.boxes.smallest}`],
       [say('Най-голяма кутия', 'Biggest box'), `${rules.boxes.largest}`],

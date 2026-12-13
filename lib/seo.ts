@@ -62,9 +62,11 @@ export function pageMetadata({
 
 /* -- The menu's prices in the JSON-LD (#28; components/JsonLd.tsx) -- */
 
-/** One flavour's per-pop price as a schema.org Offer: plain, with no VAT properties (whether prices include VAT is an open owner fact) */
+/** One flavour's per-pop price as a schema.org Offer: plain, with no VAT properties (whether prices include VAT is an open owner fact),
+    and what the price is for, in the page's language: "Cake pop, about 70 g" */
 export interface FlavourOffer {
   '@type': 'Offer';
+  description: string;
   price: string;
   priceCurrency: 'EUR';
 }
@@ -76,15 +78,18 @@ export function decimalPrice(cents: number): string {
 }
 
 /**
- * Each flavour MenuItem's Offer: its cake pop price from the one price table (the disc and the cakesicle stay out of the JSON-LD).
- * No box offers, AggregateOffer or priceRange: a box's price is a sum the builder works out, and nothing reads them.
+ * Each flavour MenuItem's Offer: its cake pop price from the one price table (the disc and the cakesicle stay out of the JSON-LD), said
+ * to be one cake pop of about its weight (lib/rules.ts shapeWeights), as the menu says under the price. No box offers, AggregateOffer or
+ * priceRange: a box's price is a sum the builder works out, and nothing reads them.
  */
-export function flavourOffers(r: Rules = rules): Partial<Record<FlavourId, FlavourOffer>> {
+export function flavourOffers(locale: Locale, r: Rules = rules): Partial<Record<FlavourId, FlavourOffer>> {
+  const { box } = getDictionary(locale);
+  const description = `${box.popShapes.cakepop.label}, ${box.weight.shown.replace('{grams}', `${r.weights.cakepop}`)}`.replace(/\u00a0/g, ' ');
   // a flavour not sold as a cake pop has no offer
   return Object.fromEntries(
     flavoursSold('cakepop', r).map((id) => [
       id,
-      { '@type': 'Offer', price: decimalPrice(popPrice(id, 'cakepop', r).cents), priceCurrency: 'EUR' },
+      { '@type': 'Offer', description, price: decimalPrice(popPrice(id, 'cakepop', r).cents), priceCurrency: 'EUR' },
     ]),
   );
 }

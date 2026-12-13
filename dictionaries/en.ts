@@ -103,7 +103,6 @@ export const en: Dictionary = {
       { name: 'Dipped', note: 'A\u00a0thin, smooth coat' },
       { name: 'Finished', note: 'Drizzled by hand, one pop at\u00a0a\u00a0time' },
     ],
-    note: 'Ask about macarons and celebration cakes too.',
     alt: 'A red velvet cake pop cut open: a deep red crumb inside a thin red shell, with a dark drizzle on top',
   },
   how: {
@@ -126,7 +125,7 @@ export const en: Dictionary = {
   },
   close: {
     title: ['Something', 'bigger in\u00a0mind?'],
-    body: 'An event, macarons, a cake, or just a question? Call or message us and we’ll work it out together.',
+    body: 'A wedding, a baby’s birthday, a graduation or another occasion? We make pops with custom decorations for every celebration: call or message us and we’ll work it out together.',
     cta: 'Call',
   },
   /* -- Create your box -- */
@@ -148,6 +147,7 @@ export const en: Dictionary = {
       disc: { label: 'Disc', one: 'disc', many: 'discs' },
       cakesicle: { label: 'Cakesicle', one: 'cakesicle', many: 'cakesicles' },
     },
+    weight: { shown: 'about {grams}\u00a0g', spoken: 'about {grams} grams' },
     flavourShapes: '{flavour}: {shapes}',
     flavourJoin: '; ',
     steps: {
@@ -270,10 +270,8 @@ export const en: Dictionary = {
     },
     handover: {
       date: 'Date',
-      way: 'Collect or delivery',
       optional: '(optional)',
       choose: 'Choose a day',
-      ways: { pickup: 'Collect', delivery: 'Delivery' },
       early: 'The earliest is {date}.',
       closed: 'We’re closed that day: choose another.',
       late: 'Too far ahead: choose a day within a year.',
@@ -289,8 +287,6 @@ export const en: Dictionary = {
       sampleNote: 'Some of these prices are samples for now: we’ll confirm the price.',
       date: 'Date: ',
       dateIs: 'Date: {date}',
-      way: 'Collect or delivery: ',
-      ways: { pickup: 'I’ll collect it.', delivery: 'I’d like it delivered.' },
     },
     channels: {
       on: { viber: 'on Viber', whatsapp: 'on WhatsApp' },
@@ -364,7 +360,7 @@ export const en: Dictionary = {
             },
             {
               name: 'pops-box',
-              body: 'Your box while you put it together: its size, the flavour and shape of each pop in it, and the date and the way to get it, if you pick them. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
+              body: 'Your box while you put it together: its size, the flavour and shape of each pop in it, and the day you want it, if you pick one. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24\u00a0hours after your last change, or straight away when you tap “Start over”.',
             },
             {
               name: 'pops-craft-opened',
@@ -412,8 +408,8 @@ export const en: Dictionary = {
       },
     ],
     messages: {
-      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
-      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add them, the date and whether you’ll collect your order or want it delivered. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
+      many: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add it, the date. We use it the same way. {carriers} carry those conversations under their own privacy policies.',
+      one: 'If you call us or send us your box {channels}, we receive your phone number, your name as it shows in the app, and what you send: the flavours, the price and, if you add it, the date. We use it the same way. {carriers} carries those conversations under its own privacy policy.',
     },
   },
 };
