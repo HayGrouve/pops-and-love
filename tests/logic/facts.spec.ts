@@ -391,8 +391,8 @@ test.describe('answers that can’t be right are found', () => {
     expect(missing([{ at: 'en x', text: 'Drizzled by hand' }])).toEqual(['claims.handmade (confirm)']);
     expect(missing([])).toEqual(['claims.handmade (confirm)']);
     expect(missing([{ at: 'en x', text: 'Madagascan vanilla seeds' }])).toEqual(['claims.madagascanVanilla', 'claims.handmade (confirm)']);
-    // the site as it is: neither Madagascan vanilla nor real chocolate is said
-    expect(checkFacts({ ...sample, claims }, { sample: true, words: siteWords() })[9].missing).toEqual(['claims.handmade (confirm)']);
+    // the site as it is: no Madagascan vanilla, but the owners' flavour texts (2026-12-13) give chocolate coats
+    expect(checkFacts({ ...sample, claims }, { sample: true, words: siteWords() })[9].missing).toEqual(['claims.realChocolate', 'claims.handmade (confirm)']);
   });
   test('no pickup, no delivery: while the site says otherwise', () => {
     const said = (change: Partial<AllFacts>, question: number, words: string[]) => {

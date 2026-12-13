@@ -41,10 +41,11 @@ export const facts: Facts = {
   },
 
   // 10. What the site says about the pops, true or false. `pnpm facts` then says which words have to go. The site no longer says
-  //     the vanilla is Madagascan or the chocolate real (2026-12-11), so those two wait unasked until a sentence would.
+  //     the vanilla is Madagascan (2026-12-11), so that one waits unasked until a sentence would. The chocolate coats are the
+  //     owners' own words, in the flavour texts they sent on 2026-12-13 (red velvet: "white or milk chocolate").
   claims: {
     madagascanVanilla: unknown,
-    realChocolate: unknown,
+    realChocolate: known(true),
     handmade: unconfirmed(true),
     bakedForTheDay: unconfirmed(true),
   },

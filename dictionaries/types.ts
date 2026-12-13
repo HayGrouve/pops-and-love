@@ -21,7 +21,7 @@ export interface FlavourCopy {
   alt: string;
   /** Accessible name of the pop's button */
   more: string;
-  /** The speech bubble: its greeting, its sentence (taste and look only) and the ingredients. `made` stays empty until the owners
+  /** The speech bubble: its greeting, its sentence (the owners' words, 2026-12-13: inside and coat) and the ingredients. `made` stays empty until the owners
       give the ingredients (lib/facts.ts): the bubble then shows no "Made with" at all. */
   hi: string;
   body: string;
