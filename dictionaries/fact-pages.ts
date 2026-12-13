@@ -58,7 +58,7 @@ export interface FactPageWords {
 
 const en: FactPageWords = {
   links: { '/ordering': 'Ordering', '/terms': 'Terms', '/about': 'About us' },
-  allergensLink: 'Allergens in every flavour',
+  allergensLink: 'Allergens',
   goodToKnow: { lead: 'Good to know:', allergens: 'Allergens', terms: 'Terms' },
   company: { eik: 'EIK', vat: 'VAT' },
   days: { one: 'day', many: 'days' },
@@ -152,7 +152,7 @@ const en: FactPageWords = {
 
 const bg: FactPageWords = {
   links: { '/ordering': 'Поръчки', '/terms': 'Общи условия', '/about': 'За нас' },
-  allergensLink: 'Алергените във всеки вкус',
+  allergensLink: 'Алергени',
   goodToKnow: { lead: 'Полезно:', allergens: 'Алергени', terms: 'Условия' },
   company: { eik: 'ЕИК', vat: 'ДДС №' },
   days: { one: 'ден', many: 'дни' },
