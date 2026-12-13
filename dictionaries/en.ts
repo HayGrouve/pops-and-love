@@ -46,7 +46,7 @@ export const en: Dictionary = {
         alt: 'A milk-chocolate brown cocoa cake pop with a dark drizzle',
         more: 'Cocoa: more about this flavour',
         hi: 'Hello, I’m Cocoa.',
-        body: 'Inside I hide a soft cocoa sponge, and outside I wear a soft chocolate coat: a real treat.',
+        body: 'Inside I hide a tender cocoa sponge, and outside I wear a soft chocolate coat: a real treat.',
         made: [],
       },
       vanilla: {
@@ -55,7 +55,7 @@ export const en: Dictionary = {
         alt: 'A vanilla cake pop in a warm cream coat, with a dark drizzle',
         more: 'Vanilla: more about this flavour',
         hi: 'Hello, I’m Vanilla.',
-        body: 'I’m the classic: a soft, gentle vanilla sponge inside, wrapped in a smooth coat outside.',
+        body: 'I’m the classic: a soft, delicate vanilla sponge inside, wrapped in a smooth coat outside.',
         made: [],
       },
       brownie: {
@@ -64,7 +64,7 @@ export const en: Dictionary = {
         alt: 'A deep brown brownie cake pop with a dark drizzle',
         more: 'Brownie: more about this flavour',
         hi: 'Hello, I’m Brownie.',
-        body: 'Inside I hide a rich, moist brownie sponge full of deep chocolate flavour, and outside I wear a soft chocolate coat.',
+        body: 'Inside I hide a rich, moist brownie centre full of deep chocolate flavour, and outside I wear a delicate chocolate coat.',
         made: [],
       },
       redvelvet: {
@@ -82,7 +82,7 @@ export const en: Dictionary = {
         alt: 'A white funfetti cake pop covered in sprinkles of every colour, with a dark drizzle',
         more: 'Funfetti: more about this flavour',
         hi: 'Hello, I’m Funfetti.',
-        body: 'A soft vanilla cake with colourful sugar sprinkles inside and a smooth coat outside: a real party in one bite.',
+        body: 'A soft vanilla cake with colourful sugar strands inside and a smooth coat outside: a real party in one bite.',
         made: [],
       },
       oreo: {
@@ -125,7 +125,7 @@ export const en: Dictionary = {
   },
   close: {
     title: ['Something', 'bigger in\u00a0mind?'],
-    body: 'A wedding, a baby’s birthday, a graduation or another occasion? We make pops with custom decorations for every celebration: call or message us and we’ll work it out together.',
+    body: 'A wedding, a first birthday, a graduation or another occasion? We make pops with custom decorations. Call or message us and we’ll work it out together.',
     cta: 'Call',
   },
   /* -- Create your box -- */

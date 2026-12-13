@@ -493,34 +493,32 @@ export function HandoverFields(props: { handover: Handover; rules: HandoverRules
   const today = todayIn();
   const problem = dateNote({ handover, rules: h, today }, t, locale);
   return (
-    <div className="box__handover">
-      <div className="box__field">
-        <label htmlFor="box-date">
-          {words.date} <small>{words.optional}</small>
-        </label>
-        {/* a date field has no placeholder of its own, and an empty one shows mm/dd/yyyy, or (WebKit) today as if it were picked:
-            that is hidden while the field is empty and not being typed in, and "Choose a day" shows instead (box.css) */}
-        <span className="box__dateframe">
-          <input
-            id="box-date"
-            className="box__date"
-            type="date"
-            min={earliestDay(today, h)}
-            max={addDays(today, LATEST_DAYS)}
-            value={handover.date ?? ''}
-            data-empty={handover.date ? undefined : ''}
-            aria-describedby="box-date-hint"
-            aria-invalid={problem ? true : undefined}
-            onChange={(e) => onDate(e.currentTarget.value || null)}
-          />
-          <span className="box__dateempty" aria-hidden="true">
-            {words.choose}
-          </span>
+    <div className="box__field">
+      <label htmlFor="box-date">
+        {words.date} <small>{words.optional}</small>
+      </label>
+      {/* a date field has no placeholder of its own, and an empty one shows mm/dd/yyyy, or (WebKit) today as if it were picked:
+          that is hidden while the field is empty and not being typed in, and "Choose a day" shows instead (box.css) */}
+      <span className="box__dateframe">
+        <input
+          id="box-date"
+          className="box__date"
+          type="date"
+          min={earliestDay(today, h)}
+          max={addDays(today, LATEST_DAYS)}
+          value={handover.date ?? ''}
+          data-empty={handover.date ? undefined : ''}
+          aria-describedby="box-date-hint"
+          aria-invalid={problem ? true : undefined}
+          onChange={(e) => onDate(e.currentTarget.value || null)}
+        />
+        <span className="box__dateempty" aria-hidden="true">
+          {words.choose}
         </span>
-        <p className={`box__fieldhint${problem ? ' box__fieldhint--problem' : ''}`} id="box-date-hint">
-          {problem ?? t.box.finish.orderAhead}
-        </p>
-      </div>
+      </span>
+      <p className={`box__fieldhint${problem ? ' box__fieldhint--problem' : ''}`} id="box-date-hint">
+        {problem ?? t.box.finish.orderAhead}
+      </p>
     </div>
   );
 }

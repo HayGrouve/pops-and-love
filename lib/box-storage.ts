@@ -20,7 +20,8 @@ import { rules, type Rules } from '@/lib/rules';
  * The saved box (#29): one localStorage entry, `pops-box`, kept 24 hours from the last change. It holds a format version, the box
  * size, each slot as a [flavour id, pop shape] pair or empty, the add order, the furthest step reached and the time of the last
  * change, and the day the visitor wants it once they pick one (lib/handover.ts); never prices, flavour names, the language or the
- * summary. Every read and write is wrapped, so storage that throws (private mode, blocked site data) just means no saved box. Takes a Storage-like object and the time, so nothing here reads the clock.
+ * summary. Every read and write is wrapped, so storage that throws (private mode, blocked site data) just means no saved box.
+ * Takes a Storage-like object and the time, so nothing here reads the clock.
  *
  * The clock: only a change to the box (adding or taking out a pop, a size change) restarts the 24 hours. Opening, reading, sending
  * or moving between steps doesn't, so a box can't live forever by being visited. saveBox keeps that rule: say whether the box

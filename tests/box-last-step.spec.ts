@@ -78,8 +78,8 @@ for (const locale of locales) {
       const whatsapp = section(page).locator('.box__done a[href^="https://wa.me"]');
       if (await whatsapp.count()) await expect(whatsapp.first()).toHaveAttribute('href', whatsappUrl(await message(page)));
       // the owners settle how the box is got in the chat: one field, no toggles, no line for it
-      await expect(section(page).locator('.box__handover .box__field')).toHaveCount(1);
-      await expect(section(page).locator('.box__handover button')).toHaveCount(0);
+      await expect(section(page).locator('.box__send .box__field')).toHaveCount(1);
+      await expect(section(page).locator('.box__send .box__field button')).toHaveCount(0);
       expect(await message(page)).not.toMatch(/collect|deliver|получаване|вземане|доставк/i);
     });
 
