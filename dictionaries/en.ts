@@ -46,7 +46,7 @@ export const en: Dictionary = {
         alt: 'A milk-chocolate brown cocoa cake pop with a dark drizzle',
         more: 'Cocoa: more about this flavour',
         hi: 'Hello, I’m Cocoa.',
-        body: 'I taste of deep, dark cocoa, smooth and sweet, and wear a coat the colour of milk chocolate.',
+        body: 'Inside I hide a soft cocoa sponge, and outside I wear a soft chocolate coat: a real treat.',
         made: [],
       },
       vanilla: {
@@ -55,7 +55,7 @@ export const en: Dictionary = {
         alt: 'A vanilla cake pop in a warm cream coat, with a dark drizzle',
         more: 'Vanilla: more about this flavour',
         hi: 'Hello, I’m Vanilla.',
-        body: 'I’m the classic: soft, sweet and gently vanilla, in a coat the colour of cream.',
+        body: 'I’m the classic: a soft, gentle vanilla sponge inside, wrapped in a smooth coat outside.',
         made: [],
       },
       brownie: {
@@ -64,7 +64,7 @@ export const en: Dictionary = {
         alt: 'A deep brown brownie cake pop with a dark drizzle',
         more: 'Brownie: more about this flavour',
         hi: 'Hello, I’m Brownie.',
-        body: 'I’m dense, fudgy and rich, like the soft middle of a tray of brownies, and the darkest of us all.',
+        body: 'Inside I hide a rich, moist brownie sponge full of deep chocolate flavour, and outside I wear a soft chocolate coat.',
         made: [],
       },
       redvelvet: {
@@ -73,7 +73,7 @@ export const en: Dictionary = {
         alt: 'A red velvet cake pop in a deep red coat, with a dark drizzle',
         more: 'Red velvet: more about this flavour',
         hi: 'Hello, I’m Red\u00a0velvet.',
-        body: 'I’m soft and velvety, with a gentle hint of cocoa, wrapped in a deep red coat.',
+        body: 'I’m soft and velvety inside, with a gentle hint of cocoa, wrapped in a coat of white or milk chocolate.',
         made: [],
       },
       funfetti: {
@@ -82,7 +82,7 @@ export const en: Dictionary = {
         alt: 'A white funfetti cake pop covered in sprinkles of every colour, with a dark drizzle',
         more: 'Funfetti: more about this flavour',
         hi: 'Hello, I’m Funfetti.',
-        body: 'I’m the party one: light and sweet, bright white and covered in sprinkles of every colour.',
+        body: 'A soft vanilla cake with colourful sugar sprinkles inside and a smooth coat outside: a real party in one bite.',
         made: [],
       },
       oreo: {
@@ -91,7 +91,7 @@ export const en: Dictionary = {
         alt: 'A grey-white Oreo cake pop flecked with black, with a dark drizzle',
         more: 'Oreo: more about this flavour',
         hi: 'Hello, I’m Oreo.',
-        body: 'I’m sweet and creamy, flecked all over with black: your favourite biscuit in one bite.',
+        body: 'I have a soft sponge with Oreo biscuits inside and a smooth chocolate coat outside.',
         made: [],
       },
     },
