@@ -15,7 +15,7 @@ import { sampleFacts, sampleSiteFacts, sampleTermsChecked } from '../fixtures/sa
 
 const sample: AllFacts & Answers = { ...sampleFacts, ...sampleSiteFacts, termsChecked: sampleTermsChecked };
 /** Bakes the site doesn't offer: macarons, cakes as a product (the crumb of a pop is "soft cake"), „торти“ */
-const OTHER_BAKES = /macaron|макарон|celebration cake|\bcakes\b(?! ?pops?\b)|\b(a|the) cake\b(?! ?pops?\b)|торт/i;
+const OTHER_BAKES = /macaron|макарон|(celebration|wedding|birthday|layer) cakes?\b|\bcakes\b(?! ?pops?\b)|\b(a|the) cake\b(?! ?pops?\b)|торт/i;
 const live = (change: Partial<AllFacts & Answers>) => livePages({ ...sample, ...change });
 
 test.describe('which pages exist', () => {

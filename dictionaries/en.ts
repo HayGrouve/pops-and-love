@@ -82,7 +82,7 @@ export const en: Dictionary = {
         alt: 'A white funfetti cake pop covered in sprinkles of every colour, with a dark drizzle',
         more: 'Funfetti: more about this flavour',
         hi: 'Hello, I’m Funfetti.',
-        body: 'A soft vanilla cake with colourful sugar strands inside and a smooth coat outside: a real party in one bite.',
+        body: 'A soft vanilla sponge with colourful sugar strands inside and a smooth coat outside: a real party in one bite.',
         made: [],
       },
       oreo: {
