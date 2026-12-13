@@ -18,8 +18,8 @@ const dear = { cakepop: owner(290), disc: sample(350), cakesicle: sample(410) };
 const plain = { cakepop: owner(250), disc: sample(310), cakesicle: sample(370) };
 
 export const frozen: Rules = {
-  prices: { raspberry: dear, blueberry: plain, caramel: dear, strawberry: plain, vanilla: plain, lemon: plain },
-  pairs: { raspberry: all, blueberry: all, caramel: all, strawberry: all, vanilla: all, lemon: all },
+  prices: { cocoa: dear, vanilla: plain, brownie: dear, redvelvet: plain, funfetti: plain, oreo: plain },
+  pairs: { cocoa: all, vanilla: all, brownie: all, redvelvet: all, funfetti: all, oreo: all },
   boxes: { smallest: 6, largest: 24 },
   charges: { box: 0, discounts: [] },
   vatIncluded: true,

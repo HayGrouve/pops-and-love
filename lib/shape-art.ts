@@ -77,28 +77,28 @@ export const shapeMetrics: Record<ShapeId, ShapeMetrics> = {
 /** Each shape's picture per flavour */
 export const shapeSrc: Record<ShapeId, Record<FlavourId, string>> = {
   cakepop: {
-    raspberry: '/img/shape-cakepop-raspberry-b7308118.webp',
-    blueberry: '/img/shape-cakepop-blueberry-4d3736be.webp',
-    caramel: '/img/shape-cakepop-caramel-340d025a.webp',
-    strawberry: '/img/shape-cakepop-strawberry-0950af74.webp',
-    vanilla: '/img/shape-cakepop-vanilla-8239598e.webp',
-    lemon: '/img/shape-cakepop-lemon-e7e39a47.webp'
+    cocoa: '/img/shape-cakepop-cocoa-99cb6047.webp',
+    vanilla: '/img/shape-cakepop-vanilla-d734e072.webp',
+    brownie: '/img/shape-cakepop-brownie-2e0d91b3.webp',
+    redvelvet: '/img/shape-cakepop-redvelvet-a103ef3e.webp',
+    funfetti: '/img/shape-cakepop-funfetti-1fc4a9c9.webp',
+    oreo: '/img/shape-cakepop-oreo-d9fe7fcd.webp'
   },
   disc: {
-    raspberry: '/img/shape-disc-raspberry-afbdf9b1.webp',
-    blueberry: '/img/shape-disc-blueberry-9dbc412a.webp',
-    caramel: '/img/shape-disc-caramel-81a3a8cf.webp',
-    strawberry: '/img/shape-disc-strawberry-8754439b.webp',
-    vanilla: '/img/shape-disc-vanilla-e4fe0b71.webp',
-    lemon: '/img/shape-disc-lemon-c66a0624.webp'
+    cocoa: '/img/shape-disc-cocoa-e8da1211.webp',
+    vanilla: '/img/shape-disc-vanilla-41e1c0c8.webp',
+    brownie: '/img/shape-disc-brownie-277b0f59.webp',
+    redvelvet: '/img/shape-disc-redvelvet-a13d3aaf.webp',
+    funfetti: '/img/shape-disc-funfetti-391bc19a.webp',
+    oreo: '/img/shape-disc-oreo-a2ace9ce.webp'
   },
   cakesicle: {
-    raspberry: '/img/shape-cakesicle-raspberry-6a4d1e2d.webp',
-    blueberry: '/img/shape-cakesicle-blueberry-d580dba8.webp',
-    caramel: '/img/shape-cakesicle-caramel-8f189c3c.webp',
-    strawberry: '/img/shape-cakesicle-strawberry-cad41d9b.webp',
-    vanilla: '/img/shape-cakesicle-vanilla-7315eaec.webp',
-    lemon: '/img/shape-cakesicle-lemon-fabe8631.webp'
+    cocoa: '/img/shape-cakesicle-cocoa-d2263cb0.webp',
+    vanilla: '/img/shape-cakesicle-vanilla-fa4611df.webp',
+    brownie: '/img/shape-cakesicle-brownie-7e14692e.webp',
+    redvelvet: '/img/shape-cakesicle-redvelvet-a7358e9f.webp',
+    funfetti: '/img/shape-cakesicle-funfetti-1fd5739f.webp',
+    oreo: '/img/shape-cakesicle-oreo-944c1908.webp'
   }
 };
 

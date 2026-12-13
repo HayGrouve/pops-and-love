@@ -319,7 +319,7 @@ test.describe('the builder is fetched after the first screen', { tag: '@chromium
   });
 
   test('a saved box does not wait', async ({ page }) => {
-    await savedBeforeLoad(page, boxOf(MIDDLE_BOX, 'lemon'));
+    await savedBeforeLoad(page, boxOf(MIDDLE_BOX, 'oreo'));
     await open(page, '/en');
     await expect(steps(page)).toBeVisible();
   });

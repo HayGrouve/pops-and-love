@@ -46,8 +46,8 @@ const choice = allowed.ways.length > 1 ? ways[0] : null;
 /** A MIDDLE_BOX with a disc and a cakesicle on "Your box" (sample-priced shapes, while they are: the mark beside the price) */
 async function toDoneWithShapes(page: Page, locale: 'en' | 'bg') {
   await setSize(page, MIDDLE_BOX);
-  await add(page, locale, disc('raspberry'), cakesicle('lemon'));
-  await fillWith(page, locale, 'vanilla');
+  await add(page, locale, disc('cocoa'), cakesicle('oreo'));
+  await fillWith(page, locale, 'funfetti');
   await seeYourBox(page, locale).click();
   await expect(section(page).locator('.box__done')).toBeVisible();
 }
@@ -178,7 +178,7 @@ for (const locale of locales) {
       await section(other).getByRole('button', { name: t.box.startOver, exact: true }).click();
       // this tab follows: an empty box to fill, and nothing picked when it is full again
       await expect(section(page).locator('.box__fill')).toBeVisible();
-      await fillWith(page, locale, 'lemon');
+      await fillWith(page, locale, 'oreo');
       await seeYourBox(page, locale).click();
       await expect(section(page).locator('#box-date')).toHaveValue('');
       expect((await message(page)).split('\n')).toContain(t.box.summary.date);
@@ -205,11 +205,11 @@ for (const locale of locales) {
   test.describe(`${locale}: each pop drawn as its shape`, { tag: '@chromium' }, () => {
     test('a disc and a cakesicle lie over their holes on "Your box"; while filling every pop is the round one', async ({ page }) => {
       await openBox(page, locale);
-      await add(page, locale, disc('raspberry'), cakesicle('lemon'));
-      await fillWith(page, locale, 'vanilla');
+      await add(page, locale, disc('cocoa'), cakesicle('oreo'));
+      await fillWith(page, locale, 'funfetti');
       await expect(section(page).locator('.box__stage .boxpic__pop--flat')).toHaveCount(0);
       await seeYourBox(page, locale).click();
-      const box = filledWith(boxOf(SMALLEST_BOX, disc('raspberry'), cakesicle('lemon')), 'vanilla');
+      const box = filledWith(boxOf(SMALLEST_BOX, disc('cocoa'), cakesicle('oreo')), 'funfetti');
       for (const [slot, pop] of box.slots.entries()) {
         const drawn = section(page).locator(`.box__done .boxpic__pop[data-slot="${slot}"]`);
         await expect(drawn).toHaveAttribute('data-pop-shape', pop!.shape);
@@ -364,7 +364,7 @@ for (const locale of locales) {
 
     test(`${locale}: ${width}×${height}, coming back to such a box on "Your box": the send button on the first screen, with the restored line`, { tag: '@engines' }, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await savedBeforeLoad(page, filledWith(boxOf(MIDDLE_BOX, disc('raspberry'), cakesicle('lemon')), 'vanilla'), 'done');
+      await savedBeforeLoad(page, filledWith(boxOf(MIDDLE_BOX, disc('cocoa'), cakesicle('oreo')), 'funfetti'), 'done');
       await page.goto(`/${locale}#box`);
       await expect(section(page).locator('.box__done [data-note="restored"]')).toBeVisible();
       await sendAtRestOnScreen(page, height);

@@ -20,7 +20,7 @@ import {
 
 /*
  * The sums over the prices (#23, #31 "prices.spec.ts", and the pop shapes, #53), on the frozen rules. Every expected number is worked out by hand:
- * the cake pop €2.50 for Vanilla bean, Lemon, Strawberry & cream and Blueberry, €2.90 for Raspberry and Salted caramel (the
+ * the cake pop €2.50 for Funfetti, Oreo, Red velvet and Vanilla, €2.90 for Cocoa and Brownie (the
  * owner's); the stand-ins disc = cake pop + €0.60 and cakesicle = cake pop + €1.20.
  */
 const repeat = (flavour: FlavourId, n: number, shape: PopShape = 'cakepop') => Array.from({ length: n }, () => ({ flavour, shape }));
@@ -30,25 +30,25 @@ function boxOf(size: BoxSize, pops: { flavour: FlavourId; shape: PopShape }[]): 
 }
 
 test.describe('box price is the plain sum of its pops’ prices, in cents', () => {
-  test('4 Raspberry + 4 Lemon + 4 Vanilla bean, all cake pops = 3160', () => {
-    expect(sumPopPrices([...repeat('raspberry', 4), ...repeat('lemon', 4), ...repeat('vanilla', 4)])).toBe(3160);
+  test('4 Cocoa + 4 Oreo + 4 Funfetti, all cake pops = 3160', () => {
+    expect(sumPopPrices([...repeat('cocoa', 4), ...repeat('oreo', 4), ...repeat('funfetti', 4)])).toBe(3160);
   });
-  test('12 Lemon = 3000', () => {
-    expect(sumPopPrices(repeat('lemon', 12))).toBe(3000);
+  test('12 Oreo = 3000', () => {
+    expect(sumPopPrices(repeat('oreo', 12))).toBe(3000);
   });
-  test('6 Salted caramel = 1740', () => {
-    expect(sumPopPrices(repeat('caramel', 6))).toBe(1740);
+  test('6 Brownie = 1740', () => {
+    expect(sumPopPrices(repeat('brownie', 6))).toBe(1740);
   });
-  test('mixed pop shapes: 2 Raspberry discs 700 + 1 Lemon cake pop 250 + 3 Vanilla bean cakesicles 1110 = 2060', () => {
-    expect(sumPopPrices([...repeat('raspberry', 2, 'disc'), ...repeat('lemon', 1), ...repeat('vanilla', 3, 'cakesicle')])).toBe(2060);
+  test('mixed pop shapes: 2 Cocoa discs 700 + 1 Oreo cake pop 250 + 3 Funfetti cakesicles 1110 = 2060', () => {
+    expect(sumPopPrices([...repeat('cocoa', 2, 'disc'), ...repeat('oreo', 1), ...repeat('funfetti', 3, 'cakesicle')])).toBe(2060);
   });
   test('a full box carries its box price', () => {
-    const box = boxOf(12, [...repeat('raspberry', 4), ...repeat('lemon', 4), ...repeat('vanilla', 4)]);
+    const box = boxOf(12, [...repeat('cocoa', 4), ...repeat('oreo', 4), ...repeat('funfetti', 4)]);
     expect(boxPrice(box)).toBe(3160);
     expect(priceSoFar(box)).toBeNull();
   });
   test('a full box of 8 in mixed shapes', () => {
-    const box = boxOf(8, [...repeat('caramel', 4, 'cakesicle'), ...repeat('blueberry', 4, 'disc')]);
+    const box = boxOf(8, [...repeat('brownie', 4, 'cakesicle'), ...repeat('vanilla', 4, 'disc')]);
     expect(boxPrice(box)).toBe(4 * 410 + 4 * 310);
   });
 });
@@ -104,8 +104,8 @@ test.describe('an empty box’s price: the cake pop range, every pop the cheapes
 });
 
 test.describe('price so far', () => {
-  test('7 of 12: 3 Raspberry, 4 Lemon = 1870, and no box price yet', () => {
-    const box = boxOf(12, [...repeat('raspberry', 3), ...repeat('lemon', 4)]);
+  test('7 of 12: 3 Cocoa, 4 Oreo = 1870, and no box price yet', () => {
+    const box = boxOf(12, [...repeat('cocoa', 3), ...repeat('oreo', 4)]);
     expect(priceSoFar(box)).toBe(1870);
     expect(boxPrice(box)).toBeNull();
   });
@@ -127,8 +127,8 @@ test.describe('formatting', () => {
 });
 
 test('any of these prices being a stand-in makes the sum a sample', () => {
-  expect(hasPlaceholder([{ flavour: 'lemon', shape: 'cakepop' }])).toBe(false);
-  expect(hasPlaceholder([{ flavour: 'lemon', shape: 'cakepop' }, { flavour: 'lemon', shape: 'disc' }])).toBe(true);
-  expect(hasPlaceholder([{ flavour: 'raspberry', shape: 'cakesicle' }])).toBe(true);
-  expect(popPrice('raspberry', 'disc')).toEqual({ cents: 350, placeholder: true });
+  expect(hasPlaceholder([{ flavour: 'oreo', shape: 'cakepop' }])).toBe(false);
+  expect(hasPlaceholder([{ flavour: 'oreo', shape: 'cakepop' }, { flavour: 'oreo', shape: 'disc' }])).toBe(true);
+  expect(hasPlaceholder([{ flavour: 'cocoa', shape: 'cakesicle' }])).toBe(true);
+  expect(popPrice('cocoa', 'disc')).toEqual({ cents: 350, placeholder: true });
 });

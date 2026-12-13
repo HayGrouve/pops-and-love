@@ -9,7 +9,7 @@
 import type { PopShape } from '@/lib/pop-shape';
 import type { OrderChannelId } from '@/lib/site';
 
-export const flavourIds = ['raspberry', 'blueberry', 'caramel', 'strawberry', 'vanilla', 'lemon'] as const;
+export const flavourIds = ['cocoa', 'vanilla', 'brownie', 'redvelvet', 'funfetti', 'oreo'] as const;
 export type FlavourId = (typeof flavourIds)[number];
 
 export interface FlavourCopy {
@@ -21,7 +21,8 @@ export interface FlavourCopy {
   alt: string;
   /** Accessible name of the pop's button */
   more: string;
-  /** The speech bubble: its greeting, its sentence and the ingredients */
+  /** The speech bubble: its greeting, its sentence (taste and look only) and the ingredients. `made` stays empty until the owners
+      give the ingredients (lib/facts.ts): the bubble then shows no "Made with" at all. */
   hi: string;
   body: string;
   made: string[];
@@ -66,7 +67,7 @@ export interface Dictionary {
   flavours: {
     title: string;
     intro: string;
-    /** "Made with": the ingredients label in each bubble */
+    /** "Made with": the ingredients label in each bubble, shown only over a flavour's non-empty `made` */
     madeWith: string;
     /** The bubble's close button */
     close: string;
@@ -190,7 +191,7 @@ export interface BoxCopy {
    */
   popShapes: Record<PopShape, { label: string; one: string; many: string }>;
   /** A flavour and what of it is in the box, in the box summary and the picture's label: "{flavour}: {shapes}", the shapes one
-      shapeCount each, joined by ", " ("Raspberry: 3 cake pops, 1 disc") */
+      shapeCount each, joined by ", " ("Cocoa: 3 cake pops, 1 disc") */
   flavourShapes: string;
   /** What joins two flavours' parts in the picture's label: "; " */
   flavourJoin: string;
@@ -207,17 +208,18 @@ export interface BoxCopy {
     headings: [string, string];
   };
   /** A flavour's button (it shows and hides its pop shapes): its name with what of it is in the box, "{flavour}, {n} in the box:
-      {shapes}", the shapes one shapeCount each, joined by ", " ("Raspberry, 3 in the box: 2 cake pops, 1 disc") */
+      {shapes}", the shapes one shapeCount each, joined by ", " ("Cocoa, 3 in the box: 2 cake pops, 1 disc") */
   flavourInBox: string;
   /** A number of pops of one pop shape, the word agreeing with the number: "{count} {shape}" ("1 disc", „2 ескимота“); a collapsed
       flavour's line shows them one after another, the " · " between them drawn by the stylesheet (components/box/box.css) */
   shapeCount: string;
   /** The group of a flavour's pop shapes: "{flavour} shapes" */
   shapesGroup: string;
-  /** A pop shape's + and − buttons: "Add a {flavour} {shape}", the shape in its `one` form */
+  /** A pop shape's + and − buttons: "Add {a} {flavour} {shape}", the shape in its `one` form, {a} the
+      article before the name ("a", "an" before a vowel: "an Oreo disc"; Bulgarian has none) */
   add: string;
   takeOut: string;
-  /** The box picture's label: "{name}. {parts}", the parts "Raspberry: 3 cake pops, 1 cakesicle; Lemon: 2 discs; 6 empty" */
+  /** The box picture's label: "{name}. {parts}", the parts "Cocoa: 3 cake pops, 1 cakesicle; Oreo: 2 discs; 6 empty" */
   label: { pops: string; empty: string; emptyOne: string };
   /** The visible tally under the box on the fill step */
   tally: {
@@ -259,7 +261,7 @@ export interface BoxCopy {
     nowSize: string;
     /** After Fill: "The last {n} are {flavour} {shape}." */
     filled: string;
-    /** After Fill or Mix with one slot left, per shape (bg agrees with it): "The last one is a {flavour} disc." */
+    /** After Fill or Mix with one slot left, per shape (bg agrees with it): "The last one is {a} {flavour} disc." */
     filledOne: Record<PopShape, string>;
     /** "The last {n} are mixed evenly, all {shape}." */
     mixed: string;
@@ -269,7 +271,7 @@ export interface BoxCopy {
     backAsItWas: string;
     backToSize: string;
     /** What #box-live says when a size down took pops out (the note shows the short words below): "A box of {size} holds {size},
-        so your newest {n} came out.", and for one pop, which it names, per shape (bg agrees with it): "…, so your newest pop, a
+        so your newest {n} came out.", and for one pop, which it names, per shape (bg agrees with it): "…, so your newest pop, {a}
         {flavour} disc, came out." */
     sizeDown: string;
     sizeDownOne: Record<PopShape, string>;
@@ -286,14 +288,15 @@ export interface BoxCopy {
   startOver: string;
   /**
    * The line when a saved box held flavours no longer on the menu (#29 item 6). `names` holds a flavour's name as these sentences
-   * need it and its grammatical gender for „го“/„я“, where the plain name from `flavours.items` won't do: bg lists all six with their
-   * article („Лимонът“); en lists none. When a flavour leaves the menu (and so `flavours.items`), add or keep its entry here in every
-   * language, so the line can still name it.
+   * need it and its grammatical gender for „го“/„я“, where the plain name from `flavours.items` won't do: bg lists every flavour,
+   * on the menu or gone, with its article („Ванилията“, „Лимонът“, „Какаото“); en lists only the gone ones. When a flavour leaves
+   * the menu (and so `flavours.items`), add or keep its entry here in every language, so the line can still name it (the six before
+   * 2026-12-11: raspberry, blueberry, caramel, strawberry, vanilla, lemon).
    */
   offMenu: {
-    one: { m: string; f: string };
+    one: { m: string; f: string; n: string };
     many: string;
-    names: Record<string, { name: string; gender: 'm' | 'f' }>;
+    names: Record<string, { name: string; gender: 'm' | 'f' | 'n' }>;
     /** When a saved box's Mini or Large pops came out (the pop sizes before the pop shapes, #55), and no flavour did. It names the
         old sizes in the words the visitor saw. */
     sizes: string;

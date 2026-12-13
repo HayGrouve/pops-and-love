@@ -140,15 +140,15 @@ export const copyingButton = (page: Page, locale: Locale) => {
   return section(page).getByRole('button', { name: onViber ? send : copy, exact: true });
 };
 
-/** A full MIDDLE_BOX on "Your box": 2 Raspberry, then Lemon to the end, all cake pops */
+/** A full MIDDLE_BOX on "Your box": 2 Cocoa, then Oreo to the end, all cake pops */
 export async function toDone(page: Page, locale: Locale) {
   await setSize(page, MIDDLE_BOX);
-  const first = fillable('raspberry');
+  const first = fillable('cocoa');
   await add(page, locale, first, first);
-  await fillWith(page, locale, 'lemon');
+  await fillWith(page, locale, 'oreo');
   await seeYourBox(page, locale).click();
   await expect(section(page).locator('.box__done')).toBeVisible();
-  return filledWith(boxOf(MIDDLE_BOX, first, first), 'lemon');
+  return filledWith(boxOf(MIDDLE_BOX, first, first), 'oreo');
 }
 
 export function escape(text: string) {

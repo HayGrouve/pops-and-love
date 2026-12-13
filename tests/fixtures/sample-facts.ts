@@ -9,12 +9,12 @@ import type { SiteFacts, TermsCheck } from '../../lib/rules';
 const known = <T>(value: T) => ({ status: 'known' as const, value });
 const text = (bg: string, en: string): Text => ({ bg: `Примерно: ${bg}`, en: `Sample: ${en}` });
 const eachFlavour = <T>(value: T) => ({
-  raspberry: value,
-  blueberry: value,
-  caramel: value,
-  strawberry: value,
+  cocoa: value,
   vanilla: value,
-  lemon: value,
+  brownie: value,
+  redvelvet: value,
+  funfetti: value,
+  oreo: value,
 });
 
 const sampleAllergens: FlavourAllergens = {

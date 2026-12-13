@@ -13,7 +13,7 @@ export interface PhotoFile {
 }
 
 interface PhotoFiles {
-  /** The file name it came in with, without its ending: "flavour-raspberry-1" */
+  /** The file name it came in with, without its ending: "flavour-cocoa-1" */
   name: string;
   /** The last part of the name: several photos of the same thing, the best first */
   n: number;

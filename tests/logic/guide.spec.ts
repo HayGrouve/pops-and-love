@@ -62,12 +62,12 @@ const cents = { cakepop: owner(250), disc: owner(310), cakesicle: owner(380) };
 const all = ['cakepop', 'disc', 'cakesicle'] as const;
 const each = <T>(value: T) => Object.fromEntries(flavourIds.map((id) => [id, value])) as Record<(typeof flavourIds)[number], T>;
 
-/** Not VAT-registered, no Lemon cakesicle, at most 20, the box €1, 10% off from 18, three days ahead, closed on Mondays, pickup by
+/** Not VAT-registered, no Oreo cakesicle, at most 20, the box €1, 10% off from 18, three days ahead, closed on Mondays, pickup by
     appointment, two delivery zones, traces of nuts */
 const awkward: AllFacts = withPhotos({
   ...ordinary,
-  prices: { ...each(cents), raspberry: { cakepop: owner(290), disc: owner(350), cakesicle: owner(420) } },
-  pairs: known({ ...each(all), lemon: ['cakepop', 'disc'] }),
+  prices: { ...each(cents), cocoa: { cakepop: owner(290), disc: owner(350), cakesicle: owner(420) } },
+  pairs: known({ ...each(all), oreo: ['cakepop', 'disc'] }),
   boxes: known({ smallest: 6, largest: 20 }),
   charges: known({ box: 100, discounts: [{ from: 18, percent: 10 }] }),
   vat: known('not registered'),
@@ -97,8 +97,8 @@ test.describe('an ordinary set of answers', () => {
     }
   });
 
-  test('sums: 12 Raspberry cake pops', () => {
-    const box = fillRest(emptyBox(12), 'raspberry', 'cakepop');
+  test('sums: 12 Cocoa cake pops', () => {
+    const box = fillRest(emptyBox(12), 'cocoa', 'cakepop');
     expect(boxPriceParts(box, rulesFrom(ordinary))).toEqual({ pops: 3000, box: 0, discount: 0, total: 3000 });
   });
 });
@@ -108,14 +108,14 @@ test.describe('an awkward set of answers', () => {
     expect(notDone(awkward)).toEqual([]);
   });
 
-  test('sums: 18 Raspberry cake pops, the box, the discount; nothing for a box of 16', () => {
+  test('sums: 18 Cocoa cake pops, the box, the discount; nothing for a box of 16', () => {
     const rules = rulesFrom(awkward);
     expect(sizesSold(rules)).toEqual([6, 8, 10, 12, 14, 16, 18, 20]);
     // 18 × 2.90 = 52.20, + 1.00, − 5.22
-    expect(boxPriceParts(fillRest(emptyBox(18), 'raspberry', 'cakepop', rules), rules)).toEqual({ pops: 5220, box: 100, discount: 522, total: 4798 });
-    expect(boxPriceParts(fillRest(emptyBox(16), 'raspberry', 'cakepop', rules), rules)).toEqual({ pops: 4640, box: 100, discount: 0, total: 4740 });
+    expect(boxPriceParts(fillRest(emptyBox(18), 'cocoa', 'cakepop', rules), rules)).toEqual({ pops: 5220, box: 100, discount: 522, total: 4798 });
+    expect(boxPriceParts(fillRest(emptyBox(16), 'cocoa', 'cakepop', rules), rules)).toEqual({ pops: 4640, box: 100, discount: 0, total: 4740 });
     const bg = getDictionary('bg');
-    const box = fillRest(emptyBox(18), 'raspberry', 'cakepop', rules);
+    const box = fillRest(emptyBox(18), 'cocoa', 'cakepop', rules);
     expect(boxOrder(box, bg, 'bg', rules)!.charges.map(({ label, price }) => euros(`${label} ${price}`))).toEqual(['Попсовете 52,20 €', 'Кутията 1,00 €', 'Отстъпка −5,22 €']);
     expect(euros(boxSummary(box, bg, 'bg', rules)!)).toContain('Попсовете: 52,20 €\nКутията: 1,00 €\nОтстъпка: −5,22 €\nЦена: 47,98 €\n');
   });
@@ -123,27 +123,27 @@ test.describe('an awkward set of answers', () => {
   test('the read-back says it as the owners would', () => {
     const bg = readBackText(awkward, 'bg');
     for (const line of [
-      'Кейк поп: Малина 2,90 €, Боровинка 2,50 €, Солен карамел 2,50 €, Ягода със сметана 2,50 €, Ванилия 2,50 €, Лимон 2,50 €.',
-      'НЕ правите: Лимон – ескимо.',
+      'Кейк поп: Какао 2,90 €, Ванилия 2,50 €, Брауни 2,50 €, Червено кадифе 2,50 €, Фънфети 2,50 €, Орео 2,50 €.',
+      'НЕ правите: Орео – ескимо.',
       'Кутии с четен брой, от 6 до 20.',
       'Кутията се плаща отделно: 1,00 €.',
       'Отстъпка 10% от 18 броя нагоре, само от цената на попсовете.',
-      'Пример: кутия с 18 кейк попс с вкус Малина = 52,20 € + 1,00 € за кутията − 5,22 € отстъпка = 47,98 €.',
+      'Пример: кутия с 18 кейк попс с вкус Какао = 52,20 € + 1,00 € за кутията − 5,22 € отстъпка = 47,98 €.',
       'НЕ сте регистрирани по ДДС. Цените са крайни и никъде не пише ДДС.',
-      'Малина\n  Съставки: захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, лимонов сок\n  Алергени: глутен (пшеница), яйца, мляко, соя. Може да има следи от: ядки.\n  Еднакво за всички форми.',
+      'Какао\n  Съставки: захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, какао\n  Алергени: глутен (пшеница), яйца, мляко, соя. Може да има следи от: ядки.\n  Еднакво за всички форми.',
       'Поръчва се поне 3 дни предварително.',
       'Почивни дни: понеделник.',
       'Часът се уговаря за всяка поръчка.',
       'център: 5,00 €.\nостаналите квартали: 8,00 €, безплатно от 60,00 € нагоре.',
-      'Пример за поръчка: кутия с 18 кейк попс с вкус Малина 47,98 € + доставка (център) 5,00 € = 52,98 €.',
+      'Пример за поръчка: кутия с 18 кейк попс с вкус Какао 47,98 € + доставка (център) 5,00 € = 52,98 €.',
       'Аванс 50%: за кутия от 47,98 € това са 23,99 €.',
     ])
       expect(bg).toContain(line);
     const en = readBackText(awkward, 'en');
     for (const line of [
-      'Example: a box of 18 cake pops (Raspberry) = €52.20 + €1.00 for the box − €5.22 discount = €47.98.',
-      'You DON’T make: Lemon – cakesicle.',
-      'Example order: a box of 18 cake pops (Raspberry) €47.98 + delivery (the centre) €5.00 = €52.98.',
+      'Example: a box of 18 cake pops (Cocoa) = €52.20 + €1.00 for the box − €5.22 discount = €47.98.',
+      'You DON’T make: Oreo – cakesicle.',
+      'Example order: a box of 18 cake pops (Cocoa) €47.98 + delivery (the centre) €5.00 = €52.98.',
     ])
       expect(en).toContain(line);
   });
@@ -154,7 +154,7 @@ test.describe('an awkward set of answers', () => {
       boxes: unconfirmed({ smallest: 6, largest: 24 }),
       leadDays: unconfirmed(5),
       contacts: unconfirmed({ phone: '+359878123456', email: 'a@b.bg', instagram: 'a', tiktok: 'b' }),
-      prices: { ...each(cents), raspberry: { cakepop: asked(290), disc: sample(350), cakesicle: sample(420) } },
+      prices: { ...each(cents), cocoa: { cakepop: asked(290), disc: sample(350), cakesicle: sample(420) } },
     };
     const after: AllFacts = {
       ...before,
@@ -162,12 +162,12 @@ test.describe('an awkward set of answers', () => {
       leadDays: known(1),
       pairs: known(each(all)),
       contacts: known({ phone: '+359878123465', email: 'b@b.bg', instagram: 'c', tiktok: 'd' }),
-      prices: { ...before.prices, raspberry: { cakepop: owner(2900), disc: owner(350), cakesicle: sample(420) }, lemon: { ...before.prices.lemon, cakesicle: owner(9900) } },
+      prices: { ...before.prices, cocoa: { cakepop: owner(2900), disc: owner(350), cakesicle: sample(420) }, oreo: { ...before.prices.oreo, cakesicle: owner(9900) } },
     };
     expect(siteChanges(after, before, 'bg').map(euros)).toEqual([
-      'Кейк поп, Малина: 2,90 € → 29,00 €',
-      'Близалка, Малина: 3,50 € (примерна) → 3,50 €',
-      'Ескимо, Лимон: не се прави → 99,00 €',
+      'Кейк поп, Какао: 2,90 € → 29,00 €',
+      'Близалка, Какао: 3,50 € (примерна) → 3,50 €',
+      'Ескимо, Орео: не се прави → 99,00 €',
       'Най-малка кутия: 6 → 8',
       'Най-голяма кутия: 24 → 20',
       'Поръчва се предварително: 5 дни → 1 ден',
@@ -176,8 +176,8 @@ test.describe('an awkward set of answers', () => {
       'Instagram: @a → @c',
       'TikTok: @b → @d',
     ]);
-    expect(siteChanges(after, before, 'en')).toContain('Cake pop, Raspberry: €2.90 → €29.00');
-    expect(euros(readBackText(after, 'bg', before))).toContain('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):\nКейк поп, Малина: 2,90 € → 29,00 €\n');
+    expect(siteChanges(after, before, 'en')).toContain('Cake pop, Cocoa: €2.90 → €29.00');
+    expect(euros(readBackText(after, 'bg', before))).toContain('ТОВА СЕ ПРОМЕНЯ (сега на сайта → ново):\nКейк поп, Какао: 2,90 € → 29,00 €\n');
     // nothing to show, or nothing to compare with
     expect(readBackText(before, 'bg', before)).not.toContain('→');
     expect(readBackText(after, 'bg')).not.toContain('→');
@@ -215,7 +215,7 @@ test.describe('an awkward set of answers', () => {
       ),
       pairs: [
         ...flavourIds.flatMap((id) => pairs[id].map((shape) => ({ pairs: known({ ...pairs, [id]: none(pairs[id], shape) }) }))),
-        { pairs: known({ ...pairs, lemon: all }) },
+        { pairs: known({ ...pairs, oreo: all }) },
       ],
       boxes: [{ boxes: known({ smallest: 8, largest: 20 }) }, { boxes: known({ smallest: 6, largest: 22 }) }],
       charges: [
@@ -260,22 +260,22 @@ test.describe('an awkward set of answers', () => {
         charges: known({ box: 100, discounts: [{ from: 13, percent: 2.5 }, { from: 18, cents: 600 }] }),
         payment: known({ methods: ['cash'], deposit: { percent: 12.5 }, how: t('При вземане.', 'On collection.') }),
         contacts: known({ phone: '+359878123456', email: 'a@b.bg', instagram: 'a', tiktok: 'a' }),
-        ingredients: { ...each(unknown), lemon: ordinary.ingredients.lemon },
+        ingredients: { ...each(unknown), oreo: ordinary.ingredients.oreo },
         allergens: {
           ...each(unknown),
-          lemon: known({ contains: ['milk'], traces: [], extraIn: { disc: { contains: [], traces: [] }, cakesicle: { contains: ['soybeans'], traces: [] } } }),
-          vanilla: known({ contains: [], traces: [], extraIn: { disc: { contains: [], traces: [] } } }),
+          oreo: known({ contains: ['milk'], traces: [], extraIn: { disc: { contains: [], traces: [] }, cakesicle: { contains: ['soybeans'], traces: [] } } }),
+          funfetti: known({ contains: [], traces: [], extraIn: { disc: { contains: [], traces: [] } } }),
         },
       },
       'bg',
     );
     for (const line of [
       'Отстъпка 2,5% от 13 броя нагоре, само от цената на попсовете.',
-      'Пример: кутия с 14 кейк попс с вкус Малина = 40,60 € + 1,00 € за кутията − 1,02 € отстъпка = 40,58 €.',
-      'Пример: кутия с 18 кейк попс с вкус Малина = 52,20 € + 1,00 € за кутията − 6,00 € отстъпка = 47,20 €.',
+      'Пример: кутия с 14 кейк попс с вкус Какао = 40,60 € + 1,00 € за кутията − 1,02 € отстъпка = 40,58 €.',
+      'Пример: кутия с 18 кейк попс с вкус Какао = 52,20 € + 1,00 € за кутията − 6,00 € отстъпка = 47,20 €.',
       'Аванс 12,5%: за кутия от 40,58 € това са 5,07 €.',
       'Телефон: +359 878 123 456',
-      'Малина\n  Съставки: още чакаме\n  Алергени: още чакаме\nБоровинка',
+      'Какао\n  Съставки: още чакаме\n  Алергени: още чакаме\nВанилия',
       '  Алергени: няма. Следи: няма.\n  Еднакво за всички форми.',
       '  Алергени: мляко. Следи: няма.\n  Освен това, ескимо: соя.\n',
     ])

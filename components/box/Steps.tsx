@@ -232,7 +232,7 @@ function Flavour({ flavour, counts, active, t, locale, open, plusRef, on, childr
   const panel = `box-shapes-${flavour}`;
   return (
     <li className={`box__flavour${open ? ' is-open' : ''}`}>
-      {/* its name is the hidden text ("Raspberry, 3 in the box: 2 cake pops, 1 cakesicle", starting with the visible name); what
+      {/* its name is the hidden text ("Cocoa, 3 in the box: 2 cake pops, 1 cakesicle", starting with the visible name); what
           shows is drawn for the eyes */}
       <button
         type="button"

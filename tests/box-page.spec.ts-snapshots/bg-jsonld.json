@@ -9,7 +9,7 @@
       "email": "EMAIL",
       "telephone": "PHONE",
       "sameAs": [],
-      "image": "http://localhost:3000/img/pop-11-hero-smooth-1200.webp",
+      "image": "http://localhost:3000/img/pop-20-hero-flavours-1200.webp",
       "logo": "http://localhost:3000/icons/icon-512.png",
       "areaServed": {
         "@type": "Country",
@@ -30,33 +30,33 @@
           "hasMenuItem": [
             {
               "@type": "MenuItem",
-              "@id": "http://localhost:3000/bg#flavour-raspberry",
-              "image": "http://localhost:3000/img/pop-flavour-raspberry-cut.webp"
-            },
-            {
-              "@type": "MenuItem",
-              "@id": "http://localhost:3000/bg#flavour-blueberry",
-              "image": "http://localhost:3000/img/pop-flavour-blueberry-cut.webp"
-            },
-            {
-              "@type": "MenuItem",
-              "@id": "http://localhost:3000/bg#flavour-caramel",
-              "image": "http://localhost:3000/img/pop-flavour-caramel-cut.webp"
-            },
-            {
-              "@type": "MenuItem",
-              "@id": "http://localhost:3000/bg#flavour-strawberry",
-              "image": "http://localhost:3000/img/pop-flavour-strawberry-cut.webp"
+              "@id": "http://localhost:3000/bg#flavour-cocoa",
+              "image": "http://localhost:3000/img/pop-19-flavour-cocoa-cut.webp"
             },
             {
               "@type": "MenuItem",
               "@id": "http://localhost:3000/bg#flavour-vanilla",
-              "image": "http://localhost:3000/img/pop-flavour-vanilla-cut.webp"
+              "image": "http://localhost:3000/img/pop-19-flavour-vanilla-cut.webp"
             },
             {
               "@type": "MenuItem",
-              "@id": "http://localhost:3000/bg#flavour-lemon",
-              "image": "http://localhost:3000/img/pop-flavour-lemon-cut.webp"
+              "@id": "http://localhost:3000/bg#flavour-brownie",
+              "image": "http://localhost:3000/img/pop-19-flavour-brownie-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-redvelvet",
+              "image": "http://localhost:3000/img/pop-19-flavour-redvelvet-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-funfetti",
+              "image": "http://localhost:3000/img/pop-19-flavour-funfetti-cut.webp"
+            },
+            {
+              "@type": "MenuItem",
+              "@id": "http://localhost:3000/bg#flavour-oreo",
+              "image": "http://localhost:3000/img/pop-19-flavour-oreo-cut.webp"
             }
           ]
         }

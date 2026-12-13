@@ -31,8 +31,8 @@ test('/en with a speech bubble open has no axe violations', async ({ page }, inf
   await pop.scrollIntoViewIfNeeded();
   if (info.project.use.hasTouch) await pop.tap();
   else await pop.click();
-  await expect(page.locator('#say-caramel')).toBeVisible();
+  await expect(page.locator('#say-brownie')).toBeVisible();
   // the bubble itself; the labels it lies over are faded out on purpose (.hush) and are checked closed above
-  const results = await new AxeBuilder({ page }).include('#say-caramel').analyze();
+  const results = await new AxeBuilder({ page }).include('#say-brownie').analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });

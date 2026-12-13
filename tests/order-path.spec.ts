@@ -210,7 +210,10 @@ for (const [width, height] of [
       expect(faded).toBe(near);
       expect(taps).toBe(near ? 'none' : 'auto');
     }
-    if (width === 320) expect(seen.some(({ near }) => near)).toBe(true); // the bubbles reach it here
+    // At 320px the bubbles reach it with a "Made with" list under their words, and stop short without one: none has one until the
+    // owners give the ingredients (2026-12-11), so this flips then. "The guide’s link fades from 4px" below tests the fading itself.
+    const listed = Object.values(getDictionary('bg').flavours.items).some((item) => item.made.length > 0);
+    if (width === 320) expect(seen.some(({ near }) => near)).toBe(listed);
     const link = page.locator('.card__more a');
     await expect(link).toHaveCSS('opacity', '1'); // and given back
     await expect(link).toHaveCSS('pointer-events', 'auto');
@@ -461,7 +464,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
 
   for (const how of ['clicked', 'opened'] as const)
     test(`with a saved box being restored, ${how}`, async ({ page }) => {
-      await savedBeforeLoad(page, boxOf(12, 'lemon', 'raspberry'));
+      await savedBeforeLoad(page, boxOf(12, 'oreo', 'cocoa'));
       await page.goto(how === 'opened' ? '/en#box' : '/en');
       await hydrated(page);
       if (how === 'clicked') await nav(page).click();
@@ -492,7 +495,7 @@ test.describe('landing on the box', { tag: '@engines' }, () => {
     // its pictures fail as the glide goes through it, which takes the pin away and the page a stretch shorter
     let fail = () => {};
     const failing = new Promise<void>((resolve) => (fail = resolve));
-    await page.route('**/pop-09-craft-**', async (route) => {
+    await page.route('**/pop-21-craft-**', async (route) => {
       await failing;
       await route.abort();
     });

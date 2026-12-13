@@ -13,10 +13,11 @@ export interface FlavourLook {
 }
 
 export const flavourLooks: Record<FlavourId, FlavourLook> = {
-  raspberry: { r: '3.5deg', s: 1, flip: 1, sat: 0.78, tick: 'rgba(176,42,85,.9)' },
-  blueberry: { r: '-2deg', s: 0.95, flip: -1, sat: 0.88, tick: 'rgba(97,92,173,.9)' },
-  caramel: { r: '.5deg', s: 1.04, flip: 1, tick: 'rgba(183,136,75,.75)' },
-  strawberry: { r: '-3.5deg', s: 0.97, flip: -1, tick: 'rgba(209,160,170,.6)' },
-  vanilla: { r: '2deg', s: 1.02, flip: 1, tick: 'rgba(209,204,189,.5)' },
-  lemon: { r: '-.5deg', s: 0.96, flip: -1, tick: 'rgba(212,188,96,.6)' },
+  cocoa: { r: '3.5deg', s: 1, flip: 1, tick: 'rgba(176,120,80,.85)' },
+  vanilla: { r: '-2deg', s: 0.95, flip: -1, tick: 'rgba(240,226,196,.55)' },
+  // dark fudge brown, lifted so it still shows on the page's plum (#1F0D17)
+  brownie: { r: '.5deg', s: 1.04, flip: 1, tick: 'rgba(138,90,62,.95)' },
+  redvelvet: { r: '-3.5deg', s: 0.97, flip: -1, tick: 'rgba(196,46,60,.9)' },
+  funfetti: { r: '2deg', s: 1.02, flip: 1, tick: 'rgba(255,255,255,.7)' },
+  oreo: { r: '-.5deg', s: 0.96, flip: -1, tick: 'rgba(200,205,212,.55)' },
 };

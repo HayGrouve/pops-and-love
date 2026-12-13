@@ -27,10 +27,10 @@ function folders() {
 
 test.describe('names', () => {
   test('say what is in the photo', () => {
-    expect(parseName('flavour-lemon-1.jpg')).toEqual({ name: 'flavour-lemon-1', kind: 'flavour', n: 1, flavour: 'lemon', shape: 'cakepop' });
-    expect(parseName('Flavour-Lemon-Disc-2.JPG')).toMatchObject({ name: 'flavour-lemon-disc-2', shape: 'disc', n: 2 });
+    expect(parseName('flavour-oreo-1.jpg')).toEqual({ name: 'flavour-oreo-1', kind: 'flavour', n: 1, flavour: 'oreo', shape: 'cakepop' });
+    expect(parseName('Flavour-Oreo-Disc-2.JPG')).toMatchObject({ name: 'flavour-oreo-disc-2', shape: 'disc', n: 2 });
     expect(parseName('shape-cakesicle-1.png')).toMatchObject({ kind: 'shape', shape: 'cakesicle' });
-    expect(parseName('cut-raspberry-3.webp')).toMatchObject({ kind: 'cut', flavour: 'raspberry' });
+    expect(parseName('cut-cocoa-3.webp')).toMatchObject({ kind: 'cut', flavour: 'cocoa' });
     expect(parseName('box-12-1.tiff')).toMatchObject({ kind: 'box', size: 12 });
     expect(parseName('hero-10.jpeg')).toEqual({ name: 'hero-10', kind: 'hero', n: 10 });
     expect(parseName('shapes-1.jpg')).toEqual({ name: 'shapes-1', kind: 'shapes', n: 1 });
@@ -38,10 +38,10 @@ test.describe('names', () => {
   });
   for (const file of [
     'IMG_1234.jpg',
-    'flavour-lemon.jpg',
+    'flavour-oreo.jpg',
     'flavour-cherry-1.jpg',
-    'flavour-lemon-ball-1.jpg',
-    'flavour-lemon-disc-x-1.jpg',
+    'flavour-oreo-ball-1.jpg',
+    'flavour-oreo-disc-x-1.jpg',
     'box-1.jpg',
     'box-big-1.jpg',
     'box-7-1.jpg',
@@ -49,7 +49,7 @@ test.describe('names', () => {
     'box-06-1.jpg',
     'shapes-disc-1.jpg',
     'hero-0.jpg',
-    'hero-lemon-1.jpg',
+    'hero-oreo-1.jpg',
     'process-mixing-1.jpg',
     'constructor-1.jpg',
     'hero-1.gif',
@@ -60,20 +60,20 @@ test.describe('names', () => {
 });
 
 test.describe('checks', () => {
-  const lemon = parseName('flavour-lemon-1.jpg');
+  const oreo = parseName('flavour-oreo-1.jpg');
   test('too small for its kind is refused', async () => {
-    expect((await checkPhoto(await (await picture(1199, 1600)).jpeg().toBuffer(), lemon)).errors).toHaveLength(1);
-    expect((await checkPhoto(await (await picture(1200, 1600)).jpeg().toBuffer(), lemon)).errors).toEqual([]);
+    expect((await checkPhoto(await (await picture(1199, 1600)).jpeg().toBuffer(), oreo)).errors).toHaveLength(1);
+    expect((await checkPhoto(await (await picture(1200, 1600)).jpeg().toBuffer(), oreo)).errors).toEqual([]);
     expect((await checkPhoto(await (await picture(1200, 1600)).jpeg().toBuffer(), parseName('hero-1.jpg'))).errors).toHaveLength(1);
   });
   test('a photo stored lying down counts the way it is seen', async () => {
     const lying = await (await picture(1600, 1200)).withMetadata({ orientation: 6 }).jpeg().toBuffer();
-    expect(await checkPhoto(lying, lemon)).toMatchObject({ width: 1200, height: 1600, warnings: [], errors: [] });
-    expect((await checkPhoto(await (await picture(1600, 1200)).jpeg().toBuffer(), lemon)).warnings).toHaveLength(1);
+    expect(await checkPhoto(lying, oreo)).toMatchObject({ width: 1200, height: 1600, warnings: [], errors: [] });
+    expect((await checkPhoto(await (await picture(1600, 1200)).jpeg().toBuffer(), oreo)).warnings).toHaveLength(1);
   });
   test('colour: CMYK is refused, black and white is questioned', async () => {
-    expect((await checkPhoto(await (await picture(1200, 1600)).toColourspace('cmyk').jpeg().toBuffer(), lemon)).errors).toHaveLength(1);
-    expect((await checkPhoto(await (await picture(1200, 1600)).toColourspace('b-w').jpeg().toBuffer(), lemon)).warnings).toEqual(['black and white']);
+    expect((await checkPhoto(await (await picture(1200, 1600)).toColourspace('cmyk').jpeg().toBuffer(), oreo)).errors).toHaveLength(1);
+    expect((await checkPhoto(await (await picture(1200, 1600)).toColourspace('b-w').jpeg().toBuffer(), oreo)).warnings).toEqual(['black and white']);
   });
   test('the place it was taken is found', async () => {
     const exif = async (data: object) =>
@@ -84,17 +84,17 @@ test.describe('checks', () => {
   });
   test('a file that isn’t what its ending says is refused', async () => {
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1600"><rect width="9" height="9"/></svg>');
-    expect((await checkPhoto(svg, { ...lemon, file: 'flavour-lemon-1.jpg' })).errors[0]).toContain('svg');
-    expect((await checkPhoto(svg, lemon)).errors).toHaveLength(1);
+    expect((await checkPhoto(svg, { ...oreo, file: 'flavour-oreo-1.jpg' })).errors[0]).toContain('svg');
+    expect((await checkPhoto(svg, oreo)).errors).toHaveLength(1);
     const png = await (await picture(1200, 1600)).png().toBuffer();
-    expect((await checkPhoto(png, { ...lemon, file: 'flavour-lemon-1.jpg' })).errors[0]).toContain('png');
+    expect((await checkPhoto(png, { ...oreo, file: 'flavour-oreo-1.jpg' })).errors[0]).toContain('png');
   });
   test('a file damaged half-way is refused', async () => {
     const whole = await (await picture(1200, 1600)).jpeg().toBuffer();
-    expect((await checkPhoto(whole.subarray(0, whole.length / 2), lemon)).errors[0]).toContain('damaged');
+    expect((await checkPhoto(whole.subarray(0, whole.length / 2), oreo)).errors[0]).toContain('damaged');
   });
   test('a file that is no picture is refused, not thrown', async () => {
-    expect((await checkPhoto(Buffer.from('not a picture'), lemon)).errors).toHaveLength(1);
+    expect((await checkPhoto(Buffer.from('not a picture'), oreo)).errors).toHaveLength(1);
   });
 });
 
@@ -103,13 +103,13 @@ test.describe('taking photos in', () => {
 
   test('writes every size in both formats, upright, with no metadata, and lists them', async () => {
     const at = folders();
-    await (await picture(1500, 1250)).withExif(located).withMetadata({ orientation: 6 }).jpeg().toFile(join(at.drop, 'flavour-lemon-1.jpg'));
-    const located2 = await sharp(join(at.drop, 'flavour-lemon-1.jpg')).metadata();
+    await (await picture(1500, 1250)).withExif(located).withMetadata({ orientation: 6 }).jpeg().toFile(join(at.drop, 'flavour-oreo-1.jpg'));
+    const located2 = await sharp(join(at.drop, 'flavour-oreo-1.jpg')).metadata();
     expect(located2.orientation).toBe(6);
     const { failed } = await takeIn(at);
     expect(failed).toBe(0);
     const [photo] = at.saved();
-    expect(photo).toMatchObject({ name: 'flavour-lemon-1', kind: 'flavour', flavour: 'lemon', shape: 'cakepop', width: 1250, height: 1500 });
+    expect(photo).toMatchObject({ name: 'flavour-oreo-1', kind: 'flavour', flavour: 'oreo', shape: 'cakepop', width: 1250, height: 1500 });
     expect(photo.avif.map((file) => [file.width, file.height])).toEqual([
       [400, 480],
       [800, 960],
@@ -119,7 +119,7 @@ test.describe('taking photos in', () => {
     const files = [...photo.avif, ...photo.webp].map((file) => file.src);
     expect(readdirSync(at.out).map((file) => `/img/${file}`).sort()).toEqual([...files].sort());
     for (const src of files) {
-      expect(src).toMatch(/^\/img\/photo-flavour-lemon-1-\d+-[0-9a-f]{8}\.(avif|webp)$/);
+      expect(src).toMatch(/^\/img\/photo-flavour-oreo-1-\d+-[0-9a-f]{8}\.(avif|webp)$/);
       const meta = await sharp(join(at.out, src.slice(5))).metadata();
       expect([meta.exif, meta.xmp, meta.iptc, meta.icc, meta.orientation]).toEqual(Array(5).fill(undefined));
       expect(meta.space).toBe('srgb');
@@ -146,14 +146,14 @@ test.describe('taking photos in', () => {
   test('never enlarges, and a refused photo doesn’t stop the others', async () => {
     const at = folders();
     await (await picture(1300, 1250)).jpeg().toFile(join(at.drop, 'process-dipped-1.jpg'));
-    await (await picture(300, 300)).jpeg().toFile(join(at.drop, 'cut-lemon-1.jpg'));
+    await (await picture(300, 300)).jpeg().toFile(join(at.drop, 'cut-oreo-1.jpg'));
     writeFileSync(join(at.drop, 'IMG_1.jpg'), 'x');
     mkdirSync(join(at.drop, 'hero-3.jpg'));
     await (await picture(1300, 1250)).png().toFile(join(at.drop, 'process-dipped-1.png'));
     // the start of a real photo: its size reads fine, its picture doesn't
     const whole = await (await picture(1300, 1250)).jpeg().toBuffer();
     writeFileSync(join(at.drop, 'hero-1.jpg'), (await (await picture(2000, 2000)).jpeg().toBuffer()).subarray(0, 4000));
-    writeFileSync(join(at.drop, 'cut-lemon-2.jpg'), whole.subarray(0, whole.length / 2));
+    writeFileSync(join(at.drop, 'cut-oreo-2.jpg'), whole.subarray(0, whole.length / 2));
     expect((await takeIn({ ...at, check: true })).failed).toBe(6);
     expect((await takeIn(at)).failed).toBe(6);
     expect(at.lines.at(-1)).toContain('1 photo taken in, 6 refused');

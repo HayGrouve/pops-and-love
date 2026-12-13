@@ -88,7 +88,7 @@ test.describe('dates', () => {
 });
 
 test.describe('the message', () => {
-  const box = fillRest(emptyBox(6), 'raspberry', 'cakepop');
+  const box = fillRest(emptyBox(6), 'cocoa', 'cakepop');
   const tail = (text: string | null) => text!.split('\n').slice(-2);
 
   test('the day and the way picked, in a sentence each, in both languages', () => {

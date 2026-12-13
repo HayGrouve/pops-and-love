@@ -24,16 +24,16 @@ test.describe('which pages exist', () => {
   });
 
   test('allergens: every flavour’s, in every shape; one missing is no page', () => {
-    expect(live({ allergens: { ...sample.allergens, lemon: unknown } })).not.toContain('/allergens');
+    expect(live({ allergens: { ...sample.allergens, oreo: unknown } })).not.toContain('/allergens');
     // the ingredients can follow
-    expect(live({ ingredients: { ...sample.ingredients, lemon: unknown } })).toContain('/allergens');
+    expect(live({ ingredients: { ...sample.ingredients, oreo: unknown } })).toContain('/allergens');
     // but until all are in, the page promises only allergens
     expect(ingredientsComplete(sample)).toBe(true);
-    expect(ingredientsComplete({ ingredients: { ...sample.ingredients, lemon: unknown } })).toBe(false);
+    expect(ingredientsComplete({ ingredients: { ...sample.ingredients, oreo: unknown } })).toBe(false);
     for (const locale of ['bg', 'en'] as const) {
       const w = factPageWords[locale].allergens;
       expect(allergensHead(locale, sample)).toBe(w.full);
-      expect(allergensHead(locale, { ...sample, ingredients: { ...sample.ingredients, lemon: unknown } })).toBe(w);
+      expect(allergensHead(locale, { ...sample, ingredients: { ...sample.ingredients, oreo: unknown } })).toBe(w);
       expect(w.meta.title + w.meta.description + w.intro).not.toMatch(/ingredient|съставк/i);
     }
   });
