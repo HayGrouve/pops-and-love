@@ -44,18 +44,23 @@ Where: page and section, then the words' place in `dictionaries/fact-pages.ts` (
     we name the BFSA as the supervising authority?
 11. **Език / Language**. Кой текст е обвързващ, българският или английският? · Which version binds, the Bulgarian or the English one?
 
-## Алергени · Allergens (`/bg/allergens`)
+## Алергени · Allergens (`/bg/ordering#allergens`)
 
-12. **Задължителна информация / Mandatory food information** (the whole page). Показваме алергени, съставки, съхранение, годност и
-   производителя (чл. 9 и 14 от Регламент 1169/2011). Нужни ли са още нетно количество, срок на годност при доставка или друго? · We show
-   allergens, ingredients, storage, shelf life and the producer. Do we also need net quantity, the date at delivery, or anything else?
-13. **Съставки по форми / Ingredients per shape** (`/bg/allergens`, question 8 in docs/client-answers.md). Питаме за съставките само по вкус;
-    за формите с добавки (напр. ескимо с бадеми) показваме допълнителните алергени, не пълен списък на съставките. Достатъчно ли е по
-    чл. 9(1)(б) и чл. 18 от Регламент 1169/2011, или всяка форма трябва да има свой пълен списък? · We ask for ingredients per flavour only;
-    for a shape with extras (a cakesicle with almonds) we show its extra allergens, not a full ingredients list. Is that enough under
-    Art. 9(1)(b) and 18, or does each shape need its own full list?
-14. **Следи / Traces** (`allergens.traces`, `glance.absent`). Изразът „може да съдържа следи от“ и редът „в нито един вкус, дори като следи“
-    допустими ли са така? · Are "may contain traces of" and "in none of our flavours, not even as traces" acceptable as worded?
+12. **Непредварително опакована храна / Non-prepacked food** (the section as a whole). Кейк попсовете се правят по поръчка, след като
+    клиентът я изпрати през сайта, и се предават лично или с куриер. Храна, която не е предварително опакована ли е по чл. 44 от Регламент
+    1169/2011 (и българските правила по чл. 44(2)), така че задължителни да са само алергените (чл. 9(1)(в)), и при продажба от
+    разстояние (чл. 14(2)) да не публикуваме името и адреса на производителя, съставките, нетното количество и т.н.? · The pops are made
+    to order after the customer sends the order through the site, then handed over or sent by courier. Are they non-prepacked food under
+    Art. 44 of Regulation 1169/2011 (and the Bulgarian rules under Art. 44(2)), so that only the allergens are mandatory, and for a distance sale (Art. 14(2)) we need not publish the producer's name and address, the ingredients, the
+    net quantity and so on? If not, what do we have to add?
+13. **Един общ списък / One statement for all flavours** (`ordering.allergens`, `allergens` in `lib/facts.ts`). Етикетът на собствениците е
+    на два вкуса (ванилия и шоколад); показваме го като общ за всички вкусове и форми: „Всички наши кейк попс съдържат глутен (пшеница),
+    яйца, соя и мляко. Може да съдържат следи от ядки.“, с молба при алергия да ни пишат преди поръчка. Допустим ли е един общ списък,
+    или всеки вкус трябва да има свой? · The owners' label is of two flavours (vanilla and chocolate); we state it as true of every flavour
+    and shape, with a line asking anyone with an allergy to message us before ordering. Is one general statement acceptable, or does each
+    flavour need its own?
+14. **Следи / Traces** (`ordering.allergens.traces`). Изразът „може да съдържат следи от“ допустим ли е така, като доброволна информация по
+    чл. 36? · Is "may contain traces of" acceptable as worded, as voluntary information under Art. 36?
 
 ## Поверителност · Privacy (`/bg/privacy`)
 

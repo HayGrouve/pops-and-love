@@ -2,8 +2,8 @@
 
 The website of Pops and Love, a handmade cake-pop bakery in Bulgaria, live at <https://popsandlove.com>: one long page (hero,
 flavour guide, craft, how to order, Create your box, the call section) in Bulgarian and English, at `/bg` and `/en`, a privacy
-notice at `/bg/privacy` and `/en/privacy`, and the pages that show the owners' answers (allergens, ordering, terms, about) once
-those answers are in.
+notice at `/bg/privacy` and `/en/privacy`, and the pages that show the owners' answers (ordering, with the allergens; terms; about)
+once those answers are in.
 
 Next.js (App Router, TypeScript), statically rendered. No CSS framework: the stylesheet is the hand-calibrated one from the
 design prototype.
@@ -73,7 +73,7 @@ lib/
                           lead time, contacts
   facts.ts                the owners' other answers. Pages read them through facts-use.ts; facts-check.ts and
                           facts-readback.ts are `pnpm facts`
-  fact-pages.ts           which pages that show the answers exist (allergens, ordering, terms, about: app/[locale]/[page],
+  fact-pages.ts           which pages that show the answers exist (ordering, terms, about: app/[locale]/[page],
                           components/fact-pages/, words in dictionaries/fact-pages.ts); the others are 404s with no links
   prices.ts               sums and money formats over the rules' prices. A `placeholder` price shows as "sample price"
   photos.ts, photo-manifest.json   the owners' photographs that `pnpm photos` took in

@@ -55,7 +55,7 @@ export interface QuestionState {
   blocker: boolean;
   /** Why the question isn't asked any more (it is always done) */
   retired?: string;
-  /** Fields still unknown, e.g. "allergens.oreo", with "(confirm)" after one whose value the site already shows */
+  /** Fields still unknown, e.g. "ingredients.oreo", with "(confirm)" after one whose value the site already shows */
   missing: string[];
   /** Answers that can't be right */
   problems: string[];
@@ -303,30 +303,19 @@ export function factProblems(all: AllFacts, { sample = false }: Pick<CheckOption
   const vat = answer(all.vat);
   if (vat !== undefined && vat !== 'included' && vat !== 'not registered') say(7, `'included' or 'not registered', not: ${vat}`);
 
-  // 9
-  for (const flavour of flavourIds) {
-    const set = answer(all.allergens[flavour]);
-    if (!set) continue;
-    const parts = [
-      { where: flavour, part: set },
-      ...Object.entries(set.extraIn ?? {}).map(([shape, part]) => ({ where: `${flavour} ${shape}`, part })),
-    ];
-    if (!set.extraIn) say(9, `${flavour}: extraIn is missing. Write {} only if no shape has anything on top`);
-    for (const shape of Object.keys(set.extraIn ?? {}))
-      if (!(popShapes as readonly string[]).includes(shape)) say(9, `${flavour}: not a shape: ${shape}`);
-    for (const { where, part } of parts) {
-      for (const key of ['contains', 'traces'] as const) {
-        if (!part?.[key]) {
-          say(9, `${where}: ${key} is missing. Write [] only if the owners said there are none`);
-          continue;
-        }
-        const known: readonly string[] = key === 'contains' ? allergens : traces;
-        const wrong = part[key].filter((name) => !known.includes(name));
-        if (wrong.length > 0)
-          say(9, `${where}: ${wrong.join(', ')} can’t be in ${key}: use the words in lib/facts.ts (gluten and nuts with their kind: gluten:wheat)`);
+  // 9: one list for every pop
+  const set = answer(all.allergens);
+  if (set) {
+    for (const key of ['contains', 'traces'] as const) {
+      if (!set[key]) {
+        say(9, `${key} is missing. Write [] only if the owners said there are none`);
+        continue;
       }
+      const known: readonly string[] = key === 'contains' ? allergens : traces;
+      const wrong = set[key].filter((name) => !known.includes(name));
+      if (wrong.length > 0) say(9, `${wrong.join(', ')} can’t be in ${key}: use the words in lib/facts.ts (gluten and nuts with their kind: gluten:wheat)`);
     }
-    if (set.contains?.length === 0) say(9, `${flavour}: no allergens at all in a sponge dipped in chocolate? Ask again`);
+    if (set.contains?.length === 0) say(9, 'no allergens at all in a sponge dipped in chocolate? Ask again');
   }
 
   // 11, 12
@@ -458,17 +447,19 @@ function boxTotal(pops: number, size: number, rules: ReturnType<typeof rulesFrom
   }
 }
 
-/** Answers that may be right, but that someone has to be sure of: today, ingredients that bring an allergen the list doesn't have */
+/** Answers that may be right, but that someone has to be sure of: today, a flavour's ingredients that bring an allergen the list for
+    every pop doesn't have */
 export function factWarnings(all: Pick<AllFacts, 'ingredients' | 'allergens'>): { question: number; text: string }[] {
+  const set = answer(all.allergens);
+  if (!set) return [];
   return flavourIds.flatMap((flavour) => {
-    const [ingredients, set] = [answer(all.ingredients[flavour]), answer(all.allergens[flavour])];
-    if (!ingredients || !set) return [];
-    const listed = [set, ...Object.values(set.extraIn ?? {})].flatMap((part) => part?.contains ?? []);
-    return forgotten(ingredients, listed)
+    const ingredients = answer(all.ingredients[flavour]);
+    if (!ingredients) return [];
+    return forgotten(ingredients, set.contains ?? [])
       .filter(({ group }) => !set.why?.[group]?.trim())
       .map(({ allergen, group, word }) => ({
         question: 9,
-        text: `${flavour}: "${word}" is in the ingredients, but ${allergen} isn't an allergen. Ask; if it really isn't: why: { ${group}: '…' }`,
+        text: `${flavour}: "${word}" is in the ingredients, but ${allergen} isn't in the allergens. Ask; if it really isn't: why: { ${group}: '…' }`,
       }));
   });
 }

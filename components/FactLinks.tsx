@@ -1,14 +1,17 @@
 import { factPageWords } from '@/dictionaries/fact-pages';
 import { answer } from '@/lib/fact';
-import { isLive, livePages } from '@/lib/fact-pages';
+import { allergensShown, livePages } from '@/lib/fact-pages';
 import { answersInUse } from '@/lib/facts-use';
 import type { FactPagePath, Locale, PagePath } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
 
-/* The links to the pages that show the owners' answers, and the footer's company line: each appears only once its answers are in.
-   Server components. */
+/* The links to the pages that show the owners' answers and to the ordering page's allergens, and the footer's company line: each
+   appears only once its answers are in. Server components. */
 
-const ICONS: Record<FactPagePath, IconName> = { '/allergens': 'info', '/ordering': 'calendar', '/terms': 'document', '/about': 'heart' };
+const ICONS: Record<FactPagePath, IconName> = { '/ordering': 'calendar', '/terms': 'document', '/about': 'heart' };
+
+/** The allergens, a section of the ordering page */
+const allergensHref = (locale: Locale) => `/${locale}/ordering#allergens`;
 
 /** The footer's links to the fact pages that exist */
 export function FactLinks({ locale, page }: { locale: Locale; page?: PagePath | null }) {
@@ -21,12 +24,12 @@ export function FactLinks({ locale, page }: { locale: Locale; page?: PagePath | 
   ));
 }
 
-/** The link to the allergens, where the flavours are listed; nothing until that page exists */
+/** The link to the allergens, where the flavours are listed; nothing until the ordering page has them */
 export function AllergensLink({ locale, className }: { locale: Locale; className?: string }) {
-  if (!isLive('/allergens')) return null;
+  if (!allergensShown()) return null;
   return (
     <p className={className}>
-      <a href={`/${locale}/allergens`}>
+      <a href={allergensHref(locale)}>
         <Icon name="info" />
         {factPageWords[locale].allergensLink}
       </a>
@@ -34,13 +37,16 @@ export function AllergensLink({ locale, className }: { locale: Locale; className
   );
 }
 
-/** The links the box's last step shows by the send buttons: the allergens, the ordering information, the terms, as far as they
-    exist, in their footer words (the terms' shorter) so they fit one line on a phone */
+/** The links the box's last step shows by the send buttons: the allergens (on the ordering page), the ordering information, the
+    terms, as far as they exist, in their footer words (the terms' shorter) so they fit one line on a phone */
 export function infoLinks(locale: Locale): { href: string; text: string }[] {
   const words = factPageWords[locale];
-  return livePages()
-    .filter((path) => path !== '/about')
-    .map((path) => ({ href: `/${locale}${path}`, text: path === '/terms' ? words.goodToKnow.terms : words.links[path] }));
+  return [
+    ...(allergensShown() ? [{ href: allergensHref(locale), text: words.goodToKnow.allergens }] : []),
+    ...livePages()
+      .filter((path) => path !== '/about')
+      .map((path) => ({ href: `/${locale}${path}`, text: path === '/terms' ? words.goodToKnow.terms : words.links[path] })),
+  ];
 }
 
 /** The seller's registered name, EIK, address and VAT number, under the footer's links once the owners have given them */

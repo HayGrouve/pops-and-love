@@ -1,10 +1,11 @@
 import type { FactPagePath, Locale } from '@/lib/i18n';
 
 /*
- * The words of the pages that show the owners' answers (lib/fact-pages.ts): the allergens, ordering, terms and about pages, their
- * links and the footer's company line. Apart from the main dictionaries on purpose: every sentence here is shown only together with the
- * answer it is about, so `pnpm facts` doesn't hold a "Delivery" heading against an answer of no delivery. tests/logic/fact-pages.spec.ts
- * checks they make none of the claims question 10 asks about. Placeholders in {braces} are filled in, or become links.
+ * The words of the pages that show the owners' answers (lib/fact-pages.ts): the ordering, terms and about pages, their links, the
+ * links to the ordering page's allergens and the footer's company line. Apart from the main dictionaries on purpose: every sentence
+ * here is shown only together with the answer it is about, so `pnpm facts` doesn't hold a "Delivery" heading against an answer of no
+ * delivery. tests/logic/fact-pages.spec.ts checks they make none of the claims question 10 asks about. Placeholders in {braces} are
+ * filled in, or become links.
  */
 
 interface Head {
@@ -16,30 +17,13 @@ interface Head {
 export interface FactPageWords {
   /** In the footer, the flavours section and the box's last step */
   links: Record<FactPagePath, string>;
-  /** The longer name, where a link stands alone */
+  /** The link to the ordering page's allergens under the flavours, where it stands alone */
   allergensLink: string;
-  /** The box's last step: the words before its links, and the terms' link there, short so the line fits a phone */
-  goodToKnow: { lead: string; terms: string };
+  /** The box's last step: the words before its links, and the allergens' and the terms' links there, short so the line fits a phone */
+  goodToKnow: { lead: string; allergens: string; terms: string };
   company: { eik: string; vat: string };
   days: { one: string; many: string };
   none: string;
-  allergens: Head & {
-    /** The title, description and intro once every flavour's ingredients are in too; until then the page promises only allergens */
-    full: { meta: { title: string; description: string }; intro: string };
-    /** The table at the top: an allergen per row, the flavours that have it, then those that may have traces */
-    glance: { title: string; caption: string; allergen: string; contains: string; traces: string; all: string; none: string; absent: string };
-    /** Before a shape's own extra allergens, in the ingredients */
-    also: string;
-    ingredients: string;
-    contains: string;
-    traces: string;
-    allergy: { title: string; body: string };
-    storage: string;
-    storageHow: string;
-    shelfLife: string;
-    producer: string;
-    bfsa: string;
-  };
   ordering: Head & {
     when: { title: string; ahead: string; leadTime: string; urgent: string; urgentYes: string; urgentNo: string; daysOff: string; closed: string };
     replies: { title: string; who: string; howFast: string; confirmed: string };
@@ -48,6 +32,9 @@ export interface FactPageWords {
     payment: { title: string; methods: string; deposit: string; percent: string; how: string };
     changes: { title: string; cancel: string; changeDate: string; complaints: string };
     storage: { title: string; how: string; shelfLife: string };
+    /** One statement for every pop (lib/facts.ts, question 9): {list} becomes the allergens, each in bold, in the law's order. Then
+        the line for anyone with an allergy, with the contact links */
+    allergens: { title: string; contains: string; traces: string; allergy: string };
   };
   terms: Head & {
     seller: { title: string; address: string; vat: string; bfsa: string; contact: string };
@@ -70,47 +57,12 @@ export interface FactPageWords {
 }
 
 const en: FactPageWords = {
-  links: { '/allergens': 'Allergens', '/ordering': 'Ordering', '/terms': 'Terms', '/about': 'About us' },
+  links: { '/ordering': 'Ordering', '/terms': 'Terms', '/about': 'About us' },
   allergensLink: 'Allergens in every flavour',
-  goodToKnow: { lead: 'Good to know:', terms: 'Terms' },
+  goodToKnow: { lead: 'Good to know:', allergens: 'Allergens', terms: 'Terms' },
   company: { eik: 'EIK', vat: 'VAT' },
   days: { one: 'day', many: 'days' },
   none: 'none',
-  allergens: {
-    meta: {
-      title: 'Allergens | Pops and Love, cake pops',
-      description: 'The allergens in every Pops and Love flavour, in each pop shape, and the traces it may contain.',
-    },
-    title: 'Allergens',
-    intro: 'The allergens the law asks us to name, in every flavour and pop shape.',
-    full: {
-      meta: {
-        title: 'Allergens and ingredients | Pops and Love, cake pops',
-        description: 'What is in every Pops and Love flavour, in each pop shape: the ingredients, the allergens, and the traces it may contain.',
-      },
-      intro: 'The ingredients of each flavour, and the allergens the law asks us to name, in each pop shape.',
-    },
-    glance: {
-      title: 'At a glance',
-      caption: 'The allergens in our flavours',
-      allergen: 'Allergen',
-      contains: 'Contained in',
-      traces: 'May contain traces',
-      all: 'All flavours',
-      none: 'None',
-      absent: 'In none of our flavours, not even as traces: {list}.',
-    },
-    also: 'also',
-    ingredients: 'Ingredients',
-    contains: 'Allergens',
-    traces: 'May contain traces of',
-    allergy: { title: 'Allergies', body: 'Have an allergy? Ask us before you order, at {email} or on {phone}.' },
-    storage: 'Storage',
-    storageHow: 'How to keep them',
-    shelfLife: 'Shelf life',
-    producer: 'Made by',
-    bfsa: 'BFSA registration',
-  },
   ordering: {
     meta: {
       title: 'Order information | Pops and Love, cake pops',
@@ -134,6 +86,12 @@ const en: FactPageWords = {
     payment: { title: 'Payment', methods: 'Ways to pay', deposit: 'Advance payment', percent: '{percent}% of the price', how: 'When and how' },
     changes: { title: 'Changes and cancelling', cancel: 'Cancelling an order', changeDate: 'Changing the date', complaints: 'Complaints' },
     storage: { title: 'Storage', how: 'How to keep them', shelfLife: 'Shelf life' },
+    allergens: {
+      title: 'Allergens',
+      contains: 'All our cake pops contain {list}.',
+      traces: 'They may contain traces of {list}.',
+      allergy: 'If you have an allergy, message us before you order, at {email} or on {phone}.',
+    },
   },
   terms: {
     meta: {
@@ -193,47 +151,12 @@ const en: FactPageWords = {
 };
 
 const bg: FactPageWords = {
-  links: { '/allergens': 'Алергени', '/ordering': 'Поръчки', '/terms': 'Общи условия', '/about': 'За нас' },
+  links: { '/ordering': 'Поръчки', '/terms': 'Общи условия', '/about': 'За нас' },
   allergensLink: 'Алергените във всеки вкус',
-  goodToKnow: { lead: 'Полезно:', terms: 'Условия' },
+  goodToKnow: { lead: 'Полезно:', allergens: 'Алергени', terms: 'Условия' },
   company: { eik: 'ЕИК', vat: 'ДДС №' },
   days: { one: 'ден', many: 'дни' },
   none: 'няма',
-  allergens: {
-    meta: {
-      title: 'Алергени | Pops and Love, кейк попс',
-      description: 'Алергените във всеки вкус на Pops and Love, във всяка форма, и следите, които може да съдържа.',
-    },
-    title: 'Алергени',
-    intro: 'Алергените, които законът изисква да посочим, във всеки вкус и форма.',
-    full: {
-      meta: {
-        title: 'Алергени и съставки | Pops and Love, кейк попс',
-        description: 'Какво има във всеки вкус на Pops and Love, във всяка форма: съставките, алергените и следите, които може да съдържа.',
-      },
-      intro: 'Съставките на всеки вкус и алергените, които законът изисква да посочим, във всяка форма.',
-    },
-    glance: {
-      title: 'Накратко',
-      caption: 'Алергените във вкусовете ни',
-      allergen: 'Алерген',
-      contains: 'Съдържат го',
-      traces: 'Може да съдържат следи',
-      all: 'Всички вкусове',
-      none: 'Няма',
-      absent: 'В нито един от вкусовете ни, дори като следи: {list}.',
-    },
-    also: 'също',
-    ingredients: 'Съставки',
-    contains: 'Алергени',
-    traces: 'Може да съдържа следи от',
-    allergy: { title: 'Алергии', body: 'Имаш алергия? Попитай ни, преди да поръчаш: на {email} или на {phone}.' },
-    storage: 'Съхранение',
-    storageHow: 'Как да ги пазиш',
-    shelfLife: 'Годност',
-    producer: 'Производител',
-    bfsa: 'Регистрация в БАБХ',
-  },
   ordering: {
     meta: {
       title: 'Информация за поръчките | Pops and Love, кейк попс',
@@ -257,6 +180,12 @@ const bg: FactPageWords = {
     payment: { title: 'Плащане', methods: 'Начини на плащане', deposit: 'Аванс', percent: '{percent}% от цената', how: 'Кога и как' },
     changes: { title: 'Промени и анулиране', cancel: 'Анулиране на поръчката', changeDate: 'Смяна на датата', complaints: 'Оплаквания' },
     storage: { title: 'Съхранение', how: 'Как да ги пазиш', shelfLife: 'Годност' },
+    allergens: {
+      title: 'Алергени',
+      contains: 'Всички наши кейк попс съдържат {list}.',
+      traces: 'Може да съдържат следи от {list}.',
+      allergy: 'Ако имаш алергия, пиши ни, преди да поръчаш: на {email} или на {phone}.',
+    },
   },
   terms: {
     meta: {

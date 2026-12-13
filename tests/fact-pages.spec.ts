@@ -4,16 +4,17 @@ import { factPageWords } from '../dictionaries/fact-pages';
 import { livePages } from '../lib/fact-pages';
 import { answersInUse } from '../lib/facts-use';
 import { factPagePaths, htmlLang, locales } from '../lib/i18n';
+import { CONTACT } from '../lib/site';
 import { add, atRest, cakesicle, disc, fillWith, MIDDLE_BOX, openBox, section, seeYourBox, setSize, toDone } from './box-helpers';
 
 /*
  * The pages that show the owners' answers (lib/fact-pages.ts). Built with today's answers, only the pages those answers complete exist,
  * and nothing points to the others.
- * The @sample tests run on a build with the made-up answers instead (FACTS=sample, playwright.config.ts), where all four exist.
+ * The @sample tests run on a build with the made-up answers instead (FACTS=sample, playwright.config.ts), where all three exist.
  */
 
 const addresses = locales.flatMap((locale) => factPagePaths.map((path) => ({ locale, path, url: `/${locale}${path}` })));
-const words = { '/allergens': 'allergens', '/ordering': 'ordering', '/terms': 'terms', '/about': 'about' } as const;
+const words = { '/ordering': 'ordering', '/terms': 'terms', '/about': 'about' } as const;
 
 test.describe('with today’s answers', () => {
   // the pages today's answers make: each answer that completes one brings it in
@@ -47,20 +48,73 @@ test.describe('with today’s answers', () => {
     const links = await section(page).locator('.box__info a').evaluateAll((as) => as.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
     for (const href of links) expect(today.map((path) => `/en${path}`)).toContain(href);
   });
+
+  test('the allergens: a section of the ordering page, the same words for every pop, the names bold, how to ask', async ({ page }) => {
+    const exact = {
+      en: [
+        'All our cake pops contain gluten (wheat), eggs, soya and milk. They may contain traces of nuts.',
+        `If you have an allergy, message us before you order, at ${CONTACT.email} or on ${CONTACT.telephoneDisplay}.`,
+      ],
+      bg: [
+        'Всички наши кейк попс съдържат глутен (пшеница), яйца, соя и\u00a0мляко. Може да съдържат следи от ядки.',
+        `Ако имаш алергия, пиши ни, преди да поръчаш: на ${CONTACT.email} или на ${CONTACT.telephoneDisplay}.`,
+      ],
+    };
+    for (const locale of locales) {
+      await page.goto(`/${locale}/ordering`);
+      const allergens = page.locator('section#allergens');
+      await expect(allergens.locator('h2')).toHaveText(factPageWords[locale].ordering.allergens.title);
+      // exactly, no-break space and all
+      expect(await allergens.locator('p').allTextContents()).toEqual(exact[locale]);
+      const names = locale === 'en' ? ['gluten (wheat)', 'eggs', 'soya', 'milk', 'nuts'] : ['глутен (пшеница)', 'яйца', 'соя', 'мляко', 'ядки'];
+      await expect(allergens.locator('strong')).toHaveText(names);
+      expect(await allergens.locator('strong').evaluateAll((all) => all.every((el) => Number(getComputedStyle(el).fontWeight) >= 700))).toBe(true);
+      await expect(allergens.locator(`a[href="mailto:${CONTACT.email}"]`)).toBeVisible();
+      await expect(allergens.locator(`a[href="tel:${CONTACT.telephone}"]`)).toBeVisible();
+      // next to the storage, the last section
+      await expect(page.locator('.legal section h2').last()).toHaveText(factPageWords[locale].ordering.storage.title);
+      await expect(page.locator('.legal section').nth(-2)).toHaveAttribute('id', 'allergens');
+    }
+  });
+
+  test('the box’s last step and the flavours link the allergens on the ordering page @chromium', async ({ page }) => {
+    await openBox(page, 'en');
+    await toDone(page, 'en');
+    const first = section(page).locator('.box__info a').first();
+    await expect(first).toHaveText(factPageWords.en.goodToKnow.allergens);
+    await expect(first).toHaveAttribute('href', '/en/ordering#allergens');
+    await page.goto('/bg');
+    await expect(page.locator('.flavours__more a')).toHaveAttribute('href', '/bg/ordering#allergens');
+    await page.locator('.flavours__more a').click();
+    await expect(page).toHaveURL(/\/bg\/ordering#allergens$/);
+    await expect(page.locator('section#allergens h2')).toBeInViewport();
+  });
+
+  test('/allergens is gone: a 404 like any unknown page, linked from nowhere, not in the sitemap', async ({ page, request }) => {
+    for (const url of ['/bg/allergens', '/en/allergens', '/allergens']) {
+      const response = await request.get(url, { maxRedirects: 0 });
+      expect(response.status(), url).toBe(404);
+      // the same 404 as any unknown address (smoke-routing.spec.ts)
+      expect(await response.text(), url).toMatch(/<meta name="robots" content="noindex, follow"\/>/);
+    }
+    for (const url of ['/en', '/bg', '/en/ordering', '/bg/ordering']) {
+      await page.goto(url);
+      await expect(page.locator('a[href$="/allergens"]'), url).toHaveCount(0);
+    }
+    expect(await (await request.get('/sitemap.xml')).text()).not.toContain('allergens');
+  });
 });
 
 test.describe('with every answer in @sample', () => {
   for (const { locale, path, url } of addresses) {
     const w = factPageWords[locale][words[path]];
-    // the sample has every flavour's ingredients, so the allergens page promises them too
-    const head = path === '/allergens' ? factPageWords[locale].allergens.full : w;
     test(`${url}: its title, description, canonical and languages`, async ({ page }) => {
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);
       await expect(page.locator('html')).toHaveAttribute('lang', htmlLang[locale]);
-      await expect(page).toHaveTitle(head.meta.title);
+      await expect(page).toHaveTitle(w.meta.title);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(w.title);
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', head.meta.description);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', w.meta.description);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/${locale}${path}$`));
       for (const other of locales)
         await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`)).toHaveAttribute('href', new RegExp(`/${other}${path}$`));
@@ -97,91 +151,9 @@ test.describe('with every answer in @sample', () => {
     }
   });
 
-  test('the allergens: first how to ask, then the table, then every flavour, a shape’s extra named with the shape', async ({ page }) => {
-    await page.goto('/en/allergens');
-    await expect(page.locator('.legal section h2')).toHaveText(['Allergies', 'At a glance', 'Cocoa', 'Vanilla', 'Brownie', 'Red velvet', 'Funfetti', 'Oreo', 'Storage', 'Made by']);
-    await expect(page.locator('.legal section').first()).toContainText('Have an allergy? Ask us');
-    // the sample's cakesicles add almonds; the cake pops don't have them
-    const cocoa = page.locator('.legal section').nth(2);
-    const contains = cocoa.locator('dl > div', { has: page.getByText('Allergens', { exact: true }) }).locator('.legal__line');
-    await expect(contains).toHaveText(['Cake pop and disc: gluten (wheat), eggs, milk', 'Cakesicle: gluten (wheat), eggs, soya, milk, nuts (almonds)']);
-    await page.goto('/bg');
-    await expect(page.locator('.flavours__more a')).toHaveAttribute('href', '/bg/allergens');
-  });
-
-  test('the allergens table: a row per allergen present, the flavours that have it, by shape, and those absent named', async ({ page }) => {
-    await page.goto('/en/allergens');
-    const table = page.getByRole('table', { name: 'The allergens in our flavours' });
-    // one accessible name: no region around it any more
-    await expect(page.getByRole('region', { name: 'The allergens in our flavours' })).toHaveCount(0);
-    await expect(table.locator('thead th')).toHaveText(['Allergen', 'Contained in', 'May contain traces']);
-    await expect(table.locator('tbody th[scope="row"]')).toHaveText(['Gluten', 'Eggs', 'Peanuts', 'Soya', 'Milk', 'Nuts']);
-    const row = (name: string) => table.locator('tbody tr', { has: page.getByRole('rowheader', { name, exact: true }) }).locator('td');
-    await expect(row('Gluten')).toHaveText(['All flavours', 'None']);
-    // the sample's cakesicles alone have soya and almonds, and peanut traces; every shape may have traces of nuts
-    await expect(row('Soya')).toHaveText(['All flavours (cakesicle)', 'None']);
-    await expect(row('Peanuts')).toHaveText(['None', 'All flavours (cakesicle)']);
-    await expect(row('Nuts')).toHaveText(['All flavours (cakesicle)', 'All flavours']);
-    // "All flavours" bold, "None" quieter by weight and slant, not colour alone
-    const looks = await row('Gluten').evaluateAll((cells) => cells.map((cell) => {
-      const el = cell.firstElementChild!;
-      return { tag: el.tagName, weight: getComputedStyle(el).fontWeight, style: getComputedStyle(el).fontStyle };
-    }));
-    expect(looks).toEqual([{ tag: 'STRONG', weight: '700', style: 'normal' }, { tag: 'SPAN', weight: '400', style: 'italic' }]);
-    await expect(page.locator('.legal section', { has: table })).toContainText(
-      'In none of our flavours, not even as traces: crustaceans, fish, celery, mustard, sesame, sulphites, lupin and molluscs.',
-    );
-  });
-
-  test('the ingredients: the declared allergens in them bold, and a shape’s own extra named', async ({ page }) => {
-    await page.goto('/en/allergens');
-    const ingredients = page.locator('.legal section').nth(2).locator('dl > div', { has: page.locator('dt', { hasText: 'Ingredients' }) }).locator('dd');
-    await expect(ingredients.locator('.legal__line')).toHaveText(['Sample: flour, sugar, sample ingredient', 'Cakesicle: also soya, nuts (almonds)']);
-    await expect(ingredients.locator('.legal__line').first().locator('strong')).toHaveText(['flour']);
-    await expect(ingredients.locator('.legal__line').nth(1).locator('strong')).toHaveText(['soya', 'nuts (almonds)']);
-    await page.goto('/bg/allergens');
-    const bg = page.locator('.legal section').nth(2).locator('dl > div', { has: page.locator('dt', { hasText: 'Съставки' }) }).locator('dd .legal__line').first();
-    await expect(bg.locator('strong')).toHaveText(['брашно']);
-  });
-
-  test('the allergens page names the producer', async ({ page }) => {
-    await page.goto('/en/allergens');
-    await expect(page.locator('.legal section', { has: page.locator('h2', { hasText: 'Made by' }) })).toContainText('Sample: Sample Ltd, Sample: Sample Street 1');
-  });
-
-  test('every allergen name in the lists is bold, in <strong>, and nothing else is', async ({ page }) => {
-    for (const locale of locales) {
-      await page.goto(`/${locale}/allergens`);
-      const lists = page.locator('.legal section dl > div').filter({ has: page.locator('dt', { hasText: factPageWords[locale].allergens.contains }) });
-      await expect(lists.first()).toBeVisible();
-      for (const dd of await lists.locator('dd').all()) {
-        const none = factPageWords[locale].none;
-        const { parts, strong, bold } = await dd.evaluate((el, none) => {
-          // a line per group of shapes ("Cakesicle: …"), or the list alone; each comma-separated name must be a whole <strong>
-          const lines = el.querySelectorAll('.legal__line').length ? [...el.querySelectorAll('.legal__line')].map((line) => line.textContent!.replace(/^[^:]*:\s*/, '')) : [el.textContent!];
-          const names = el.querySelectorAll('strong');
-          return {
-            parts: lines.flatMap((line) => line.split(/,\s*/)).map((part) => part.trim()).filter((part) => part !== none),
-            strong: [...names].map((name) => name.textContent),
-            bold: [...names].every((name) => Number(getComputedStyle(name).fontWeight) >= 700),
-          };
-        }, none);
-        expect(strong, locale).toEqual(parts);
-        expect(bold).toBe(true);
-      }
-    }
-  });
-
-  test('the allergens table fits a phone without scrolling, from 320px', async ({ page }) => {
-    for (const width of [320, 390, 430]) {
-      await page.setViewportSize({ width, height: 844 });
-      for (const locale of locales) {
-        await page.goto(`/${locale}/allergens`);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${width}`).toBeLessThanOrEqual(width);
-        const box = (await page.locator('.legal__table').boundingBox())!;
-        expect(box.x + box.width, `${locale} ${width}`).toBeLessThanOrEqual(width);
-      }
-    }
+  test('the allergens on the ordering page: in the law’s order, contained not also a trace', async ({ page }) => {
+    await page.goto('/en/ordering');
+    await expect(page.locator('section#allergens p').first()).toHaveText('All our cake pops contain gluten (wheat), eggs and milk. They may contain traces of nuts.');
   });
 
   test('the terms name the seller, link the ordering information, the privacy notice and the consumer authority', async ({ page }) => {
@@ -216,7 +188,7 @@ test.describe('with every answer in @sample', () => {
 
   test('printed: dark words on white, no header, footer or logo, the allergens bold and black', async ({ page }) => {
     await page.emulateMedia({ media: 'print' });
-    for (const url of ['/en/allergens', '/bg/allergens', '/en/privacy', '/bg/privacy', '/en/terms', '/bg/terms']) {
+    for (const url of ['/en/ordering', '/bg/ordering', '/en/privacy', '/bg/privacy', '/en/terms', '/bg/terms']) {
       await page.goto(url);
       await expect(page.locator('header#top'), url).toBeHidden();
       await expect(page.locator('.footer'), url).toBeHidden();
@@ -229,13 +201,13 @@ test.describe('with every answer in @sample', () => {
           body: css('body')!.backgroundColor,
           h1: css('.legal h1')!.color,
           card: css('.legal dl div')?.backgroundColor ?? 'rgba(0, 0, 0, 0)',
-          strong: css('.legal dd strong') && { color: css('.legal dd strong')!.color, weight: css('.legal dd strong')!.fontWeight },
+          strong: css('.legal section strong') && { color: css('.legal section strong')!.color, weight: css('.legal section strong')!.fontWeight },
         };
       });
       expect(looks.body, url).toBe('rgb(255, 255, 255)');
       expect(looks.h1, url).toBe('rgb(0, 0, 0)');
       expect(looks.card, url).toBe('rgba(0, 0, 0, 0)');
-      if (url.endsWith('allergens')) expect(looks.strong, url).toEqual({ color: 'rgb(0, 0, 0)', weight: '700' });
+      if (url.endsWith('ordering')) expect(looks.strong, url).toEqual({ color: 'rgb(0, 0, 0)', weight: '700' });
     }
   });
 
@@ -250,7 +222,8 @@ test.describe('with every answer in @sample', () => {
     await toDone(page, 'en');
     const info = section(page).locator('.box__info');
     await expect(info).toHaveText(new RegExp(`^${factPageWords.en.goodToKnow.lead}`));
-    await expect(info.locator('a')).toHaveText([factPageWords.en.links['/allergens'], factPageWords.en.links['/ordering'], factPageWords.en.goodToKnow.terms]);
+    await expect(info.locator('a')).toHaveText([factPageWords.en.goodToKnow.allergens, factPageWords.en.links['/ordering'], factPageWords.en.goodToKnow.terms]);
+    await expect(info.locator('a').first()).toHaveAttribute('href', '/en/ordering#allergens');
     await expect(info.locator('a').nth(2)).toHaveAttribute('href', '/en/terms');
     // side by side it comes before the buttons that send; stacked, on a phone, after them and before the order, so Send stays on screen
     const stacked = await page.evaluate(() => document.querySelector('.box__send')!.getAttribute('data-first') === 'send');

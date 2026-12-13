@@ -7,7 +7,7 @@ import { CONTACT } from '@/lib/site';
 import { Footer, Header } from './Home';
 import { PageEffects } from './PageEffects';
 
-/* What the pages that show the owners' answers share (app/[locale]/allergens, ordering, terms, about): the privacy notice's frame
+/* What the pages that show the owners' answers share (app/[locale]/[page]: ordering, terms, about): the privacy notice's frame
    and type (.legal in app/globals.css). The links to them are in FactLinks.tsx. Server components. */
 
 export function FactPageShell({
@@ -46,9 +46,10 @@ export function FactPageShell({
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** `id`: for a link to the section itself (/bg/ordering#allergens) */
+export function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section>
+    <section id={id}>
       <h2>{title}</h2>
       {children}
     </section>

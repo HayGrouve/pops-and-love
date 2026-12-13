@@ -50,15 +50,17 @@ Some tests hold today's answers or words, so nothing changes by accident. This i
 | Other `box` words (buttons, labels, messages) | `tests/logic/box-text.spec.ts` | Write the new words there. |
 | The privacy notice's words | `tests/box-page.spec.ts`, `tests/logic/privacy.spec.ts` or `tests/logic/seo.spec.ts` | Write the new sentence there. |
 | A page's description, now over 155 characters | `tests/logic/seo.spec.ts` | Make it shorter. |
+| `allergens` in `lib/facts.ts` (question 9) | `tests/logic/facts.spec.ts` "the owners' label", `tests/fact-pages.spec.ts` "the allergens: a section of the ordering page" | Compare the list with the owners' label once more, then write it there, and the sentences the ordering page now shows. |
 
-Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), and every answer in `lib/facts.ts`, fails no test.
+Confirming what the site already shows (`unconfirmed(…)` → `known(…)`), and every other answer in `lib/facts.ts`, fails no test.
 
 Anything else failed? First check for a typing mistake: `pnpm facts` must show no PROBLEM, and `pnpm check` no wrong types. If both are clean,
 the site can't follow that answer yet. Don't change the test: give the answer and the test's name to whoever writes the code.
 
-"Page" below names the pages that show these answers, in both languages: the allergens (`/bg/allergens`), ordering (`/bg/ordering`), terms
-(`/bg/terms`) and about (`/bg/about`) pages. Each comes on by itself once the answers it needs are in, with its link in the footer, the sitemap
-and search data; until then its address is a 404 and nothing links to it. The last line of `pnpm facts` says which page waits for what.
+"Page" below names the pages that show these answers, in both languages: the ordering (`/bg/ordering`), terms (`/bg/terms`) and about
+(`/bg/about`) pages. Each comes on by itself once the answers it needs are in, with its link in the footer, the sitemap and search data; until
+then its address is a 404 and nothing links to it. The last line of `pnpm facts` says which page waits for what. The allergens (question 9)
+are a section of the ordering page since 2026-12-14, not a page of their own: `/bg/allergens` is a 404 like any unknown address.
 Questions 12, 13 and 14 also reach "Your box": the date picker follows them by themselves. "Your box" doesn't ask how the box is got
 (since 2026-12-13): the owners settle collecting or delivery in the chat.
 
@@ -283,53 +285,52 @@ ingredients: {
 },
 ```
 
-- **On the site** Page: the allergens page, under each flavour (it appears with question 9). The bubbles too.
-- **Check** Read every bubble in both languages. Does anything in the full list bring an allergen that question 9 doesn't name?
+- **On the site** Only the bubbles' "Made with", once given there. No page shows the full lists (since 2026-12-14 the allergens are one
+  statement for every pop, question 9).
+- **Check** Read every bubble in both languages. Does anything in the full list bring an allergen that question 9 doesn't name? `pnpm facts`
+  says "be sure" when it finds one.
 
 ## 9. Allergens
 
-- **BG** Кои алергени има във всеки вкус и форма? Какви следи може да има?
-- **EN** Which allergens are in each flavour and shape? What traces may there be?
+- **BG** Кои алергени има в кейк попсовете? Какви следи може да има?
+- **EN** Which allergens are in the pops? What traces may there be?
+- **Answered** 2026-12-14, from the owners' product label (the "Mix" box, vanilla and chocolate): gluten (wheat), eggs, milk, soy (soy
+  lecithin in the chocolate), and "may contain traces of nuts". The label is of two flavours; the user chose to publish it as true of every
+  flavour and shape, with a line asking anyone with an allergy to message before ordering. A flavour that brings something else (nuts in it,
+  say) makes this one list wrong: ask whenever a flavour or a recipe changes.
 - **If unclear** Always ask. Which flour (wheat?), which nuts, what is in the chocolate (soya lecithin, milk), what else is made in the
   kitchen? "The usual" is not an answer. No answer about traces is not "no traces".
-- **Edit** `allergens`, one per flavour. `contains` is what every shape has. `traces` is required: `[]` only if they said there are none. `extraIn` is what
-  a shape has on top, `{}` for nothing. It only adds, so one that only some shapes have is written on those shapes. Name the grain and the nut: `gluten:wheat`,
-  `nuts:almonds`. All the words are in the comment in `lib/facts.ts`. The ingredients name something this list doesn't (soya lecithin, no soya)?
-  `pnpm facts` says "be sure", and the launch stops until it is added, or `why` says why it isn't there.
+- **Edit** `allergens`: one list for every pop, whatever its flavour and shape. `contains` is what is in the recipe. `traces` is required: `[]`
+  only if they said there are none. Name the grain and the nut: `gluten:wheat`, `nuts:almonds`. All the words are in the comment in
+  `lib/facts.ts`. A flavour's ingredients (question 8) name something this list doesn't (soya lecithin, no soya)? `pnpm facts` says "be
+  sure", and the launch stops until it is added, or `why` says why it isn't there.
 
 ```ts
 // lib/facts.ts
-allergens: {
-  oreo: known({
-    contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'],
-    traces: ['nuts'],
-    extraIn: { cakesicle: { contains: ['nuts:almonds'], traces: [] } },
-  }),
-},
+allergens: known({ contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'], traces: ['nuts'] }),
 ```
 
 ```ts
 // lib/facts.ts, or
-allergens: {
-  oreo: known({
-    contains: ['gluten:wheat', 'eggs', 'milk'],
-    traces: [],
-    extraIn: {},
-    why: { soybeans: 'the bakery uses sunflower lecithin (photo of the packet)' },
-  }),
-},
+allergens: known({
+  contains: ['gluten:wheat', 'eggs', 'milk'],
+  traces: [],
+  why: { soybeans: 'the bakery uses sunflower lecithin (photo of the packet)' },
+}),
 ```
 
-- **On the site** Page: the allergens page, linked from the flavours, the box's last step and the footer. It appears only when all six
-  flavours are known, and the company (question 19), as the producer. The allergens in the ingredients are in bold.
-- **Check** Read it back to the owners, flavour by flavour, before publishing. This one can hurt someone.
+- **On the site** The ordering page, in its "Allergens" section (`/bg/ordering#allergens`), in the law's order with the names in bold:
+  „Всички наши кейк попс съдържат глутен (пшеница), яйца, соя и мляко. Може да съдържат следи от ядки.“, then how to ask before ordering.
+  The box's last step („Полезно: Алергени“) and the flavours link there. It shows once this is known and the ordering page is there.
+- **Check** Read it back to the owners before publishing. This one can hurt someone.
 
 ## 10. Claims
 
 - **BG** Вярно ли е: ръчна изработка, приготвени за деня на поръчката?
 - **EN** Is it true: handmade, baked for the day of the order?
-- **Only if the site says it again** Madagascan vanilla, real chocolate. Since 2026-12-11 the site says neither, so they stay `unknown`
-  and `pnpm facts` doesn't ask for them; a sentence that says one makes it a question again.
+- **Only if the site says it again** Madagascan vanilla. Since 2026-12-11 the site doesn't say it, so it stays `unknown` and `pnpm facts`
+  doesn't ask for it; a sentence that says it makes it a question again.
+- **Answered** Real chocolate, 2026-12-14: the owners' product label names couverture (dark 52 %, milk 40 %, white 26 %).
 - **If unclear** Real chocolate means cocoa butter, not a cocoa-flavoured coating. Ask for a photo of the packet.
 - **Edit** `claims`, each `known(true)` or `known(false)`.
 
@@ -367,7 +368,7 @@ storage: known({ bg: 'В хладилник, между 2 и 6 °C.', en: 'In th
 shelfLifeDays: known(3),
 ```
 
-- **On the site** Page: the ordering and allergens pages.
+- **On the site** Page: the ordering page.
 - **Check** The words and the number agree.
 
 ## 12. Lead time, urgent orders, days off
@@ -610,7 +611,7 @@ company: known({
 }),
 ```
 
-- **On the site** Page: a company line in every page's footer, the seller in the terms, the producer on the allergens page.
+- **On the site** Page: a company line in every page's footer, the seller in the terms.
 - **Check** `pnpm facts` checks the EIK's last digit, and that the VAT number is BG and the EIK and agrees with question 7.
 - **Forces a decision** *No company yet* (a private person): stop. They may not sell food without one. Leave it `unknown`.
 
@@ -626,7 +627,7 @@ company: known({
 bfsaRegistration: known('2210123'),
 ```
 
-- **On the site** Page: the terms and the allergens page.
+- **On the site** Page: the terms.
 - **Check** The number against the photo.
 - **Forces a decision** *Not registered*: stop the launch. Leave it `unknown`.
 

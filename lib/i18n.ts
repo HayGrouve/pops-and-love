@@ -4,7 +4,7 @@ export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'en';
 
 /** The pages that exist only once the owners' answers they show are in (lib/fact-pages.ts) */
-export const factPagePaths = ['/allergens', '/ordering', '/terms', '/about'] as const;
+export const factPagePaths = ['/ordering', '/terms', '/about'] as const;
 export type FactPagePath = (typeof factPagePaths)[number];
 
 /** Every page's path below its language: '' for the home page (/bg, /en), '/privacy' for the privacy notice, and the fact pages. Each

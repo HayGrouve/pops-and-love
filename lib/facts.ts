@@ -18,7 +18,7 @@ export const facts: Facts = {
   // 5. The sizes are in lib/rules.ts
   shapesMixInOneBox: known(true),
 
-  // 8. The full list for each flavour, as on a label
+  // 8. The full list for each flavour, as on a label. For the bubbles' "Made with" later; no page shows them
   ingredients: {
     cocoa: unknown,
     vanilla: unknown,
@@ -28,25 +28,22 @@ export const facts: Facts = {
     oreo: unknown,
   },
 
-  // 9. The words: gluten:… crustaceans eggs fish peanuts soybeans milk nuts:… celery mustard sesame sulphites lupin molluscs
+  // 9. One list for every pop, every flavour and shape. From the owners' product label of 2026-12-14 (the "Mix" box, vanilla and
+  //    chocolate): gluten (wheat), eggs, milk, soy (soy lecithin in the chocolate), "may contain traces of nuts". The label is of
+  //    two flavours; the user chose to state it for every flavour (2026-12-14), with a line asking anyone with an allergy to message
+  //    before ordering (the ordering page, #allergens).
+  //    The words: gluten:… crustaceans eggs fish peanuts soybeans milk nuts:… celery mustard sesame sulphites lupin molluscs
   //    gluten: wheat rye barley oats spelt khorasan. nuts: almonds hazelnuts walnuts cashews pecans brazils pistachios macadamias.
   //    In traces, plain 'gluten' and 'nuts' are allowed too.
-  allergens: {
-    cocoa: unknown,
-    vanilla: unknown,
-    brownie: unknown,
-    redvelvet: unknown,
-    funfetti: unknown,
-    oreo: unknown,
-  },
+  allergens: known({ contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'], traces: ['nuts'] }),
 
   // 10. What the site says about the pops, true or false. `pnpm facts` then says which words have to go. The site no longer says
   //     the vanilla is Madagascan (2026-12-11), so that one waits unasked until a sentence would. The chocolate coats are the
-  //     owners' own words, in the flavour texts they sent on 2026-12-13 (red velvet: "white or milk chocolate"), but a "chocolate
-  //     coat" in Bulgaria may be compound coating, so whether it is real chocolate is still theirs to confirm.
+  //     owners' own words, in the flavour texts they sent on 2026-12-13 (red velvet: "white or milk chocolate"), and their product
+  //     label of 2026-12-14 names couverture, real chocolate: dark 52 %, milk 40 %, white 26 %.
   claims: {
     madagascanVanilla: unknown,
-    realChocolate: unconfirmed(true),
+    realChocolate: known(true),
     handmade: unconfirmed(true),
     bakedForTheDay: unconfirmed(true),
   },
