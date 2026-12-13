@@ -32,9 +32,10 @@ export interface FactPageWords {
     payment: { title: string; methods: string; deposit: string; percent: string; how: string };
     changes: { title: string; cancel: string; changeDate: string; complaints: string };
     storage: { title: string; how: string; shelfLife: string };
-    /** One statement for every pop (lib/facts.ts, question 9): {list} becomes the allergens, each in bold, in the law's order. Then
-        the line for anyone with an allergy, with the contact links */
-    allergens: { title: string; contains: string; traces: string; allergy: string };
+    /** One statement for every pop (lib/facts.ts, question 9): {list} becomes the allergens, each in bold, in the law's order,
+        {shapes} the shapes made (`box.popShapes`). `tracesOnly` when nothing is contained, so the sentence still names the pops.
+        Then the line for anyone with an allergy, with the contact links */
+    allergens: { title: string; contains: string; traces: string; tracesOnly: string; allergy: string };
   };
   terms: Head & {
     seller: { title: string; address: string; vat: string; bfsa: string; contact: string };
@@ -66,7 +67,7 @@ const en: FactPageWords = {
   ordering: {
     meta: {
       title: 'Order information | Pops and Love, cake pops',
-      description: 'How ordering from Pops and Love works: when to order, how you get your box, paying, changes and cancelling, and storage.',
+      description: 'How ordering from Pops and Love works: when to order, how you get your box, paying, changes and cancelling, allergens and storage.',
     },
     title: 'Ordering',
     intro: 'What to know before you send us your box.',
@@ -88,9 +89,10 @@ const en: FactPageWords = {
     storage: { title: 'Storage', how: 'How to keep them', shelfLife: 'Shelf life' },
     allergens: {
       title: 'Allergens',
-      contains: 'All our cake pops contain {list}.',
-      traces: 'They may contain traces of {list}.',
-      allergy: 'If you have an allergy, message us before you order, at {email} or on {phone}.',
+      contains: 'Every flavour and every shape ({shapes}) contains {list}.',
+      traces: 'It may contain traces of {list}.',
+      tracesOnly: 'Every flavour and every shape ({shapes}) may contain traces of {list}.',
+      allergy: 'If you have an allergy, ask us before you order: at {email} or on {phone}.',
     },
   },
   terms: {
@@ -160,7 +162,7 @@ const bg: FactPageWords = {
   ordering: {
     meta: {
       title: 'Информация за поръчките | Pops and Love, кейк попс',
-      description: 'Как се поръчва от Pops and Love: кога да поръчаш, как получаваш кутията, плащане, промени и анулиране, съхранение.',
+      description: 'Как се поръчва от Pops and Love: кога да поръчаш, как получаваш кутията, плащане, промени и анулиране, алергени, съхранение.',
     },
     title: 'Поръчки',
     intro: 'Какво да знаеш, преди да ни изпратиш кутията си.',
@@ -182,9 +184,10 @@ const bg: FactPageWords = {
     storage: { title: 'Съхранение', how: 'Как да ги пазиш', shelfLife: 'Годност' },
     allergens: {
       title: 'Алергени',
-      contains: 'Всички наши кейк попс съдържат {list}.',
+      contains: 'Всички вкусове във всяка форма ({shapes}) съдържат {list}.',
       traces: 'Може да съдържат следи от {list}.',
-      allergy: 'Ако имаш алергия, пиши ни, преди да поръчаш: на {email} или на {phone}.',
+      tracesOnly: 'Всички вкусове във всяка форма ({shapes}) може да съдържат следи от {list}.',
+      allergy: 'Ако имаш алергия, попитай ни, преди да поръчаш: на {email} или на {phone}.',
     },
   },
   terms: {

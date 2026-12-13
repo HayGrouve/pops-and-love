@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { contactParts, daysText, FactPageShell, Items, money, Rich, Section } from '@/components/FactPage';
+import { getDictionary } from '@/dictionaries';
 import { factPageWords } from '@/dictionaries/fact-pages';
 import { answer } from '@/lib/fact';
 import { ALLERGENS, DAYS, METHODS } from '@/lib/fact-names';
@@ -7,16 +8,19 @@ import { upcoming } from '@/lib/fact-pages';
 import { allergensOf, answersInUse } from '@/lib/facts-use';
 import { weekdays, type Trace } from '@/lib/facts-types';
 import { htmlLang, type Locale } from '@/lib/i18n';
+import { popShapes } from '@/lib/pop-shape';
+import { flavoursSold } from '@/lib/prices';
+import { rulesFrom } from '@/lib/rules';
 
 /* How ordering works: when to order, replies, pickup, delivery, payment, changes, allergens, storage. It exists once pickup or
    delivery and payment are known; every other part shows once its answer is. */
 
-/** Allergen names in a sentence, each in bold as EU Regulation 1169/2011 (Art. 21) asks, joined as the language joins a list; a
-    one-letter word before the last („и“) keeps to the name after it */
-function Names({ list, locale }: { list: readonly Trace[]; locale: Locale }) {
-  const parts = new Intl.ListFormat(htmlLang[locale], { type: 'conjunction' }).formatToParts(list.map((name) => ALLERGENS[name][locale]));
+/** Words in a sentence, joined as the language joins a list; a one-letter word before the last („и“) keeps to the word after it.
+    `bold`: each in bold, as EU Regulation 1169/2011 (Art. 21) asks of allergen names. */
+function Joined({ items, locale, bold = false }: { items: readonly string[]; locale: Locale; bold?: boolean }) {
+  const parts = new Intl.ListFormat(htmlLang[locale], { type: 'conjunction' }).formatToParts(items);
   return parts.map(({ type, value }, i) =>
-    type === 'element' ? <strong key={i}>{value}</strong> : <Fragment key={i}>{value.replace(/ (\p{L}) $/u, ' $1\u00a0')}</Fragment>,
+    type === 'element' && bold ? <strong key={i}>{value}</strong> : <Fragment key={i}>{type === 'element' ? value : value.replace(/ (\p{L}) $/u, ' $1\u00a0')}</Fragment>,
   );
 }
 
@@ -43,6 +47,9 @@ export function OrderingPage({ locale }: { locale: Locale }) {
   const storage = answer(all.storage);
   const shelfLife = answer(all.shelfLifeDays);
   const allergens = allergensOf(all);
+  // the statement names every shape made, so nobody reads "cake pop" as the round one only
+  const shapes = popShapes.filter((shape) => flavoursSold(shape, rulesFrom(all)).length > 0).map((shape) => getDictionary(locale).box.popShapes[shape].one);
+  const names = (list: readonly Trace[]) => <Joined items={list.map((name) => ALLERGENS[name][locale])} locale={locale} bold />;
 
   return (
     <FactPageShell locale={locale} page="/ordering" title={w.title} intro={<p>{w.intro}</p>} fit={{ en: 4.05, bg: 4.65 }}>
@@ -127,12 +134,20 @@ export function OrderingPage({ locale }: { locale: Locale }) {
       )}
       {allergens && (
         <Section id="allergens" title={w.allergens.title}>
-          {/* nothing in the recipe or as traces would be no sentence (pnpm facts asks again about the first) */}
+          {/* nothing in the recipe or as traces would be no sentence (pnpm facts asks again about the first); traces alone name the
+              pops themselves */}
           {allergens.contains.length + allergens.traces.length > 0 && (
             <p>
-              {allergens.contains.length > 0 && <Rich text={w.allergens.contains} parts={{ list: <Names list={allergens.contains} locale={locale} /> }} />}
+              {allergens.contains.length > 0 && (
+                <Rich text={w.allergens.contains} parts={{ shapes: <Joined items={shapes} locale={locale} />, list: names(allergens.contains) }} />
+              )}
               {allergens.contains.length > 0 && allergens.traces.length > 0 && ' '}
-              {allergens.traces.length > 0 && <Rich text={w.allergens.traces} parts={{ list: <Names list={allergens.traces} locale={locale} /> }} />}
+              {allergens.traces.length > 0 && (
+                <Rich
+                  text={allergens.contains.length > 0 ? w.allergens.traces : w.allergens.tracesOnly}
+                  parts={{ shapes: <Joined items={shapes} locale={locale} />, list: names(allergens.traces) }}
+                />
+              )}
             </p>
           )}
           <p>

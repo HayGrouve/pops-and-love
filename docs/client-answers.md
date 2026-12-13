@@ -289,14 +289,16 @@ ingredients: {
   statement for every pop, question 9).
 - **Check** Read every bubble in both languages. Does anything in the full list bring an allergen that question 9 doesn't name? `pnpm facts`
   says "be sure" when it finds one.
+- **Still a launch blocker**, though no page shows them: `pnpm facts` checks the one allergen list (question 9) against every flavour's
+  ingredients, and can't until they are in.
 
 ## 9. Allergens
 
-- **BG** Кои алергени има в кейк попсовете? Какви следи може да има?
-- **EN** Which allergens are in the pops? What traces may there be?
+- **BG** Кои алергени има в кейк попсовете, близалките и ескимата, във всеки вкус? Какви следи може да има?
+- **EN** Which allergens are in the cake pops, discs and cakesicles, in every flavour? What traces may there be?
 - **Answered** 2026-12-14, from the owners' product label (the "Mix" box, vanilla and chocolate): gluten (wheat), eggs, milk, soy (soy
   lecithin in the chocolate), and "may contain traces of nuts". The label is of two flavours; the user chose to publish it as true of every
-  flavour and shape, with a line asking anyone with an allergy to message before ordering. A flavour that brings something else (nuts in it,
+  flavour and shape, with a line asking anyone with an allergy to ask before ordering. A flavour that brings something else (nuts in it,
   say) makes this one list wrong: ask whenever a flavour or a recipe changes.
 - **If unclear** Always ask. Which flour (wheat?), which nuts, what is in the chocolate (soya lecithin, milk), what else is made in the
   kitchen? "The usual" is not an answer. No answer about traces is not "no traces".
@@ -320,7 +322,8 @@ allergens: known({
 ```
 
 - **On the site** The ordering page, in its "Allergens" section (`/bg/ordering#allergens`), in the law's order with the names in bold:
-  „Всички наши кейк попс съдържат глутен (пшеница), яйца, соя и мляко. Може да съдържат следи от ядки.“, then how to ask before ordering.
+  „Всички вкусове във всяка форма (кейк поп, близалка и ескимо) съдържат глутен (пшеница), яйца, соя и мляко. Може да съдържат следи от
+  ядки.“, then how to ask before ordering. The shapes in brackets are those made (question 3), in their words from the dictionaries.
   The box's last step („Полезно: Алергени“) and the flavours link there. It shows once this is known and the ordering page is there.
 - **Check** Read it back to the owners before publishing. This one can hurt someone.
 

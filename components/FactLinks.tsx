@@ -24,7 +24,7 @@ export function FactLinks({ locale, page }: { locale: Locale; page?: PagePath | 
   ));
 }
 
-/** The link to the allergens, where the flavours are listed; nothing until the ordering page has them */
+/** The link under the flavour guide to the allergens on the ordering page; nothing until that page has them */
 export function AllergensLink({ locale, className }: { locale: Locale; className?: string }) {
   if (!allergensShown()) return null;
   return (

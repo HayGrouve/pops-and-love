@@ -52,12 +52,12 @@ test.describe('with today’s answers', () => {
   test('the allergens: a section of the ordering page, the same words for every pop, the names bold, how to ask', async ({ page }) => {
     const exact = {
       en: [
-        'All our cake pops contain gluten (wheat), eggs, soya and milk. They may contain traces of nuts.',
-        `If you have an allergy, message us before you order, at ${CONTACT.email} or on ${CONTACT.telephoneDisplay}.`,
+        'Every flavour and every shape (cake pop, disc and cakesicle) contains gluten (wheat), eggs, soya and milk. It may contain traces of nuts.',
+        `If you have an allergy, ask us before you order: at ${CONTACT.email} or on ${CONTACT.telephoneDisplay}.`,
       ],
       bg: [
-        'Всички наши кейк попс съдържат глутен (пшеница), яйца, соя и\u00a0мляко. Може да съдържат следи от ядки.',
-        `Ако имаш алергия, пиши ни, преди да поръчаш: на ${CONTACT.email} или на ${CONTACT.telephoneDisplay}.`,
+        'Всички вкусове във всяка форма (кейк поп, близалка и\u00a0ескимо) съдържат глутен (пшеница), яйца, соя и\u00a0мляко. Може да съдържат следи от ядки.',
+        `Ако имаш алергия, попитай ни, преди да поръчаш: на ${CONTACT.email} или на ${CONTACT.telephoneDisplay}.`,
       ],
     };
     for (const locale of locales) {
@@ -71,9 +71,18 @@ test.describe('with today’s answers', () => {
       expect(await allergens.locator('strong').evaluateAll((all) => all.every((el) => Number(getComputedStyle(el).fontWeight) >= 700))).toBe(true);
       await expect(allergens.locator(`a[href="mailto:${CONTACT.email}"]`)).toBeVisible();
       await expect(allergens.locator(`a[href="tel:${CONTACT.telephone}"]`)).toBeVisible();
-      // next to the storage, the last section
-      await expect(page.locator('.legal section h2').last()).toHaveText(factPageWords[locale].ordering.storage.title);
-      await expect(page.locator('.legal section').nth(-2)).toHaveAttribute('id', 'allergens');
+      // after changes and cancelling, before the storage, the last section
+      const w = factPageWords[locale].ordering;
+      await expect(page.locator('.legal section h2')).toHaveText([
+        w.when.title,
+        w.replies.title,
+        w.pickup.title,
+        w.delivery.title,
+        w.payment.title,
+        w.changes.title,
+        w.allergens.title,
+        w.storage.title,
+      ]);
     }
   });
 
@@ -153,7 +162,9 @@ test.describe('with every answer in @sample', () => {
 
   test('the allergens on the ordering page: in the law’s order, contained not also a trace', async ({ page }) => {
     await page.goto('/en/ordering');
-    await expect(page.locator('section#allergens p').first()).toHaveText('All our cake pops contain gluten (wheat), eggs and milk. They may contain traces of nuts.');
+    await expect(page.locator('section#allergens p').first()).toHaveText(
+      'Every flavour and every shape (cake pop, disc and cakesicle) contains gluten (wheat), eggs and milk. It may contain traces of nuts.',
+    );
   });
 
   test('the terms name the seller, link the ordering information, the privacy notice and the consumer authority', async ({ page }) => {

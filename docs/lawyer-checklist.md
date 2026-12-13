@@ -51,14 +51,15 @@ Where: page and section, then the words' place in `dictionaries/fact-pages.ts` (
     1169/2011 (и българските правила по чл. 44(2)), така че задължителни да са само алергените (чл. 9(1)(в)), и при продажба от
     разстояние (чл. 14(2)) да не публикуваме името и адреса на производителя, съставките, нетното количество и т.н.? · The pops are made
     to order after the customer sends the order through the site, then handed over or sent by courier. Are they non-prepacked food under
-    Art. 44 of Regulation 1169/2011 (and the Bulgarian rules under Art. 44(2)), so that only the allergens are mandatory, and for a distance sale (Art. 14(2)) we need not publish the producer's name and address, the ingredients, the
-    net quantity and so on? If not, what do we have to add?
+    Art. 44 of Regulation 1169/2011 (and the Bulgarian rules under Art. 44(2)), so that only the allergens are mandatory, and for a
+    distance sale (Art. 14(2)) we need not publish the producer's name and address, the ingredients, the net quantity and so on? If not,
+    what do we have to add?
 13. **Един общ списък / One statement for all flavours** (`ordering.allergens`, `allergens` in `lib/facts.ts`). Етикетът на собствениците е
-    на два вкуса (ванилия и шоколад); показваме го като общ за всички вкусове и форми: „Всички наши кейк попс съдържат глутен (пшеница),
-    яйца, соя и мляко. Може да съдържат следи от ядки.“, с молба при алергия да ни пишат преди поръчка. Допустим ли е един общ списък,
-    или всеки вкус трябва да има свой? · The owners' label is of two flavours (vanilla and chocolate); we state it as true of every flavour
-    and shape, with a line asking anyone with an allergy to message us before ordering. Is one general statement acceptable, or does each
-    flavour need its own?
+    на два вкуса (ванилия и шоколад); показваме го като общ за всички вкусове и форми: „Всички вкусове във всяка форма (кейк поп,
+    близалка и ескимо) съдържат глутен (пшеница), яйца, соя и мляко. Може да съдържат следи от ядки.“, с молба при алергия да ни
+    попитат преди поръчка. Допустим ли е един общ списък, или всеки вкус трябва да има свой? · The owners' label is of two flavours
+    (vanilla and chocolate); we state it as true of every flavour and shape, with a line asking anyone with an allergy to ask us before
+    ordering. Is one general statement acceptable, or does each flavour need its own?
 14. **Следи / Traces** (`ordering.allergens.traces`). Изразът „може да съдържат следи от“ допустим ли е така, като доброволна информация по
     чл. 36? · Is "may contain traces of" acceptable as worded, as voluntary information under Art. 36?
 
