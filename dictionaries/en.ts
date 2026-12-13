@@ -103,7 +103,7 @@ export const en: Dictionary = {
       { name: 'Dipped', note: 'A\u00a0thin, smooth coat' },
       { name: 'Finished', note: 'Drizzled by hand, one pop at\u00a0a\u00a0time' },
     ],
-    alt: 'A red velvet cake pop cut open: a deep red crumb inside a thin red shell, with a dark drizzle on top',
+    alt: 'A funfetti cake pop cut open: a cream crumb with sprinkles of every colour inside a thin pale pink shell, with a dark drizzle on top',
   },
   how: {
     title: 'How to order',
