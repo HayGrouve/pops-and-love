@@ -10,7 +10,7 @@ import { otherLocale, type Locale } from '@/lib/i18n';
 import type { PagePath } from '@/lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, ORDER_CHANNELS, type OrderChannelId } from '@/lib/site';
 import { BoxSection } from './BoxSection';
-import { AllergensLink, CompanyLine, FactLinks } from './FactLinks';
+import { CompanyLine, FactLinks } from './FactLinks';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 /* The logo (scripts/logo.mjs): "Pops", the mascot and "Love", redrawn as a vector from the owner's artwork */
@@ -159,7 +159,7 @@ const FLAVOUR_SIZES = '(max-width: 599px) 54vw, (max-width: 939px) 28vw, min(20.
 const flavourSrcSet = (id: string, ext: 'avif' | 'webp') =>
   `/img/pop-19-flavour-${id}-400.${ext} 400w, /img/pop-19-flavour-${id}-cut.${ext} 700w`;
 
-function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
+function FlavourGuide({ t }: { t: Dictionary }) {
   const f = t.flavours;
   return (
     <section className="flavours" id="flavours" aria-labelledby="flavours-title">
@@ -230,7 +230,6 @@ function FlavourGuide({ t, locale }: { t: Dictionary; locale: Locale }) {
           </a>
         </p>
         <p className="sr-only" id="say-live" aria-live="polite"></p>
-        <AllergensLink locale={locale} className="flavours__more" />
       </div>
     </section>
   );
@@ -498,7 +497,7 @@ export function Home({ locale }: { locale: Locale }) {
       <Header t={t} locale={locale} />
       <main id="main">
         <Hero t={t} />
-        <FlavourGuide t={t} locale={locale} />
+        <FlavourGuide t={t} />
         <Craft t={t} />
         {/* How to order first, so the steps are read before the box: building it and sending it is the last step */}
         <HowToOrder t={t} />

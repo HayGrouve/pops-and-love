@@ -86,17 +86,17 @@ test.describe('with today’s answers', () => {
     }
   });
 
-  test('the box’s last step and the flavours link the allergens on the ordering page @chromium', async ({ page }) => {
+  test('the box’s last step links the allergens on the ordering page; the flavours don’t @chromium', async ({ page }) => {
     await openBox(page, 'en');
     await toDone(page, 'en');
     const first = section(page).locator('.box__info a').first();
     await expect(first).toHaveText(factPageWords.en.goodToKnow.allergens);
     await expect(first).toHaveAttribute('href', '/en/ordering#allergens');
-    await page.goto('/bg');
-    await expect(page.locator('.flavours__more a')).toHaveAttribute('href', '/bg/ordering#allergens');
-    await page.locator('.flavours__more a').click();
-    await expect(page).toHaveURL(/\/bg\/ordering#allergens$/);
+    await first.click();
+    await expect(page).toHaveURL(/\/en\/ordering#allergens$/);
     await expect(page.locator('section#allergens h2')).toBeInViewport();
+    await page.goto('/bg');
+    await expect(page.locator('#flavours a[href$="#allergens"]')).toHaveCount(0);
   });
 
   test('/allergens is gone: a 404 like any unknown page, linked from nowhere, not in the sitemap', async ({ page, request }) => {
