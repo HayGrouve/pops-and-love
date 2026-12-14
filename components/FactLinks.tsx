@@ -24,19 +24,6 @@ export function FactLinks({ locale, page }: { locale: Locale; page?: PagePath | 
   ));
 }
 
-/** The link under the flavour guide to the allergens on the ordering page; nothing until that page has them */
-export function AllergensLink({ locale, className }: { locale: Locale; className?: string }) {
-  if (!allergensShown()) return null;
-  return (
-    <p className={className}>
-      <a href={allergensHref(locale)}>
-        <Icon name="info" />
-        {factPageWords[locale].allergensLink}
-      </a>
-    </p>
-  );
-}
-
 /** The links the box's last step shows by the send buttons: the allergens (on the ordering page), the ordering information, the
     terms, as far as they exist, in their footer words (the terms' shorter) so they fit one line on a phone */
 export function infoLinks(locale: Locale): { href: string; text: string }[] {
