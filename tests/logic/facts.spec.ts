@@ -10,9 +10,8 @@ import { allFacts, loadFacts } from '../../lib/facts-load';
 import { versionOf, yesProblem, yesTo } from '../../lib/facts-readback';
 import { forgotten } from '../../lib/facts-words';
 import { allergenGroups, allergens, type AllFacts, type Company } from '../../lib/facts-types';
-import { allergensComplete, allergensOf, factsInUse, shown } from '../../lib/facts-use';
+import { allergensOf, factsInUse, shown } from '../../lib/facts-use';
 import { photos } from '../../lib/photos';
-import { popShapes } from '../../lib/pop-shape';
 import { boxLimitsText, flavourCountText, leadDaysText, mixText, owner, rules, rulesFrom, siteFacts } from '../../lib/rules';
 import { sampleFacts, sampleSiteFacts } from '../fixtures/sample-facts';
 import { frozen } from './frozen';
@@ -63,7 +62,7 @@ test.describe('the questions', () => {
     expect(state(sample, 23).blocker).toBe(false);
     expect(state({ ...sample, closedDates: unknown }, 12)).toMatchObject({ done: false, missing: ['closedDates'] });
     expect(state({ ...sample, leadDays: unconfirmed(5) }, 12).missing).toEqual(['leadDays (confirm)']);
-    expect(state({ ...sample, allergens: { ...sample.allergens, oreo: unknown } }, 9).missing).toEqual(['allergens.oreo']);
+    expect(state({ ...sample, allergens: unknown }, 9).missing).toEqual(['allergens']);
     expect(state({ ...sample, shelfLifeDays: known(0) }, 11)).toMatchObject({ done: false, missing: [] });
   });
 
@@ -233,37 +232,26 @@ test.describe('the facts stay on the server', () => {
 });
 
 test.describe('allergens', () => {
-  test('in the law’s order: the flavour’s, plus what the shape adds; contained is not also a trace', () => {
+  test('one list for every pop, in the law’s order; contained is not also a trace', () => {
     expect(allergenGroups).toHaveLength(14);
     expect(allergens).not.toContain('gluten');
-    expect(allergensOf('oreo', 'cakepop', sample)).toEqual({ contains: ['gluten:wheat', 'eggs', 'milk'], traces: ['nuts'] });
-    expect(allergensOf('oreo', 'cakesicle', sample)).toEqual({
-      contains: ['gluten:wheat', 'eggs', 'soybeans', 'milk', 'nuts:almonds'],
-      traces: ['peanuts', 'nuts'],
-    });
+    // the sample writes them out of order, and milk as a trace too
+    expect(allergensOf(sample)).toEqual({ contains: ['gluten:wheat', 'eggs', 'milk'], traces: ['nuts'] });
   });
 
-  test('a shape can only add: every shape has all of its flavour’s', () => {
-    for (const shape of popShapes)
-      expect(allergensOf('funfetti', shape, sample)!.contains).toEqual(expect.arrayContaining(['gluten:wheat', 'eggs', 'milk']));
+  test('the owners’ label: gluten (wheat), eggs, soy and milk, traces of nuts', () => {
+    expect(allergensOf(facts)).toEqual({ contains: ['gluten:wheat', 'eggs', 'soybeans', 'milk'], traces: ['nuts'] });
   });
 
-  test('nothing missing reads as "none": a flavour without its whole answer has no list, and the site then shows no list at all', () => {
-    const oreo = (set: unknown) => ({ allergens: { ...sample.allergens, oreo: known(set as never) } });
-    const whole = { contains: ['milk'], traces: [], extraIn: {} };
-    expect(allergensOf('oreo', 'cakepop', oreo(whole))).toEqual({ contains: ['milk'], traces: [] });
-    for (const part of [{ ...whole, traces: undefined }, { ...whole, contains: undefined }, { ...whole, extraIn: undefined }]) {
-      expect(allergensOf('oreo', 'cakepop', oreo(part))).toBeUndefined();
-      expect(allergensComplete(oreo(part))).toBe(false);
-      expect(wrong(9, oreo(part))).toHaveLength(1);
+  test('nothing missing reads as "none": without the whole answer there is no list, and the site then shows none', () => {
+    const whole = { contains: ['milk'], traces: [] };
+    const set = (value: unknown) => ({ allergens: known(value as never) });
+    expect(allergensOf(set(whole))).toEqual({ contains: ['milk'], traces: [] });
+    for (const part of [{ ...whole, traces: undefined }, { ...whole, contains: undefined }]) {
+      expect(allergensOf(set(part))).toBeUndefined();
+      expect(wrong(9, set(part))).toHaveLength(1);
     }
-    const shape = oreo({ ...whole, extraIn: { disc: { contains: ['eggs'] } } });
-    expect(allergensOf('oreo', 'disc', shape)).toBeUndefined();
-    expect(allergensComplete(shape)).toBe(false);
-    const partly = { allergens: { ...sample.allergens, oreo: unknown } };
-    expect(allergensOf('oreo', 'cakepop', partly)).toBeUndefined();
-    expect(allergensComplete(partly)).toBe(false);
-    expect(allergensComplete(sample)).toBe(true);
+    expect(allergensOf({ allergens: unknown })).toBeUndefined();
   });
 });
 
@@ -431,14 +419,14 @@ test.describe('answers that can’t be right are found', () => {
     for (const widthCm of [5.9, 7.1]) expect(wrong(4, { shapeSizes: known({ ...ours, disc: { widthCm } }) })).toHaveLength(1);
   });
   test('allergens: the law’s words, gluten and nuts with their kind', () => {
-    const one = (set: object) => wrong(9, { allergens: { ...sample.allergens, oreo: known({ traces: [], extraIn: {}, ...set } as never) } });
+    const one = (set: object) => wrong(9, { allergens: known({ traces: [], ...set } as never) });
     expect(one({ contains: ['gluten:wheat', 'nuts:almonds'], traces: ['nuts', 'gluten'] })).toEqual([]);
     expect(one({ contains: [] })).toHaveLength(1);
     expect(one({ contains: ['gluten', 'wheat'] })[0]).toContain('gluten, wheat');
     expect(one({ contains: ['nuts'] })).toHaveLength(1);
     expect(one({ contains: ['milk'], traces: ['almonds'] })).toHaveLength(1);
-    expect(one({ contains: ['milk'], extraIn: { disc: { contains: ['almonds'], traces: [] } } })).toHaveLength(1);
-    expect(one({ contains: ['milk'], extraIn: { ball: { contains: ['eggs'], traces: [] } } })).toHaveLength(1);
+    // no answer about traces is not "no traces"
+    expect(one({ contains: ['milk'], traces: undefined })[0]).toContain('traces is missing');
   });
   test('ingredients that bring an allergen the list doesn’t have: to be sure of before launch', () => {
     const missing = (bg: string, en: string, listed: never[] = []) => forgotten({ bg, en }, listed).map(({ allergen }) => allergen);
@@ -457,14 +445,14 @@ test.describe('answers that can’t be right are found', () => {
 
     const oreo = (more: object) => ({
       ingredients: { ...sample.ingredients, oreo: known({ bg: 'брашно, соев лецитин, масло', en: 'flour, soya lecithin, butter' }) },
-      allergens: { ...sample.allergens, oreo: known({ contains: ['gluten:wheat', 'milk'], traces: [], extraIn: {}, ...more } as never) },
+      allergens: known({ contains: ['gluten:wheat', 'milk'], traces: [], ...more } as never),
     });
     const [warning, ...rest] = factWarnings(oreo({}));
     expect(rest).toEqual([]);
     expect(warning).toMatchObject({ question: 9, text: expect.stringMatching(/^oreo: ".*" is in the ingredients, but soybeans/) });
     expect(factWarnings(oreo({ why: { soybeans: 'sunflower lecithin' } }))).toEqual([]);
     expect(factWarnings(oreo({ why: { milk: 'x', soybeans: ' ' } }))).toHaveLength(1);
-    expect(factWarnings(oreo({ extraIn: { disc: { contains: ['soybeans'], traces: [] } } }))).toEqual([]);
+    expect(factWarnings(oreo({ contains: ['gluten:wheat', 'milk', 'soybeans'] }))).toEqual([]);
     // a trace isn't enough
     expect(factWarnings(oreo({ traces: ['soybeans'] }))).toHaveLength(1);
     expect(checkFacts({ ...sample, ...oreo({}) }, { sample: true })[8]).toMatchObject({ done: true, problems: [], warnings: [warning.text] });
@@ -580,7 +568,7 @@ test.describe('the owners’ yes', () => {
       { leadDays: known(4) },
       { leadDays: unconfirmed(5) },
       { prices: { ...sample.prices, oreo: { ...sample.prices.oreo, cakepop: owner(251) } } },
-      { allergens: { ...sample.allergens, oreo: known({ ...valueOf(sample.allergens.oreo), traces: [] }) } },
+      { allergens: known({ ...valueOf(sample.allergens), traces: [] }) },
     ];
     for (const change of changes) expect(yesProblem(yes, { ...sample, ...change }), JSON.stringify(change)).toContain('changed after');
     // the order the fields are written in is not an answer

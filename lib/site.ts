@@ -48,7 +48,7 @@ export const CONTENT_UPDATED = {
   privacy: '2026-12-13',
   /** The pages that show the owners' answers (lib/fact-pages.ts): the day those answers last changed, their date in the sitemap.
       The terms show the day they were checked instead (lib/rules.ts termsChecked). */
-  answers: '2026-12-10',
+  answers: '2026-12-14',
 } as const;
 
 /* -- Order channels (#24): the messaging apps the owners take box summaries on, listed once for the whole site -- */

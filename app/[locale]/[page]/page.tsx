@@ -2,19 +2,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { AboutPage } from '@/components/fact-pages/About';
-import { AllergensPage } from '@/components/fact-pages/Allergens';
 import { OrderingPage } from '@/components/fact-pages/Ordering';
 import { TermsPage } from '@/components/fact-pages/Terms';
 import { factPageWords } from '@/dictionaries/fact-pages';
-import { allergensHead, livePages } from '@/lib/fact-pages';
+import { livePages } from '@/lib/fact-pages';
 import { isLocale, type FactPagePath, type Locale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
 
-/* The pages that show the owners' answers, /bg/allergens, /en/terms and the rest (lib/fact-pages.ts). Only those whose answers are
+/* The pages that show the owners' answers, /bg/ordering, /en/terms and the rest (lib/fact-pages.ts). Only those whose answers are
    in are built; any other address here is the same 404 as an unknown one, so until the answers arrive the site is as it was. */
 
-const pages: Record<FactPagePath, { Page: ComponentType<{ locale: Locale }>; words: 'allergens' | 'ordering' | 'terms' | 'about' }> = {
-  '/allergens': { Page: AllergensPage, words: 'allergens' },
+const pages: Record<FactPagePath, { Page: ComponentType<{ locale: Locale }>; words: 'ordering' | 'terms' | 'about' }> = {
   '/ordering': { Page: OrderingPage, words: 'ordering' },
   '/terms': { Page: TermsPage, words: 'terms' },
   '/about': { Page: AboutPage, words: 'about' },
@@ -34,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/[page]'>
   const { locale, page } = await params;
   const path = pathOf(page);
   if (!isLocale(locale) || !path) return {};
-  const { meta } = path === '/allergens' ? allergensHead(locale) : factPageWords[locale][pages[path].words];
+  const { meta } = factPageWords[locale][pages[path].words];
   return pageMetadata({ locale, path, title: meta.title, description: meta.description });
 }
 

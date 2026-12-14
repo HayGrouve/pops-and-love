@@ -50,10 +50,9 @@ export interface AllergenSet {
   traces: readonly Trace[];
 }
 
-/** A flavour's allergens in every shape, and what a shape has on top (it can only add, so a slip never hides one) */
-export interface FlavourAllergens extends AllergenSet {
-  extraIn: Partial<Record<PopShape, AllergenSet>>;
-  /** For our own check only: why an allergen the ingredients seem to bring isn't there, e.g. { soybeans: 'sunflower lecithin' } */
+/** The allergens of every pop, whatever its flavour and shape: one statement for all of them (lib/facts.ts says why) */
+export interface PopAllergens extends AllergenSet {
+  /** For our own check only: why an allergen a flavour's ingredients seem to bring isn't there, e.g. { soybeans: 'sunflower lecithin' } */
   why?: Partial<Record<AllergenGroup, string>>;
 }
 
@@ -117,7 +116,7 @@ export interface Facts {
   shapeSizes: Fact<Record<PopShape, { widthCm: number; heightCm?: number }>>;
   shapesMixInOneBox: Fact<boolean>;
   ingredients: Record<FlavourId, Fact<Text>>;
-  allergens: Record<FlavourId, Fact<FlavourAllergens>>;
+  allergens: Fact<PopAllergens>;
   claims: Record<'madagascanVanilla' | 'realChocolate' | 'handmade' | 'bakedForTheDay', Fact<boolean>>;
   storage: Fact<Text>;
   shelfLifeDays: Fact<number>;

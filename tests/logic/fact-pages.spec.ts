@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { factPageWords } from '../../dictionaries/fact-pages';
 import { answer, inForce, known, unconfirmed, unknown } from '../../lib/fact';
-import { allergensHead, livePages, termsDate, termsReady, upcoming, type Answers } from '../../lib/fact-pages';
+import { allergensShown, livePages, termsDate, termsReady, upcoming, type Answers } from '../../lib/fact-pages';
 import { CLAIMS, DELIVERY, PICKUP, siteWords, termsCheckProblems, termsLaunchProblems } from '../../lib/facts-check';
 import { refuseSampleInProduction, termsDraft } from '../../lib/facts-load';
 import { readBack, readBackText } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
-import { allergensIn, answersInUse, ingredientsComplete } from '../../lib/facts-use';
+import { answersInUse } from '../../lib/facts-use';
 import { factPagePaths } from '../../lib/i18n';
 import { termsFingerprint } from '../../lib/terms-check';
 import { sampleFacts, sampleSiteFacts, sampleTermsChecked } from '../fixtures/sample-facts';
@@ -19,41 +19,19 @@ const OTHER_BAKES = /macaron|макарон|(celebration|wedding|birthday|layer)
 const live = (change: Partial<AllFacts & Answers>) => livePages({ ...sample, ...change });
 
 test.describe('which pages exist', () => {
-  test('the ordering page with today’s answers; all four with every answer in', () => {
+  test('the ordering page with today’s answers; all three with every answer in', () => {
     expect(livePages(answersInUse({}))).toEqual(['/ordering']);
     expect(livePages(sample)).toEqual(factPagePaths);
     expect(livePages(answersInUse({ FACTS: 'sample' }))).toEqual(factPagePaths);
   });
 
-  test('allergens: every flavour’s, in every shape; one missing is no page', () => {
-    expect(live({ allergens: { ...sample.allergens, oreo: unknown } })).not.toContain('/allergens');
-    // the ingredients can follow
-    expect(live({ ingredients: { ...sample.ingredients, oreo: unknown } })).toContain('/allergens');
-    // but until all are in, the page promises only allergens
-    expect(ingredientsComplete(sample)).toBe(true);
-    expect(ingredientsComplete({ ingredients: { ...sample.ingredients, oreo: unknown } })).toBe(false);
-    for (const locale of ['bg', 'en'] as const) {
-      const w = factPageWords[locale].allergens;
-      expect(allergensHead(locale, sample)).toBe(w.full);
-      expect(allergensHead(locale, { ...sample, ingredients: { ...sample.ingredients, oreo: unknown } })).toBe(w);
-      expect(w.meta.title + w.meta.description + w.intro).not.toMatch(/ingredient|съставк/i);
-    }
-  });
-
-  test('allergens: in the ingredients, the declared ones are found as whole words, and only those', () => {
-    const bold = (text: string, declared: Parameters<typeof allergensIn>[1]) => allergensIn(text, declared).map(([start, end]) => text.slice(start, end));
-    expect(bold('брашно (пшеница), яйца, захар, сметана', ['gluten:wheat', 'eggs', 'milk'])).toEqual(['брашно', 'пшеница', 'яйца', 'сметана']);
-    // eggs undeclared: left as they are, the check for that is pnpm facts's
-    expect(bold('брашно, яйца', ['gluten:wheat'])).toEqual(['брашно']);
-    expect(bold('Wheat flour, almond flakes, sesame seeds', ['gluten:wheat', 'nuts:almonds', 'sesame'])).toEqual(['Wheat', 'flour', 'almond', 'sesame']);
-    expect(bold('hazelnut praline', ['nuts:almonds'])).toEqual([]);
-    // a match inside a longer word is no match: buckwheat isn't wheat; a longer ending is still the word
-    expect(bold('buckwheat flour', ['gluten:wheat'])).toEqual(['flour']);
-    expect(bold('Buckwheat, wheatgerm', ['gluten:wheat'])).toEqual(['wheatgerm']);
-  });
-
-  test('allergens: the producer too, its name and address', () => {
-    expect(live({ company: unknown })).not.toContain('/allergens');
+  test('the allergens: a section of the ordering page, there once they are known and the page is', () => {
+    expect(allergensShown(sample)).toBe(true);
+    expect(allergensShown(answersInUse({}))).toBe(true);
+    expect(allergensShown({ ...sample, allergens: unknown })).toBe(false);
+    expect(allergensShown({ ...sample, payment: unknown })).toBe(false);
+    // not a page of their own any more
+    expect(factPagePaths).not.toContain('/allergens');
   });
 
   test('ordering: pickup or delivery, and payment', () => {
@@ -191,7 +169,7 @@ test.describe('their words', () => {
 test.describe('the read-back', () => {
   test('lists the pages the answers bring, on the preview when given, and asks for the terms to be checked', () => {
     const bg = readBackText(sample, 'bg');
-    expect(bg).toContain('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:\nАлергени: /bg/allergens');
+    expect(bg).toContain('НОВИ СТРАНИЦИ НА САЙТА, с тези отговори:\nПоръчки: /bg/ordering');
     expect(bg).toMatch(/Общи условия: \/bg\/terms\. ВАЖНО: .*юрист/);
     expect(readBackText(sample, 'en')).toMatch(/Terms of sale: \/en\/terms\. IMPORTANT: .*lawyer/);
     expect(readBackText(sample, 'en', undefined, { termsChecked: sampleTermsChecked, preview: 'https://x.vercel.app' })).toContain(

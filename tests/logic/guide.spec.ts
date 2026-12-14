@@ -6,7 +6,7 @@ import { inForce, known, unconfirmed, unknown } from '../../lib/fact';
 import { checkFacts, factProblems, factWarnings, questions } from '../../lib/facts-check';
 import { readBack, readBackText, siteChanges, versionOf } from '../../lib/facts-readback';
 import type { AllFacts } from '../../lib/facts-types';
-import { allergensComplete } from '../../lib/facts-use';
+import { allergensOf } from '../../lib/facts-use';
 import { photos } from '../../lib/photos';
 import { asked, owner, rulesFrom, sample, type SiteFacts } from '../../lib/rules';
 import { examples, files, fill, guide, original, root, run, typeErrors, type AnswerFile } from './guide-examples';
@@ -74,7 +74,7 @@ const awkward: AllFacts = withPhotos({
   company: known({ name: t('„Сладка роза“ ЕООД', 'Sladka Roza EOOD'), eik: '123456786', address: t('София, ул. „Роза“ 1', '1 Roza Street, Sofia'), vatNumber: 'none' }),
   leadDays: known(3),
   closedWeekdays: known(['mon']),
-  allergens: each(known({ contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'] as const, traces: ['nuts'] as const, extraIn: {} })),
+  allergens: known({ contains: ['gluten:wheat', 'eggs', 'milk', 'soybeans'] as const, traces: ['nuts'] as const }),
   pickup: known({ city: t('София', 'Sofia'), hours: 'by appointment' }),
   delivery: known({
     how: t('С наша кола.', 'By our own car.'),
@@ -88,7 +88,7 @@ const awkward: AllFacts = withPhotos({
 test.describe('an ordinary set of answers', () => {
   test('27 of 27 (25 is retired), nothing wrong, and a read-back of everything', () => {
     expect(notDone(ordinary)).toEqual([]);
-    expect(allergensComplete(ordinary)).toBe(true);
+    expect(allergensOf(ordinary)).toBeDefined();
     for (const locale of ['bg', 'en'] as const) {
       const { answers, open } = readBack(ordinary, locale);
       expect(open).toEqual([]);
@@ -131,7 +131,8 @@ test.describe('an awkward set of answers', () => {
       'Отстъпка 10% от 18 броя нагоре, само от цената на попсовете.',
       'Пример: кутия с 18 кейк попс с вкус Какао = 52,20 € + 1,00 € за кутията − 5,22 € отстъпка = 47,98 €.',
       'НЕ сте регистрирани по ДДС. Цените са крайни и никъде не пише ДДС.',
-      'Какао\n  Съставки: захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, какао\n  Алергени: глутен (пшеница), яйца, мляко, соя. Може да има следи от: ядки.\n  Еднакво за всички форми.',
+      '8. Съставки\nКакао: захар, пшенично брашно, бял шоколад (с лецитин от соя), масло, яйца, какао\n',
+      '9. Алергени\nВъв всички вкусове и форми: глутен (пшеница), яйца, соя, мляко.\nМоже да има следи от: ядки.\n',
       'Поръчва се поне 3 дни предварително.',
       'Почивни дни: понеделник.',
       'Часът се уговаря за всяка поръчка.',
@@ -262,7 +263,7 @@ test.describe('an awkward set of answers', () => {
     expect(confirmed('Мария ти пише.')).toContain('Поръчката е потвърдена: Мария ти пише.');
   });
 
-  test('the read-back: a sum for each discount, numbers as Bulgarians write them, every flavour’s allergens', () => {
+  test('the read-back: a sum for each discount, numbers as Bulgarians write them, every flavour’s ingredients, the allergens', () => {
     const bg = readBackText(
       {
         ...awkward,
@@ -270,11 +271,7 @@ test.describe('an awkward set of answers', () => {
         payment: known({ methods: ['cash'], deposit: { percent: 12.5 }, how: t('При вземане.', 'On collection.') }),
         contacts: known({ phone: '+359878123456', email: 'a@b.bg', instagram: 'a', tiktok: 'a' }),
         ingredients: { ...each(unknown), oreo: ordinary.ingredients.oreo },
-        allergens: {
-          ...each(unknown),
-          oreo: known({ contains: ['milk'], traces: [], extraIn: { disc: { contains: [], traces: [] }, cakesicle: { contains: ['soybeans'], traces: [] } } }),
-          funfetti: known({ contains: [], traces: [], extraIn: { disc: { contains: [], traces: [] } } }),
-        },
+        allergens: known({ contains: ['milk', 'gluten:wheat'], traces: [], why: { soybeans: 'слънчогледов лецитин' } }),
       },
       'bg',
     );
@@ -284,9 +281,8 @@ test.describe('an awkward set of answers', () => {
       'Пример: кутия с 18 кейк попс с вкус Какао = 52,20 € + 1,00 € за кутията − 6,00 € отстъпка = 47,20 €.',
       'Аванс 12,5%: за кутия от 40,58 € това са 5,07 €.',
       'Телефон: +359 878 123 456',
-      'Какао\n  Съставки: още чакаме\n  Алергени: още чакаме\nВанилия',
-      '  Алергени: няма. Следи: няма.\n  Еднакво за всички форми.',
-      '  Алергени: мляко. Следи: няма.\n  Освен това, ескимо: соя.\n',
+      '8. Съставки\nКакао: още чакаме\nВанилия: още чакаме\n',
+      '9. Алергени\nВъв всички вкусове и форми: глутен (пшеница), мляко.\nСледи: няма.\nБез соя, защото: слънчогледов лецитин\n',
     ])
       expect(bg).toContain(line);
   });

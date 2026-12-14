@@ -1,8 +1,7 @@
 import { answer, type Fact } from './fact';
 import type { AllFacts, ClosedDates, PageFacts } from './facts-types';
-import { factPageWords } from '@/dictionaries/fact-pages';
-import { allergensComplete, answersInUse, ingredientsComplete } from './facts-use';
-import { factPagePaths, type FactPagePath, type Locale } from './i18n';
+import { allergensOf, answersInUse } from './facts-use';
+import { factPagePaths, type FactPagePath } from './i18n';
 import type { SiteFacts, TermsCheck } from './rules';
 import { termsFingerprint } from './terms-check';
 
@@ -14,7 +13,6 @@ export type Answers = ((PageFacts & SiteFacts) | AllFacts) & { termsChecked?: Fa
 
 /** The answers each page needs, in plain words for the guide and the read-back */
 export const NEEDS: Record<FactPagePath, { bg: string; en: string; questions: readonly number[] }> = {
-  '/allergens': { bg: 'алергените на всичките шест вкуса и фирмата (производителя)', en: 'the allergens of all six flavours, and the company (the producer)', questions: [9, 19] },
   '/ordering': { bg: 'вземане или доставка, и плащане', en: 'pickup or delivery, and payment', questions: [13, 14, 15] },
   '/terms': {
     bg: 'фирмата, ДДС, плащане, отказ и оплаквания, вземане или доставка, и проверка от юрист',
@@ -42,9 +40,6 @@ export function termsReady(all: Answers): boolean {
 
 export function isLive(path: FactPagePath, all: Answers = answersInUse()): boolean {
   switch (path) {
-    case '/allergens':
-      // the producer's name and address belong with the allergens (EU Regulation 1169/2011, Art. 9(1)(h))
-      return allergensComplete(all) && known(all.company);
     case '/ordering':
       return gettingIt(all) && known(all.payment);
     case '/terms':
@@ -55,10 +50,10 @@ export function isLive(path: FactPagePath, all: Answers = answersInUse()): boole
   }
 }
 
-/** What the allergens page's head says: allergens only, or allergens and ingredients once every flavour's are in */
-export function allergensHead(locale: Locale, all: Answers = answersInUse()) {
-  const w = factPageWords[locale].allergens;
-  return ingredientsComplete(all) ? w.full : w;
+/** Whether the ordering page has its allergens section (#allergens): the page exists and the allergens are known. The box's last
+    step and the flavours link there only then. */
+export function allergensShown(all: Answers = answersInUse()): boolean {
+  return isLive('/ordering', all) && allergensOf(all) !== undefined;
 }
 
 /** The fact pages that exist, in the footer's order */

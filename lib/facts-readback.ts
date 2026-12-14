@@ -3,10 +3,11 @@ import { boxPriceParts, emptyBox, fillRest, sizesSold, type BoxSize } from './bo
 import { popWeightText, shapeWord } from './box-text';
 import { answer, inForce, type Fact } from './fact';
 import { checkFacts, isDate, questions } from './facts-check';
+import { allergensOf } from './facts-use';
 import { factPageWords } from '@/dictionaries/fact-pages';
 import { ALLERGENS, DAYS, METHODS } from './fact-names';
 import { isLive, NEEDS, termsCheckedNow, termsReady } from './fact-pages';
-import type { AllergenSet, AllFacts, Facts, FlavourAllergens, Text, Trace, Weekday } from './facts-types';
+import type { AllFacts, Facts, Text, Trace, Weekday } from './facts-types';
 import { handoverRules } from './handover';
 import { factPagePaths, htmlLang, type Locale } from './i18n';
 import { popShapes } from './pop-shape';
@@ -86,31 +87,20 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
     });
 
   const names = (set: readonly Trace[] | undefined) => (!set ? '?' : set.length === 0 ? say('няма', 'none') : list(set.map((name) => in_(ALLERGENS[name]))));
-  const allergensIn = (set: AllergenSet) => `${names(set.contains)}. ${tracesIn(set)}`;
-  const tracesIn = (set: AllergenSet) => `${set.traces?.length === 0 ? say('Следи', 'Traces') : say('Може да има следи от', 'May contain traces of')}: ${names(set.traces)}.`;
-  /** What a shape has on top: only what there is */
-  const extraIn = (set: AllergenSet) => [set.contains?.length === 0 ? [] : [`${names(set.contains)}.`], set.traces?.length === 0 ? [] : [tracesIn(set)]].flat().join(' ');
-  const extras = (set: FlavourAllergens) =>
-    popShapes.flatMap((id) => {
-      const text = set.extraIn?.[id] && extraIn(set.extraIn[id]);
-      return text ? [`  ${say('Освен това', 'On top of that')}, ${shape(id).toLowerCase()}: ${text}`] : [];
-    });
-  const allergenLines = (set: FlavourAllergens) => [
-    `  ${say('Алергени', 'Allergens')}: ${allergensIn(set)}`,
-    ...extras(set),
-    ...(set.extraIn && extras(set).length === 0 ? [`  ${say('Еднакво за всички форми.', 'The same in every shape.')}`] : []),
-    ...(Object.entries(set.why ?? {}) as [Trace, string][]).map(([name, why]) => `  ${say('Без', 'No')} ${in_(ALLERGENS[name])}, ${say('защото', 'because')}: ${why}`),
-  ];
-  // every flavour once one is answered, so one that is missing is noticed
-  const anyLabel = flavourIds.some((id) => answer(all.ingredients[id]) || answer(all.allergens[id]));
-  const label = (anyLabel ? flavourIds : []).flatMap((id) => {
-    const [ingredients, set] = [answer(all.ingredients[id]), answer(all.allergens[id])];
-    const waiting = say('още чакаме', 'still waiting');
+  // one list for every pop, in the order the site says it
+  const allergenLines = given(all.allergens, ({ why }) => {
+    const set = allergensOf(all);
     return [
-      `${flavour(id)}`,
-      `  ${say('Съставки', 'Ingredients')}: ${ingredients ? in_(ingredients) : waiting}`,
-      ...(set ? allergenLines(set) : [`  ${say('Алергени', 'Allergens')}: ${waiting}`]),
+      `${say('Във всички вкусове и форми', 'In every flavour and shape')}: ${names(set?.contains)}.`,
+      `${set?.traces.length === 0 ? say('Следи', 'Traces') : say('Може да има следи от', 'May contain traces of')}: ${names(set?.traces)}.`,
+      ...(Object.entries(why ?? {}) as [Trace, string][]).map(([name, because]) => `${say('Без', 'No')} ${in_(ALLERGENS[name])}, ${say('защото', 'because')}: ${because}`),
     ];
+  });
+  // every flavour once one is answered, so one that is missing is noticed
+  const anyIngredients = flavourIds.some((id) => answer(all.ingredients[id]));
+  const ingredientLines = (anyIngredients ? flavourIds : []).map((id) => {
+    const ingredients = answer(all.ingredients[id]);
+    return `${flavour(id)}: ${ingredients ? in_(ingredients) : say('още чакаме', 'still waiting')}`;
   });
 
   const claims = (Object.keys(CLAIMS) as (keyof typeof CLAIMS)[]).flatMap((id) =>
@@ -166,7 +156,8 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
         ? say('Регистрирани сте по ДДС. Цените са крайни, с включен ДДС.', 'You are VAT-registered. Prices are final and include VAT.')
         : say('НЕ сте регистрирани по ДДС. Цените са крайни и никъде не пише ДДС.', 'You are NOT VAT-registered. Prices are final and VAT is named nowhere.'),
     ]),
-    '8, 9': label,
+    '8': ingredientLines,
+    '9': allergenLines,
     '10': claims,
     '11': [
       ...given(all.storage, (text) => [in_(text)]),
@@ -281,7 +272,7 @@ export function readBack(all: AllFacts, locale: Locale, options: ReadBackOptions
       .map((n) => questions[Number(n) - 1])
       .map((question, i) => (i === 0 ? say(question.bg, question.title) : say(question.bg, question.title).toLowerCase()))
       .join(say(' и ', ' and '));
-  // whole-number keys come first in an object, so '8, 9' needs putting back in its place
+  // whole-number keys come first in an object, so '1, 2' needs putting back in its place
   const answers = Object.entries(parts)
     .sort(([a], [b]) => parseInt(a) - parseInt(b))
     .flatMap(([numbers, lines]) => (lines.length > 0 ? [{ title: `${numbers}. ${title(numbers)}`, lines }] : []));
@@ -313,7 +304,7 @@ function pagesOf(all: AllFacts, locale: Locale, { termsChecked, preview }: ReadB
   const words = factPageWords[locale];
   const say = (bg: string, en: string) => (locale === 'bg' ? bg : en);
   const name = (path: (typeof factPagePaths)[number]) =>
-    words[path.slice(1) as 'allergens' | 'ordering' | 'terms' | 'about'].title;
+    words[path.slice(1) as 'ordering' | 'terms' | 'about'].title;
   const checked = termsChecked && answer(termsChecked);
   const list = say(
     ' Въпросите към юриста са в отделен списък (docs/lawyer-checklist.md), който изпращаме заедно с това.',

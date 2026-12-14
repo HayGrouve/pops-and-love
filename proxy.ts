@@ -7,7 +7,7 @@ import { factPagePaths, isLocale, isPagePath, LOCALE_COOKIE, LOCALE_HEADER, visi
  *   /, /privacy   a page's unprefixed address (its hreflang x-default): 307 to that page in a language: 1. the NEXT_LOCALE cookie,
  *                 set when the visitor picked a language with the switcher; 2. else Accept-Language: the first entry, by q-order,
  *                 that is Bulgarian or English; 3. else English. Any capitalisation (/Privacy) goes to the same page. A page that
- *                 shows the owners' answers (/allergens) does so only once it exists (lib/fact-pages.ts); until then it is a 404.
+ *                 shows the owners' answers (/about) does so only once it exists (lib/fact-pages.ts); until then it is a 404.
  *   /BG/Privacy   308 to /bg/privacy: the whole path in lower case (every page's address is), query string kept. The browser keeps
  *                 a #fragment across the redirect itself (it never reaches the server).
  *   ?lang=bg|en   the prototype's shared links: 307 to that language's page (on /, and on /bg, /en and the pages under them).

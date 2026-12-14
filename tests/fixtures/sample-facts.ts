@@ -1,4 +1,4 @@
-import type { Facts, FlavourAllergens, Text } from '../../lib/facts-types';
+import type { Facts, PopAllergens, Text } from '../../lib/facts-types';
 import type { SiteFacts, TermsCheck } from '../../lib/rules';
 
 /*
@@ -17,10 +17,10 @@ const eachFlavour = <T>(value: T) => ({
   oreo: value,
 });
 
-const sampleAllergens: FlavourAllergens = {
+/** Out of the law's order, and milk both contained and a trace: the site puts them in order and names milk once */
+const sampleAllergens: PopAllergens = {
   contains: ['milk', 'gluten:wheat', 'eggs'],
   traces: ['nuts', 'milk'],
-  extraIn: { cakesicle: { contains: ['soybeans', 'nuts:almonds'], traces: ['peanuts'] } },
 };
 
 export const sampleFacts = {
@@ -31,7 +31,7 @@ export const sampleFacts = {
   }),
   shapesMixInOneBox: known(true),
   ingredients: eachFlavour(known(text('брашно, захар, примерна съставка', 'flour, sugar, sample ingredient'))),
-  allergens: eachFlavour(known(sampleAllergens)),
+  allergens: known(sampleAllergens),
   claims: { madagascanVanilla: known(true), realChocolate: known(true), handmade: known(true), bakedForTheDay: known(true) },
   storage: known(text('на примерно място', 'in a sample place')),
   shelfLifeDays: known(59),
