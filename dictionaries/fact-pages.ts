@@ -89,9 +89,9 @@ const en: FactPageWords = {
     storage: { title: 'Storage', how: 'How to keep them', shelfLife: 'Shelf life' },
     allergens: {
       title: 'Allergens',
-      contains: 'Every flavour and every shape ({shapes}) contains {list}.',
-      traces: 'It may contain traces of {list}.',
-      tracesOnly: 'Every flavour and every shape ({shapes}) may contain traces of {list}.',
+      contains: 'Every flavour, in every shape ({shapes}), contains {list}.',
+      traces: 'They may contain traces of {list}.',
+      tracesOnly: 'Every flavour, in every shape ({shapes}), may contain traces of {list}.',
       allergy: 'If you have an allergy, ask us before you order: at {email} or on {phone}.',
     },
   },

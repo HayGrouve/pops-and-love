@@ -52,11 +52,11 @@ test.describe('with today’s answers', () => {
   test('the allergens: a section of the ordering page, the same words for every pop, the names bold, how to ask', async ({ page }) => {
     const exact = {
       en: [
-        'Every flavour and every shape (cake pop, disc and cakesicle) contains gluten (wheat), eggs, soya and milk. It may contain traces of nuts.',
+        'Every flavour, in every shape (cake\u00a0pop, disc and cakesicle), contains gluten (wheat), eggs, soya and milk. They may contain traces of nuts.',
         `If you have an allergy, ask us before you order: at ${CONTACT.email} or on ${CONTACT.telephoneDisplay}.`,
       ],
       bg: [
-        'Всички вкусове във всяка форма (кейк поп, близалка и\u00a0ескимо) съдържат глутен (пшеница), яйца, соя и\u00a0мляко. Може да съдържат следи от ядки.',
+        'Всички вкусове във всяка форма (кейк\u00a0поп, близалка и\u00a0ескимо) съдържат глутен (пшеница), яйца, соя и\u00a0мляко. Може да съдържат следи от ядки.',
         `Ако имаш алергия, попитай ни, преди да поръчаш: на ${CONTACT.email} или на ${CONTACT.telephoneDisplay}.`,
       ],
     };
@@ -163,7 +163,7 @@ test.describe('with every answer in @sample', () => {
   test('the allergens on the ordering page: in the law’s order, contained not also a trace', async ({ page }) => {
     await page.goto('/en/ordering');
     await expect(page.locator('section#allergens p').first()).toHaveText(
-      'Every flavour and every shape (cake pop, disc and cakesicle) contains gluten (wheat), eggs and milk. It may contain traces of nuts.',
+      'Every flavour, in every shape (cake\u00a0pop, disc and cakesicle), contains gluten (wheat), eggs and milk. They may contain traces of nuts.',
     );
   });
 

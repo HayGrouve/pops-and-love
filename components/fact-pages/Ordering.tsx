@@ -47,9 +47,11 @@ export function OrderingPage({ locale }: { locale: Locale }) {
   const storage = answer(all.storage);
   const shelfLife = answer(all.shelfLifeDays);
   const allergens = allergensOf(all);
-  // the statement names every shape made, so nobody reads "cake pop" as the round one only
-  const shapes = popShapes.filter((shape) => flavoursSold(shape, rulesFrom(all)).length > 0).map((shape) => getDictionary(locale).box.popShapes[shape].one);
-  const names = (list: readonly Trace[]) => <Joined items={list.map((name) => ALLERGENS[name][locale])} locale={locale} bold />;
+  // the statement names every shape made, so nobody reads "cake pop" as the round one only; each name kept on one line
+  const sold = rulesFrom(all);
+  const shapeWords = getDictionary(locale).box.popShapes;
+  const shapes = popShapes.filter((shape) => flavoursSold(shape, sold).length > 0).map((shape) => shapeWords[shape].one.replace(/ /g, '\u00a0'));
+  const names = (items: readonly Trace[]) => <Joined items={items.map((name) => ALLERGENS[name][locale])} locale={locale} bold />;
 
   return (
     <FactPageShell locale={locale} page="/ordering" title={w.title} intro={<p>{w.intro}</p>} fit={{ en: 4.05, bg: 4.65 }}>
