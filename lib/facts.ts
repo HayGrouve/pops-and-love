@@ -49,9 +49,10 @@ export const facts: Facts = {
   },
 
   // 11. Words, and the number of days. Fridge only (0–4 °C), as on the owners' label (2026-12-14); no room-temperature line.
+  //     The days go only in shelfLifeDays, so the page gives one time besides the freezer's. From which day they count: to ask.
   storage: known({
-    bg: 'В хладилник (0–4 °C), в затворена кутия: 5–10 дни според вкуса. Във фризер: 2–3 месеца.',
-    en: 'In the fridge (0–4 °C), in a closed box: 5–10 days, depending on the flavour. In the freezer: 2–3 months.',
+    bg: 'В хладилник (0–4 °C), в затворена кутия. Във фризер: 2–3 месеца.',
+    en: 'In the fridge (0–4 °C), in a closed box. In the freezer: 2–3 months.',
   }),
   shelfLifeDays: known(3),
 

@@ -358,6 +358,7 @@ claims: {
 
 - **BG** Как се съхраняват и колко дни са годни?
 - **EN** How should they be kept, and for how many days?
+- **Ask again** (2026-12-15) How long do the pops keep in the fridge, and from which day does that count? Until then the page gives one time, 3 days.
 - **If unclear** Fridge or room? How many degrees? Counted from baking or from pickup? The same for all shapes?
 - **Edit** `storage` (words), `shelfLifeDays` (a number; the shortest, if shapes differ).
 
@@ -372,7 +373,7 @@ shelfLifeDays: known(3),
 ```
 
 - **On the site** Page: the ordering page.
-- **Check** The words and the number agree.
+- **Check** The words and the number agree: a number of days only in `shelfLifeDays`, the freezer's time in the words.
 
 ## 12. Lead time, urgent orders, days off
 
