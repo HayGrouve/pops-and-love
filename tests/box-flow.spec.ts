@@ -898,13 +898,13 @@ test.describe('"Your box"', () => {
       await expect(section(page).getByRole('link', { name: new RegExp(`^${t.box.finish.call}`) })).toHaveAttribute('href', telUrl());
       await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeVisible();
 
-      // Send: the note that nothing is sent yet, with the "didn't open" help under it, and both in #box-live (without Viber, "Copied")
+      // Send: the note that it still has to be sent there, with the "didn't open" help under it, and both in #box-live (without Viber, "Copied")
       await expect(section(page).getByRole('button', { name: t.box.finish.send })).toHaveCount(onViber ? 1 : 0);
       await copyingButton(page, locale).click();
       const said = section(page).locator('.box__said p');
       // Firefox and WebKit may refuse the copy (#31 decision 4)
       if (browserName === 'chromium') await expect(said).toHaveText(copiedLines(locale));
-      else await expect(said.first()).toHaveText(new RegExp(`^(${[copiedLines(locale)[0], t.box.finish.copyFailed].map(escape).join('|')})$`));
+      else await expect(said.first()).toHaveText(new RegExp(`^(${[copiedLines(locale)[0], copiedLines(locale, false)[0]].map(escape).join('|')})$`));
       await page.clock.runFor(500);
       await expect(live(page)).toHaveText((await said.allTextContents()).join(' '));
 
@@ -959,7 +959,7 @@ test.describe('sending', { tag: '@desktop' }, () => {
 
   // the browser's "open this app?" question takes the focus for as long as it stays open; nothing tells the page what was answered
   for (const locale of onViber ? (['en', 'bg'] as const) : [])
-    test(`${locale}: after Send the order is not called sent, and the "didn’t open" help stays, however long the browser’s question is open`, async ({
+    test(`${locale}: after Send the note and the "didn’t open" help stay, however long the browser’s question is open`, async ({
       page,
       context,
     }) => {
@@ -996,7 +996,11 @@ test.describe('sending', { tag: '@desktop' }, () => {
     await copyingButton(page, 'en').click();
     await expect(section(page).locator('.box__summary')).toBeFocused();
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(boxSummary(box, t, 'en'));
-    await expect(live(page)).toHaveText(t.box.finish.copyFailed);
+    await expect(live(page)).toHaveText(copiedLines('en', false).join(' '));
+    // Copy alone says only that
+    await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
+    await expect(section(page).locator('.box__summary')).toBeFocused();
+    await expect(section(page).locator('.box__said p')).toHaveText([t.box.finish.copyFailed]);
   });
 });
 

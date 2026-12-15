@@ -439,7 +439,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   }
 
   /** Both ways of copying failed: the summary is selected and focused, so Ctrl+C or the phone's Copy menu works at once */
-  function copyFailed() {
+  function selectSummary() {
     const block = summary.current;
     if (block) {
       const fold = block.closest('details');
@@ -451,7 +451,6 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
       selection?.removeAllRanges();
       selection?.addRange(range);
     }
-    say(t.box.finish.copyFailed);
   }
 
   /** Before a message leaves: a day that went too soon while the page was open is said once instead, as the message would leave it out */
@@ -468,14 +467,20 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
     if (!ready()) return;
     const text = summaryNow();
     if (!text) return;
-    await sending.send(text, (ok) => (ok ? say(t.box.finish.copiedSend, didntOpenNote(t, locale)) : copyFailed()));
+    await sending.send(text, (ok) => {
+      if (!ok) selectSummary();
+      say(ok ? t.box.finish.copiedSend : t.box.finish.notCopiedSend, didntOpenNote(t, locale));
+    });
   }
 
   async function copy() {
     if (!ready()) return;
     const text = summaryNow();
     if (!text) return;
-    await sending.copy(text, (ok) => (ok ? say(t.box.finish.copied) : copyFailed()));
+    await sending.copy(text, (ok) => {
+      if (!ok) selectSummary();
+      say(ok ? t.box.finish.copied : t.box.finish.copyFailed);
+    });
   }
 
   /* -- Rendering -- */

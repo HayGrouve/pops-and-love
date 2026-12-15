@@ -140,10 +140,12 @@ export const copyingButton = (page: Page, locale: Locale) => {
   return section(page).getByRole('button', { name: onViber ? send : copy, exact: true });
 };
 
-/** What that button says it did, a line each: the order isn't sent yet, then the help for an app that didn't open */
-export const copiedLines = (locale: Locale): string[] => {
+/** What that button says it did, a line each: the order still has to be sent in Viber, then the help for an app that didn't open;
+    `copied` false when the text couldn't be copied */
+export const copiedLines = (locale: Locale, copied = true): string[] => {
   const t = words(locale);
-  return onViber ? [t.box.finish.copiedSend, didntOpenNote(t, locale)!] : [t.box.finish.copied];
+  const { copiedSend, notCopiedSend, copied: done, copyFailed } = t.box.finish;
+  return onViber ? [copied ? copiedSend : notCopiedSend, didntOpenNote(t, locale)!] : [copied ? done : copyFailed];
 };
 
 /** A full MIDDLE_BOX on "Your box": 2 Cocoa, then Oreo to the end, all cake pops */

@@ -343,6 +343,21 @@ for (const locale of locales) {
       });
     }
 
+    // some browsers leave the copy waiting (lib/copy-text.ts CLIPBOARD_MS): by then the visitor may have scrolled on, and stays there
+    test('390×664: a visitor who scrolls away while the text is being copied is left there when the note comes', async ({ page }) => {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise(() => {}) } }));
+      await page.setViewportSize({ width: 390, height: 664 });
+      await openBox(page, locale);
+      await toDone(page, locale);
+      await page.mouse.move(195, 300);
+      await copyingButton(page, locale).click();
+      await page.mouse.wheel(0, -400);
+      const said = section(page).locator('.box__said');
+      await expect(said.locator('p')).toHaveText(copiedLines(locale));
+      await stillFor(page, 30);
+      expect(await said.evaluate((el) => el.getBoundingClientRect().bottom)).toBeGreaterThan(664);
+    });
+
     test('390×664: landing on #box shows the open flavour’s steppers', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto(`/${locale}#box`);

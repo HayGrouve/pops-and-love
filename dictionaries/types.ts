@@ -315,8 +315,10 @@ export interface BoxCopy {
     call: string;
     copy: string;
     orderAhead: string;
-    /** After Send on Viber, which only opens the app: the order isn't sent until the visitor sends it there */
+    /** After Send on Viber, which only opens the app. The page can't know whether the visitor then sent the order there, and it still
+        shows this when they come back, so the words hold both before and after. `notCopiedSend` when the text couldn't be copied. */
     copiedSend: string;
+    notCopiedSend: string;
     /** Instead of sending or copying, once: the day picked was fine, and no longer is, as the page was left open */
     dayGone: string;
     copied: string;
