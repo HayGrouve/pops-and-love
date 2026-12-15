@@ -446,7 +446,7 @@ export function dateNote({ handover, rules: h, today = todayIn() }: HandoverInpu
     if (problem.kind === 'format') return fill(words.format, { example: problem.example });
     return problem.kind === 'closed' ? words.closed : words.late;
   };
-  return `${why()} ${words.leftOut}`;
+  return `${why()} ${problem.kind === 'format' ? words.leftOutTyped : words.leftOut}`;
 }
 
 /** The message's last line: the date, blank to fill in or the day picked */

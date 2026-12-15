@@ -122,7 +122,7 @@ for (const locale of locales) {
     await section(page).locator('#box-date').evaluate((el) => ((el as HTMLInputElement).type = 'text'));
     await section(page).locator('#box-date').fill('13/12/2026');
     const today = todayIn();
-    await expect(section(page).locator('#box-date-hint')).toHaveText(`${t.box.handover.format.replace('{example}', earliestDay(today, allowed))} ${t.box.handover.leftOut}`);
+    await expect(section(page).locator('#box-date-hint')).toHaveText(`${t.box.handover.format.replace('{example}', earliestDay(today, allowed))} ${t.box.handover.leftOutTyped}`);
     await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
     expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pops-box')!).date)).toBeUndefined();
