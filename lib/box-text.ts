@@ -540,7 +540,7 @@ export function channelPhrase(channels: readonly OrderChannel[], t: BoxWords, lo
   return list([t.box.channels.on[first.id], ...rest.map((channel) => channel.name)], locale, 'disjunction');
 }
 
-/** The note 2 s after Send on Viber if the page is still showing. Null without Viber in the list (no Send on Viber then). */
+/** The help under the note Send on Viber leaves. Null without Viber in the list (no Send on Viber then). */
 export function didntOpenNote(t: BoxWords, locale: Locale, channels: readonly OrderChannel[] = ORDER_CHANNELS): string | null {
   if (!channels.some((channel) => channel.id === 'viber')) return null;
   const others = channels.filter((channel) => channel.id !== 'viber');

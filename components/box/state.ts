@@ -25,6 +25,12 @@ export interface SlotChange {
   removed: { slot: number; pop: Pop }[];
 }
 
+/** `help`: a second line under it */
+export interface Said {
+  text: string;
+  help: string | null;
+}
+
 export interface State {
   box: Box;
   step: Step;
@@ -41,7 +47,7 @@ export interface State {
   shortcutShape: PopShape;
   flash: { text: string; up: boolean; key: number } | null;
   /** What Send or Copy did */
-  said: string | null;
+  said: Said | null;
   change: SlotChange | null;
   /** A slot keeps its drop while its pop stays */
   drops: Drops;

@@ -37,7 +37,7 @@ import type { HandoverRules } from '@/lib/handover';
 import { FullNote, HandoverFields, SampleMark, ShapePic, Shortcuts, SizeSlider, Strip, Tally, TALLEST_SHAPE_CM } from './parts';
 import { takeFocusToRestore, useStacked, type Rise } from './hooks';
 import { reducedMotion, type Drops, type Entry } from './motion';
-import { summaryOf, type State } from './state';
+import { summaryOf, type Said, type State } from './state';
 
 /** A block's place in the reveal's stagger (--i) */
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -396,7 +396,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
           </span>
         </a>
       </p>
-      {s.said && <Said text={s.said} movedRef={movedRef} />}
+      {s.said && <SaidNote said={s.said} movedRef={movedRef} />}
       {stacked && info}
       {stacked && note}
     </>
@@ -451,18 +451,19 @@ function useScrolledSince() {
 
 /** What Send or Copy did, under the buttons: scrolled into view if it comes off screen (Send can sit at a phone's bottom edge), unless
     the visitor has scrolled since the press or a failed copy has put focus on the message */
-function Said({ text, movedRef }: { text: string; movedRef: RefObject<boolean> }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+function SaidNote({ said, movedRef }: { said: Said; movedRef: RefObject<boolean> }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el || movedRef.current || document.activeElement?.classList.contains('box__summary')) return;
     const { top, bottom } = el.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight) el.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
-  }, [text, movedRef]);
+  }, [said, movedRef]);
   return (
-    <p className="box__said" ref={ref}>
-      {text}
-    </p>
+    <div className="box__said" ref={ref}>
+      <p>{said.text}</p>
+      {said.help && <p>{said.help}</p>}
+    </div>
   );
 }
 

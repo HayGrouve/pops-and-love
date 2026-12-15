@@ -221,10 +221,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   const fullNote = state.note?.kind === 'full' ? state.note.pop : null;
   const strip = useStrip(state.step === 'fill', fullNote, { stage, panel, strip: stripRef });
 
-  const sending = useSend(() => {
-    const note = didntOpenNote(t, locale);
-    if (note && ref.current.step === 'done') commit({ ...ref.current, said: note }, { say: note });
-  });
+  const sending = useSend();
 
   /* -- Actions -- */
 
@@ -423,8 +420,8 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
 
   /* -- "Your box": sending (#24, #27). Nothing here changes the box or its saved record. -- */
 
-  function say(text: string) {
-    commit({ ...ref.current, said: text }, { say: text });
+  function say(text: string, help: string | null = null) {
+    commit({ ...ref.current, said: { text, help } }, { say: help ? `${text} ${help}` : text });
   }
 
   /** Both ways of copying failed: the summary is selected and focused, so Ctrl+C or the phone's Copy menu works at once */
@@ -448,7 +445,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   async function send() {
     const text = summaryNow();
     if (!text) return;
-    await sending.send(text, (ok) => (ok ? say(t.box.finish.copiedSend) : copyFailed()));
+    await sending.send(text, (ok) => (ok ? say(t.box.finish.copiedSend, didntOpenNote(t, locale)) : copyFailed()));
   }
 
   async function copy() {

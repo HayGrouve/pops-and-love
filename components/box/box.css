@@ -250,6 +250,7 @@ html[lang=bg] .box__sizervalue{font-feature-settings:"locl" 0}
 .box__alt .box__ghost{flex:1 1 auto;padding-inline:12px}
 .box__tel{white-space:nowrap}
 .box__said{margin-top:14px;scroll-margin:16px;padding:10px 14px;background:var(--surface-1);font-size:15px;box-shadow:inset 3px 0 0 var(--accent);border-radius:var(--radius)}
+.box__said p + p{margin-top:8px}
 
 /* Stacked: one column, the next-step button pinned to the bottom and, once the box scrolls up, a strip (aria-hidden) pinned to the
    top; scroll padding keeps both off whatever has focus */

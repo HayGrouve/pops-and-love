@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
 import { startBox } from '../lib/box';
-import { channelsPrivacyParagraph, didntOpenNote, notLoadedText, priceNoteText, tallyParts } from '../lib/box-text';
+import { channelsPrivacyParagraph, notLoadedText, priceNoteText, tallyParts } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
 import { isSold, popPrice } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, CONTENT_UPDATED, ORDER_CHANNELS } from '../lib/site';
-import { boxOf, copyingButton, heading, live, MIDDLE_BOX, onViber, openBox, savedBeforeLoad, section, slider, toDone, words } from './box-helpers';
+import { boxOf, copiedLines, copyingButton, heading, live, MIDDLE_BOX, onViber, openBox, savedBeforeLoad, section, slider, toDone, words } from './box-helpers';
 import { stillFor } from './page-helpers';
 
 /*
@@ -224,12 +224,9 @@ for (const locale of locales) {
       const viber = onViber && page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
       await copyingButton(page, locale).click();
       await viber;
-      await expect(section(page).locator('.box__said')).toHaveText(onViber ? t.box.finish.copiedSend : t.box.finish.copied);
-      await page.clock.runFor(2500);
-      const last = didntOpenNote(t, locale) ?? t.box.finish.copied;
-      await expect(section(page).locator('.box__said')).toHaveText(last);
+      await expect(section(page).locator('.box__said p')).toHaveText(copiedLines(locale));
       await page.clock.runFor(500);
-      await expect(live(page)).toHaveText(last);
+      await expect(live(page)).toHaveText(copiedLines(locale).join(' '));
       await page.goto(`/${locale}/privacy`);
       await expect(page.locator('main h1')).toBeVisible();
       expect(problems).toEqual([]);

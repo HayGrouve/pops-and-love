@@ -11,11 +11,6 @@ import { reducedMotion } from './motion';
 
 /** #box-live speaks only the last message within this window */
 export const ANNOUNCE_MS = 400;
-/** Send: nothing took focus or hid the page this long, so Viber didn't open */
-export const DIDNT_OPEN_MS = 2000;
-/** Send: focus back this soon, the page never hidden, was a dismissed prompt (Viber didn't open); later, Viber had the visitor.
-    To check on real devices. */
-export const FOCUS_BACK_MS = 3000;
 /** The stacked layout (phones, portrait tablets), with the pinned strip and button */
 export const STACKED = '(max-width: 899px)';
 
@@ -249,83 +244,31 @@ export function useStrip(active: boolean, note: unknown, { stage, panel, strip }
 }
 
 /**
- * Send and Copy. Send copies inside the tap, opens Viber with the summary as its draft (on the clipboard too, for an app that
- * drops it), and watches: the page hidden or left means Viber opened; focus lost and back within FOCUS_BACK_MS, or neither within
- * DIDNT_OPEN_MS, means it didn't (`didntOpen`, never after a failed copy). `cancel` (a new Send, Copy, step change, unmount) ends
- * it all; a call overtaken while copying stops there.
+ * Send and Copy. Send copies inside the tap, then opens Viber with the summary as its draft (on the clipboard too, for an app that
+ * drops it). Whether Viber opened, and whether the visitor sent the message there, a page can't know, so nothing here guesses.
+ * `cancel` (a new Send, Copy, step change, unmount): a call overtaken while copying stops there.
  */
-export function useSend(didntOpen: () => void) {
-  const missed = useRef(didntOpen);
-  useEffect(() => {
-    missed.current = didntOpen;
-  });
-  const stop = useRef<() => void>(() => {});
+export function useSend() {
   const run = useRef(0);
   const cancel = useCallback(() => {
     run.current += 1;
-    stop.current();
-    stop.current = () => {};
   }, []);
   useEffect(() => cancel, [cancel]);
 
   /** Whether it copied; null when overtaken */
-  const copy = useCallback(
-    async (text: string, report: (ok: boolean) => void): Promise<boolean | null> => {
-      cancel();
-      const mine = run.current;
-      const ok = await copyText(text);
-      if (mine !== run.current) return null;
-      report(ok);
-      return ok;
-    },
-    [cancel],
-  );
+  const copy = useCallback(async (text: string, report: (ok: boolean) => void): Promise<boolean | null> => {
+    const mine = ++run.current;
+    const ok = await copyText(text);
+    if (mine !== run.current) return null;
+    report(ok);
+    return ok;
+  }, []);
 
   const send = useCallback(
     async (text: string, report: (ok: boolean) => void) => {
-      const ok = await copy(text, report);
-      if (ok === null) return;
-      let blurred = false;
-      let done = false;
-      const timers: number[] = [];
-      const didntOpenNow = () => missed.current();
-      const finish = (notOpened: boolean) => {
-        if (done) return;
-        done = true;
-        cancel();
-        if (notOpened && ok) didntOpenNow();
-      };
-      const visibility = () => {
-        if (document.hidden) finish(false);
-      };
-      const left = () => finish(false);
-      const blur = () => {
-        blurred = true;
-      };
-      const focus = () => {
-        if (blurred) finish(true);
-      };
-      document.addEventListener('visibilitychange', visibility);
-      addEventListener('pagehide', left);
-      addEventListener('blur', blur);
-      addEventListener('focus', focus);
-      timers.push(
-        window.setTimeout(() => {
-          if (!blurred) finish(true);
-        }, DIDNT_OPEN_MS),
-        window.setTimeout(() => finish(false), FOCUS_BACK_MS),
-      );
-      stop.current = () => {
-        done = true;
-        timers.forEach(clearTimeout);
-        document.removeEventListener('visibilitychange', visibility);
-        removeEventListener('pagehide', left);
-        removeEventListener('blur', blur);
-        removeEventListener('focus', focus);
-      };
-      location.href = viberChatUrl(text);
+      if ((await copy(text, report)) !== null) location.href = viberChatUrl(text);
     },
-    [cancel, copy],
+    [copy],
   );
 
   return { send, copy, cancel };

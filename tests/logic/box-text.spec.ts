@@ -532,7 +532,11 @@ test.describe('size changes', () => {
 
 test.describe('sending', () => {
   test('copied and copy failed', () => {
-    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual(['Your order is in the message. It’s copied too, in case the chat opens empty or cuts it short.', 'Поръчката ти е в съобщението. За всеки случай я копирахме – ако чатът се отвори празен или я съкрати.']);
+    // Send only opens Viber: the note never says the order is sent
+    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual([
+      'Your order isn’t sent yet: press Send in Viber itself. If the chat is empty or the text is cut short, paste it: we’ve copied it. The order counts once we confirm it in the chat.',
+      'Поръчката още не е изпратена: натисни бутона за изпращане в самия Viber. Ако чатът е празен или текстът е отрязан, постави го: копирахме го. Поръчката важи, когато я потвърдим в чата.',
+    ]);
     expect([en.box.finish.copied, bg.box.finish.copied]).toEqual(['Copied', 'Копирано']);
     expect(en.box.finish.copyFailed).toBe('We couldn’t copy it: the text is selected, copy it from there');
     expect(bg.box.finish.copyFailed).toBe('Не успяхме да копираме – текстът е маркиран, копирай го оттам');

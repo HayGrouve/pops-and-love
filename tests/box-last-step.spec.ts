@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SMALLEST_BOX } from '../lib/box';
-import { boxSummary, dayText, didntOpenNote, priceNoteText } from '../lib/box-text';
+import { boxSummary, dayText, priceNoteText } from '../lib/box-text';
 import { factsInUse } from '../lib/facts-use';
 import { addDays, earliestDay, handoverRules, isClosed, todayIn, type Handover } from '../lib/handover';
 import { formatPrice } from '../lib/prices';
@@ -12,6 +12,7 @@ import {
   atRest,
   boxOf,
   cakesicle,
+  copiedLines,
   copyingButton,
   disc,
   filledWith,
@@ -272,49 +273,15 @@ for (const locale of locales) {
         await openBox(page, locale);
         await toDone(page, locale);
         await copyingButton(page, locale).click();
-        await page.clock.runFor(2500);
         const said = section(page).locator('.box__said');
-        await expect(said).toHaveText(onViber ? (didntOpenNote(t, locale) ?? t.box.finish.copiedSend) : t.box.finish.copied);
+        await expect(said.locator('p')).toHaveText(copiedLines(locale));
+        await page.clock.runFor(500);
         await page.clock.resume();
         const { top, bottom } = await atRest(said);
         expect(top).toBeGreaterThanOrEqual(0);
         expect(bottom).toBeLessThanOrEqual(height);
       });
     }
-
-    // Viber's "didn't open" comes 2 s after the press: by then the visitor may have scrolled on, and stays there
-    if (onViber && didntOpenNote(t, locale))
-      test('390×664: after Send, a visitor who scrolls away is left there when "didn’t open" comes', async ({ page }) => {
-        await page.clock.install();
-        await page.setViewportSize({ width: 390, height: 664 });
-        await openBox(page, locale);
-        await toDone(page, locale);
-        await page.clock.pauseAt(Date.now() + 1000);
-        const y = () => page.evaluate(() => scrollY);
-        const settled = () =>
-          expect
-            .poll(async () => {
-              const was = await y();
-              await page.waitForTimeout(200);
-              return (await y()) === was;
-            })
-            .toBe(true);
-        await copyingButton(page, locale).click();
-        const said = section(page).locator('.box__said');
-        await expect(said).toHaveText(t.box.finish.copiedSend);
-        await settled();
-        // far enough up that the note is below the screen, wherever Send left it (lower with links under the buttons)
-        const noteTop = await said.evaluate((el) => el.getBoundingClientRect().top);
-        await page.mouse.move(195, 300);
-        await page.mouse.wheel(0, -Math.max(400, Math.ceil(664 - noteTop) + 200));
-        await settled();
-        const left = await y();
-        expect(await said.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(664);
-        await page.clock.runFor(2500);
-        await expect(said).toHaveText(didntOpenNote(t, locale)!);
-        await page.waitForTimeout(800);
-        expect(await y()).toBe(left);
-      });
 
     test('390×664: landing on #box shows the open flavour’s steppers', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 664 });

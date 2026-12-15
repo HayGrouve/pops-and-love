@@ -315,10 +315,11 @@ export interface BoxCopy {
     call: string;
     copy: string;
     orderAhead: string;
+    /** After Send on Viber, which only opens the app: the order isn't sent until the visitor sends it there */
     copiedSend: string;
     copied: string;
     copyFailed: string;
-    /** 2 s after Send on Viber, still on the page: with the other order channels named, and with none left */
+    /** Under `copiedSend`, always, as the page can't tell whether the app opened: with the other order channels named, and with none left */
     didntOpen: { others: string; alone: string };
   };
   /** "Your box": the order laid out like a receipt (box-text boxOrder), and the message under it */
