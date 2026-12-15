@@ -372,7 +372,7 @@ export const en: Dictionary = {
             },
             {
               name: 'pops-place:…',
-              body: 'A note in your browser’s session storage, one for each page you’ve opened, of your place on it, so a reload or the Back and Forward buttons bring you back there. It holds only numbers: the part of the page you’re at, how far it’s scrolled and how wide the window is. It’s deleted when you close the tab and never leaves your device.',
+              body: 'A note in your browser’s session storage, one for each page you’ve opened, of your place on it, so a reload or the Back and Forward buttons bring you back there. It holds only numbers: the part of the page you’re at and how tall it is, how far the page is scrolled and how wide the window is. It’s deleted when you close the tab and never leaves your device.',
             },
             {
               name: 'Offline copies',
