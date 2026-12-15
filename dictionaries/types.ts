@@ -336,7 +336,7 @@ export interface BoxCopy {
   };
   /** "Your box": the day the visitor wants their box (lib/handover.ts), optional. `optional` follows its label; `choose` shows in
       the empty date field; `early`, `closed`, `late` and `format` say why a date can't be the day ({date}: the earliest that can, in
-      words; {example}: that day as the field takes it, where the browser has no date picker) */
+      words; {example}: that day as the field takes it, where the browser has no date picker); `leftOut` follows each of those four */
   handover: {
     date: string;
     optional: string;
@@ -345,6 +345,7 @@ export interface BoxCopy {
     closed: string;
     late: string;
     format: string;
+    leftOut: string;
   };
   /** The box summary (#24), line by line. `date` ends with a space, left blank to fill in when no day is picked; `dateIs` with a
       day picked ({date} in words). Collecting or delivery isn't in it: the owners settle that in the chat. */

@@ -276,6 +276,7 @@ export const en: Dictionary = {
       closed: 'We’re closed that day: choose another.',
       late: 'Too far ahead: choose a day within a year.',
       format: 'Write it as {example}.',
+      leftOut: 'This date won’t go in the message.',
     },
     summary: {
       greeting: 'Hello Pops and Love! I’d like this box:',

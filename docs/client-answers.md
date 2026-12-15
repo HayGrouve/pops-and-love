@@ -418,7 +418,7 @@ closedDates: known([]),
 ```
 
 - **On the site** "Order at least 5 days ahead", everywhere, in both languages. On "Your box" the date picker starts that many days from today.
-  Days off and closed dates can't be picked there: "We're closed that day", and the message leaves the date blank. Page: all four on the
+  Days off and closed dates can't be picked there: "We're closed that day", and that the date won't go in the message. Page: all four on the
   ordering page; past dates drop off at the next deploy.
 - **Check** How to order, the line under the date on "Your box", and a closed day picked there.
 - **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the

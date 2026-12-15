@@ -281,6 +281,7 @@ export const bg: Dictionary = {
       closed: 'Тогава не работим: избери друг ден.',
       late: 'Твърде далече е: избери ден до година.',
       format: 'Напиши я така: {example}.',
+      leftOut: 'Тази дата няма да влезе в съобщението.',
     },
     summary: {
       greeting: 'Здравейте! Искам тази кутия от Pops and Love:',

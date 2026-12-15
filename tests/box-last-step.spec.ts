@@ -109,7 +109,7 @@ for (const locale of locales) {
       const today = todayIn();
       await section(page).locator('#box-date').fill(addDays(today, rules.leadDays - 1));
       const hint = section(page).locator('#box-date-hint');
-      await expect(hint).toHaveText(t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed), locale, false)));
+      await expect(hint).toHaveText(`${t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed), locale, false))} ${t.box.handover.leftOut}`);
       await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
       expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     });
@@ -122,7 +122,7 @@ for (const locale of locales) {
     await section(page).locator('#box-date').evaluate((el) => ((el as HTMLInputElement).type = 'text'));
     await section(page).locator('#box-date').fill('13/12/2026');
     const today = todayIn();
-    await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.format.replace('{example}', earliestDay(today, allowed)));
+    await expect(section(page).locator('#box-date-hint')).toHaveText(`${t.box.handover.format.replace('{example}', earliestDay(today, allowed))} ${t.box.handover.leftOut}`);
     await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
     expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pops-box')!).date)).toBeUndefined();
@@ -205,7 +205,7 @@ for (const locale of locales) {
     if (isClosed(lead, allowed)) {
       expect(earliest > lead).toBe(true);
       await section(page).locator('#box-date').fill(lead);
-      await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.closed);
+      await expect(section(page).locator('#box-date-hint')).toHaveText(`${t.box.handover.closed} ${t.box.handover.leftOut}`);
     } else expect(earliest).toBe(lead);
   });
 
