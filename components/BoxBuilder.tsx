@@ -60,10 +60,10 @@ import {
   undoMessage,
   type BoxWords,
 } from '@/lib/box-text';
-import { noHandover, type Handover, type HandoverRules } from '@/lib/handover';
+import { noHandover, todayIn, type Handover, type HandoverRules } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import type { PopShape } from '@/lib/pop-shape';
-import { storage, useAnnouncer, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
+import { storage, useAnnouncer, useComeBack, usePreloadPops, useRise, useSavedBox, useSend, useStrip } from './box/hooks';
 import { DropLayers, planMotion, reducedMotion, StepSwap } from './box/motion';
 import { NoteButton, StepBar, UndoNote } from './box/parts';
 import { slotChange, start, summaryOf, type State } from './box/state';
@@ -136,6 +136,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   const commit = useCallback(
     (next: State, options: CommitOptions = {}) => {
       const before = ref.current;
+      next = { ...next, today: todayIn() };
       if (next.box !== before.box) {
         // the flash says what a change cost; none from another tab, and none as the box empties (it shows the cake pop range then)
         const price = options.remote || isEmpty(next.box) ? null : priceFlash(options.flashFrom ?? before.box, next.box, t, locale);
@@ -196,7 +197,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   useSavedBox(
     (saved: RestoredBox) => {
       const line = restoredLine(saved, t, locale);
-      const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, handover: saved.handover, restored: line };
+      const next: State = { ...start, box: saved.box, step: saved.step, furthest: saved.furthest, handover: saved.handover, today: todayIn(), restored: line };
       // a return, not an action: it appears as it was, with no drop and no settle (the section's own reveal is all that moves)
       ref.current = next;
       setState(next);
@@ -412,10 +413,23 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
   function changeHandover(handover: Handover) {
     const s = ref.current;
     // a date that can't be the day is said as it is picked; anything else the native control says itself
-    const before = dateNote({ handover: s.handover, rules: handoverRules }, t, locale);
-    const note = dateNote({ handover, rules: handoverRules }, t, locale);
+    const before = noteNow(s);
+    const note = noteNow({ handover, today: todayIn() });
     commit({ ...s, handover, said: null }, note !== before ? { say: note } : {});
   }
+  const noteNow = ({ handover, today }: Pick<State, 'handover' | 'today'>) => dateNote({ handover, rules: handoverRules, today }, t, locale);
+
+  /** A page left open past midnight: whether the day picked, fine on the screen, has become too soon */
+  function dayGone(): boolean {
+    const s = ref.current;
+    return noteNow(s) === null && noteNow({ handover: s.handover, today: todayIn() }) !== null;
+  }
+  useComeBack(() => {
+    const s = ref.current;
+    if (s.step !== 'done' || s.today === todayIn()) return;
+    // the date's own note says it, before anything is pressed
+    commit(s, dayGone() ? { say: noteNow({ handover: s.handover, today: todayIn() }) } : {});
+  });
   const pickDate = (date: string | null) => changeHandover({ ...ref.current.handover, date });
 
   /* -- "Your box": sending (#24, #27). Nothing here changes the box or its saved record. -- */
@@ -440,15 +454,25 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
     say(t.box.finish.copyFailed);
   }
 
+  /** Before a message leaves: a day that went too soon while the page was open is said once instead, as the message would leave it out */
+  function ready(): boolean {
+    if (!dayGone()) return true;
+    sending.cancel();
+    say(t.box.finish.dayGone);
+    return false;
+  }
+
   const summaryNow = () => summaryOf(ref.current, handoverRules, t, locale);
 
   async function send() {
+    if (!ready()) return;
     const text = summaryNow();
     if (!text) return;
     await sending.send(text, (ok) => (ok ? say(t.box.finish.copiedSend, didntOpenNote(t, locale)) : copyFailed()));
   }
 
   async function copy() {
+    if (!ready()) return;
     const text = summaryNow();
     if (!text) return;
     await sending.copy(text, (ok) => (ok ? say(t.box.finish.copied) : copyFailed()));
@@ -535,7 +559,7 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
           rise={rise}
           present={s.entry}
           handoverRules={handoverRules}
-          on={{ send, copy, date: pickDate }}
+          on={{ send, copy, ready, date: pickDate }}
         />
       )}
     </div>

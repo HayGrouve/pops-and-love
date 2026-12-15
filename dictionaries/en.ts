@@ -253,6 +253,7 @@ export const en: Dictionary = {
       copy: 'Copy',
       orderAhead: `Order at least ${days} ahead.`,
       copiedSend: 'Your order isn’t sent yet: press Send in Viber itself. If the chat is empty or the text is cut short, paste it: we’ve copied it. The order counts once we confirm it in the chat.',
+      dayGone: 'Nothing has been sent yet: the day you picked is now too soon. Choose another, or press again to go on without a date.',
       copied: 'Copied',
       copyFailed: 'We couldn’t copy it: the text is selected, copy it from there',
       didntOpen: {

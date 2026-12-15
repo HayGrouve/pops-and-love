@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SMALLEST_BOX } from '../lib/box';
-import { boxSummary, dayText, priceNoteText } from '../lib/box-text';
+import { boxSummary, dateNote, dayText, priceNoteText } from '../lib/box-text';
 import { factsInUse } from '../lib/facts-use';
 import { addDays, earliestDay, handoverRules, isClosed, todayIn, type Handover } from '../lib/handover';
 import { formatPrice } from '../lib/prices';
@@ -19,6 +19,7 @@ import {
   fillWith,
   heading,
   MIDDLE_BOX,
+  live,
   onViber,
   openBox,
   savedBeforeLoad,
@@ -189,6 +190,65 @@ for (const locale of locales) {
       await seeYourBox(page, locale).click();
       await expect(section(page).locator('#box-date')).toHaveValue('');
       expect((await message(page)).split('\n')).toContain(t.box.summary.date);
+    });
+  });
+
+  test.describe(`${locale}: a day picked in time, then the page left open until it is too soon`, { tag: '@chromium' }, () => {
+    /** "Your box" with the earliest day picked, two days ago; what the date's note says now, and every Viber chat opened */
+    async function leftOpen(page: Page) {
+      const opened: string[] = [];
+      page.on('request', (request) => request.url().startsWith('viber:') && opened.push(request.url()));
+      const start = Date.now();
+      await page.clock.install({ time: start });
+      await openBox(page, locale);
+      await toDone(page, locale);
+      const picked = earliestDay(todayIn(start), allowed);
+      await section(page).locator('#box-date').fill(picked);
+      await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.finish.orderAhead);
+      const later = start + 2 * 24 * 3600_000;
+      await page.clock.setSystemTime(later);
+      const note = dateNote({ handover: { date: picked }, rules: allowed, today: todayIn(later) }, t, locale)!;
+      return { note, opened, picked };
+    }
+    const hint = (page: Page) => section(page).locator('#box-date-hint');
+    const said = (page: Page) => section(page).locator('.box__said p');
+
+    test('back in front, it says so before anything is pressed, on screen and aloud', async ({ page }) => {
+      const { note } = await leftOpen(page);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(hint(page)).toHaveText(note);
+      await page.clock.runFor(500);
+      await expect(live(page)).toHaveText(note);
+      expect((await message(page)).split('\n').at(-1)).toBe(t.box.summary.date);
+    });
+
+    test('never out of sight: the first press says so and sends nothing, the next one sends without a date', async ({ page }) => {
+      const { note, opened } = await leftOpen(page);
+      await copyingButton(page, locale).click();
+      await expect(said(page)).toHaveText([t.box.finish.dayGone]);
+      await expect(hint(page)).toHaveText(note);
+      await page.clock.runFor(1500);
+      await expect(live(page)).toHaveText(t.box.finish.dayGone);
+      expect(opened).toEqual([]);
+      await copyingButton(page, locale).click();
+      await expect(said(page)).toHaveText(copiedLines(locale));
+      if (onViber) await expect.poll(() => opened).toEqual([viberChatUrl(await message(page))]);
+    });
+
+    test('WhatsApp and Copy wait the same way, and another day picked clears it', async ({ page, context }) => {
+      const { note, picked } = await leftOpen(page);
+      const whatsapp = section(page).locator('.box__alt a[href^="https://wa.me/"]');
+      await whatsapp.click();
+      await expect(said(page)).toHaveText([t.box.finish.dayGone]);
+      await expect(hint(page)).toHaveText(note);
+      expect(context.pages()).toHaveLength(1);
+      expect(decodeURIComponent((await whatsapp.getAttribute('href'))!)).not.toContain(dayText(picked, locale));
+      await section(page).locator('#box-date').fill(earliestDay(addDays(todayIn(Date.now() + 2 * 24 * 3600_000), 7), allowed));
+      await expect(said(page)).toHaveCount(0);
+      await expect(hint(page)).toHaveText(t.box.finish.orderAhead);
+      await page.clock.setSystemTime(Date.now() + 14 * 24 * 3600_000);
+      await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
+      await expect(said(page)).toHaveText([t.box.finish.dayGone]);
     });
   });
 

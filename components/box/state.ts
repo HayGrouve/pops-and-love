@@ -2,7 +2,7 @@ import { flavourIds, type FlavourId } from '@/dictionaries';
 import { DEFAULT_SHORTCUT_SHAPE, startBox, type Box, type Pop, type Slot, type Step } from '@/lib/box';
 import type { Locale } from '@/lib/i18n';
 import { boxSummary, type BoxWords } from '@/lib/box-text';
-import { noHandover, type Handover, type HandoverRules } from '@/lib/handover';
+import { noHandover, todayIn, type Handover, type HandoverRules } from '@/lib/handover';
 import type { PopShape } from '@/lib/pop-shape';
 import type { Drops, Entry } from './motion';
 
@@ -36,6 +36,8 @@ export interface State {
   step: Step;
   furthest: Step;
   handover: Handover;
+  /** The day in Bulgaria the screen was last drawn for: what a date is too soon against. Every commit() brings it up to date. */
+  today: string;
   /** The flavour showing its pop shapes */
   open: FlavourId | null;
   note: Note | null;
@@ -60,6 +62,7 @@ export const start: State = {
   step: 'fill',
   furthest: 'fill',
   handover: noHandover,
+  today: todayIn(),
   open: flavourIds[0],
   note: null,
   resizedFrom: null,
@@ -91,6 +94,6 @@ export function slotChange(before: Box, after: Box, key: number): SlotChange | n
 }
 
 /** One message for the screen, Send, Copy and WhatsApp */
-export function summaryOf(s: Pick<State, 'box' | 'handover'>, handoverRules: HandoverRules, t: BoxWords, locale: Locale): string | null {
-  return boxSummary(s.box, t, locale, undefined, { handover: { handover: s.handover, rules: handoverRules } });
+export function summaryOf(s: Pick<State, 'box' | 'handover' | 'today'>, handoverRules: HandoverRules, t: BoxWords, locale: Locale): string | null {
+  return boxSummary(s.box, t, locale, undefined, { handover: { handover: s.handover, rules: handoverRules, today: s.today } });
 }

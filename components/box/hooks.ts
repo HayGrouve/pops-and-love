@@ -95,6 +95,22 @@ export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (
   }, []);
 }
 
+/** Runs `then` whenever the visitor comes back to the page: its tab shown again, its window in front, or back from the cache */
+export function useComeBack(then: () => void) {
+  const latest = useRef(then);
+  useEffect(() => {
+    latest.current = then;
+  });
+  useEffect(() => {
+    const stop = new AbortController();
+    const { signal } = stop;
+    const back = () => document.hidden || latest.current();
+    document.addEventListener('visibilitychange', back, { signal });
+    for (const event of ['pageshow', 'focus']) addEventListener(event, back, { signal });
+    return () => stop.abort();
+  }, []);
+}
+
 /** The pop and shape pictures, fetched as the section nears, so no tap shows an empty hole and a flavour opens on its lineup */
 export function usePreloadPops(root: RefObject<HTMLElement | null>) {
   useEffect(() => {

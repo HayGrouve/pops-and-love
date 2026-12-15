@@ -317,6 +317,8 @@ export interface BoxCopy {
     orderAhead: string;
     /** After Send on Viber, which only opens the app: the order isn't sent until the visitor sends it there */
     copiedSend: string;
+    /** Instead of sending or copying, once: the day picked was fine, and no longer is, as the page was left open */
+    dayGone: string;
     copied: string;
     copyFailed: string;
     /** Under `copiedSend`, always, as the page can't tell whether the app opened: with the other order channels named, and with none left */

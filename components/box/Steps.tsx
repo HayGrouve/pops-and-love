@@ -338,7 +338,7 @@ interface StepDoneProps {
   /** After a morph or swap the box presents itself; null: as it is */
   present: Entry;
   handoverRules: HandoverRules;
-  on: { send: () => void; copy: () => void; date: (date: string | null) => void };
+  on: { send: () => void; copy: () => void; /** Whether a message may leave now (it may say why not) */ ready: () => boolean; date: (date: string | null) => void };
 }
 
 /**
@@ -360,7 +360,16 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
         {t.box.finish.send}
       </button>
     ) : (
-      <a key={id} className={className} href={whatsappUrl(summary)} target="_blank" rel="noopener noreferrer">
+      <a
+        key={id}
+        className={className}
+        href={whatsappUrl(summary)}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => {
+          if (!on.ready()) e.preventDefault();
+        }}
+      >
         <Icon name="whatsapp" />
         {big ? t.box.finish.sendWhatsapp : t.box.finish.whatsapp}
       </a>
@@ -378,7 +387,7 @@ export function StepDone({ s, t, locale, priceNote, summaryRef, note, rise, pres
   );
   const sending = (
     <>
-      <HandoverFields handover={s.handover} rules={handoverRules} t={t} locale={locale} onDate={on.date} />
+      <HandoverFields handover={s.handover} rules={handoverRules} today={s.today} t={t} locale={locale} onDate={on.date} />
       {!stacked && info}
       <div className="box__lead" onClickCapture={pressed}>
         {sendOn(lead.id, 'btn', true)}
