@@ -17,6 +17,8 @@ interface Head {
 export interface FactPageWords {
   /** In the footer and the box's last step */
   links: Record<FactPagePath, string>;
+  /** In the footer, the ordering page's link while the page has its allergens section: elsewhere the allergens have their own link */
+  orderingAndAllergens: string;
   /** The box's last step: the words before its links, and the allergens' and the terms' links there, short so the line fits a phone */
   goodToKnow: { lead: string; allergens: string; terms: string };
   company: { eik: string; vat: string };
@@ -57,6 +59,7 @@ export interface FactPageWords {
 
 const en: FactPageWords = {
   links: { '/ordering': 'Ordering', '/terms': 'Terms', '/about': 'About us' },
+  orderingAndAllergens: 'Ordering and allergens',
   goodToKnow: { lead: 'Good to know:', allergens: 'Allergens', terms: 'Terms' },
   company: { eik: 'EIK', vat: 'VAT' },
   days: { one: 'day', many: 'days' },
@@ -151,6 +154,7 @@ const en: FactPageWords = {
 
 const bg: FactPageWords = {
   links: { '/ordering': 'Поръчки', '/terms': 'Общи условия', '/about': 'За нас' },
+  orderingAndAllergens: 'Поръчки и\u00a0алергени',
   goodToKnow: { lead: 'Полезно:', allergens: 'Алергени', terms: 'Условия' },
   company: { eik: 'ЕИК', vat: 'ДДС №' },
   days: { one: 'ден', many: 'дни' },

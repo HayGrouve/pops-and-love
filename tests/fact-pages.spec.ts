@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { factPageWords } from '../dictionaries/fact-pages';
 import { livePages } from '../lib/fact-pages';
 import { answersInUse } from '../lib/facts-use';
-import { factPagePaths, htmlLang, locales } from '../lib/i18n';
+import { factPagePaths, htmlLang, locales, type Locale } from '../lib/i18n';
 import { CONTACT } from '../lib/site';
 import { add, atRest, cakesicle, disc, fillWith, MIDDLE_BOX, openBox, section, seeYourBox, setSize, toDone } from './box-helpers';
 
@@ -14,6 +14,8 @@ import { add, atRest, cakesicle, disc, fillWith, MIDDLE_BOX, openBox, section, s
  */
 
 const addresses = locales.flatMap((locale) => factPagePaths.map((path) => ({ locale, path, url: `/${locale}${path}` })));
+/** The footer's links, on a build with the allergens known: today's and the sample one */
+const footerWords = (locale: Locale) => ({ ...factPageWords[locale].links, '/ordering': factPageWords[locale].orderingAndAllergens });
 const words = { '/ordering': 'ordering', '/terms': 'terms', '/about': 'about' } as const;
 
 test.describe('with today’s answers', () => {
@@ -99,6 +101,15 @@ test.describe('with today’s answers', () => {
     await expect(page.locator('#flavours a[href$="#allergens"]')).toHaveCount(0);
   });
 
+  test('the footer names the allergens in the ordering page’s link, on every page', async ({ page }) => {
+    const exact = { en: 'Ordering and allergens', bg: 'Поръчки и\u00a0алергени' };
+    for (const locale of locales)
+      for (const path of ['', '/privacy', '/ordering']) {
+        await page.goto(`/${locale}${path}`);
+        expect(await page.locator('.footer nav a[href$="/ordering"]').textContent(), `/${locale}${path}`).toBe(exact[locale]);
+      }
+  });
+
   test('/allergens is gone: a 404 like any unknown page, linked from nowhere, not in the sitemap', async ({ page, request }) => {
     for (const url of ['/bg/allergens', '/en/allergens', '/allergens']) {
       const response = await request.get(url, { maxRedirects: 0 });
@@ -130,7 +141,7 @@ test.describe('with every answer in @sample', () => {
       await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', new RegExp(`[^/]${path}$`));
       // the footer links every fact page, this one marked as current; the language link stays on this page
       const footer = page.locator('.footer nav');
-      for (const each of factPagePaths) await expect(footer.locator(`a[href="/${locale}${each}"]`)).toHaveText(factPageWords[locale].links[each]);
+      for (const each of factPagePaths) await expect(footer.locator(`a[href="/${locale}${each}"]`)).toHaveText(footerWords(locale)[each]);
       await expect(footer.locator('[aria-current="page"]')).toHaveAttribute('href', url);
       await expect(page.locator('a.lang')).toHaveAttribute('href', `/${locale === 'bg' ? 'en' : 'bg'}${path}`);
       await expect(page.locator('.footer__company')).toContainText('999999995');
@@ -143,6 +154,17 @@ test.describe('with every answer in @sample', () => {
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
     });
   }
+
+  test('the footer with every link keeps inside the page, from phones to desktops', async ({ page }) => {
+    for (const locale of locales) {
+      await page.goto(`/${locale}`);
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [320, 390, 768, 800, 1000, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${width}`).toBeLessThanOrEqual(width);
+      }
+    }
+  });
 
   test('the unprefixed addresses go to the visitor’s language', async ({ request }) => {
     for (const path of factPagePaths) {

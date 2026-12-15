@@ -13,9 +13,11 @@ const ICONS: Record<FactPagePath, IconName> = { '/ordering': 'calendar', '/terms
 /** The allergens, a section of the ordering page */
 const allergensHref = (locale: Locale) => `/${locale}/ordering#allergens`;
 
-/** The footer's links to the fact pages that exist */
+/** The footer's links to the fact pages that exist. The ordering page's names the allergens on it, for whoever orders by phone or chat
+    from here and never sees the box's last step. */
 export function FactLinks({ locale, page }: { locale: Locale; page?: PagePath | null }) {
-  const words = factPageWords[locale].links;
+  const { links, orderingAndAllergens } = factPageWords[locale];
+  const words = allergensShown() ? { ...links, '/ordering': orderingAndAllergens } : links;
   return livePages().map((path) => (
     <a key={path} href={`/${locale}${path}`} aria-current={page === path ? 'page' : undefined}>
       <Icon name={ICONS[path]} />
