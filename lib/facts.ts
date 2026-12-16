@@ -44,14 +44,15 @@ export const facts: Facts = {
   claims: {
     madagascanVanilla: unknown,
     realChocolate: known(true),
-    handmade: unconfirmed(true),
+    handmade: known(true),
     bakedForTheDay: unconfirmed(true),
   },
 
   // 11. Words, and the number of days. Fridge only (0–4 °C), as on the owners' label (2026-12-14); no room-temperature line.
+  //     The days go only in shelfLifeDays, so the page gives one time besides the freezer's. From which day they count: to ask.
   storage: known({
-    bg: 'В хладилник (0–4 °C), в затворена кутия: 5–10 дни според вкуса. Във фризер: 2–3 месеца.',
-    en: 'In the fridge (0–4 °C), in a closed box: 5–10 days, depending on the flavour. In the freezer: 2–3 months.',
+    bg: 'В хладилник (0–4 °C), в затворена кутия. Във фризер: 2–3 месеца.',
+    en: 'In the fridge (0–4 °C), in a closed box. In the freezer: 2–3 months.',
   }),
   shelfLifeDays: known(3),
 
@@ -61,7 +62,10 @@ export const facts: Facts = {
     note: { bg: 'Зависи от броя: пиши ни и ще се разберем.', en: 'It depends on how many pops: message us and we’ll work it out.' },
   }),
   closedWeekdays: known(['sun']),
-  closedDates: unknown,
+  closedDates: known([
+    { from: '2026-12-24', to: '2026-12-25' },
+    { from: '2026-12-31', to: '2027-01-01' },
+  ]),
 
   // 13. The address only if they want it on the site
   pickup: known({

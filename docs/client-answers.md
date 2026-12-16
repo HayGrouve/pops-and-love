@@ -333,7 +333,7 @@ allergens: known({
 - **EN** Is it true: handmade, baked for the day of the order?
 - **Only if the site says it again** Madagascan vanilla. Since 2026-12-11 the site doesn't say it, so it stays `unknown` and `pnpm facts`
   doesn't ask for it; a sentence that says it makes it a question again.
-- **Answered** Real chocolate, 2026-12-14: the owners' product label names couverture (dark 52 %, milk 40 %, white 26 %).
+- **Answered** Handmade, 2026-12-16. Baked for the day of the order: still to ask. Real chocolate, 2026-12-14: the owners' product label names couverture (dark 52 %, milk 40 %, white 26 %).
 - **If unclear** Real chocolate means cocoa butter, not a cocoa-flavoured coating. Ask for a photo of the packet.
 - **Edit** `claims`, each `known(true)` or `known(false)`.
 
@@ -358,6 +358,7 @@ claims: {
 
 - **BG** Как се съхраняват и колко дни са годни?
 - **EN** How should they be kept, and for how many days?
+- **Ask again** (2026-12-15) How long do the pops keep in the fridge, and from which day does that count? Until then the page gives one time, 3 days.
 - **If unclear** Fridge or room? How many degrees? Counted from baking or from pickup? The same for all shapes?
 - **Edit** `storage` (words), `shelfLifeDays` (a number; the shortest, if shapes differ).
 
@@ -372,12 +373,13 @@ shelfLifeDays: known(3),
 ```
 
 - **On the site** Page: the ordering page.
-- **Check** The words and the number agree.
+- **Check** The words and the number agree: a number of days only in `shelfLifeDays`, the freezer's time in the words.
 
 ## 12. Lead time, urgent orders, days off
 
 - **BG** Колко дни предварително се поръчва? Приемате ли спешни поръчки? Кога не работите?
 - **EN** How many days ahead should people order? Do you take urgent orders? When are you closed?
+- **Answered** Closed on 24, 25 and 31 December and 1 January, 2026-12-16. Ask again before the next holidays.
 - **If unclear** Working days or all days? Which weekdays, which dates this year?
 - **Edit** `lib/rules.ts` `leadDays`. Then `urgentOrders`, `closedWeekdays`, `closedDates` in `lib/facts.ts`: `known([])` for none.
 
@@ -417,7 +419,7 @@ closedDates: known([]),
 ```
 
 - **On the site** "Order at least 5 days ahead", everywhere, in both languages. On "Your box" the date picker starts that many days from today.
-  Days off and closed dates can't be picked there: "We're closed that day", and the message leaves the date blank. Page: all four on the
+  Days off and closed dates can't be picked there: "We're closed that day", and that the date won't go in the message. Page: all four on the
   ordering page; past dates drop off at the next deploy.
 - **Check** How to order, the line under the date on "Your box", and a closed day picked there.
 - **Forces a decision** *Working days*, *the same day*, or *a different time for big orders*: the sentence says plain days. Change the sentence in the

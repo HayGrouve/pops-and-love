@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { flavourIds, getDictionary, type FlavourId } from '../dictionaries';
 import { addPop, boxSizes, emptyBox, fillRest, LARGEST_BOX, SMALLEST_BOX, type Box, type BoxSize, type Pop } from '../lib/box';
-import { addLabel, takeOutLabel } from '../lib/box-text';
+import { addLabel, didntOpenNote, takeOutLabel } from '../lib/box-text';
 import { SAVED_BOX_KEY, saveBox } from '../lib/box-storage';
 import type { Locale } from '../lib/i18n';
 import type { PopShape } from '../lib/pop-shape';
@@ -138,6 +138,14 @@ export const onViber = ORDER_CHANNELS.some(({ id }) => id === 'viber');
 export const copyingButton = (page: Page, locale: Locale) => {
   const { send, copy } = words(locale).box.finish;
   return section(page).getByRole('button', { name: onViber ? send : copy, exact: true });
+};
+
+/** What that button says it did, a line each: the order still has to be sent in Viber, then the help for an app that didn't open;
+    `copied` false when the text couldn't be copied */
+export const copiedLines = (locale: Locale, copied = true): string[] => {
+  const t = words(locale);
+  const { copiedSend, notCopiedSend, copied: done, copyFailed } = t.box.finish;
+  return onViber ? [copied ? copiedSend : notCopiedSend, didntOpenNote(t, locale)!] : [copied ? done : copyFailed];
 };
 
 /** A full MIDDLE_BOX on "Your box": 2 Cocoa, then Oreo to the end, all cake pops */

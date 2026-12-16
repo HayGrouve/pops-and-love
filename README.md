@@ -216,8 +216,9 @@ before the first frame and Lighthouse's simulation charges all of it to the phot
 
 `/bg/privacy` and `/en/privacy` describe what the site actually does: no tracking cookies; one functional cookie (`NEXT_LOCALE`,
 the language choice); two localStorage entries (`pops-talked`, whether a flavour bubble has been opened, and `pops-box`, the
-box being put together in Create your box, deleted 24 hours after its last change or on "Start over"); one sessionStorage entry
-(`pops-craft-opened`, whether the craft pop has been opened on this visit); the service worker's
+box being put together in Create your box, deleted 24 hours after its last change or on "Start over"); two kinds of sessionStorage
+entry (`pops-craft-opened`, whether the craft pop has been opened on this visit, and `pops-place:…`, the visitor's place on each page
+they opened, for reloads and Back); the service worker's
 offline copies in Cache Storage (pages, fonts, images, scripts; replaced on every deploy); anonymous, cookieless usage
 statistics via Vercel; hosting logs; orders by email (Gmail), phone, Viber and WhatsApp; the visitor's rights. **It is a template, not legal advice**:
 have it checked before relying on it, and update it (and `CONTENT_UPDATED.privacy`) whenever the site starts storing or sending

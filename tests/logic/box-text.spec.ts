@@ -532,7 +532,15 @@ test.describe('size changes', () => {
 
 test.describe('sending', () => {
   test('copied and copy failed', () => {
-    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual(['Your order is in the message. It’s copied too, in case the chat opens empty or cuts it short.', 'Поръчката ти е в съобщението. За всеки случай я копирахме – ако чатът се отвори празен или я съкрати.']);
+    // Send only opens Viber, and the note still shows when the visitor comes back: true before and after they send it there
+    expect([en.box.finish.copiedSend, bg.box.finish.copiedSend]).toEqual([
+      'Your order goes out only when you press Send in Viber itself. If the chat is empty or the text is cut short, paste it: we’ve copied it. If you’ve already sent it, don’t send it again. The order counts once we confirm it in the chat.',
+      'Поръчката тръгва чак когато натиснеш бутона за изпращане в самия Viber. Ако чатът е празен или текстът е отрязан, постави го: копирахме го. Ако вече е изпратена, не я пращай пак. Поръчката важи, когато я потвърдим в чата.',
+    ]);
+    expect([en.box.finish.notCopiedSend, bg.box.finish.notCopiedSend]).toEqual([
+      'Your order goes out only when you press Send in Viber itself. We couldn’t copy the text, but we’ve selected it: if the chat is empty or the text is cut short, copy it from here. If you’ve already sent it, don’t send it again. The order counts once we confirm it in the chat.',
+      'Поръчката тръгва чак когато натиснеш бутона за изпращане в самия Viber. Не успяхме да копираме текста, но го маркирахме: ако чатът е празен или текстът е отрязан, копирай го оттук. Ако вече е изпратена, не я пращай пак. Поръчката важи, когато я потвърдим в чата.',
+    ]);
     expect([en.box.finish.copied, bg.box.finish.copied]).toEqual(['Copied', 'Копирано']);
     expect(en.box.finish.copyFailed).toBe('We couldn’t copy it: the text is selected, copy it from there');
     expect(bg.box.finish.copyFailed).toBe('Не успяхме да копираме – текстът е маркиран, копирай го оттам');

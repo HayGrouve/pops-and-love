@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import { flavourIds, getDictionary } from '../dictionaries';
 import { startBox } from '../lib/box';
-import { channelsPrivacyParagraph, didntOpenNote, notLoadedText, priceNoteText, tallyParts } from '../lib/box-text';
+import { channelsPrivacyParagraph, notLoadedText, priceNoteText, tallyParts } from '../lib/box-text';
 import { htmlLang } from '../lib/i18n';
 import { isSold, popPrice } from '../lib/prices';
 import { decimalPrice } from '../lib/seo';
 import { callSectionLinks, channelChatUrl, CONTACT, CONTENT_UPDATED, ORDER_CHANNELS } from '../lib/site';
-import { boxOf, copyingButton, heading, live, MIDDLE_BOX, onViber, openBox, savedBeforeLoad, section, slider, toDone, words } from './box-helpers';
+import { boxOf, copiedLines, copyingButton, heading, live, MIDDLE_BOX, onViber, openBox, savedBeforeLoad, section, slider, toDone, words } from './box-helpers';
 import { stillFor } from './page-helpers';
 
 /*
@@ -32,16 +32,16 @@ const copy = {
   en: {
     privacyDescription:
       'How Pops and Love handles your data: no tracking cookies, one cookie for your language, cookieless statistics, and messages used only to make your order.',
-    five: 'Five things may be saved in your browser',
-    allFive: 'You can delete all five at any time',
+    six: 'Six things may be saved in your browser',
+    allSix: 'You can delete all six at any time',
     popsBox:
       'Your box while you put it together: its size, the flavour and shape of each pop in it, and the day you want it, if you pick one. It’s kept in your browser’s local storage so it’s still there after a reload, a trip to Viber or closing the tab. It never leaves your device. It’s deleted 24 hours after your last change, or straight away when you tap “Start over”.',
   },
   bg: {
     privacyDescription:
       'Как Pops and Love се грижи за данните ти: без проследяващи бисквитки, само една за езика, статистика без бисквитки и съобщения само за поръчката ти.',
-    five: 'само пет неща',
-    allFive: 'Можеш да изтриеш и петте',
+    six: 'само шест неща',
+    allSix: 'Можеш да изтриеш и шестте',
     popsBox:
       'Кутията ти, докато я подреждаш – размерът ѝ, вкусът и формата на всичко в нея и денят, за който я искаш, ако го избереш. Пази се в локалното хранилище на браузъра (localStorage), за да не изчезне при презареждане, след като отвориш Viber или затвориш раздела. Никога не напуска устройството ти. Изтрива се 24 часа след последната ти промяна или веднага щом натиснеш „Започни отначало“.',
   },
@@ -224,12 +224,9 @@ for (const locale of locales) {
       const viber = onViber && page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
       await copyingButton(page, locale).click();
       await viber;
-      await expect(section(page).locator('.box__said')).toHaveText(onViber ? t.box.finish.copiedSend : t.box.finish.copied);
-      await page.clock.runFor(2500);
-      const last = didntOpenNote(t, locale) ?? t.box.finish.copied;
-      await expect(section(page).locator('.box__said')).toHaveText(last);
+      await expect(section(page).locator('.box__said p')).toHaveText(copiedLines(locale));
       await page.clock.runFor(500);
-      await expect(live(page)).toHaveText(last);
+      await expect(live(page)).toHaveText(copiedLines(locale).join(' '));
       await page.goto(`/${locale}/privacy`);
       await expect(page.locator('main h1')).toBeVisible();
       expect(problems).toEqual([]);
@@ -237,18 +234,19 @@ for (const locale of locales) {
   });
 
   test.describe(`/${locale}/privacy`, () => {
-    test('the saved box, "five things", and the messages-and-calls paragraph after the email one', { tag: '@desktop' }, async ({ page }) => {
+    test('the saved box, "six things", and the messages-and-calls paragraph after the email one', { tag: '@desktop' }, async ({ page }) => {
       await page.goto(`/${locale}/privacy`);
       const main = page.locator('main');
       const body = plain(await main.innerText());
-      expect(body).toContain(c.five);
-      expect(body).toContain(c.allFive);
+      expect(body).toContain(c.six);
+      expect(body).toContain(c.allSix);
       // the items in order: the saved box after pops-talked
       expect(await texts(page, 'main dl dt')).toEqual([
         'NEXT_LOCALE',
         'pops-talked',
         'pops-box',
         'pops-craft-opened',
+        'pops-place:…',
         locale === 'en' ? 'Offline copies' : 'Офлайн копия',
       ]);
       await expect(page.locator('main dl dt').nth(2).locator('code')).toHaveText('pops-box');

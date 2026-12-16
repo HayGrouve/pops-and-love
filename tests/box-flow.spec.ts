@@ -25,7 +25,6 @@ import {
   boxOrder,
   boxSummary,
   clearNote,
-  didntOpenNote,
   flavourButtonName,
   fillLastLabel,
   popMessage,
@@ -51,6 +50,7 @@ import {
   asPop,
   bigBox,
   boxOf,
+  copiedLines,
   copyingButton,
   fillable,
   onViber,
@@ -898,22 +898,15 @@ test.describe('"Your box"', () => {
       await expect(section(page).getByRole('link', { name: new RegExp(`^${t.box.finish.call}`) })).toHaveAttribute('href', telUrl());
       await expect(section(page).getByRole('button', { name: t.box.finish.copy, exact: true })).toBeVisible();
 
-      // Send: a note and #box-live; 2 s later, still here, the "didn't open" note (without Viber, the copied note stays)
+      // Send: the note that it still has to be sent there, with the "didn't open" help under it, and both in #box-live (without Viber, "Copied")
       await expect(section(page).getByRole('button', { name: t.box.finish.send })).toHaveCount(onViber ? 1 : 0);
       await copyingButton(page, locale).click();
-      const said = section(page).locator('.box__said');
-      const copiedNote = onViber ? t.box.finish.copiedSend : t.box.finish.copied;
-      const didntOpen = didntOpenNote(t, locale) ?? copiedNote;
-      if (browserName === 'chromium') await expect(said).toHaveText(copiedNote);
-      // Firefox and WebKit: the notes only (#31 decision 4). A slow engine may already be past the 2 s, which only follows a copy.
-      else await expect(said).toHaveText(new RegExp(`^(${[copiedNote, t.box.finish.copyFailed, didntOpen].map(escape).join('|')})$`));
-      const copied = (await said.textContent()) !== t.box.finish.copyFailed;
-      if (copied) {
-        await page.clock.runFor(2500);
-        await expect(said).toHaveText(didntOpen);
-      }
+      const said = section(page).locator('.box__said p');
+      // Firefox and WebKit may refuse the copy (#31 decision 4)
+      if (browserName === 'chromium') await expect(said).toHaveText(copiedLines(locale));
+      else await expect(said.first()).toHaveText(new RegExp(`^(${[copiedLines(locale)[0], copiedLines(locale, false)[0]].map(escape).join('|')})$`));
       await page.clock.runFor(500);
-      await expect(live(page)).toHaveText((await said.textContent())!);
+      await expect(live(page)).toHaveText((await said.allTextContents()).join(' '));
 
       await stepButton(page, 1).click();
       await expect(heading(page)).toHaveText(fillHeading(locale));
@@ -954,7 +947,7 @@ test.describe('sending', { tag: '@desktop' }, () => {
       const viber = onViber && page.waitForEvent('requestfailed', (request) => request.url().startsWith('viber:'));
       await copyingButton(page, locale).click();
       if (viber) expect((await viber).url()).toBe(viberChatUrl(boxSummary(box, t, locale)!));
-      await expect(section(page).locator('.box__said')).toHaveText(onViber ? t.box.finish.copiedSend : t.box.finish.copied);
+      await expect(section(page).locator('.box__said p')).toHaveText(copiedLines(locale));
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(boxSummary(box, t, locale));
       expect(await page.evaluate(() => localStorage.getItem('pops-box'))).toBe(record);
       await expect(section(page).locator('.box__done .boxpic__pop')).toHaveCount(MIDDLE_BOX);
@@ -963,6 +956,26 @@ test.describe('sending', { tag: '@desktop' }, () => {
       await expect(section(page).locator('.box__said')).toHaveText(t.box.finish.copied);
     }
   });
+
+  // the browser's "open this app?" question takes the focus for as long as it stays open; nothing tells the page what was answered
+  for (const locale of onViber ? (['en', 'bg'] as const) : [])
+    test(`${locale}: after Send the note and the "didn’t open" help stay, however long the browser’s question is open`, async ({
+      page,
+      context,
+    }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.clock.install();
+      await openBox(page, locale);
+      await toDone(page, locale);
+      await copyingButton(page, locale).click();
+      const said = section(page).locator('.box__said p');
+      await expect(said).toHaveText(copiedLines(locale));
+      for (const event of ['blur', 'focus']) {
+        await page.evaluate((name) => dispatchEvent(new Event(name)), event);
+        await page.clock.runFor(10_000);
+        await expect(said).toHaveText(copiedLines(locale));
+      }
+    });
 
   test('without permission the textarea fallback copies', async ({ page }) => {
     const t = words('en');
@@ -983,7 +996,11 @@ test.describe('sending', { tag: '@desktop' }, () => {
     await copyingButton(page, 'en').click();
     await expect(section(page).locator('.box__summary')).toBeFocused();
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(boxSummary(box, t, 'en'));
-    await expect(live(page)).toHaveText(t.box.finish.copyFailed);
+    await expect(live(page)).toHaveText(copiedLines('en', false).join(' '));
+    // Copy alone says only that
+    await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
+    await expect(section(page).locator('.box__summary')).toBeFocused();
+    await expect(section(page).locator('.box__said p')).toHaveText([t.box.finish.copyFailed]);
   });
 });
 

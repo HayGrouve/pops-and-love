@@ -436,13 +436,17 @@ export interface HandoverInput {
   today?: string;
 }
 
-/** Why the date picked can't be the day, in words, or null */
+/** Why the date picked can't be the day, and that the message leaves it out, in words, or null */
 export function dateNote({ handover, rules: h, today = todayIn() }: HandoverInput, t: BoxWords, locale: Locale, r: Rules = rules): string | null {
   const problem = dateProblem(handover, h, today, r);
   if (!problem) return null;
-  if (problem.kind === 'early') return fill(t.box.handover.early, { date: dayText(problem.earliest, locale, false) });
-  if (problem.kind === 'format') return fill(t.box.handover.format, { example: problem.example });
-  return problem.kind === 'closed' ? t.box.handover.closed : t.box.handover.late;
+  const words = t.box.handover;
+  const why = () => {
+    if (problem.kind === 'early') return fill(words.early, { date: dayText(problem.earliest, locale, false) });
+    if (problem.kind === 'format') return fill(words.format, { example: problem.example });
+    return problem.kind === 'closed' ? words.closed : words.late;
+  };
+  return `${why()} ${problem.kind === 'format' ? words.leftOutTyped : words.leftOut}`;
 }
 
 /** The message's last line: the date, blank to fill in or the day picked */
@@ -540,7 +544,7 @@ export function channelPhrase(channels: readonly OrderChannel[], t: BoxWords, lo
   return list([t.box.channels.on[first.id], ...rest.map((channel) => channel.name)], locale, 'disjunction');
 }
 
-/** The note 2 s after Send on Viber if the page is still showing. Null without Viber in the list (no Send on Viber then). */
+/** The help under the note Send on Viber leaves. Null without Viber in the list (no Send on Viber then). */
 export function didntOpenNote(t: BoxWords, locale: Locale, channels: readonly OrderChannel[] = ORDER_CHANNELS): string | null {
   if (!channels.some((channel) => channel.id === 'viber')) return null;
   const others = channels.filter((channel) => channel.id !== 'viber');

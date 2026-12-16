@@ -33,7 +33,7 @@ import {
   toGoLabel,
   type BoxWords,
 } from '@/lib/box-text';
-import { addDays, earliestDay, LATEST_DAYS, todayIn, type Handover, type HandoverRules } from '@/lib/handover';
+import { addDays, earliestDay, LATEST_DAYS, type Handover, type HandoverRules } from '@/lib/handover';
 import type { Locale } from '@/lib/i18n';
 import { BoxPicture } from '../BoxPicture';
 import { Icon, type IconName } from '../Icon';
@@ -487,10 +487,9 @@ export function Strip({ box, t, locale, shown, drops, flash, full, note, stripRe
 
 /** The day, optional: the browser's date picker from the first possible day, with the lead time or why the day can't be (the message
     then leaves it blank). Collecting or delivery is settled with the owners once the visitor is in touch. */
-export function HandoverFields(props: { handover: Handover; rules: HandoverRules; t: BoxWords; locale: Locale; onDate: (date: string | null) => void }) {
-  const { handover, rules: h, t, locale, onDate } = props;
+export function HandoverFields(props: { handover: Handover; rules: HandoverRules; today: string; t: BoxWords; locale: Locale; onDate: (date: string | null) => void }) {
+  const { handover, rules: h, today, t, locale, onDate } = props;
   const words = t.box.handover;
-  const today = todayIn();
   const problem = dateNote({ handover, rules: h, today }, t, locale);
   return (
     <div className="box__field">

@@ -77,15 +77,15 @@ test.describe('dates', () => {
   test('the notes, in words', () => {
     const h: HandoverRules = { ...openHandover, closedWeekdays: ['sun'] };
     const at = (date: string) => ({ handover: { date }, rules: h, today: TODAY });
-    expect(dateNote(at('2026-12-05'), en, 'en')).toBe('The earliest is Wednesday 9 December.');
-    expect(dateNote(at('2026-12-05'), bg, 'bg')).toBe('Готова най-рано за сряда, 9 декември.');
-    expect(dateNote(at('2026-12-13'), en, 'en')).toBe(en.box.handover.closed);
-    expect(dateNote(at('2026-12-13'), bg, 'bg')).toBe('Тогава не работим: избери друг ден.');
+    expect(dateNote(at('2026-12-05'), en, 'en')).toBe('The earliest is Wednesday 9 December. The date you picked won’t go in the message.');
+    expect(dateNote(at('2026-12-05'), bg, 'bg')).toBe('Готова най-рано за сряда, 9 декември. Избраната от теб дата няма да влезе в съобщението.');
+    expect(dateNote(at('2026-12-13'), en, 'en')).toBe('We’re closed that day: choose another. The date you picked won’t go in the message.');
+    expect(dateNote(at('2026-12-13'), bg, 'bg')).toBe('Тогава не работим: избери друг ден. Избраната от теб дата няма да влезе в съобщението.');
     expect(dateNote(at('2026-12-14'), en, 'en')).toBeNull();
-    expect(dateNote(at('2028-01-01'), en, 'en')).toBe('Too far ahead: choose a day within a year.');
-    expect(dateNote(at('2028-01-01'), bg, 'bg')).toBe('Твърде далече е: избери ден до година.');
-    expect(dateNote(at('13/12/2026'), en, 'en')).toBe('Write it as 2026-12-09.');
-    expect(dateNote(at('13/12/2026'), bg, 'bg')).toBe('Напиши я така: 2026-12-09.');
+    expect(dateNote(at('2028-01-01'), en, 'en')).toBe('Too far ahead: choose a day within a year. The date you picked won’t go in the message.');
+    expect(dateNote(at('2028-01-01'), bg, 'bg')).toBe('Твърде далече е: избери ден до година. Избраната от теб дата няма да влезе в съобщението.');
+    expect(dateNote(at('13/12/2026'), en, 'en')).toBe('Write it as 2026-12-09. What you typed won’t go in the message.');
+    expect(dateNote(at('13/12/2026'), bg, 'bg')).toBe('Напиши я така: 2026-12-09. Написаното от теб няма да влезе в съобщението.');
   });
 });
 

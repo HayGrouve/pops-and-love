@@ -7,7 +7,6 @@ import {
   boxFullMessage,
   boxLabel,
   clearNote,
-  didntOpenNote,
   fillLastLabel,
   fillRestMessage,
   flavourButtonName,
@@ -29,6 +28,7 @@ import {
   add,
   asPop,
   boxOf,
+  copiedLines,
   copyingButton,
   fillable,
   filledWith,
@@ -84,7 +84,7 @@ async function axe(page: Page, include?: string) {
 /* -- axe on #27's states, as they are now -- */
 test.describe('axe', () => {
   for (const locale of ['en', 'bg'] as const) {
-    test(`${locale}: opening; part filled in mixed pop shapes, with the box-full note, the chooser open, the size-down undo note; "Your box" with the "didn't open" note`, async ({
+    test(`${locale}: opening; part filled in mixed pop shapes, with the box-full note, the chooser open, the size-down undo note; "Your box" after Send`, async ({
       page,
     }) => {
       const t = words(locale);
@@ -115,9 +115,8 @@ test.describe('axe', () => {
       // the smallest box kept the first pops: full
       await seeYourBox(page, locale).click();
       await copyingButton(page, locale).click();
-      await page.clock.runFor(2500);
-      await expect(section(page).locator('.box__said')).toHaveText(didntOpenNote(t, locale) ?? t.box.finish.copied);
-      expect(await axe(page, '#box'), '"Your box", didn’t open').toEqual([]);
+      await expect(section(page).locator('.box__said p')).toHaveText(copiedLines(locale));
+      expect(await axe(page, '#box'), '"Your box", after Send').toEqual([]);
     });
   }
 

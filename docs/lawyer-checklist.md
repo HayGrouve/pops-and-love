@@ -65,8 +65,14 @@ Where: page and section, then the words' place in `dictionaries/fact-pages.ts` (
 
 ## Поверителност · Privacy (`/bg/privacy`)
 
-15. **Администратор и срокове / Controller and how long** (`privacy.controller`, `.kept`). Достатъчни ли са за чл. 13 GDPR, заедно с
-    основанията, описани в „Поръчки и съобщения“? · Are these enough for GDPR Art. 13, with the grounds in "Orders and messages"?
+15. **Администратор, срокове и основания / Controller, how long, legal grounds** (`privacy.controller`, `.kept`, „Поръчки и съобщения“ in the
+    privacy dictionaries). Текстът казва за какво използваме данните от поръчките и съобщенията. Кое правно основание по чл. 6 GDPR да
+    посочим за тях и с какви думи? С него, с администратора и със срока достатъчно ли е за чл. 13? · The text says what we use the data in
+    orders and messages for. Which legal basis under GDPR Art. 6 should it name, and in what words? With that, the controller and how long
+    we keep them, is it enough for Art. 13?
+    **Алергии / Allergies** (`ordering.allergens.allergy`). Молим хората с алергия да ни попитат, преди да поръчат. Как да опише
+    политиката тези съобщения (данни за здравето, чл. 9 GDPR), и нужно ли е изрично съгласие? · We ask people with an allergy to ask us
+    before ordering. How should the notice describe those messages (data about health, Art. 9), and is explicit consent needed?
 
 ## Отзиви · Reviews (`/bg/about`)
 

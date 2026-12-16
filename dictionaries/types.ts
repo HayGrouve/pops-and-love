@@ -315,10 +315,15 @@ export interface BoxCopy {
     call: string;
     copy: string;
     orderAhead: string;
+    /** After Send on Viber, which only opens the app. The page can't know whether the visitor then sent the order there, and it still
+        shows this when they come back, so the words hold both before and after. `notCopiedSend` when the text couldn't be copied. */
     copiedSend: string;
+    notCopiedSend: string;
+    /** Instead of sending or copying, once: the day picked was fine, and no longer is, as the page was left open */
+    dayGone: string;
     copied: string;
     copyFailed: string;
-    /** 2 s after Send on Viber, still on the page: with the other order channels named, and with none left */
+    /** Under `copiedSend`, always, as the page can't tell whether the app opened: with the other order channels named, and with none left */
     didntOpen: { others: string; alone: string };
   };
   /** "Your box": the order laid out like a receipt (box-text boxOrder), and the message under it */
@@ -335,7 +340,8 @@ export interface BoxCopy {
   };
   /** "Your box": the day the visitor wants their box (lib/handover.ts), optional. `optional` follows its label; `choose` shows in
       the empty date field; `early`, `closed`, `late` and `format` say why a date can't be the day ({date}: the earliest that can, in
-      words; {example}: that day as the field takes it, where the browser has no date picker) */
+      words; {example}: that day as the field takes it, where the browser has no date picker); `leftOut` follows the first three and `leftOutTyped` the last, naming what
+      is left out, as the notes before it name another date */
   handover: {
     date: string;
     optional: string;
@@ -344,6 +350,8 @@ export interface BoxCopy {
     closed: string;
     late: string;
     format: string;
+    leftOut: string;
+    leftOutTyped: string;
   };
   /** The box summary (#24), line by line. `date` ends with a space, left blank to fill in when no day is picked; `dateIs` with a
       day picked ({date} in words). Collecting or delivery isn't in it: the owners settle that in the chat. */

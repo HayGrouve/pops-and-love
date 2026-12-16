@@ -243,6 +243,13 @@ test.describe('allergens', () => {
     expect(allergensOf(facts)).toEqual({ contains: ['gluten:wheat', 'eggs', 'soybeans', 'milk'], traces: ['nuts'] });
   });
 
+  test('the ordering page gives one shelf life: the storage words name no other number of days', () => {
+    const storage = answer(facts.storage)!;
+    expect(answer(facts.shelfLifeDays)).toBeDefined();
+    expect(storage.bg).not.toMatch(/\d\s*(ден|дни)/);
+    expect(storage.en).not.toMatch(/\d\s*days?/);
+  });
+
   test('nothing missing reads as "none": without the whole answer there is no list, and the site then shows none', () => {
     const whole = { contains: ['milk'], traces: [] };
     const set = (value: unknown) => ({ allergens: known(value as never) });

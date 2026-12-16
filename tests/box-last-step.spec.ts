@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SMALLEST_BOX } from '../lib/box';
-import { boxSummary, dayText, didntOpenNote, priceNoteText } from '../lib/box-text';
+import { boxSummary, dateNote, dayText, priceNoteText } from '../lib/box-text';
 import { factsInUse } from '../lib/facts-use';
 import { addDays, earliestDay, handoverRules, isClosed, todayIn, type Handover } from '../lib/handover';
 import { formatPrice } from '../lib/prices';
@@ -12,12 +12,14 @@ import {
   atRest,
   boxOf,
   cakesicle,
+  copiedLines,
   copyingButton,
   disc,
   filledWith,
   fillWith,
   heading,
   MIDDLE_BOX,
+  live,
   onViber,
   openBox,
   savedBeforeLoad,
@@ -108,7 +110,7 @@ for (const locale of locales) {
       const today = todayIn();
       await section(page).locator('#box-date').fill(addDays(today, rules.leadDays - 1));
       const hint = section(page).locator('#box-date-hint');
-      await expect(hint).toHaveText(t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed), locale, false)));
+      await expect(hint).toHaveText(`${t.box.handover.early.replace('{date}', dayText(earliestDay(today, allowed), locale, false))} ${t.box.handover.leftOut}`);
       await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
       expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     });
@@ -121,7 +123,7 @@ for (const locale of locales) {
     await section(page).locator('#box-date').evaluate((el) => ((el as HTMLInputElement).type = 'text'));
     await section(page).locator('#box-date').fill('13/12/2026');
     const today = todayIn();
-    await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.format.replace('{example}', earliestDay(today, allowed)));
+    await expect(section(page).locator('#box-date-hint')).toHaveText(`${t.box.handover.format.replace('{example}', earliestDay(today, allowed))} ${t.box.handover.leftOutTyped}`);
     await expect(section(page).locator('#box-date')).toHaveAttribute('aria-invalid', 'true');
     expect((await message(page)).split('\n')).toContain(t.box.summary.date);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pops-box')!).date)).toBeUndefined();
@@ -191,6 +193,71 @@ for (const locale of locales) {
     });
   });
 
+  test.describe(`${locale}: a day picked in time, then the page left open until it is too soon`, { tag: '@chromium' }, () => {
+    /** "Your box" with the earliest day picked, two days ago; what the date's note says now, and every Viber chat opened */
+    async function leftOpen(page: Page) {
+      const opened: string[] = [];
+      page.on('request', (request) => request.url().startsWith('viber:') && opened.push(request.url()));
+      const start = Date.now();
+      await page.clock.install({ time: start });
+      await openBox(page, locale);
+      await toDone(page, locale);
+      const picked = earliestDay(todayIn(start), allowed);
+      await section(page).locator('#box-date').fill(picked);
+      await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.finish.orderAhead);
+      const later = start + 2 * 24 * 3600_000;
+      await page.clock.setSystemTime(later);
+      const note = dateNote({ handover: { date: picked }, rules: allowed, today: todayIn(later) }, t, locale)!;
+      return { note, opened, picked };
+    }
+    const hint = (page: Page) => section(page).locator('#box-date-hint');
+    const said = (page: Page) => section(page).locator('.box__said p');
+
+    test('back in front, it says so before anything is pressed, on screen and aloud', async ({ page }) => {
+      const { note } = await leftOpen(page);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(hint(page)).toHaveText(note);
+      await page.clock.runFor(500);
+      await expect(live(page)).toHaveText(note);
+      expect((await message(page)).split('\n').at(-1)).toBe(t.box.summary.date);
+    });
+
+    test('never out of sight: the first press says so and sends nothing, the next one sends without a date', async ({ page }) => {
+      const { note, opened } = await leftOpen(page);
+      await copyingButton(page, locale).click();
+      await expect(said(page)).toHaveText([t.box.finish.dayGone]);
+      await expect(hint(page)).toHaveText(note);
+      await page.clock.runFor(1500);
+      await expect(live(page)).toHaveText(t.box.finish.dayGone);
+      expect(opened).toEqual([]);
+      await copyingButton(page, locale).click();
+      await expect(said(page)).toHaveText(copiedLines(locale));
+      if (onViber) await expect.poll(() => opened).toEqual([viberChatUrl(await message(page))]);
+    });
+
+    test('WhatsApp and Copy wait the same way, and another day picked clears it', async ({ page, context }) => {
+      const { note, picked } = await leftOpen(page);
+      const whatsapp = section(page).locator('.box__alt a[href^="https://wa.me/"]');
+      await whatsapp.click();
+      await expect(said(page)).toHaveText([t.box.finish.dayGone]);
+      await expect(hint(page)).toHaveText(note);
+      expect(context.pages()).toHaveLength(1);
+      expect(decodeURIComponent((await whatsapp.getAttribute('href'))!)).not.toContain(dayText(picked, locale));
+      await section(page).locator('#box-date').fill(earliestDay(addDays(todayIn(Date.now() + 2 * 24 * 3600_000), 7), allowed));
+      await expect(said(page)).toHaveCount(0);
+      await expect(hint(page)).toHaveText(t.box.finish.orderAhead);
+      await page.clock.setSystemTime(Date.now() + 14 * 24 * 3600_000);
+      await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
+      await expect(said(page)).toHaveText([t.box.finish.dayGone]);
+      // the next press opens the chat, and the note goes: it would ask for yet another press, and so for a second order
+      await context.route('https://wa.me/**', (route) => route.fulfill({ body: '' }));
+      const chat = context.waitForEvent('page');
+      await whatsapp.click();
+      await (await chat).close();
+      await expect(said(page)).toHaveCount(0);
+    });
+  });
+
   // with every answer in (@sample, a build with the made-up answers): a lead day that falls on a closed day moves the earliest on
   test(`${locale}: the earliest day skips the days the bakery is closed`, { tag: ['@sample', '@chromium'] }, async ({ page }) => {
     let today = todayIn();
@@ -204,7 +271,7 @@ for (const locale of locales) {
     if (isClosed(lead, allowed)) {
       expect(earliest > lead).toBe(true);
       await section(page).locator('#box-date').fill(lead);
-      await expect(section(page).locator('#box-date-hint')).toHaveText(t.box.handover.closed);
+      await expect(section(page).locator('#box-date-hint')).toHaveText(`${t.box.handover.closed} ${t.box.handover.leftOut}`);
     } else expect(earliest).toBe(lead);
   });
 
@@ -272,9 +339,9 @@ for (const locale of locales) {
         await openBox(page, locale);
         await toDone(page, locale);
         await copyingButton(page, locale).click();
-        await page.clock.runFor(2500);
         const said = section(page).locator('.box__said');
-        await expect(said).toHaveText(onViber ? (didntOpenNote(t, locale) ?? t.box.finish.copiedSend) : t.box.finish.copied);
+        await expect(said.locator('p')).toHaveText(copiedLines(locale));
+        await page.clock.runFor(500);
         await page.clock.resume();
         const { top, bottom } = await atRest(said);
         expect(top).toBeGreaterThanOrEqual(0);
@@ -282,39 +349,20 @@ for (const locale of locales) {
       });
     }
 
-    // Viber's "didn't open" comes 2 s after the press: by then the visitor may have scrolled on, and stays there
-    if (onViber && didntOpenNote(t, locale))
-      test('390×664: after Send, a visitor who scrolls away is left there when "didn’t open" comes', async ({ page }) => {
-        await page.clock.install();
-        await page.setViewportSize({ width: 390, height: 664 });
-        await openBox(page, locale);
-        await toDone(page, locale);
-        await page.clock.pauseAt(Date.now() + 1000);
-        const y = () => page.evaluate(() => scrollY);
-        const settled = () =>
-          expect
-            .poll(async () => {
-              const was = await y();
-              await page.waitForTimeout(200);
-              return (await y()) === was;
-            })
-            .toBe(true);
-        await copyingButton(page, locale).click();
-        const said = section(page).locator('.box__said');
-        await expect(said).toHaveText(t.box.finish.copiedSend);
-        await settled();
-        // far enough up that the note is below the screen, wherever Send left it (lower with links under the buttons)
-        const noteTop = await said.evaluate((el) => el.getBoundingClientRect().top);
-        await page.mouse.move(195, 300);
-        await page.mouse.wheel(0, -Math.max(400, Math.ceil(664 - noteTop) + 200));
-        await settled();
-        const left = await y();
-        expect(await said.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(664);
-        await page.clock.runFor(2500);
-        await expect(said).toHaveText(didntOpenNote(t, locale)!);
-        await page.waitForTimeout(800);
-        expect(await y()).toBe(left);
-      });
+    // some browsers leave the copy waiting (lib/copy-text.ts CLIPBOARD_MS): by then the visitor may have scrolled on, and stays there
+    test('390×664: a visitor who scrolls away while the text is being copied is left there when the note comes', async ({ page }) => {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise(() => {}) } }));
+      await page.setViewportSize({ width: 390, height: 664 });
+      await openBox(page, locale);
+      await toDone(page, locale);
+      await page.mouse.move(195, 300);
+      await copyingButton(page, locale).click();
+      await page.mouse.wheel(0, -400);
+      const said = section(page).locator('.box__said');
+      await expect(said.locator('p')).toHaveText(copiedLines(locale));
+      await stillFor(page, 30);
+      expect(await said.evaluate((el) => el.getBoundingClientRect().bottom)).toBeGreaterThan(664);
+    });
 
     test('390×664: landing on #box shows the open flavour’s steppers', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 664 });

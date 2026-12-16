@@ -252,7 +252,9 @@ export const en: Dictionary = {
       call: 'Call',
       copy: 'Copy',
       orderAhead: `Order at least ${days} ahead.`,
-      copiedSend: 'Your order is in the message. It’s copied too, in case the chat opens empty or cuts it short.',
+      copiedSend: 'Your order goes out only when you press Send in Viber itself. If the chat is empty or the text is cut short, paste it: we’ve copied it. If you’ve already sent it, don’t send it again. The order counts once we confirm it in the chat.',
+      notCopiedSend: 'Your order goes out only when you press Send in Viber itself. We couldn’t copy the text, but we’ve selected it: if the chat is empty or the text is cut short, copy it from here. If you’ve already sent it, don’t send it again. The order counts once we confirm it in the chat.',
+      dayGone: 'We stopped before sending: the day you picked is now too soon. Choose another, or press again to go on without a date.',
       copied: 'Copied',
       copyFailed: 'We couldn’t copy it: the text is selected, copy it from there',
       didntOpen: {
@@ -276,6 +278,8 @@ export const en: Dictionary = {
       closed: 'We’re closed that day: choose another.',
       late: 'Too far ahead: choose a day within a year.',
       format: 'Write it as {example}.',
+      leftOut: 'The date you picked won’t go in the message.',
+      leftOutTyped: 'What you typed won’t go in the message.',
     },
     summary: {
       greeting: 'Hello Pops and Love! I’d like this box:',
@@ -348,7 +352,7 @@ export const en: Dictionary = {
       {
         title: 'Cookies and storage',
         body: [
-          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Five things may be saved in your browser, only so the site works the way you expect:',
+          'There are no advertising or tracking cookies here, which is why you haven’t seen a cookie banner. Six things may be saved in your browser, only so the site works the way you expect:',
           [
             {
               name: 'NEXT_LOCALE',
@@ -367,12 +371,16 @@ export const en: Dictionary = {
               body: 'A note in your browser’s session storage that you have scrolled the cake pop in “Rolled, dipped and finished by hand” open, so it stays open for the rest of your visit. It’s deleted when you close the tab and never leaves your device.',
             },
             {
+              name: 'pops-place:…',
+              body: 'A note in your browser’s session storage, one for each page you’ve opened, of your place on it, so a reload or the Back and Forward buttons bring you back there. It holds only numbers: the part of the page you’re at and how tall it is, how far the page is scrolled and how wide the window is. It’s deleted when you close the tab and never leaves your device.',
+            },
+            {
               name: 'Offline copies',
               plain: true,
               body: 'Copies of the pages you’ve opened (and of the page shown when you’re offline), and of the site’s fonts, images and scripts. They are kept in your browser’s Cache Storage, only on your device, so those pages can still open without a connection, and they are replaced when the site updates.',
             },
           ],
-          'You can delete all five at any time in your browser’s settings.',
+          'You can delete all six at any time in your browser’s settings.',
         ],
       },
       {
