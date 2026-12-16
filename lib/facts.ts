@@ -44,7 +44,7 @@ export const facts: Facts = {
   claims: {
     madagascanVanilla: unknown,
     realChocolate: known(true),
-    handmade: unconfirmed(true),
+    handmade: known(true),
     bakedForTheDay: unconfirmed(true),
   },
 
@@ -62,7 +62,10 @@ export const facts: Facts = {
     note: { bg: 'Зависи от броя: пиши ни и ще се разберем.', en: 'It depends on how many pops: message us and we’ll work it out.' },
   }),
   closedWeekdays: known(['sun']),
-  closedDates: unknown,
+  closedDates: known([
+    { from: '2026-12-24', to: '2026-12-25' },
+    { from: '2026-12-31', to: '2027-01-01' },
+  ]),
 
   // 13. The address only if they want it on the site
   pickup: known({

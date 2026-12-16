@@ -333,7 +333,7 @@ allergens: known({
 - **EN** Is it true: handmade, baked for the day of the order?
 - **Only if the site says it again** Madagascan vanilla. Since 2026-12-11 the site doesn't say it, so it stays `unknown` and `pnpm facts`
   doesn't ask for it; a sentence that says it makes it a question again.
-- **Answered** Real chocolate, 2026-12-14: the owners' product label names couverture (dark 52 %, milk 40 %, white 26 %).
+- **Answered** Handmade, 2026-12-16. Baked for the day of the order: still to ask. Real chocolate, 2026-12-14: the owners' product label names couverture (dark 52 %, milk 40 %, white 26 %).
 - **If unclear** Real chocolate means cocoa butter, not a cocoa-flavoured coating. Ask for a photo of the packet.
 - **Edit** `claims`, each `known(true)` or `known(false)`.
 
@@ -379,6 +379,7 @@ shelfLifeDays: known(3),
 
 - **BG** Колко дни предварително се поръчва? Приемате ли спешни поръчки? Кога не работите?
 - **EN** How many days ahead should people order? Do you take urgent orders? When are you closed?
+- **Answered** Closed on 24, 25 and 31 December and 1 January, 2026-12-16. Ask again before the next holidays.
 - **If unclear** Working days or all days? Which weekdays, which dates this year?
 - **Edit** `lib/rules.ts` `leadDays`. Then `urgentOrders`, `closedWeekdays`, `closedDates` in `lib/facts.ts`: `known([])` for none.
 
