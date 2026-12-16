@@ -319,7 +319,7 @@ for (const locale of locales)
 /* -- The footer and the nav's edges -- */
 
 for (const locale of locales) {
-  test(`/${locale}: the footer is one row from 1000px, the links over the copyright on tablets, in two columns below 768px`, { tag: ['@desktop', '@engines'] }, async ({ page }) => {
+  test(`/${locale}: the footer is one row from 1100px, the links over the copyright on tablets, in two columns below 768px`, { tag: ['@desktop', '@engines'] }, async ({ page }) => {
     await page.goto(`/${locale}`);
     await page.evaluate(() => document.fonts.ready);
     const links = () =>
@@ -338,7 +338,7 @@ for (const locale of locales) {
           page: document.documentElement.scrollWidth,
         };
       });
-    for (const width of [768, 800, 999]) {
+    for (const width of [768, 800, 1024, 1099]) {
       await page.setViewportSize({ width, height: 900 });
       const { middle, under, left, right, page: wide } = await links();
       for (const y of middle) expect(Math.abs(y - middle[0]), `${width}`).toBeLessThanOrEqual(1);
@@ -346,7 +346,7 @@ for (const locale of locales) {
       expect(Math.abs((left[0] + right[right.length - 1]) / 2 - width / 2), `${width}`).toBeLessThanOrEqual(8);
       expect(wide).toBeLessThanOrEqual(width);
     }
-    for (const width of [1000, 1024, 1440]) {
+    for (const width of [1100, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const at = await links();
       for (const y of at.middle) expect(Math.abs(y - at.copyright), `${width}`).toBeLessThanOrEqual(1);

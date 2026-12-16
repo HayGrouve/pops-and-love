@@ -582,7 +582,7 @@ html[lang=bg] .legal h2{font-feature-settings:normal} /* the condensed face keep
 }
 /* The footer's links (four, more with the fact pages): on one row with the copyright where Bulgarian fits with room to spare (WebKit
    sets it wider); below that on their own row over it, centred like the wordmark below; two columns up to 767px. */
-@media (max-width:999px){
+@media (max-width:1099px){
   .footer__row{flex-direction:column-reverse;gap:16px}
   .footer__row nav{justify-content:center;column-gap:12px}
 }
