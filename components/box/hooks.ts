@@ -95,7 +95,8 @@ export function useSavedBox(onRestore: (saved: RestoredBox) => void, onRemote: (
   }, []);
 }
 
-/** Runs `then` whenever the visitor comes back to the page: its tab shown again, its window in front, or back from the cache */
+/** Runs `then` whenever the visitor comes back to the page: its tab shown again, or back from the cache. Not when
+    its window gets focus: the click that does it can be on Send, and the day would count as already said */
 export function useComeBack(then: () => void) {
   const latest = useRef(then);
   useEffect(() => {
@@ -106,7 +107,7 @@ export function useComeBack(then: () => void) {
     const { signal } = stop;
     const back = () => document.hidden || latest.current();
     document.addEventListener('visibilitychange', back, { signal });
-    for (const event of ['pageshow', 'focus']) addEventListener(event, back, { signal });
+    addEventListener('pageshow', back, { signal });
     return () => stop.abort();
   }, []);
 }

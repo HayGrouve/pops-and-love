@@ -455,7 +455,12 @@ export function BoxBuilder({ locale, t, handoverRules }: BoxBuilderProps) {
 
   /** Before a message leaves: a day that went too soon while the page was open is said once instead, as the message would leave it out */
   function ready(): boolean {
-    if (!dayGone()) return true;
+    if (!dayGone()) {
+      // the next press goes through, and WhatsApp says nothing of its own: the stop's note must not stay and ask for another press
+      const s = ref.current;
+      if (s.said?.text === t.box.finish.dayGone) commit({ ...s, said: null }, {});
+      return true;
+    }
     sending.cancel();
     say(t.box.finish.dayGone);
     return false;

@@ -249,6 +249,12 @@ for (const locale of locales) {
       await page.clock.setSystemTime(Date.now() + 14 * 24 * 3600_000);
       await section(page).getByRole('button', { name: t.box.finish.copy, exact: true }).click();
       await expect(said(page)).toHaveText([t.box.finish.dayGone]);
+      // the next press opens the chat, and the note goes: it would ask for yet another press, and so for a second order
+      await context.route('https://wa.me/**', (route) => route.fulfill({ body: '' }));
+      const chat = context.waitForEvent('page');
+      await whatsapp.click();
+      await (await chat).close();
+      await expect(said(page)).toHaveCount(0);
     });
   });
 
